@@ -1,86 +1,75 @@
 import React from 'react';
-import { useAuth } from '../index';
+import { Box, Typography, Paper, Switch, FormControlLabel, Divider } from '@mui/material';
 
 const Settings: React.FC = () => {
-  const { user } = useAuth();
+  // These would be connected to actual state management in a real implementation
+  const [emailNotifications, setEmailNotifications] = React.useState(true);
+  const [darkMode, setDarkMode] = React.useState(false);
+  const [calendarSync, setCalendarSync] = React.useState(false);
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Settings</h1>
-      <div style={{ 
-        backgroundColor: 'white', 
-        padding: '20px', 
-        borderRadius: '8px',
-        marginTop: '20px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        <h2>Application Settings</h2>
-        
-        <div style={{ marginTop: '20px' }}>
-          <h3>Notifications</h3>
-          <div style={{ marginTop: '10px' }}>
-            <label style={{ 
-              display: 'flex', 
-              alignItems: 'center',
-              marginBottom: '10px',
-              cursor: 'pointer'
-            }}>
-              <input 
-                type="checkbox" 
-                defaultChecked={true}
-                style={{ marginRight: '10px' }}
-              />
-              Email Notifications
-            </label>
-            
-            <label style={{ 
-              display: 'flex', 
-              alignItems: 'center',
-              cursor: 'pointer'
-            }}>
-              <input 
-                type="checkbox" 
-                defaultChecked={true}
-                style={{ marginRight: '10px' }}
-              />
-              Push Notifications
-            </label>
-          </div>
-        </div>
-
-        <div style={{ marginTop: '30px' }}>
-          <h3>Theme</h3>
-          <select 
-            style={{ 
-              marginTop: '10px',
-              padding: '8px',
-              borderRadius: '4px',
-              border: '1px solid #ccc',
-              width: '200px'
-            }}
-          >
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-            <option value="system">System Default</option>
-          </select>
-        </div>
-        
-        <button 
-          style={{ 
-            padding: '10px 20px',
-            backgroundColor: '#4a6da7',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: 'pointer',
-            fontSize: '16px',
-            marginTop: '30px'
-          }}
-        >
-          Save Settings
-        </button>
-      </div>
-    </div>
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" gutterBottom>
+        Settings
+      </Typography>
+      
+      <Paper sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          Notifications
+        </Typography>
+        <FormControlLabel
+          control={
+            <Switch 
+              checked={emailNotifications} 
+              onChange={(e) => setEmailNotifications(e.target.checked)} 
+              color="primary"
+            />
+          }
+          label="Email Notifications"
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          Receive email notifications about upcoming activities and schedule changes.
+        </Typography>
+      </Paper>
+      
+      <Paper sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          Appearance
+        </Typography>
+        <FormControlLabel
+          control={
+            <Switch 
+              checked={darkMode} 
+              onChange={(e) => setDarkMode(e.target.checked)} 
+              color="primary"
+            />
+          }
+          label="Dark Mode"
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          Switch between light and dark theme.
+        </Typography>
+      </Paper>
+      
+      <Paper sx={{ p: 3 }}>
+        <Typography variant="h6" gutterBottom>
+          Calendar Integration
+        </Typography>
+        <FormControlLabel
+          control={
+            <Switch 
+              checked={calendarSync} 
+              onChange={(e) => setCalendarSync(e.target.checked)} 
+              color="primary"
+            />
+          }
+          label="Sync with External Calendars"
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          Synchronize activities with Google Calendar, Apple Calendar, or Outlook.
+        </Typography>
+      </Paper>
+    </Box>
   );
 };
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import AppLayout from '../components/Layout/AppLayout';
 
 // Lazy load components
 const Login = React.lazy(() => import('../pages/Login'));
@@ -10,6 +11,8 @@ const Profile = React.lazy(() => import('../pages/Profile'));
 const Children = React.lazy(() => import('../pages/Children'));
 const Activities = React.lazy(() => import('../pages/Activities'));
 const Calendar = React.lazy(() => import('../pages/Calendar'));
+const Settings = React.lazy(() => import('../pages/Settings'));
+const About = React.lazy(() => import('../pages/About'));
 
 // Protected Route wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -19,7 +22,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return <Navigate to="/login" />;
   }
 
-  return <>{children}</>;
+  return <AppLayout>{children}</AppLayout>;
 };
 
 const AppRoutes = () => {
@@ -76,6 +79,22 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute>
               <Calendar />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <Settings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <ProtectedRoute>
+              <About />
             </ProtectedRoute>
           }
         />

@@ -3,19 +3,31 @@ import { createTheme } from '@mui/material/styles';
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#4a6da7',
-      light: '#7b9bd9',
-      dark: '#1a4377',
+      main: '#4285F4',
+      light: '#80b1ff',
+      dark: '#0059c1',
       contrastText: '#ffffff',
     },
     secondary: {
-      main: '#f50057',
-      light: '#ff4081',
-      dark: '#c51162',
+      main: '#34A853',
+      light: '#5add7b',
+      dark: '#00752c',
       contrastText: '#ffffff',
     },
+    error: {
+      main: '#EA4335',
+    },
+    warning: {
+      main: '#FBBC05',
+    },
+    info: {
+      main: '#6B9DD8',
+    },
+    success: {
+      main: '#34A853',
+    },
     background: {
-      default: '#f5f5f5',
+      default: '#f8f9fa',
       paper: '#ffffff',
     },
   },

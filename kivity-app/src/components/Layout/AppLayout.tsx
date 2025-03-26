@@ -22,10 +22,11 @@ import {
   Person as PersonIcon,
   ChildCare as ChildCareIcon,
   Event as EventIcon,
-  Logout as LogoutIcon,
   CalendarMonth as CalendarIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
+import UserAvatar from './UserAvatar';
+import Footer from './Footer';
 
 const drawerWidth = 240;
 
@@ -47,40 +48,49 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       await logout();
       navigate('/login');
     } catch (error) {
-      console.error('Failed to log out:', error);
+      console.error('Failed to log out', error);
     }
   };
 
-  const menuItems = [
-    { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-    { text: 'Profile', icon: <PersonIcon />, path: '/profile' },
-    { text: 'Children', icon: <ChildCareIcon />, path: '/children' },
-    { text: 'Activities', icon: <EventIcon />, path: '/activities' },
-    { text: 'Calendar', icon: <CalendarIcon />, path: '/calendar' },
-  ];
-
   const drawer = (
     <div>
-      <Toolbar />
-      <Divider />
-      <List>
-        {menuItems.map((item) => (
-          <ListItem key={item.text} disablePadding>
-            <ListItemButton component={RouterLink} to={item.path}>
-              <ListItemIcon>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.text} />
-            </ListItemButton>
-          </ListItem>
-        ))}
-      </List>
+      <Toolbar>
+        <Typography variant="h6" noWrap component="div">
+          Kivity
+        </Typography>
+      </Toolbar>
       <Divider />
       <List>
         <ListItem disablePadding>
-          <ListItemButton onClick={handleLogout}>
+          <ListItemButton component={RouterLink} to="/dashboard">
             <ListItemIcon>
-              <LogoutIcon />
+              <DashboardIcon />
             </ListItemIcon>
-            <ListItemText primary="Logout" />
+            <ListItemText primary="Dashboard" />
+          </ListItemButton>
+        </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton component={RouterLink} to="/children">
+            <ListItemIcon>
+              <ChildCareIcon />
+            </ListItemIcon>
+            <ListItemText primary="Children" />
+          </ListItemButton>
+        </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton component={RouterLink} to="/activities">
+            <ListItemIcon>
+              <EventIcon />
+            </ListItemIcon>
+            <ListItemText primary="Activities" />
+          </ListItemButton>
+        </ListItem>
+        <ListItem disablePadding>
+          <ListItemButton component={RouterLink} to="/calendar">
+            <ListItemIcon>
+              <CalendarIcon />
+            </ListItemIcon>
+            <ListItemText primary="Calendar" />
           </ListItemButton>
         </ListItem>
       </List>
@@ -88,7 +98,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   );
 
   return (
-    <Box sx={{ display: 'flex' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <CssBaseline />
       <AppBar
         position="fixed"
@@ -110,9 +120,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
             Kivity
           </Typography>
-          <Button color="inherit" onClick={handleLogout}>
-            Logout
-          </Button>
+          <UserAvatar />
         </Toolbar>
       </AppBar>
       <Box
@@ -156,11 +164,13 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           flexGrow: 1,
           p: 3,
           width: { sm: `calc(100% - ${drawerWidth}px)` },
+          ml: { sm: `${drawerWidth}px` },
         }}
       >
         <Toolbar />
         {children}
       </Box>
+      <Footer />
     </Box>
   );
 };
