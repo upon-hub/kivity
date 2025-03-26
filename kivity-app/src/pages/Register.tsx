@@ -1,126 +1,133 @@
 import React, { useState } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
-import {
-  Container,
-  Box,
-  Typography,
-  TextField,
-  Button,
-  Link,
-  Paper,
-  Alert,
-} from '@mui/material';
-import { useAuth } from '../contexts/AuthContext';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../index';
 
-const Register = () => {
+const Register: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [name, setName] = useState('');
+  const { login } = useAuth();
   const navigate = useNavigate();
-  const { register } = useAuth();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleRegister = () => {
+    if (!email || !password || !name) {
+      alert('Please fill in all required fields');
+      return;
+    }
     if (password !== confirmPassword) {
-      return setError('Passwords do not match');
+      alert('Passwords do not match');
+      return;
     }
-
-    try {
-      setError('');
-      setLoading(true);
-      await register(email, password);
-      navigate('/');
-    } catch (err) {
-      setError('Failed to create an account. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+    
+    // In a real app, this would create a new user account
+    // For now, we'll just log them in
+    login(email, password);
+    navigate('/dashboard');
   };
 
   return (
-    <Container component="main" maxWidth="xs">
-      <Box
-        sx={{
-          marginTop: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
+    <div style={{ 
+      maxWidth: '400px', 
+      margin: '50px auto', 
+      padding: '30px',
+      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+      borderRadius: '8px',
+      backgroundColor: 'white' 
+    }}>
+      <h2 style={{ textAlign: 'center', marginBottom: '24px' }}>Create Account</h2>
+      
+      <div style={{ marginBottom: '16px' }}>
+        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+          Full Name*
+        </label>
+        <input 
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          style={{ 
+            width: '100%', 
+            padding: '10px', 
+            border: '1px solid #ccc',
+            borderRadius: '4px'
+          }}
+        />
+      </div>
+
+      <div style={{ marginBottom: '16px' }}>
+        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+          Email Address*
+        </label>
+        <input 
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          style={{ 
+            width: '100%', 
+            padding: '10px', 
+            border: '1px solid #ccc',
+            borderRadius: '4px'
+          }}
+        />
+      </div>
+      
+      <div style={{ marginBottom: '16px' }}>
+        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+          Password*
+        </label>
+        <input 
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          style={{ 
+            width: '100%', 
+            padding: '10px', 
+            border: '1px solid #ccc',
+            borderRadius: '4px'
+          }}
+        />
+      </div>
+
+      <div style={{ marginBottom: '24px' }}>
+        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+          Confirm Password*
+        </label>
+        <input 
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          style={{ 
+            width: '100%', 
+            padding: '10px', 
+            border: '1px solid #ccc',
+            borderRadius: '4px'
+          }}
+        />
+      </div>
+      
+      <button 
+        onClick={handleRegister}
+        style={{ 
+          width: '100%',
+          padding: '12px', 
+          backgroundColor: '#4a6da7', 
+          color: 'white', 
+          border: 'none', 
+          borderRadius: '4px', 
+          cursor: 'pointer',
+          fontSize: '16px',
+          marginBottom: '16px'
         }}
       >
-        <Paper
-          elevation={3}
-          sx={{
-            padding: 4,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            width: '100%',
-          }}
-        >
-          <Typography component="h1" variant="h5">
-            Create Your Kivity Account
-          </Typography>
-          {error && (
-            <Alert severity="error" sx={{ mt: 2, width: '100%' }}>
-              {error}
-            </Alert>
-          )}
-          <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1, width: '100%' }}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              id="email"
-              label="Email Address"
-              name="email"
-              autoComplete="email"
-              autoFocus
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="password"
-              label="Password"
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="confirmPassword"
-              label="Confirm Password"
-              type="password"
-              id="confirmPassword"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              sx={{ mt: 3, mb: 2 }}
-              disabled={loading}
-            >
-              Sign Up
-            </Button>
-            <Box sx={{ textAlign: 'center' }}>
-              <Link component={RouterLink} to="/login" variant="body2">
-                {"Already have an account? Sign In"}
-              </Link>
-            </Box>
-          </Box>
-        </Paper>
-      </Box>
-    </Container>
+        Create Account
+      </button>
+      
+      <div style={{ textAlign: 'center' }}>
+        <Link to="/login" style={{ color: '#4a6da7', textDecoration: 'none' }}>
+          Already have an account? Sign In
+        </Link>
+      </div>
+    </div>
   );
 };
 

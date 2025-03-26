@@ -9,6 +9,7 @@ import {
   Link,
   Paper,
   Alert,
+  Divider,
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -18,7 +19,7 @@ const Login = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, devModeLogin } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,12 +27,17 @@ const Login = () => {
       setError('');
       setLoading(true);
       await login(email, password);
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       setError('Failed to sign in. Please check your credentials.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDevLogin = () => {
+    devModeLogin();
+    navigate('/dashboard');
   };
 
   return (
@@ -100,6 +106,27 @@ const Login = () => {
               <Link component={RouterLink} to="/register" variant="body2">
                 {"Don't have an account? Sign Up"}
               </Link>
+            </Box>
+            
+            {/* Development mode login option */}
+            <Box sx={{ mt: 3, mb: 1 }}>
+              <Divider>
+                <Typography variant="caption" color="text.secondary">
+                  Development Mode
+                </Typography>
+              </Divider>
+              <Button
+                fullWidth
+                variant="outlined"
+                color="secondary"
+                onClick={handleDevLogin}
+                sx={{ mt: 2 }}
+              >
+                Dev Mode Login (No Firebase)
+              </Button>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, textAlign: 'center' }}>
+                For development only - bypasses Firebase authentication
+              </Typography>
             </Box>
           </Box>
         </Paper>

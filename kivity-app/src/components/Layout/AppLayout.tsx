@@ -23,6 +23,7 @@ import {
   ChildCare as ChildCareIcon,
   Event as EventIcon,
   Logout as LogoutIcon,
+  CalendarMonth as CalendarIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -51,10 +52,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   };
 
   const menuItems = [
-    { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
+    { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
     { text: 'Profile', icon: <PersonIcon />, path: '/profile' },
     { text: 'Children', icon: <ChildCareIcon />, path: '/children' },
     { text: 'Activities', icon: <EventIcon />, path: '/activities' },
+    { text: 'Calendar', icon: <CalendarIcon />, path: '/calendar' },
   ];
 
   const drawer = (

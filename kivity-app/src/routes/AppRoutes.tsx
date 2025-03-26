@@ -7,6 +7,9 @@ const Login = React.lazy(() => import('../pages/Login'));
 const Register = React.lazy(() => import('../pages/Register'));
 const Dashboard = React.lazy(() => import('../pages/Dashboard'));
 const Profile = React.lazy(() => import('../pages/Profile'));
+const Children = React.lazy(() => import('../pages/Children'));
+const Activities = React.lazy(() => import('../pages/Activities'));
+const Calendar = React.lazy(() => import('../pages/Calendar'));
 
 // Protected Route wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -20,13 +23,24 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 };
 
 const AppRoutes = () => {
+  const { currentUser } = useAuth();
+
   return (
     <React.Suspense fallback={<div>Loading...</div>}>
       <Routes>
+        {/* Public routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        
+        {/* Redirect root to dashboard if logged in, otherwise to login */}
+        <Route 
+          path="/" 
+          element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} 
+        />
+        
+        {/* Protected routes */}
         <Route
-          path="/"
+          path="/dashboard"
           element={
             <ProtectedRoute>
               <Dashboard />
@@ -41,6 +55,33 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/children"
+          element={
+            <ProtectedRoute>
+              <Children />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/activities"
+          element={
+            <ProtectedRoute>
+              <Activities />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/calendar"
+          element={
+            <ProtectedRoute>
+              <Calendar />
+            </ProtectedRoute>
+          }
+        />
+        
+        {/* Catch all - redirect to login or dashboard */}
+        <Route path="*" element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} />
       </Routes>
     </React.Suspense>
   );

@@ -14,14 +14,40 @@ interface AuthContextType {
   register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
+  devModeLogin: () => void;
 }
+
+// Mock user for development
+const mockUser = {
+  uid: 'dev-user-123',
+  email: 'dev@example.com',
+  displayName: 'Developer User',
+  emailVerified: true,
+  isAnonymous: false,
+  metadata: {
+    creationTime: Date.now().toString(),
+    lastSignInTime: Date.now().toString()
+  },
+  providerData: [],
+  refreshToken: 'mock-refresh-token',
+  tenantId: null,
+  delete: async () => {},
+  getIdToken: async () => 'mock-id-token',
+  getIdTokenResult: async () => ({ token: 'mock-id-token', claims: {}, expirationTime: '', issuedAtTime: '', authTime: '', signInProvider: null, signInSecondFactor: null }),
+  reload: async () => {},
+  toJSON: () => ({}),
+  phoneNumber: null,
+  photoURL: null,
+  providerId: 'password'
+} as unknown as User;
 
 const AuthContext = createContext<AuthContextType>({
   currentUser: null,
   login: async () => {},
   register: async () => {},
   logout: async () => {},
-  loading: true
+  loading: true,
+  devModeLogin: () => {}
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -40,15 +66,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email, password);
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      console.error("Login error:", error);
+      throw error;
+    }
   };
 
   const register = async (email: string, password: string) => {
-    await createUserWithEmailAndPassword(auth, email, password);
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      console.error("Registration error:", error);
+      throw error;
+    }
   };
 
   const logout = async () => {
-    await signOut(auth);
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Logout error:", error);
+      // For development only - clear the mock user on logout even if Firebase fails
+      setCurrentUser(null);
+    }
+  };
+
+  // Development helper function to bypass Firebase authentication
+  const devModeLogin = () => {
+    console.log("Using development mode login - NOT FOR PRODUCTION USE");
+    setCurrentUser(mockUser);
   };
 
   const value = {
@@ -56,7 +104,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     login,
     register,
     logout,
-    loading
+    loading,
+    devModeLogin
   };
 
   return (
