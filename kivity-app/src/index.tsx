@@ -1,6 +1,99 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
+
+// Define theme constants
+const theme = {
+  colors: {
+    primary: '#4285F4',
+    secondary: '#34A853',
+    warning: '#FBBC05',
+    danger: '#EA4335',
+    light: '#FFFFFF',
+    lightGray: '#F5F5F5',
+    gray: '#DDDDDD',
+    darkGray: '#666666',
+    dark: '#333333'
+  },
+  shadows: {
+    small: '0 2px 4px rgba(0,0,0,0.1)',
+    medium: '0 2px 8px rgba(0,0,0,0.1)',
+    large: '0 4px 12px rgba(0,0,0,0.15)',
+    hover: '0 4px 12px rgba(0,0,0,0.15)'
+  },
+  borderRadius: {
+    small: '4px',
+    medium: '8px',
+    large: '12px',
+    circle: '50%'
+  },
+  spacing: {
+    xs: '5px',
+    sm: '10px',
+    md: '15px',
+    lg: '20px',
+    xl: '30px'
+  },
+  typography: {
+    fontFamily: 'Arial, sans-serif',
+    fontSizes: {
+      xs: '12px',
+      sm: '14px',
+      md: '16px',
+      lg: '18px',
+      xl: '24px',
+      xxl: '30px'
+    }
+  },
+  buttons: {
+    primary: {
+      backgroundColor: '#4285F4',
+      color: '#FFFFFF',
+      border: 'none',
+      padding: '8px 16px',
+      borderRadius: '4px',
+      cursor: 'pointer'
+    },
+    secondary: {
+      backgroundColor: '#34A853',
+      color: '#FFFFFF',
+      border: 'none',
+      padding: '8px 16px',
+      borderRadius: '4px',
+      cursor: 'pointer'
+    },
+    warning: {
+      backgroundColor: '#FBBC05',
+      color: '#FFFFFF',
+      border: 'none',
+      padding: '8px 16px',
+      borderRadius: '4px',
+      cursor: 'pointer'
+    },
+    danger: {
+      backgroundColor: '#EA4335',
+      color: '#FFFFFF',
+      border: 'none',
+      padding: '8px 16px',
+      borderRadius: '4px',
+      cursor: 'pointer'
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+      color: '#4285F4',
+      border: 'none',
+      padding: '8px 16px',
+      cursor: 'pointer'
+    },
+    outline: {
+      backgroundColor: 'transparent',
+      border: '1px solid #ddd',
+      padding: '8px 16px',
+      borderRadius: '4px',
+      cursor: 'pointer'
+    }
+  }
+};
 
 // Simple Avatar Menu component
 const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void }) => {
@@ -18,9 +111,9 @@ const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void 
         style={{ 
           width: 38, 
           height: 38, 
-          borderRadius: '50%', 
-          backgroundColor: '#34A853',
-          color: 'white',
+          borderRadius: theme.borderRadius.circle, 
+          backgroundColor: theme.colors.secondary,
+          color: theme.colors.light,
           border: 'none',
           display: 'flex',
           alignItems: 'center',
@@ -37,16 +130,16 @@ const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void 
           position: 'absolute',
           top: '45px',
           right: 0,
-          backgroundColor: 'white',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          borderRadius: '8px',
+          backgroundColor: theme.colors.light,
+          boxShadow: theme.shadows.large,
+          borderRadius: theme.borderRadius.medium,
           width: '200px',
           zIndex: 10,
           overflow: 'hidden'
         }}>
           <div style={{ padding: '10px 15px', borderBottom: '1px solid #eee' }}>
-            <p style={{ margin: '5px 0', fontWeight: 'bold', color: '#333' }}>Developer User</p>
-            <p style={{ margin: '5px 0', fontSize: '14px', color: '#666' }}>dev@example.com</p>
+            <p style={{ margin: '5px 0', fontWeight: 'bold', color: theme.colors.dark }}>Developer User</p>
+            <p style={{ margin: '5px 0', fontSize: theme.typography.fontSizes.sm, color: theme.colors.darkGray }}>dev@example.com</p>
           </div>
           <button 
             onClick={() => handleTabChange('profile')}
@@ -58,9 +151,9 @@ const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void 
               backgroundColor: 'transparent',
               border: 'none',
               borderBottom: '1px solid #eee',
-              color: '#333',
+              color: theme.colors.dark,
               cursor: 'pointer',
-              fontSize: '14px'
+              fontSize: theme.typography.fontSizes.sm
             }}
           >
             Profile
@@ -75,9 +168,9 @@ const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void 
               backgroundColor: 'transparent',
               border: 'none',
               borderBottom: '1px solid #eee',
-              color: '#333',
+              color: theme.colors.dark,
               cursor: 'pointer',
-              fontSize: '14px'
+              fontSize: theme.typography.fontSizes.sm
             }}
           >
             Settings
@@ -92,9 +185,9 @@ const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void 
               backgroundColor: 'transparent',
               border: 'none',
               borderBottom: '1px solid #eee',
-              color: '#333',
+              color: theme.colors.dark,
               cursor: 'pointer',
-              fontSize: '14px'
+              fontSize: theme.typography.fontSizes.sm
             }}
           >
             About
@@ -111,9 +204,9 @@ const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void 
               padding: '12px 15px', 
               backgroundColor: 'transparent',
               border: 'none',
-              color: '#EA4335',
+              color: theme.colors.danger,
               cursor: 'pointer',
-              fontSize: '14px'
+              fontSize: theme.typography.fontSizes.sm
             }}
           >
             Logout
@@ -124,15 +217,38 @@ const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void 
   );
 };
 
+// Add a hook for determining if the device is mobile
+const useMobileDetect = () => {
+  const [isMobile, setIsMobile] = useState(false);
+  
+  useEffect(() => {
+    const checkIfMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkIfMobile();
+    window.addEventListener('resize', checkIfMobile);
+    
+    return () => {
+      window.removeEventListener('resize', checkIfMobile);
+    };
+  }, []);
+  
+  return isMobile;
+};
+
 const SimpleApp = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const isMobile = useMobileDetect();
   const [children, setChildren] = useState<Array<{id: number, name: string, age: number, gender: string, image: string}>>([
-    {id: 1, name: 'Alex Smith', age: 8, gender: 'Male', image: 'https://via.placeholder.com/50'},
-    {id: 2, name: 'Emma Johnson', age: 6, gender: 'Female', image: 'https://via.placeholder.com/50'}
+    {id: 1, name: 'Alex Smith', age: 8, gender: 'Male', image: ''},
+    {id: 2, name: 'Emma Johnson', age: 6, gender: 'Female', image: ''}
   ]);
-  const [newChild, setNewChild] = useState({name: '', age: '', gender: 'Male', image: 'https://via.placeholder.com/50'});
+  const [newChild, setNewChild] = useState({name: '', age: '', gender: 'Male', image: ''});
   const [showAddChildForm, setShowAddChildForm] = useState(false);
+  const [editingChild, setEditingChild] = useState<{id: number, name: string, age: number, gender: string, image: string} | null>(null);
+  const [selectedChild, setSelectedChild] = useState<number | null>(null);
   
   // Activities state
   const [activities, setActivities] = useState<Array<{id: number, name: string, description: string, dayOfWeek: string, time: string, location: string, color: string}>>([
@@ -147,6 +263,15 @@ const SimpleApp = () => {
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [calendarSync, setCalendarSync] = useState(false);
   
+  // Function to get initials from name
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(word => word.charAt(0))
+      .join('')
+      .toUpperCase();
+  };
+  
   const handleAddChild = () => {
     if (newChild.name.trim() === '' || newChild.age === '') {
       alert('Please fill in all required fields');
@@ -158,11 +283,11 @@ const SimpleApp = () => {
       name: newChild.name,
       age: parseInt(newChild.age),
       gender: newChild.gender,
-      image: newChild.image
+      image: ''
     };
     
     setChildren([...children, childToAdd]);
-    setNewChild({name: '', age: '', gender: 'Male', image: 'https://via.placeholder.com/50'});
+    setNewChild({name: '', age: '', gender: 'Male', image: ''});
     setShowAddChildForm(false);
   };
   
@@ -172,6 +297,60 @@ const SimpleApp = () => {
       ...newChild,
       [name]: value
     });
+  };
+  
+  const handleEditChildInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    if (editingChild) {
+      setEditingChild({
+        ...editingChild,
+        [name]: name === 'age' ? parseInt(value) || '' : value
+      });
+    }
+  };
+  
+  const startEditingChild = (child: {id: number, name: string, age: number, gender: string, image: string}) => {
+    setEditingChild(child);
+    setShowAddChildForm(false);
+  };
+  
+  const cancelEditingChild = () => {
+    setEditingChild(null);
+  };
+  
+  const saveEditedChild = () => {
+    if (!editingChild) return;
+    
+    if (editingChild.name.trim() === '' || !editingChild.age) {
+      alert('Please fill in all required fields');
+      return;
+    }
+    
+    setChildren(children.map(child => 
+      child.id === editingChild.id ? editingChild : child
+    ));
+    
+    setEditingChild(null);
+  };
+  
+  const deleteChild = (id: number) => {
+    if (window.confirm('Are you sure you want to delete this child?')) {
+      setChildren(children.filter(child => child.id !== id));
+      if (selectedChild === id) {
+        setSelectedChild(null);
+        setActiveTab('children');
+      }
+    }
+  };
+  
+  const viewChildProfile = (id: number) => {
+    setSelectedChild(id);
+    setActiveTab('childProfile');
+  };
+  
+  const manageChildActivities = (id: number) => {
+    setSelectedChild(id);
+    setActiveTab('childActivities');
   };
   
   const handleAddActivity = () => {
@@ -205,7 +384,7 @@ const SimpleApp = () => {
   
   return (
     <div style={{ 
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: theme.typography.fontFamily,
       margin: 0,
       padding: 0,
       minHeight: '100vh',
@@ -213,36 +392,48 @@ const SimpleApp = () => {
       flexDirection: 'column'
     }}>
       <header style={{ 
-        backgroundColor: '#4285F4', 
-        color: 'white',
-        padding: '1rem',
-        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+        backgroundColor: theme.colors.primary, 
+        color: theme.colors.light,
+        padding: theme.spacing.md,
+        boxShadow: theme.shadows.small
       }}>
         <div style={{ 
           display: 'flex', 
           justifyContent: 'space-between',
           alignItems: 'center',
           maxWidth: '1200px',
-          margin: '0 auto'
+          margin: '0 auto',
+          flexWrap: isMobile ? 'wrap' : 'nowrap'
         }}>
           <div>
-            <h1 style={{ margin: 0, fontSize: '24px' }}>Kivity</h1>
-            <p style={{ margin: '5px 0 0 0', fontSize: '14px' }}>After-School Activity Scheduler</p>
+            <h1 style={{ margin: 0, fontSize: theme.typography.fontSizes.xl }}>Kivity</h1>
+            <p style={{ margin: '5px 0 0 0', fontSize: theme.typography.fontSizes.sm }}>After-School Activity Scheduler</p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <nav style={{ marginRight: '20px' }}>
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center',
+            width: isMobile ? '100%' : 'auto',
+            marginTop: isMobile ? theme.spacing.md : 0,
+            justifyContent: isMobile ? 'space-between' : 'flex-end'
+          }}>
+            <nav style={{ 
+              marginRight: theme.spacing.lg,
+              display: isMobile ? 'flex' : 'block',
+              flexWrap: 'wrap',
+              justifyContent: 'center'
+            }}>
               <button 
                 onClick={() => setActiveTab('dashboard')}
                 style={{ 
                   backgroundColor: 'transparent',
                   border: 'none',
-                  color: 'white', 
-                  marginRight: '15px', 
+                  color: theme.colors.light, 
+                  marginRight: isMobile ? theme.spacing.xs : theme.spacing.md, 
                   padding: '3px 0',
                   cursor: 'pointer',
                   borderBottom: activeTab === 'dashboard' ? '2px solid white' : 'none',
                   fontFamily: 'inherit',
-                  fontSize: '16px'
+                  fontSize: isMobile ? theme.typography.fontSizes.sm : theme.typography.fontSizes.md
                 }}
               >
                 Dashboard
@@ -252,13 +443,13 @@ const SimpleApp = () => {
                 style={{ 
                   backgroundColor: 'transparent',
                   border: 'none',
-                  color: 'white', 
-                  marginRight: '15px', 
+                  color: theme.colors.light, 
+                  marginRight: isMobile ? theme.spacing.xs : theme.spacing.md, 
                   padding: '3px 0',
                   cursor: 'pointer',
                   borderBottom: activeTab === 'children' ? '2px solid white' : 'none',
                   fontFamily: 'inherit',
-                  fontSize: '16px'
+                  fontSize: isMobile ? theme.typography.fontSizes.sm : theme.typography.fontSizes.md
                 }}
               >
                 Children
@@ -268,13 +459,13 @@ const SimpleApp = () => {
                 style={{ 
                   backgroundColor: 'transparent',
                   border: 'none',
-                  color: 'white', 
-                  marginRight: '15px', 
+                  color: theme.colors.light, 
+                  marginRight: isMobile ? theme.spacing.xs : theme.spacing.md, 
                   padding: '3px 0',
                   cursor: 'pointer',
                   borderBottom: activeTab === 'activities' ? '2px solid white' : 'none',
                   fontFamily: 'inherit',
-                  fontSize: '16px'
+                  fontSize: isMobile ? theme.typography.fontSizes.sm : theme.typography.fontSizes.md
                 }}
               >
                 Activities
@@ -284,12 +475,12 @@ const SimpleApp = () => {
                 style={{ 
                   backgroundColor: 'transparent',
                   border: 'none',
-                  color: 'white', 
+                  color: theme.colors.light, 
                   padding: '3px 0',
                   cursor: 'pointer',
                   borderBottom: activeTab === 'profile' ? '2px solid white' : 'none',
                   fontFamily: 'inherit',
-                  fontSize: '16px'
+                  fontSize: isMobile ? theme.typography.fontSizes.sm : theme.typography.fontSizes.md
                 }}
               >
                 Profile
@@ -300,7 +491,14 @@ const SimpleApp = () => {
         </div>
       </header>
       
-      <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', padding: '2rem' }}>
+      <main style={{ 
+        flex: 1, 
+        maxWidth: '1200px', 
+        margin: '0 auto', 
+        padding: isMobile ? theme.spacing.md : theme.spacing.xl,
+        width: '100%',
+        boxSizing: 'border-box'
+      }}>
         {activeTab === 'dashboard' && (
           <>
             <h2>Dashboard</h2>
@@ -392,13 +590,16 @@ const SimpleApp = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3>Your Children</h3>
               <button 
-                onClick={() => setShowAddChildForm(!showAddChildForm)} 
+                onClick={() => {
+                  setShowAddChildForm(!showAddChildForm);
+                  setEditingChild(null);
+                }} 
                 style={{ 
-                  backgroundColor: '#4285F4', 
-                  color: 'white', 
+                  backgroundColor: theme.colors.primary, 
+                  color: theme.colors.light, 
                   border: 'none', 
                   padding: '8px 16px', 
-                  borderRadius: '4px',
+                  borderRadius: theme.borderRadius.small,
                   cursor: 'pointer' 
                 }}>
                 {showAddChildForm ? 'Cancel' : '+ Add Child'}
@@ -468,8 +669,8 @@ const SimpleApp = () => {
                   <button 
                     onClick={handleAddChild}
                     style={{ 
-                      backgroundColor: '#34A853', 
-                      color: 'white', 
+                      backgroundColor: theme.colors.secondary, 
+                      color: theme.colors.light, 
                       border: 'none', 
                       padding: '8px 16px', 
                       borderRadius: '4px',
@@ -481,7 +682,95 @@ const SimpleApp = () => {
                   <button 
                     onClick={() => setShowAddChildForm(false)}
                     style={{ 
-                      backgroundColor: '#f1f1f1', 
+                      backgroundColor: 'transparent', 
+                      border: 'none', 
+                      padding: '8px 16px', 
+                      borderRadius: '4px',
+                      cursor: 'pointer' 
+                    }}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            
+            {editingChild && (
+              <div style={{ 
+                backgroundColor: 'white',
+                padding: '20px',
+                borderRadius: '8px',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                marginBottom: '20px'
+              }}>
+                <h3 style={{ marginTop: 0 }}>Edit Child</h3>
+                <div style={{ marginBottom: '15px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px' }}>Child's Name*</label>
+                  <input 
+                    type="text" 
+                    name="name"
+                    value={editingChild.name}
+                    onChange={handleEditChildInputChange}
+                    placeholder="Enter child's name"
+                    style={{ 
+                      width: '100%', 
+                      padding: '8px', 
+                      borderRadius: '4px', 
+                      border: '1px solid #ddd' 
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: '15px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px' }}>Age*</label>
+                  <input 
+                    type="number" 
+                    name="age"
+                    value={editingChild.age}
+                    onChange={handleEditChildInputChange}
+                    placeholder="Enter child's age"
+                    style={{ 
+                      width: '100%', 
+                      padding: '8px', 
+                      borderRadius: '4px', 
+                      border: '1px solid #ddd' 
+                    }}
+                  />
+                </div>
+                <div style={{ marginBottom: '15px' }}>
+                  <label style={{ display: 'block', marginBottom: '5px' }}>Gender</label>
+                  <select 
+                    name="gender"
+                    value={editingChild.gender}
+                    onChange={handleEditChildInputChange}
+                    style={{ 
+                      width: '100%', 
+                      padding: '8px', 
+                      borderRadius: '4px', 
+                      border: '1px solid #ddd' 
+                    }}
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div style={{ marginTop: '20px' }}>
+                  <button 
+                    onClick={saveEditedChild}
+                    style={{ 
+                      backgroundColor: theme.colors.secondary, 
+                      color: theme.colors.light, 
+                      border: 'none', 
+                      padding: '8px 16px', 
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      marginRight: '10px'
+                    }}>
+                    Save Changes
+                  </button>
+                  <button 
+                    onClick={cancelEditingChild}
+                    style={{ 
+                      backgroundColor: 'transparent', 
                       border: 'none', 
                       padding: '8px 16px', 
                       borderRadius: '4px',
@@ -506,57 +795,337 @@ const SimpleApp = () => {
                   boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', marginBottom: '15px' }}>
-                    <img 
-                      src={child.image} 
-                      alt={child.name} 
+                    <div
                       style={{ 
                         width: '50px', 
                         height: '50px', 
                         borderRadius: '50%', 
                         marginRight: '15px',
-                        backgroundColor: '#e0e0e0'
+                        backgroundColor: theme.colors.primary,
+                        color: theme.colors.light,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 'bold',
+                        fontSize: '18px'
                       }} 
-                    />
+                    >
+                      {getInitials(child.name)}
+                    </div>
                     <div>
                       <h3 style={{ margin: '0 0 5px 0' }}>{child.name}</h3>
-                      <p style={{ margin: 0, color: '#666' }}>{child.age} years old • {child.gender}</p>
+                      <p style={{ margin: 0, color: theme.colors.darkGray }}>{child.age} years old • {child.gender}</p>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <button style={{
-                      padding: '8px 12px',
-                      backgroundColor: '#4285F4',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                    }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                    <button 
+                      onClick={() => viewChildProfile(child.id)}
+                      style={{
+                        padding: '8px 12px',
+                        backgroundColor: theme.colors.primary,
+                        color: theme.colors.light,
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                      }}>
                       View Profile
                     </button>
-                    <button style={{
-                      padding: '8px 12px',
-                      backgroundColor: '#FBBC05',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                    }}>
+                    <button 
+                      onClick={() => manageChildActivities(child.id)}
+                      style={{
+                        padding: '8px 12px',
+                        backgroundColor: theme.colors.warning,
+                        color: theme.colors.light,
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                      }}>
                       Manage Activities
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <button 
+                      onClick={() => startEditingChild(child)}
+                      style={{
+                        padding: '8px 12px',
+                        backgroundColor: theme.colors.secondary,
+                        color: theme.colors.light,
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        width: '48%'
+                      }}>
+                      Edit
+                    </button>
+                    <button 
+                      onClick={() => deleteChild(child.id)}
+                      style={{
+                        padding: '8px 12px',
+                        backgroundColor: theme.colors.danger,
+                        color: theme.colors.light,
+                        border: 'none',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        width: '48%'
+                      }}>
+                      Delete
                     </button>
                   </div>
                 </div>
               ))}
             </div>
-            {children.length === 0 && !showAddChildForm && (
+            {children.length === 0 && !showAddChildForm && !editingChild && (
               <div style={{ 
                 textAlign: 'center', 
                 padding: '40px', 
-                backgroundColor: '#f9f9f9',
+                backgroundColor: theme.colors.lightGray,
                 borderRadius: '8px'
               }}>
                 <p>No children added yet. Click the "Add Child" button to get started.</p>
               </div>
             )}
+          </>
+        )}
+        
+        {activeTab === 'childProfile' && selectedChild && (
+          <>
+            {(() => {
+              const child = children.find(c => c.id === selectedChild);
+              if (!child) return <p>Child not found</p>;
+              
+              return (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '20px' }}>
+                    <button 
+                      onClick={() => setActiveTab('children')}
+                      style={{ 
+                        backgroundColor: 'transparent', 
+                        border: 'none', 
+                        color: theme.colors.primary,
+                        cursor: 'pointer', 
+                        fontSize: theme.typography.fontSizes.md
+                      }}
+                    >
+                      ← Back to Children
+                    </button>
+                  </div>
+                  
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '30px' }}>
+                    <div 
+                      style={{ 
+                        width: '80px', 
+                        height: '80px', 
+                        borderRadius: '50%', 
+                        marginRight: '20px',
+                        backgroundColor: theme.colors.primary,
+                        color: theme.colors.light,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 'bold',
+                        fontSize: '30px'
+                      }}
+                    >
+                      {getInitials(child.name)}
+                    </div>
+                    <div>
+                      <h2 style={{ margin: '0 0 5px 0' }}>{child.name}</h2>
+                      <p style={{ margin: 0, color: theme.colors.darkGray, fontSize: theme.typography.fontSizes.lg }}>{child.age} years old • {child.gender}</p>
+                    </div>
+                  </div>
+                  
+                  <div style={{ 
+                    backgroundColor: 'white',
+                    padding: '20px',
+                    borderRadius: '8px',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    marginBottom: '20px'
+                  }}>
+                    <h3>Profile Information</h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', rowGap: '15px', marginTop: '15px' }}>
+                      <div style={{ fontWeight: 'bold' }}>Name:</div>
+                      <div>{child.name}</div>
+                      
+                      <div style={{ fontWeight: 'bold' }}>Age:</div>
+                      <div>{child.age} years</div>
+                      
+                      <div style={{ fontWeight: 'bold' }}>Gender:</div>
+                      <div>{child.gender}</div>
+                      
+                      <div style={{ fontWeight: 'bold' }}>Upcoming Activities:</div>
+                      <div>
+                        {activities.length > 0 ? (
+                          <ul style={{ margin: 0, paddingLeft: '20px' }}>
+                            {activities.map(activity => (
+                              <li key={activity.id} style={{ marginBottom: '5px' }}>
+                                {activity.name} ({activity.dayOfWeek}, {activity.time})
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          'No upcoming activities'
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div style={{ marginTop: '20px' }}>
+                      <button 
+                        onClick={() => {
+                          startEditingChild(child);
+                          setActiveTab('children');
+                        }}
+                        style={{ 
+                          backgroundColor: theme.colors.secondary, 
+                          color: theme.colors.light, 
+                          border: 'none', 
+                          padding: '8px 16px', 
+                          borderRadius: '4px',
+                          cursor: 'pointer',
+                          marginRight: '10px'
+                        }}>
+                        Edit Profile
+                      </button>
+                      <button 
+                        onClick={() => manageChildActivities(child.id)}
+                        style={{ 
+                          backgroundColor: theme.colors.warning, 
+                          color: theme.colors.light, 
+                          border: 'none', 
+                          padding: '8px 16px', 
+                          borderRadius: '4px',
+                          cursor: 'pointer' 
+                        }}>
+                        Manage Activities
+                      </button>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </>
+        )}
+        
+        {activeTab === 'childActivities' && selectedChild && (
+          <>
+            {(() => {
+              const child = children.find(c => c.id === selectedChild);
+              if (!child) return <p>Child not found</p>;
+              
+              return (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '20px' }}>
+                    <button 
+                      onClick={() => setActiveTab('children')}
+                      style={{ 
+                        backgroundColor: 'transparent', 
+                        border: 'none', 
+                        color: theme.colors.primary,
+                        cursor: 'pointer', 
+                        fontSize: theme.typography.fontSizes.md
+                      }}
+                    >
+                      ← Back to Children
+                    </button>
+                  </div>
+                  
+                  <h2>Activities for {child.name}</h2>
+                  <p>Manage {child.name}'s activities and schedule.</p>
+                  
+                  <div style={{ 
+                    backgroundColor: 'white',
+                    padding: '20px',
+                    borderRadius: '8px',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    marginBottom: '20px'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <h3 style={{ margin: 0 }}>Current Activities</h3>
+                      <button
+                        onClick={() => {
+                          setActiveTab('activities');
+                          setShowAddActivityForm(true);
+                        }}
+                        style={{ 
+                          backgroundColor: theme.colors.primary, 
+                          color: theme.colors.light, 
+                          border: 'none', 
+                          padding: '8px 16px', 
+                          borderRadius: '4px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        + Add Activity
+                      </button>
+                    </div>
+                    
+                    {activities.length > 0 ? (
+                      <div style={{ 
+                        display: 'grid', 
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', 
+                        gap: '20px',
+                        marginTop: '20px'
+                      }}>
+                        {activities.map(activity => (
+                          <div key={activity.id} style={{
+                            backgroundColor: 'white',
+                            borderRadius: '8px',
+                            padding: '15px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            border: `1px solid ${activity.color}`,
+                            borderLeft: `5px solid ${activity.color}`
+                          }}>
+                            <h4 style={{ margin: '0 0 5px 0' }}>{activity.name}</h4>
+                            <p style={{ margin: '0 0 10px 0', fontSize: theme.typography.fontSizes.sm, color: theme.colors.darkGray }}>
+                              {activity.dayOfWeek}, {activity.time} at {activity.location}
+                            </p>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                              <button style={{
+                                padding: '5px 10px',
+                                backgroundColor: 'transparent',
+                                color: theme.colors.danger,
+                                border: '1px solid #EA4335',
+                                borderRadius: '4px',
+                                cursor: 'pointer',
+                                fontSize: theme.typography.fontSizes.sm
+                              }}>
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ 
+                        textAlign: 'center', 
+                        padding: '30px', 
+                        backgroundColor: theme.colors.lightGray,
+                        borderRadius: '8px',
+                        marginTop: '20px'
+                      }}>
+                        <p>No activities assigned to {child.name} yet.</p>
+                        <button
+                          onClick={() => {
+                            setActiveTab('activities');
+                            setShowAddActivityForm(true);
+                          }}
+                          style={{ 
+                            backgroundColor: theme.colors.primary, 
+                            color: theme.colors.light, 
+                            border: 'none', 
+                            padding: '8px 16px', 
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            marginTop: '10px'
+                          }}
+                        >
+                          Add An Activity
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
           </>
         )}
         
@@ -570,8 +1139,8 @@ const SimpleApp = () => {
               <button 
                 onClick={() => setShowAddActivityForm(!showAddActivityForm)} 
                 style={{ 
-                  backgroundColor: '#4285F4', 
-                  color: 'white', 
+                  backgroundColor: theme.colors.primary, 
+                  color: theme.colors.light, 
                   border: 'none', 
                   padding: '8px 16px', 
                   borderRadius: '4px',
@@ -701,8 +1270,8 @@ const SimpleApp = () => {
                   <button 
                     onClick={handleAddActivity}
                     style={{ 
-                      backgroundColor: '#34A853', 
-                      color: 'white', 
+                      backgroundColor: theme.colors.secondary, 
+                      color: theme.colors.light, 
                       border: 'none', 
                       padding: '8px 16px', 
                       borderRadius: '4px',
@@ -714,7 +1283,7 @@ const SimpleApp = () => {
                   <button 
                     onClick={() => setShowAddActivityForm(false)}
                     style={{ 
-                      backgroundColor: '#f1f1f1', 
+                      backgroundColor: 'transparent', 
                       border: 'none', 
                       padding: '8px 16px', 
                       borderRadius: '4px',
@@ -740,7 +1309,7 @@ const SimpleApp = () => {
                   borderLeft: `5px solid ${activity.color}`
                 }}>
                   <h3 style={{ margin: '0 0 10px 0' }}>{activity.name}</h3>
-                  <p style={{ margin: '0 0 15px 0', color: '#666' }}>{activity.description}</p>
+                  <p style={{ margin: '0 0 15px 0', color: theme.colors.darkGray }}>{activity.description}</p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                       <span style={{ fontWeight: 'bold', marginRight: '10px', minWidth: '80px' }}>Day:</span> 
@@ -758,8 +1327,8 @@ const SimpleApp = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px' }}>
                     <button style={{
                       padding: '8px 12px',
-                      backgroundColor: '#4285F4',
-                      color: 'white',
+                      backgroundColor: theme.colors.primary,
+                      color: theme.colors.light,
                       border: 'none',
                       borderRadius: '4px',
                       cursor: 'pointer',
@@ -768,8 +1337,8 @@ const SimpleApp = () => {
                     </button>
                     <button style={{
                       padding: '8px 12px',
-                      backgroundColor: '#EA4335',
-                      color: 'white',
+                      backgroundColor: theme.colors.danger,
+                      color: theme.colors.light,
                       border: 'none',
                       borderRadius: '4px',
                       cursor: 'pointer',
@@ -784,7 +1353,7 @@ const SimpleApp = () => {
               <div style={{ 
                 textAlign: 'center', 
                 padding: '40px', 
-                backgroundColor: '#f9f9f9',
+                backgroundColor: theme.colors.lightGray,
                 borderRadius: '8px'
               }}>
                 <p>No activities added yet. Click the "Add Activity" button to get started.</p>
@@ -838,8 +1407,8 @@ const SimpleApp = () => {
                 />
               </div>
               <button style={{ 
-                backgroundColor: '#4285F4', 
-                color: 'white', 
+                backgroundColor: theme.colors.primary, 
+                color: theme.colors.light, 
                 border: 'none', 
                 padding: '10px 15px', 
                 borderRadius: '4px',
@@ -930,8 +1499,8 @@ const SimpleApp = () => {
             </div>
             
             <button style={{ 
-              backgroundColor: '#4285F4', 
-              color: 'white', 
+              backgroundColor: theme.colors.primary, 
+              color: theme.colors.light, 
               border: 'none', 
               padding: '10px 15px', 
               borderRadius: '4px',
@@ -1138,8 +1707,8 @@ const SimpleApp = () => {
               </table>
               
               <button style={{ 
-                backgroundColor: '#4285F4', 
-                color: 'white', 
+                backgroundColor: theme.colors.primary, 
+                color: theme.colors.light, 
                 border: 'none', 
                 padding: '10px 15px', 
                 borderRadius: '4px',
@@ -1154,23 +1723,28 @@ const SimpleApp = () => {
       </main>
       
       <footer style={{ 
-        backgroundColor: '#4285F4', 
-        color: 'white',
-        padding: '1rem',
+        backgroundColor: theme.colors.primary, 
+        color: theme.colors.light,
+        padding: theme.spacing.md,
         marginTop: 'auto'
       }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
           <p>© 2025 Kivity - After-School Activity Scheduler</p>
-          <div style={{ marginTop: '10px' }}>
+          <div style={{ 
+            marginTop: theme.spacing.sm,
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center'
+          }}>
             <button 
               onClick={() => setActiveTab('about')}
               style={{ 
                 backgroundColor: 'transparent',
                 border: 'none',
-                color: 'white',
-                margin: '0 10px', 
+                color: theme.colors.light,
+                margin: `0 ${theme.spacing.sm}`, 
                 cursor: 'pointer',
-                fontSize: '14px'
+                fontSize: theme.typography.fontSizes.sm
               }}
             >
               About
@@ -1181,10 +1755,10 @@ const SimpleApp = () => {
               style={{ 
                 backgroundColor: 'transparent',
                 border: 'none',
-                color: 'white',
-                margin: '0 10px', 
+                color: theme.colors.light,
+                margin: `0 ${theme.spacing.sm}`, 
                 cursor: 'pointer',
-                fontSize: '14px'
+                fontSize: theme.typography.fontSizes.sm
               }}
             >
               Home
@@ -1195,10 +1769,10 @@ const SimpleApp = () => {
               style={{ 
                 backgroundColor: 'transparent',
                 border: 'none',
-                color: 'white',
-                margin: '0 10px', 
+                color: theme.colors.light,
+                margin: `0 ${theme.spacing.sm}`, 
                 cursor: 'pointer',
-                fontSize: '14px'
+                fontSize: theme.typography.fontSizes.sm
               }}
             >
               Settings
