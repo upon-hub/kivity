@@ -1,646 +1,149 @@
-import React, { useState, createContext, useContext } from 'react';
+import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import { BrowserRouter, Routes, Route, Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import Children from './pages/Children.tsx';
-import Profile from './pages/Profile.tsx';
-import Activities from './pages/Activities.tsx';
 
-// Create a simple auth context for development
-interface AuthContextType {
-  isAuthenticated: boolean;
-  user: { name: string; email: string } | null;
-  login: (email: string, password: string) => void;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType>({
-  isAuthenticated: false,
-  user: null,
-  login: () => {},
-  logout: () => {}
-});
-
-// Make useAuth available to be imported by other components
-export const useAuth = () => useContext(AuthContext);
-
-// AuthProvider component
-const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
-  const navigate = useNavigate();
-
-  const login = (email: string, password: string) => {
-    // In development, we just set the user without validation
-    setIsAuthenticated(true);
-    setUser({ name: email.split('@')[0], email });
-    navigate('/dashboard');
+// Simple Avatar Menu component
+const UserAvatarMenu = ({ setActiveTab }: { setActiveTab: (tab: string) => void }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    setMenuOpen(false);
   };
-
-  const logout = () => {
-    setIsAuthenticated(false);
-    setUser(null);
-    navigate('/login');
-  };
-
+  
   return (
-    <AuthContext.Provider value={{ isAuthenticated, user, login, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
-
-// Protected Route component
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  return <>{children}</>;
-};
-
-// Simple Login component
-const Login = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const { login } = useAuth();
-
-  const handleLogin = () => {
-    if (email && password) {
-      login(email, password);
-    } else {
-      alert('Please enter both email and password');
-    }
-  };
-
-  const handleDevLogin = () => {
-    login('dev@example.com', 'password');
-  };
-
-  return (
-    <div style={{ 
-      maxWidth: '400px', 
-      margin: '50px auto', 
-      padding: '30px',
-      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-      borderRadius: '8px',
-      backgroundColor: 'white' 
-    }}>
-      <h2 style={{ textAlign: 'center', marginBottom: '24px' }}>Sign in to Kivity</h2>
-      
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-          Email Address
-        </label>
-        <input 
-          type="email" 
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={{ 
-            width: '100%', 
-            padding: '10px', 
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
-        />
-      </div>
-      
-      <div style={{ marginBottom: '24px' }}>
-        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-          Password
-        </label>
-        <input 
-          type="password" 
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={{ 
-            width: '100%', 
-            padding: '10px', 
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
-        />
-      </div>
-      
+    <div style={{ position: 'relative' }}>
       <button 
+        onClick={() => setMenuOpen(!menuOpen)}
         style={{ 
-          width: '100%',
-          padding: '12px', 
-          backgroundColor: '#4a6da7', 
-          color: 'white', 
-          border: 'none', 
-          borderRadius: '4px', 
-          cursor: 'pointer',
-          fontSize: '16px',
-          marginBottom: '16px'
+          width: 38, 
+          height: 38, 
+          borderRadius: '50%', 
+          backgroundColor: '#34A853',
+          color: 'white',
+          border: 'none',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontWeight: 'bold',
+          cursor: 'pointer'
         }}
-        onClick={handleLogin}
       >
-        Sign In
+        DU
       </button>
       
-      <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-        <Link to="/register" style={{ color: '#4a6da7', textDecoration: 'none' }}>
-          Don't have an account? Sign Up
-        </Link>
-      </div>
-      
-      <div style={{ marginTop: '30px' }}>
-        <div style={{ textAlign: 'center', color: '#666', margin: '20px 0', position: 'relative' }}>
-          <span style={{ 
-            backgroundColor: 'white', 
-            padding: '0 10px', 
-            position: 'relative', 
-            zIndex: 1 
-          }}>
-            Development Mode
-          </span>
-          <div style={{ 
-            borderTop: '1px solid #eee', 
-            position: 'absolute', 
-            top: '50%', 
-            width: '100%', 
-            zIndex: 0 
-          }}></div>
-        </div>
-        
-        <button 
-          style={{ 
-            width: '100%',
-            padding: '12px', 
-            backgroundColor: '#f50057', 
-            color: 'white', 
-            border: 'none', 
-            borderRadius: '4px', 
-            cursor: 'pointer',
-            fontSize: '16px'
-          }}
-          onClick={handleDevLogin}
-        >
-          Dev Mode Login (No Firebase)
-        </button>
-        <p style={{ fontSize: '12px', color: '#666', textAlign: 'center', marginTop: '8px' }}>
-          For development only - bypasses authentication
-        </p>
-      </div>
-    </div>
-  );
-};
-
-// Navigation component
-const Navigation = () => {
-  const { isAuthenticated, logout, user } = useAuth();
-  const location = useLocation();
-  
-  if (!isAuthenticated) return null;
-  
-  const isActive = (path: string) => location.pathname === path;
-  
-  const linkStyle = {
-    margin: '0 15px',
-    textDecoration: 'none',
-    color: 'white',
-    fontWeight: '500' as const,
-    padding: '5px 0',
-    position: 'relative' as const,
-  };
-  
-  const activeLinkStyle = {
-    ...linkStyle,
-    borderBottom: '2px solid white',
-  };
-  
-  return (
-    <nav style={{ display: 'flex', alignItems: 'center' }}>
-      <div style={{ flex: 1 }}>
-        <Link to="/dashboard" style={isActive('/dashboard') ? activeLinkStyle : linkStyle}>
-          Dashboard
-        </Link>
-        <Link to="/children" style={isActive('/children') ? activeLinkStyle : linkStyle}>
-          Children
-        </Link>
-        <Link to="/activities" style={isActive('/activities') ? activeLinkStyle : linkStyle}>
-          Activities
-        </Link>
-        <Link to="/profile" style={isActive('/profile') ? activeLinkStyle : linkStyle}>
-          Profile
-        </Link>
-        <Link to="/about" style={isActive('/about') ? activeLinkStyle : linkStyle}>
-          About
-        </Link>
-        <Link to="/settings" style={isActive('/settings') ? activeLinkStyle : linkStyle}>
-          Settings
-        </Link>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
-        <span style={{ color: 'white', marginRight: '15px' }}>
-          Hello, {user?.name || 'User'}
-        </span>
-        <button 
-          onClick={logout}
-          style={{
-            backgroundColor: 'transparent',
-            border: '1px solid white',
-            color: 'white',
-            padding: '5px 15px',
-            borderRadius: '4px',
-            cursor: 'pointer'
-          }}
-        >
-          Logout
-        </button>
-      </div>
-    </nav>
-  );
-};
-
-// Register component
-const Register = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const { login } = useAuth();
-  
-  const handleRegister = () => {
-    if (email && password && name) {
-      // In development, we just log the user in after registration
-      login(email, password);
-    } else {
-      alert('Please fill out all fields');
-    }
-  };
-  
-  return (
-    <div style={{ 
-      maxWidth: '400px', 
-      margin: '50px auto', 
-      padding: '30px',
-      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-      borderRadius: '8px',
-      backgroundColor: 'white' 
-    }}>
-      <h2 style={{ textAlign: 'center', marginBottom: '24px' }}>Create a Kivity Account</h2>
-      
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-          Full Name
-        </label>
-        <input 
-          type="text" 
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          style={{ 
-            width: '100%', 
-            padding: '10px', 
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
-          placeholder="e.g. John Smith"
-        />
-      </div>
-      
-      <div style={{ marginBottom: '16px' }}>
-        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-          Email Address
-        </label>
-        <input 
-          type="email" 
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={{ 
-            width: '100%', 
-            padding: '10px', 
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
-          placeholder="e.g. john@example.com"
-        />
-      </div>
-      
-      <div style={{ marginBottom: '24px' }}>
-        <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-          Password
-        </label>
-        <input 
-          type="password" 
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={{ 
-            width: '100%', 
-            padding: '10px', 
-            border: '1px solid #ccc',
-            borderRadius: '4px'
-          }}
-          placeholder="Choose a secure password"
-        />
-      </div>
-      
-      <button 
-        style={{ 
-          width: '100%',
-          padding: '12px', 
-          backgroundColor: '#4a6da7', 
-          color: 'white', 
-          border: 'none', 
-          borderRadius: '4px', 
-          cursor: 'pointer',
-          fontSize: '16px',
-          marginBottom: '16px'
-        }}
-        onClick={handleRegister}
-      >
-        Create Account
-      </button>
-      
-      <div style={{ textAlign: 'center' }}>
-        <Link to="/login" style={{ color: '#4a6da7', textDecoration: 'none' }}>
-          Already have an account? Sign In
-        </Link>
-      </div>
-    </div>
-  );
-};
-
-// Dashboard component
-const Dashboard = () => {
-  return (
-    <div style={{ padding: '20px' }}>
-      <h1>Dashboard</h1>
-      <p>Welcome to your Kivity dashboard! Manage your children's activities all in one place.</p>
-      
-      <div style={{ 
-        display: 'flex', 
-        gap: '20px', 
-        marginTop: '30px',
-        flexWrap: 'wrap'
-      }}>
-        <div style={{ 
-          flex: '1 1 300px', 
-          padding: '20px', 
+      {menuOpen && (
+        <div style={{
+          position: 'absolute',
+          top: '45px',
+          right: 0,
           backgroundColor: 'white',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
           borderRadius: '8px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+          width: '200px',
+          zIndex: 10,
+          overflow: 'hidden'
         }}>
-          <h3>Quick Actions</h3>
-          <ul style={{ paddingLeft: '20px', lineHeight: '2' }}>
-            <li><Link to="/children" style={{ color: '#4a6da7' }}>Manage Children</Link></li>
-            <li><Link to="/activities" style={{ color: '#4a6da7' }}>Manage Activities</Link></li>
-            <li><Link to="/calendar" style={{ color: '#4a6da7' }}>View Calendar</Link></li>
-          </ul>
-        </div>
-        
-        <div style={{ 
-          flex: '1 1 300px', 
-          padding: '20px', 
-          backgroundColor: 'white',
-          borderRadius: '8px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-        }}>
-          <h3>Upcoming Activities</h3>
-          <div style={{ color: '#666', fontStyle: 'italic', marginTop: '10px' }}>
-            <p>No activities scheduled yet.</p>
-            <Link to="/activities" style={{ 
-              display: 'inline-block',
-              marginTop: '10px',
-              padding: '8px 16px',
-              backgroundColor: '#4a6da7',
-              color: 'white',
-              textDecoration: 'none',
-              borderRadius: '4px',
+          <div style={{ padding: '10px 15px', borderBottom: '1px solid #eee' }}>
+            <p style={{ margin: '5px 0', fontWeight: 'bold', color: '#333' }}>Developer User</p>
+            <p style={{ margin: '5px 0', fontSize: '14px', color: '#666' }}>dev@example.com</p>
+          </div>
+          <button 
+            onClick={() => handleTabChange('profile')}
+            style={{ 
+              display: 'block', 
+              width: '100%',
+              textAlign: 'left',
+              padding: '12px 15px', 
+              backgroundColor: 'transparent',
+              border: 'none',
+              borderBottom: '1px solid #eee',
+              color: '#333',
+              cursor: 'pointer',
               fontSize: '14px'
-            }}>Add Activity</Link>
-          </div>
-        </div>
-        
-        <div style={{ 
-          flex: '1 1 300px', 
-          padding: '20px', 
-          backgroundColor: 'white',
-          borderRadius: '8px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-        }}>
-          <h3>Children</h3>
-          <div style={{ color: '#666', fontStyle: 'italic', marginTop: '10px' }}>
-            <p>No children profiles created yet.</p>
-            <Link to="/children" style={{ 
-              display: 'inline-block',
-              marginTop: '10px',
-              padding: '8px 16px',
-              backgroundColor: '#4a6da7',
-              color: 'white',
-              textDecoration: 'none',
-              borderRadius: '4px',
+            }}
+          >
+            Profile
+          </button>
+          <button 
+            onClick={() => handleTabChange('settings')}
+            style={{ 
+              display: 'block', 
+              width: '100%',
+              textAlign: 'left',
+              padding: '12px 15px', 
+              backgroundColor: 'transparent',
+              border: 'none',
+              borderBottom: '1px solid #eee',
+              color: '#333',
+              cursor: 'pointer',
               fontSize: '14px'
-            }}>Add Child</Link>
-          </div>
+            }}
+          >
+            Settings
+          </button>
+          <button 
+            onClick={() => handleTabChange('about')}
+            style={{ 
+              display: 'block', 
+              width: '100%',
+              textAlign: 'left',
+              padding: '12px 15px', 
+              backgroundColor: 'transparent',
+              border: 'none',
+              borderBottom: '1px solid #eee',
+              color: '#333',
+              cursor: 'pointer',
+              fontSize: '14px'
+            }}
+          >
+            About
+          </button>
+          <button 
+            onClick={() => {
+              // In a real app, this would call a logout function
+              alert('Logout functionality would be implemented here');
+            }}
+            style={{ 
+              display: 'block', 
+              width: '100%',
+              textAlign: 'left',
+              padding: '12px 15px', 
+              backgroundColor: 'transparent',
+              border: 'none',
+              color: '#EA4335',
+              cursor: 'pointer',
+              fontSize: '14px'
+            }}
+          >
+            Logout
+          </button>
         </div>
-      </div>
+      )}
     </div>
   );
 };
 
-// About page
-const About = () => {
-  return (
-    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
-      <h1>About Kivity</h1>
-      <p style={{ fontSize: '18px', lineHeight: '1.6' }}>
-        Kivity is an after-school activity scheduler designed to help parents manage and coordinate their children's activities.
-      </p>
-      
-      <div style={{ 
-        backgroundColor: 'white', 
-        padding: '20px', 
-        borderRadius: '8px', 
-        marginTop: '30px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        <h2>Our Mission</h2>
-        <p style={{ lineHeight: '1.6' }}>
-          Our mission is to simplify the scheduling process for families, reducing the mental load of activity management
-          and enabling better coordination between parents, children, and caregivers.
-        </p>
-      </div>
-      
-      <div style={{ 
-        backgroundColor: 'white', 
-        padding: '20px', 
-        borderRadius: '8px', 
-        marginTop: '20px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        <h2>Features</h2>
-        <ul style={{ lineHeight: '1.8' }}>
-          <li><strong>Calendar Management:</strong> View all your children's activities in one place</li>
-          <li><strong>Activity Scheduling:</strong> Create and manage recurring activities</li>
-          <li><strong>Child Profiles:</strong> Organize activities by child with color coding</li>
-          <li><strong>PDF Exports:</strong> Create printable schedules for reference</li>
-          <li><strong>Co-Parent Coordination:</strong> Share schedules with other family members (Premium)</li>
-          <li><strong>Conflict Detection:</strong> Get alerts when activities overlap (Premium)</li>
-        </ul>
-      </div>
-      
-      <div style={{ 
-        backgroundColor: 'white', 
-        padding: '20px', 
-        borderRadius: '8px', 
-        marginTop: '20px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        <h2>Development Status</h2>
-        <p style={{ lineHeight: '1.6' }}>
-          Kivity is currently in development. This is a preview version designed to demonstrate the core functionality.
-        </p>
-      </div>
-    </div>
-  );
-};
-
-// Settings page
-const Settings = () => {
-  const { user } = useAuth();
+const SimpleApp = () => {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  // Settings state
+  const [darkMode, setDarkMode] = useState(false);
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [calendarSync, setCalendarSync] = useState(false);
   
-  return (
-    <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
-      <h1>Settings</h1>
-      
-      <div style={{ 
-        backgroundColor: 'white', 
-        padding: '20px', 
-        borderRadius: '8px', 
-        marginTop: '20px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        <h2>Account Information</h2>
-        <div style={{ marginTop: '20px' }}>
-          <p><strong>Email:</strong> {user?.email}</p>
-          <p><strong>Name:</strong> {user?.name}</p>
-          <p><strong>Account Type:</strong> Free Tier (Development)</p>
-        </div>
-      </div>
-      
-      <div style={{ 
-        backgroundColor: 'white', 
-        padding: '20px', 
-        borderRadius: '8px', 
-        marginTop: '20px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        <h2>Preferences</h2>
-        <div style={{ marginTop: '20px' }}>
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-              Default Calendar View
-            </label>
-            <select 
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
-                border: '1px solid #ccc',
-                borderRadius: '4px'
-              }}
-            >
-              <option value="week">Week</option>
-              <option value="month">Month</option>
-              <option value="day">Day</option>
-            </select>
-          </div>
-          
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
-              Time Format
-            </label>
-            <select 
-              style={{ 
-                width: '100%', 
-                padding: '10px', 
-                border: '1px solid #ccc',
-                borderRadius: '4px'
-              }}
-            >
-              <option value="12">12-hour (AM/PM)</option>
-              <option value="24">24-hour</option>
-            </select>
-          </div>
-          
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ 
-              display: 'flex', 
-              alignItems: 'center', 
-              fontWeight: 'bold',
-              cursor: 'pointer'
-            }}>
-              <input 
-                type="checkbox" 
-                style={{ marginRight: '10px', width: '18px', height: '18px' }}
-              />
-              Email Notifications
-            </label>
-          </div>
-        </div>
-        
-        <button 
-          style={{ 
-            padding: '10px 20px', 
-            backgroundColor: '#4a6da7', 
-            color: 'white', 
-            border: 'none', 
-            borderRadius: '4px', 
-            cursor: 'pointer',
-            fontSize: '16px',
-            marginTop: '10px'
-          }}
-        >
-          Save Preferences
-        </button>
-      </div>
-      
-      <div style={{ 
-        backgroundColor: 'white', 
-        padding: '20px', 
-        borderRadius: '8px', 
-        marginTop: '20px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        <h2>Premium Features</h2>
-        <p style={{ marginTop: '10px', lineHeight: '1.6' }}>
-          Upgrade to Premium to unlock more features like co-parent coordination, 
-          conflict detection, and enhanced PDF exports.
-        </p>
-        <button 
-          style={{ 
-            padding: '10px 20px', 
-            backgroundColor: '#f50057', 
-            color: 'white', 
-            border: 'none', 
-            borderRadius: '4px', 
-            cursor: 'pointer',
-            fontSize: '16px',
-            marginTop: '10px'
-          }}
-        >
-          Upgrade to Premium
-        </button>
-      </div>
-    </div>
-  );
-};
-
-// Layout component
-const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
     <div style={{ 
       fontFamily: 'Arial, sans-serif',
-      backgroundColor: '#f9f9f9',
-      minHeight: '100vh'
+      margin: 0,
+      padding: 0,
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column'
     }}>
       <header style={{ 
-        backgroundColor: '#4a6da7', 
+        backgroundColor: '#4285F4', 
         color: 'white',
-        padding: '15px 20px',
+        padding: '1rem',
         boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
       }}>
         <div style={{ 
@@ -654,119 +157,620 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             <h1 style={{ margin: 0, fontSize: '24px' }}>Kivity</h1>
             <p style={{ margin: '5px 0 0 0', fontSize: '14px' }}>After-School Activity Scheduler</p>
           </div>
-          <Navigation />
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <nav style={{ marginRight: '20px' }}>
+              <button 
+                onClick={() => setActiveTab('dashboard')}
+                style={{ 
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  color: 'white', 
+                  marginRight: '15px', 
+                  padding: '3px 0',
+                  cursor: 'pointer',
+                  borderBottom: activeTab === 'dashboard' ? '2px solid white' : 'none',
+                  fontFamily: 'inherit',
+                  fontSize: '16px'
+                }}
+              >
+                Dashboard
+              </button>
+              <button 
+                onClick={() => setActiveTab('children')}
+                style={{ 
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  color: 'white', 
+                  marginRight: '15px', 
+                  padding: '3px 0',
+                  cursor: 'pointer',
+                  borderBottom: activeTab === 'children' ? '2px solid white' : 'none',
+                  fontFamily: 'inherit',
+                  fontSize: '16px'
+                }}
+              >
+                Children
+              </button>
+              <button 
+                onClick={() => setActiveTab('activities')}
+                style={{ 
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  color: 'white', 
+                  marginRight: '15px', 
+                  padding: '3px 0',
+                  cursor: 'pointer',
+                  borderBottom: activeTab === 'activities' ? '2px solid white' : 'none',
+                  fontFamily: 'inherit',
+                  fontSize: '16px'
+                }}
+              >
+                Activities
+              </button>
+              <button 
+                onClick={() => setActiveTab('profile')}
+                style={{ 
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  color: 'white', 
+                  padding: '3px 0',
+                  cursor: 'pointer',
+                  borderBottom: activeTab === 'profile' ? '2px solid white' : 'none',
+                  fontFamily: 'inherit',
+                  fontSize: '16px'
+                }}
+              >
+                Profile
+              </button>
+            </nav>
+            <UserAvatarMenu setActiveTab={setActiveTab} />
+          </div>
         </div>
       </header>
       
-      <main style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        {children}
+      <main style={{ flex: 1, maxWidth: '1200px', margin: '0 auto', padding: '2rem' }}>
+        {activeTab === 'dashboard' && (
+          <>
+            <h2>Dashboard</h2>
+            <p>Welcome to your Kivity dashboard! Manage your children's activities all in one place.</p>
+            
+            <div style={{ 
+              display: 'grid', 
+              gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', 
+              gap: '20px',
+              marginTop: '20px'
+            }}>
+              <div 
+                onClick={() => setActiveTab('children')}
+                style={{ 
+                  backgroundColor: 'white',
+                  padding: '20px',
+                  borderRadius: '8px',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                  cursor: 'pointer',
+                  transition: 'transform 0.2s, box-shadow 0.2s'
+                }}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-5px)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                }}
+              >
+                <h3>Children</h3>
+                <p>Manage your children's profiles</p>
+              </div>
+              
+              <div 
+                onClick={() => setActiveTab('activities')}
+                style={{ 
+                  backgroundColor: 'white',
+                  padding: '20px',
+                  borderRadius: '8px',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                  cursor: 'pointer',
+                  transition: 'transform 0.2s, box-shadow 0.2s'
+                }}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-5px)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                }}
+              >
+                <h3>Activities</h3>
+                <p>Schedule and manage activities</p>
+              </div>
+              
+              <div 
+                onClick={() => setActiveTab('calendar')}
+                style={{ 
+                  backgroundColor: 'white',
+                  padding: '20px',
+                  borderRadius: '8px',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                  cursor: 'pointer',
+                  transition: 'transform 0.2s, box-shadow 0.2s'
+                }}
+                onMouseOver={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-5px)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+                }}
+                onMouseOut={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                }}
+              >
+                <h3>Calendar</h3>
+                <p>View your schedule</p>
+              </div>
+            </div>
+          </>
+        )}
+        
+        {activeTab === 'children' && (
+          <>
+            <h2>Children</h2>
+            <p>Manage your children's profiles here.</p>
+            <button style={{ 
+              backgroundColor: '#4285F4', 
+              color: 'white', 
+              border: 'none', 
+              padding: '10px 15px', 
+              borderRadius: '4px',
+              cursor: 'pointer',
+              marginTop: '20px'
+            }}>
+              Add Child
+            </button>
+          </>
+        )}
+        
+        {activeTab === 'activities' && (
+          <>
+            <h2>Activities</h2>
+            <p>Schedule and manage activities for your children.</p>
+            <button style={{ 
+              backgroundColor: '#4285F4', 
+              color: 'white', 
+              border: 'none', 
+              padding: '10px 15px', 
+              borderRadius: '4px',
+              cursor: 'pointer',
+              marginTop: '20px'
+            }}>
+              Add Activity
+            </button>
+          </>
+        )}
+        
+        {activeTab === 'profile' && (
+          <>
+            <h2>Profile</h2>
+            <p>Manage your personal profile and account settings.</p>
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px'
+            }}>
+              <h3>Personal Information</h3>
+              <div style={{ marginTop: '15px' }}>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+                  Name
+                </label>
+                <input
+                  type="text"
+                  defaultValue="Developer User"
+                  style={{
+                    width: '100%',
+                    maxWidth: '300px',
+                    padding: '8px',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px'
+                  }}
+                />
+              </div>
+              <div style={{ marginTop: '15px' }}>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+                  Email
+                </label>
+                <input
+                  type="email"
+                  defaultValue="dev@example.com"
+                  style={{
+                    width: '100%',
+                    maxWidth: '300px',
+                    padding: '8px',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px'
+                  }}
+                />
+              </div>
+              <button style={{ 
+                backgroundColor: '#4285F4', 
+                color: 'white', 
+                border: 'none', 
+                padding: '10px 15px', 
+                borderRadius: '4px',
+                cursor: 'pointer',
+                marginTop: '20px'
+              }}>
+                Save Changes
+              </button>
+            </div>
+          </>
+        )}
+        
+        {activeTab === 'settings' && (
+          <>
+            <h2>Settings</h2>
+            <p>Customize your app preferences.</p>
+            
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px'
+            }}>
+              <h3>Appearance</h3>
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                marginTop: '10px' 
+              }}>
+                <input 
+                  type="checkbox" 
+                  id="darkMode" 
+                  checked={darkMode} 
+                  onChange={() => setDarkMode(!darkMode)}
+                  style={{ marginRight: '10px' }}
+                />
+                <label htmlFor="darkMode">Dark Mode</label>
+              </div>
+            </div>
+            
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px'
+            }}>
+              <h3>Notifications</h3>
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                marginTop: '10px' 
+              }}>
+                <input 
+                  type="checkbox" 
+                  id="emailNotifications" 
+                  checked={emailNotifications} 
+                  onChange={() => setEmailNotifications(!emailNotifications)}
+                  style={{ marginRight: '10px' }}
+                />
+                <label htmlFor="emailNotifications">Email Notifications</label>
+              </div>
+            </div>
+            
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px'
+            }}>
+              <h3>Calendar Integration</h3>
+              <div style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                marginTop: '10px' 
+              }}>
+                <input 
+                  type="checkbox" 
+                  id="calendarSync" 
+                  checked={calendarSync} 
+                  onChange={() => setCalendarSync(!calendarSync)}
+                  style={{ marginRight: '10px' }}
+                />
+                <label htmlFor="calendarSync">Sync with external calendars</label>
+              </div>
+            </div>
+            
+            <button style={{ 
+              backgroundColor: '#4285F4', 
+              color: 'white', 
+              border: 'none', 
+              padding: '10px 15px', 
+              borderRadius: '4px',
+              cursor: 'pointer',
+              marginTop: '20px'
+            }}>
+              Save Settings
+            </button>
+          </>
+        )}
+        
+        {activeTab === 'about' && (
+          <>
+            <h2>About Kivity</h2>
+            <p>Your solution for managing after-school activities.</p>
+            
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px'
+            }}>
+              <h3>Our Mission</h3>
+              <p>
+                Kivity is designed to help parents manage and coordinate their children's after-school activities.
+                We understand the challenges of juggling multiple schedules, coordinating with co-parents, and ensuring
+                your children get to enjoy their activities without the stress of scheduling conflicts.
+              </p>
+              <p>
+                Our goal is to simplify the organization of your family's busy schedule, reduce the mental load
+                of activity management, and help you focus on what matters most - enjoying quality time with your children.
+              </p>
+            </div>
+            
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px'
+            }}>
+              <h3>Key Features</h3>
+              <ul style={{ paddingLeft: '20px' }}>
+                <li style={{ margin: '10px 0' }}>Multiple children profiles with color coding</li>
+                <li style={{ margin: '10px 0' }}>Activity scheduling and management</li>
+                <li style={{ margin: '10px 0' }}>Calendar integration and conflict detection</li>
+                <li style={{ margin: '10px 0' }}>Co-parent coordination</li>
+                <li style={{ margin: '10px 0' }}>PDF exports for schedules</li>
+              </ul>
+            </div>
+            
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px'
+            }}>
+              <h3>Contact Us</h3>
+              <p>
+                We're constantly working to improve Kivity. If you have any questions, suggestions, or feedback,
+                please reach out to us at <strong>support@kivity.com</strong>.
+              </p>
+            </div>
+          </>
+        )}
+        
+        {activeTab === 'calendar' && (
+          <>
+            <h2>Calendar</h2>
+            <p>View and manage your schedule in calendar format.</p>
+            
+            <div style={{ 
+              backgroundColor: 'white',
+              padding: '20px',
+              borderRadius: '8px',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              marginTop: '20px',
+              minHeight: '400px'
+            }}>
+              <div style={{ 
+                display: 'flex', 
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '20px'
+              }}>
+                <h3 style={{ margin: 0 }}>March 2025</h3>
+                <div>
+                  <button style={{ 
+                    backgroundColor: 'transparent',
+                    border: '1px solid #ddd',
+                    padding: '5px 15px',
+                    marginRight: '10px',
+                    borderRadius: '4px',
+                    cursor: 'pointer'
+                  }}>
+                    Today
+                  </button>
+                  <button style={{ 
+                    backgroundColor: 'transparent',
+                    border: '1px solid #ddd',
+                    padding: '5px 10px',
+                    marginRight: '5px',
+                    borderRadius: '4px',
+                    cursor: 'pointer'
+                  }}>
+                    &lt;
+                  </button>
+                  <button style={{ 
+                    backgroundColor: 'transparent',
+                    border: '1px solid #ddd',
+                    padding: '5px 10px',
+                    borderRadius: '4px',
+                    cursor: 'pointer'
+                  }}>
+                    &gt;
+                  </button>
+                </div>
+              </div>
+              
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    <th style={{ padding: '10px', textAlign: 'center', borderBottom: '1px solid #eee' }}>Sun</th>
+                    <th style={{ padding: '10px', textAlign: 'center', borderBottom: '1px solid #eee' }}>Mon</th>
+                    <th style={{ padding: '10px', textAlign: 'center', borderBottom: '1px solid #eee' }}>Tue</th>
+                    <th style={{ padding: '10px', textAlign: 'center', borderBottom: '1px solid #eee' }}>Wed</th>
+                    <th style={{ padding: '10px', textAlign: 'center', borderBottom: '1px solid #eee' }}>Thu</th>
+                    <th style={{ padding: '10px', textAlign: 'center', borderBottom: '1px solid #eee' }}>Fri</th>
+                    <th style={{ padding: '10px', textAlign: 'center', borderBottom: '1px solid #eee' }}>Sat</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {/* Sample calendar data - Week 1 */}
+                  <tr>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>1</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>2</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>3</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>4</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>5</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>6</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>7</div>
+                    </td>
+                  </tr>
+                  {/* Week 2 with sample activities */}
+                  <tr>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>8</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>9</div>
+                      <div style={{ 
+                        backgroundColor: '#4285F4', 
+                        color: 'white', 
+                        padding: '2px 5px', 
+                        borderRadius: '3px', 
+                        fontSize: '12px',
+                        marginBottom: '2px'
+                      }}>
+                        Soccer 4-5pm
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>10</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>11</div>
+                      <div style={{ 
+                        backgroundColor: '#34A853', 
+                        color: 'white', 
+                        padding: '2px 5px', 
+                        borderRadius: '3px', 
+                        fontSize: '12px',
+                        marginBottom: '2px'
+                      }}>
+                        Piano 3-4pm
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>12</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>13</div>
+                    </td>
+                    <td style={{ padding: '10px', height: '80px', verticalAlign: 'top', border: '1px solid #eee' }}>
+                      <div style={{ fontWeight: 'bold', marginBottom: '5px' }}>14</div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              
+              <button style={{ 
+                backgroundColor: '#4285F4', 
+                color: 'white', 
+                border: 'none', 
+                padding: '10px 15px', 
+                borderRadius: '4px',
+                cursor: 'pointer',
+                marginTop: '20px'
+              }}>
+                Add Event
+              </button>
+            </div>
+          </>
+        )}
       </main>
       
       <footer style={{ 
-        backgroundColor: '#333', 
+        backgroundColor: '#4285F4', 
         color: 'white',
-        padding: '20px',
-        marginTop: '40px'
+        padding: '1rem',
+        marginTop: 'auto'
       }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', textAlign: 'center' }}>
           <p>© 2025 Kivity - After-School Activity Scheduler</p>
-          <p style={{ fontSize: '14px', marginTop: '5px' }}>
-            <Link to="/about" style={{ color: 'white', textDecoration: 'none', margin: '0 10px' }}>About</Link> |
-            <Link to="/" style={{ color: 'white', textDecoration: 'none', margin: '0 10px' }}>Home</Link> |
-            <Link to="/settings" style={{ color: 'white', textDecoration: 'none', margin: '0 10px' }}>Settings</Link>
-          </p>
+          <div style={{ marginTop: '10px' }}>
+            <button 
+              onClick={() => setActiveTab('about')}
+              style={{ 
+                backgroundColor: 'transparent',
+                border: 'none',
+                color: 'white',
+                margin: '0 10px', 
+                cursor: 'pointer',
+                fontSize: '14px'
+              }}
+            >
+              About
+            </button>
+            <span style={{ color: 'rgba(255,255,255,0.7)' }}>|</span>
+            <button 
+              onClick={() => setActiveTab('dashboard')}
+              style={{ 
+                backgroundColor: 'transparent',
+                border: 'none',
+                color: 'white',
+                margin: '0 10px', 
+                cursor: 'pointer',
+                fontSize: '14px'
+              }}
+            >
+              Home
+            </button>
+            <span style={{ color: 'rgba(255,255,255,0.7)' }}>|</span>
+            <button 
+              onClick={() => setActiveTab('settings')}
+              style={{ 
+                backgroundColor: 'transparent',
+                border: 'none',
+                color: 'white',
+                margin: '0 10px', 
+                cursor: 'pointer',
+                fontSize: '14px'
+              }}
+            >
+              Settings
+            </button>
+          </div>
         </div>
       </footer>
     </div>
   );
 };
 
-// Main App
-const App = () => {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Layout>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/dashboard" element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/about" element={
-              <ProtectedRoute>
-                <About />
-              </ProtectedRoute>
-            } />
-            <Route path="/settings" element={
-              <ProtectedRoute>
-                <Settings />
-              </ProtectedRoute>
-            } />
-            <Route path="/children" element={
-              <ProtectedRoute>
-                <Children />
-              </ProtectedRoute>
-            } />
-            <Route path="/profile" element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            } />
-            <Route path="/activities" element={
-              <ProtectedRoute>
-                <Activities />
-              </ProtectedRoute>
-            } />
-            <Route path="/calendar" element={
-              <ProtectedRoute>
-                <div style={{ padding: '20px' }}>
-                  <h1>Calendar View</h1>
-                  <p>The calendar view will be implemented in a future update.</p>
-                  <div style={{ 
-                    backgroundColor: 'white', 
-                    padding: '30px', 
-                    borderRadius: '8px', 
-                    marginTop: '20px',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                    textAlign: 'center'
-                  }}>
-                    <h3>Coming Soon</h3>
-                    <p>The calendar feature is under development. Check back later!</p>
-                    <Link to="/dashboard" style={{ 
-                      display: 'inline-block',
-                      marginTop: '20px',
-                      padding: '10px 20px',
-                      backgroundColor: '#4a6da7',
-                      color: 'white',
-                      textDecoration: 'none',
-                      borderRadius: '4px',
-                      fontSize: '16px'
-                    }}>
-                      Return to Dashboard
-                    </Link>
-                  </div>
-                </div>
-              </ProtectedRoute>
-            } />
-            <Route path="/" element={<Navigate to="/login" />} />
-            <Route path="*" element={<Navigate to="/login" />} />
-          </Routes>
-        </Layout>
-      </AuthProvider>
-    </BrowserRouter>
-  );
-};
-
-// Render the app
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
 
 root.render(
   <React.StrictMode>
-    <App />
+    <SimpleApp />
   </React.StrictMode>
 ); 
