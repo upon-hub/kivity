@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Box, 
   Typography, 
@@ -16,7 +16,11 @@ import {
   useTheme,
   Divider,
   Button,
-  ButtonGroup
+  ButtonGroup,
+  FormControlLabel,
+  Switch,
+  Chip,
+  Stack
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView.tsx';
 
@@ -77,15 +81,49 @@ const mockActivities = [
     childName: 'Emma',
     startTime: '15:00',
     endTime: '16:00',
+  },
+  // Early morning activities
+  {
+    id: '8',
+    title: 'Morning Swim',
+    date: new Date(new Date().setDate(new Date().getDate() + 1)),
+    childName: 'Emma',
+    startTime: '08:30',
+    endTime: '09:30',
+  },
+  {
+    id: '9',
+    title: 'Chess Club',
+    date: new Date(new Date().setDate(new Date().getDate() + 3)),
+    childName: 'Jack',
+    startTime: '09:00',
+    endTime: '10:30',
+  },
+  {
+    id: '10',
+    title: 'Evening Reading',
+    date: new Date(new Date().setDate(new Date().getDate() + 4)),
+    childName: 'Emma',
+    startTime: '19:30',
+    endTime: '20:30',
   }
 ];
 
-// Generate afternoon time slots (12:00 PM - 8:00 PM) in 30-minute increments
-const generateAfternoonTimeSlots = () => {
+// Time periods for filtering
+const timePeriods = [
+  { label: "All Day (8AM-8PM)", value: "all", startHour: 8, endHour: 20 },
+  { label: "Morning (8AM-12PM)", value: "morning", startHour: 8, endHour: 12 },
+  { label: "Afternoon (12PM-5PM)", value: "afternoon", startHour: 12, endHour: 17 },
+  { label: "Evening (5PM-8PM)", value: "evening", startHour: 17, endHour: 20 }
+];
+
+// Generate full-day time slots based on selected time period
+const generateDynamicTimeSlots = (selectedPeriod, increment = 30) => {
+  const period = timePeriods.find(p => p.value === selectedPeriod) || timePeriods[0];
   const slots = [];
-  // From 12:00 PM to 8:00 PM (12-20 in 24h format)
-  for (let hour = 12; hour <= 20; hour++) {
-    for (let minute = 0; minute < 60; minute += 30) {
+  
+  for (let hour = period.startHour; hour < period.endHour; hour++) {
+    for (let minute = 0; minute < 60; minute += increment) {
       const formattedHour = hour.toString().padStart(2, '0');
       const formattedMinute = minute.toString().padStart(2, '0');
       const time24h = `${formattedHour}:${formattedMinute}`;
@@ -94,22 +132,23 @@ const generateAfternoonTimeSlots = () => {
       let displayHour = hour % 12;
       if (displayHour === 0) displayHour = 12;
       const ampm = hour >= 12 ? 'PM' : 'AM';
-      const displayTime = `${displayHour}:${formattedMinute.padStart(2, '0')} ${ampm}`;
+      const displayTime = `${displayHour}:${formattedMinute} ${ampm}`;
       
       slots.push({
         time24h, 
-        displayTime
+        displayTime,
+        hour,
+        minute
       });
     }
   }
   return slots;
 };
 
-const timeSlots = generateAfternoonTimeSlots();
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const shortDaysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const getActivityForTimeSlot = (day, timeSlot) => {
+const getActivitiesForTimeSlot = (day, timeSlot, activitiesData) => {
   const dayNumber = daysOfWeek.indexOf(day);
   const today = new Date();
   const currentDayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ...
@@ -124,7 +163,7 @@ const getActivityForTimeSlot = (day, timeSlot) => {
   // Format the target date for comparison
   const targetDateString = targetDate.toDateString();
   
-  return mockActivities.find(activity => {
+  return activitiesData.filter(activity => {
     const activityDate = new Date(activity.date).toDateString();
     return activityDate === targetDateString && 
            timeSlot.time24h >= activity.startTime && 
@@ -137,9 +176,72 @@ const Calendar: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
   const [activeTab, setActiveTab] = useState(0);
+  const [timePeriod, setTimePeriod] = useState("all");
+  const [collapseEmpty, setCollapseEmpty] = useState(true);
+  const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
+
+  // Generate time slots based on selected period
+  const timeSlots = useMemo(
+    () => generateDynamicTimeSlots(timePeriod),
+    [timePeriod]
+  );
+
+  // Adjust activities for week offset
+  const adjustedActivities = useMemo(() => {
+    if (currentWeekOffset === 0) return mockActivities;
+    
+    return mockActivities.map(activity => {
+      const newDate = new Date(activity.date);
+      newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
+      return { ...activity, date: newDate };
+    });
+  }, [currentWeekOffset]);
+
+  // Filter slots that have activities if collapseEmpty is enabled
+  const visibleTimeSlots = useMemo(() => {
+    if (!collapseEmpty) return timeSlots;
+    
+    return timeSlots.filter(slot => {
+      // Check if any day has an activity in this slot
+      return daysOfWeek.some(day => {
+        const activities = getActivitiesForTimeSlot(day, slot, adjustedActivities);
+        return activities.length > 0;
+      });
+    });
+  }, [timeSlots, collapseEmpty, adjustedActivities]);
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
+  };
+
+  const handleTimePeriodChange = (period) => {
+    setTimePeriod(period);
+  };
+
+  const navigateWeek = (offset) => {
+    setCurrentWeekOffset(currentWeekOffset + offset);
+  };
+
+  const resetToCurrentWeek = () => {
+    setCurrentWeekOffset(0);
+  };
+
+  // Get week date range for display
+  const getWeekDateRange = () => {
+    const today = new Date();
+    const currentDayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ...
+    const adjustedCurrentDay = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1;
+    
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - adjustedCurrentDay + (currentWeekOffset * 7));
+    
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6);
+    
+    const startDateStr = startOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const endDateStr = endOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    
+    return `${startDateStr} - ${endDateStr}`;
   };
 
   return (
@@ -173,20 +275,65 @@ const Calendar: React.FC = () => {
 
       {activeTab === 0 && (
         <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-            <Typography variant="h6" gutterBottom>
-              Weekly Schedule
-            </Typography>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: isMobile ? 'column' : 'row',
+            justifyContent: 'space-between', 
+            alignItems: isMobile ? 'flex-start' : 'center', 
+            mb: 2,
+            gap: 2
+          }}>
+            <Box>
+              <Typography variant="h6" sx={{ mb: 0.5 }}>
+                Weekly Schedule
+              </Typography>
+              <Typography variant="subtitle2" color="text.secondary">
+                {getWeekDateRange()}
+              </Typography>
+            </Box>
+            
             <ButtonGroup size="small" variant="outlined">
-              <Button>Prev Week</Button>
-              <Button>This Week</Button>
-              <Button>Next Week</Button>
+              <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
+              <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
+              <Button onClick={() => navigateWeek(1)}>Next Week</Button>
             </ButtonGroup>
           </Box>
           
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2 }}>
-            Showing afternoon activities (12:00 PM - 8:00 PM)
-          </Typography>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: isMobile ? 'column' : 'row',
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            mb: 2,
+            gap: 1,
+            flexWrap: 'wrap'
+          }}>
+            <Stack direction="row" spacing={1} sx={{ mb: isMobile ? 1 : 0, flexWrap: 'wrap', gap: 1 }}>
+              {timePeriods.map(period => (
+                <Chip 
+                  key={period.value}
+                  label={period.label} 
+                  onClick={() => handleTimePeriodChange(period.value)}
+                  color={timePeriod === period.value ? "primary" : "default"}
+                  variant={timePeriod === period.value ? "filled" : "outlined"}
+                  sx={{ mb: isMobile ? 1 : 0 }}
+                />
+              ))}
+            </Stack>
+            
+            <FormControlLabel
+              control={
+                <Switch 
+                  checked={collapseEmpty} 
+                  onChange={(e) => setCollapseEmpty(e.target.checked)}
+                  color="primary"
+                  size="small"
+                />
+              }
+              label="Hide empty slots"
+              sx={{ ml: 0 }}
+            />
+          </Box>
           
           <TableContainer component={Paper} sx={{ 
             maxHeight: 600, 
@@ -212,39 +359,67 @@ const Calendar: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {timeSlots.map((timeSlot) => (
-                  <TableRow key={timeSlot.time24h} sx={{ '&:nth-of-type(even)': { backgroundColor: '#f5f5f5' } }}>
-                    <TableCell sx={{ fontWeight: 'medium', whiteSpace: 'nowrap' }}>
-                      {timeSlot.displayTime}
+                {visibleTimeSlots.length > 0 ? (
+                  visibleTimeSlots.map((timeSlot) => (
+                    <TableRow key={timeSlot.time24h} sx={{ '&:nth-of-type(even)': { backgroundColor: '#f5f5f5' } }}>
+                      <TableCell sx={{ fontWeight: 'medium', whiteSpace: 'nowrap' }}>
+                        {timeSlot.displayTime}
+                      </TableCell>
+                      {daysOfWeek.map((day) => {
+                        const activities = getActivitiesForTimeSlot(day, timeSlot, adjustedActivities);
+                        return (
+                          <TableCell key={`${day}-${timeSlot.time24h}`} align="center">
+                            {activities.length > 0 && (
+                              <Box sx={{ 
+                                p: isMobile ? 0.5 : 1, 
+                                backgroundColor: activities[0].childName === 'Emma' ? 'primary.light' : 'secondary.light', 
+                                color: activities[0].childName === 'Emma' ? 'primary.contrastText' : 'secondary.contrastText',
+                                borderRadius: 1,
+                                fontSize: isMobile ? '0.65rem' : '0.75rem',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis'
+                              }}>
+                                <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
+                                  {activities[0].title}
+                                </Typography>
+                                <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
+                                  {activities[0].childName} • {activities[0].startTime}-{activities[0].endTime}
+                                </Typography>
+                                {activities.length > 1 && (
+                                  <Typography variant="caption" sx={{ 
+                                    display: 'block',
+                                    mt: 0.5,
+                                    fontStyle: 'italic',
+                                    fontSize: '0.65rem'
+                                  }}>
+                                    +{activities.length - 1} more
+                                  </Typography>
+                                )}
+                              </Box>
+                            )}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        No activities scheduled during this time period.
+                      </Typography>
+                      <Button 
+                        size="small" 
+                        variant="outlined" 
+                        sx={{ mt: 1 }}
+                        onClick={() => setCollapseEmpty(false)}
+                      >
+                        Show all time slots
+                      </Button>
                     </TableCell>
-                    {daysOfWeek.map((day) => {
-                      const activity = getActivityForTimeSlot(day, timeSlot);
-                      return (
-                        <TableCell key={`${day}-${timeSlot.time24h}`} align="center">
-                          {activity && (
-                            <Box sx={{ 
-                              p: isMobile ? 0.5 : 1, 
-                              backgroundColor: 'primary.light', 
-                              color: 'primary.contrastText',
-                              borderRadius: 1,
-                              fontSize: isMobile ? '0.65rem' : '0.75rem',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis'
-                            }}>
-                              <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
-                                {activity.title}
-                              </Typography>
-                              <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
-                                {activity.childName} • {activity.startTime}-{activity.endTime}
-                              </Typography>
-                            </Box>
-                          )}
-                        </TableCell>
-                      );
-                    })}
                   </TableRow>
-                ))}
+                )}
               </TableBody>
             </Table>
           </TableContainer>
@@ -266,7 +441,8 @@ const Calendar: React.FC = () => {
                 <Paper 
                   sx={{ 
                     p: isMobile ? 1.5 : 2, 
-                    borderLeft: '4px solid #4285F4',
+                    borderLeft: '4px solid',
+                    borderColor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main',
                     height: '100%'
                   }}
                   elevation={1}
