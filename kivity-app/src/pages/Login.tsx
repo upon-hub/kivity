@@ -10,7 +10,9 @@ import {
   Paper,
   Alert,
   Divider,
+  IconButton,
 } from '@mui/material';
+import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext.tsx';
 
 const Login = () => {
@@ -50,6 +52,17 @@ const Login = () => {
           alignItems: 'center',
         }}
       >
+        <Box sx={{ alignSelf: 'flex-start', mb: 2 }}>
+          <IconButton 
+            component={RouterLink} 
+            to="/" 
+            color="primary"
+            aria-label="back to home"
+          >
+            <ArrowBackIcon />
+          </IconButton>
+        </Box>
+        
         <Paper
           elevation={3}
           sx={{
@@ -58,16 +71,24 @@ const Login = () => {
             flexDirection: 'column',
             alignItems: 'center',
             width: '100%',
+            borderRadius: 2,
           }}
         >
-          <Typography component="h1" variant="h5">
+          <Typography 
+            component="h1" 
+            variant="h4" 
+            color="primary.main" 
+            sx={{ fontWeight: 'bold', mb: 3 }}
+          >
             Sign in to Kivity
           </Typography>
+          
           {error && (
-            <Alert severity="error" sx={{ mt: 2, width: '100%' }}>
+            <Alert severity="error" sx={{ mt: 2, width: '100%', mb: 2 }}>
               {error}
             </Alert>
           )}
+          
           <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1, width: '100%' }}>
             <TextField
               margin="normal"
@@ -97,7 +118,13 @@ const Login = () => {
               type="submit"
               fullWidth
               variant="contained"
-              sx={{ mt: 3, mb: 2 }}
+              sx={{ 
+                mt: 3, 
+                mb: 2,
+                py: 1.5,
+                fontWeight: 'medium',
+                fontSize: '1rem'
+              }}
               disabled={loading}
             >
               Sign In
@@ -109,7 +136,7 @@ const Login = () => {
             </Box>
             
             {/* Development mode login option */}
-            <Box sx={{ mt: 3, mb: 1 }}>
+            <Box sx={{ mt: 4, mb: 1 }}>
               <Divider>
                 <Typography variant="caption" color="text.secondary">
                   Development Mode

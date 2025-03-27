@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext.tsx';
 import AppLayout from '../components/Layout/AppLayout.tsx';
 
 // Lazy load components
+const Landing = React.lazy(() => import('../pages/Landing.tsx'));
 const Login = React.lazy(() => import('../pages/Login.tsx'));
 const Register = React.lazy(() => import('../pages/Register.tsx'));
 const Dashboard = React.lazy(() => import('../pages/Dashboard.tsx'));
@@ -19,7 +20,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   const { currentUser } = useAuth();
   
   if (!currentUser) {
-    return <Navigate to="/login" />;
+    return <Navigate to="/" />;
   }
 
   return <AppLayout>{children}</AppLayout>;
@@ -32,13 +33,14 @@ const AppRoutes = () => {
     <React.Suspense fallback={<div>Loading...</div>}>
       <Routes>
         {/* Public routes */}
+        <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         
-        {/* Redirect root to dashboard if logged in, otherwise to login */}
+        {/* Redirect to dashboard if logged in */}
         <Route 
-          path="/" 
-          element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} 
+          path="/home" 
+          element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/" />} 
         />
         
         {/* Protected routes */}
@@ -99,8 +101,8 @@ const AppRoutes = () => {
           }
         />
         
-        {/* Catch all - redirect to login or dashboard */}
-        <Route path="*" element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/login" />} />
+        {/* Catch all - redirect to landing or dashboard */}
+        <Route path="*" element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/" />} />
       </Routes>
     </React.Suspense>
   );

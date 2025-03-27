@@ -28,7 +28,11 @@ import {
   FormGroup,
   Snackbar,
   Alert,
-  ListItemText
+  ListItemText,
+  useTheme,
+  useMediaQuery,
+  Fab,
+  Menu
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -38,7 +42,8 @@ import {
   CalendarMonth as CalendarIcon,
   Schedule as ScheduleIcon,
   LocationOn as LocationIcon,
-  Notes as NotesIcon
+  Notes as NotesIcon,
+  FilterList as FilterIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext.tsx';
 import { deepOrange, deepPurple, blue, pink, green, red, amber, teal, indigo } from '@mui/material/colors';
@@ -208,6 +213,10 @@ const emptyActivity: Activity = {
 
 const Activities: React.FC = () => {
   const { user } = useAuth();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+  
   const [activities, setActivities] = useState<Activity[]>(mockActivities);
   const [children, setChildren] = useState<Child[]>(mockChildren);
   const [isLoading, setIsLoading] = useState(true);
@@ -216,7 +225,11 @@ const Activities: React.FC = () => {
   const [currentActivity, setCurrentActivity] = useState<Activity>(emptyActivity);
   const [filter, setFilter] = useState('all');
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
-
+  
+  // For mobile filter menu
+  const [filterAnchorEl, setFilterAnchorEl] = useState<null | HTMLElement>(null);
+  const openFilterMenu = Boolean(filterAnchorEl);
+  
   useEffect(() => {
     // Simulate API call to fetch data
     setTimeout(() => {
@@ -225,6 +238,19 @@ const Activities: React.FC = () => {
       setIsLoading(false);
     }, 300);
   }, []);
+
+  const handleFilterClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setFilterAnchorEl(event.currentTarget);
+  };
+
+  const handleFilterClose = () => {
+    setFilterAnchorEl(null);
+  };
+
+  const handleFilterSelect = (value: string) => {
+    setFilter(value);
+    handleFilterClose();
+  };
 
   const handleAddDialogOpen = () => {
     setCurrentActivity({
@@ -363,185 +389,311 @@ const Activities: React.FC = () => {
     : activities.filter(activity => activity.children.includes(filter));
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1">
+    <Box sx={{ p: isMobile ? 2 : 3 }}>
+      {/* Mobile-optimized header */}
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h5" component="h1" sx={{ mb: 2, fontSize: { xs: '1.5rem', sm: '2rem' } }}>
           Activities Management
         </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <FormControl variant="outlined" size="small" sx={{ minWidth: 150 }}>
-            <InputLabel id="filter-label">Filter by Child</InputLabel>
-            <Select
-              labelId="filter-label"
-              id="filter"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value as string)}
-              label="Filter by Child"
+        
+        {/* Controls - adaptive for mobile/desktop */}
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: isMobile ? 'column' : 'row',
+          gap: 2,
+          justifyContent: 'space-between', 
+          alignItems: isMobile ? 'stretch' : 'center',
+          width: '100%'
+        }}>
+          {/* Desktop filter */}
+          {!isMobile && (
+            <FormControl variant="outlined" size="small" sx={{ minWidth: 200 }}>
+              <InputLabel id="filter-label">Filter by Child</InputLabel>
+              <Select
+                labelId="filter-label"
+                id="filter"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value as string)}
+                label="Filter by Child"
+              >
+                <MenuItem value="all">All Children</MenuItem>
+                {children.map(child => (
+                  <MenuItem key={child.id} value={child.id}>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <Box sx={{ 
+                        width: 12, 
+                        height: 12, 
+                        borderRadius: '50%', 
+                        bgcolor: child.colorCode,
+                        mr: 1
+                      }} />
+                      {child.name}
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
+          
+          {/* Mobile filter button and add button */}
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: isMobile ? 'space-between' : 'flex-end',
+            width: '100%', 
+            gap: 1 
+          }}>
+            {isMobile && (
+              <>
+                <Button
+                  variant="outlined"
+                  startIcon={<FilterIcon />}
+                  onClick={handleFilterClick}
+                  sx={{ flexGrow: 1 }}
+                >
+                  {filter === 'all' ? 'All Children' : children.find(c => c.id === filter)?.name || 'Filter'}
+                </Button>
+                <Menu
+                  anchorEl={filterAnchorEl}
+                  open={openFilterMenu}
+                  onClose={handleFilterClose}
+                  PaperProps={{
+                    style: {
+                      width: '200px',
+                    },
+                  }}
+                >
+                  <MenuItem
+                    selected={filter === 'all'}
+                    onClick={() => handleFilterSelect('all')}
+                    sx={{ fontSize: '1rem' }}
+                  >
+                    All Children
+                  </MenuItem>
+                  <Divider />
+                  {children.map(child => (
+                    <MenuItem 
+                      key={child.id} 
+                      onClick={() => handleFilterSelect(child.id)}
+                      selected={filter === child.id}
+                      sx={{ fontSize: '1rem' }}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                        <Box sx={{ 
+                          width: 12, 
+                          height: 12, 
+                          borderRadius: '50%', 
+                          bgcolor: child.colorCode,
+                          mr: 1
+                        }} />
+                        {child.name}
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </>
+            )}
+            
+            <Button 
+              variant="contained" 
+              startIcon={<AddIcon />}
+              onClick={handleAddDialogOpen}
+              sx={{ 
+                whiteSpace: 'nowrap',
+                flexGrow: isMobile ? 1 : 0
+              }}
             >
-              <MenuItem value="all">All Children</MenuItem>
-              {children.map(child => (
-                <MenuItem key={child.id} value={child.id}>
-                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                    <Box sx={{ 
-                      width: 12, 
-                      height: 12, 
-                      borderRadius: '50%', 
-                      bgcolor: child.colorCode,
-                      mr: 1
-                    }} />
-                    {child.name}
-                  </Box>
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Button 
-            variant="contained" 
-            startIcon={<AddIcon />}
-            onClick={handleAddDialogOpen}
-          >
-            Add Activity
-          </Button>
+              Add Activity
+            </Button>
+          </Box>
         </Box>
       </Box>
 
       {/* Activities List */}
-      <Grid container spacing={3}>
-        {isLoading ? (
+      <Grid container spacing={isMobile ? 2 : 3}>
+        {filteredActivities.length === 0 ? (
           <Grid item xs={12}>
             <Paper sx={{ p: 3, textAlign: 'center' }}>
-              <Typography variant="body1">Loading activities...</Typography>
-            </Paper>
-          </Grid>
-        ) : filteredActivities.length === 0 ? (
-          <Grid item xs={12}>
-            <Paper sx={{ p: 3, textAlign: 'center' }}>
-              <Typography variant="body1" color="textSecondary">
-                No activities found. Click "Add Activity" to get started.
+              <Typography variant="body1" color="text.secondary" sx={{ fontSize: { xs: '1rem', sm: '1.1rem' } }}>
+                No activities added yet. Click "Add Activity" to get started.
               </Typography>
             </Paper>
           </Grid>
         ) : (
-          filteredActivities.map((activity) => {
-            const activityChildren = getActivityChildren(activity);
-            
-            return (
-              <Grid item xs={12} sm={6} md={4} key={activity.id}>
-                <Card sx={{ 
-                  position: 'relative',
-                  borderTop: `4px solid ${activity.colorCode}`,
-                  boxShadow: 3 
-                }}>
-                  <CardContent>
-                    <Typography variant="h6" component="div" gutterBottom>
+          filteredActivities.map((activity) => (
+            <Grid item xs={12} sm={6} lg={4} key={activity.id}>
+              <Card sx={{ 
+                position: 'relative',
+                borderLeft: `6px solid ${activity.colorCode}`,
+                boxShadow: 2,
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column'
+              }}>
+                <CardContent sx={{ flexGrow: 1, pb: 1 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                    <Typography 
+                      variant="h6" 
+                      component="h2" 
+                      sx={{ 
+                        fontWeight: 'bold',
+                        fontSize: { xs: '1.1rem', sm: '1.25rem' } 
+                      }}
+                    >
                       {activity.title}
                     </Typography>
-                    
-                    <Divider sx={{ my: 1.5 }} />
-                    
-                    <Box sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
-                      <ScheduleIcon sx={{ color: 'text.secondary', mr: 1, fontSize: 20 }} />
-                      <Typography variant="body2">
-                        {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
-                      </Typography>
-                    </Box>
-                    
-                    <Box sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
-                      <CalendarIcon sx={{ color: 'text.secondary', mr: 1, fontSize: 20 }} />
-                      <Typography variant="body2">
+                  </Box>
+                  
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
+                    {activity.children.map(childId => {
+                      const child = children.find(c => c.id === childId);
+                      return child ? (
+                        <Chip 
+                          key={childId}
+                          label={child.name}
+                          size={isMobile ? "small" : "medium"}
+                          sx={{ 
+                            bgcolor: child.colorCode, 
+                            color: 'white',
+                            fontSize: { xs: '0.75rem', sm: '0.85rem' }
+                          }}
+                        />
+                      ) : null;
+                    })}
+                  </Box>
+                  
+                  <Divider sx={{ my: 1.5 }} />
+                  
+                  <Box sx={{ 
+                    display: 'flex', 
+                    flexDirection: 'column',
+                    gap: 1.5
+                  }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <CalendarIcon sx={{ color: 'text.secondary', mr: 1, fontSize: { xs: '1.2rem', sm: '1.4rem' } }} />
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
+                      >
                         {formatDateForDisplay(activity.startDate)}
-                        {activity.endDate && ` - ${formatDateForDisplay(activity.endDate)}`}
+                        {activity.endDate && ` to ${formatDateForDisplay(activity.endDate)}`}
                       </Typography>
                     </Box>
                     
-                    <Box sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
-                      <Box sx={{ color: 'text.secondary', mr: 1, fontSize: 20, width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
-                          {formatRecurrence(activity).substring(0, 2)}
-                        </Typography>
-                      </Box>
-                      <Typography variant="body2">
-                        {formatRecurrence(activity)}
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <ScheduleIcon sx={{ color: 'text.secondary', mr: 1, fontSize: { xs: '1.2rem', sm: '1.4rem' } }} />
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
+                      >
+                        {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
+                        {activity.recurring && (
+                          <>
+                            {' • '}
+                            {activity.recurrencePattern === 'daily' ? 'Daily' : 
+                             activity.recurrencePattern === 'weekly' ? 
+                              `Weekly (${activity.recurrenceDays.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})` : 
+                              'Monthly'}
+                          </>
+                        )}
                       </Typography>
                     </Box>
                     
-                    {activity.location && (
-                      <Box sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
-                        <LocationIcon sx={{ color: 'text.secondary', mr: 1, fontSize: 20 }} />
-                        <Typography 
-                          variant="body2" 
-                          component="a"
-                          href={createMapLink(activity.location)}
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                      <LocationIcon sx={{ 
+                        color: 'text.secondary', 
+                        mr: 1, 
+                        mt: 0.2,
+                        fontSize: { xs: '1.2rem', sm: '1.4rem' } 
+                      }} />
+                      <Typography 
+                        variant="body2" 
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
+                      >
+                        <a 
+                          href={createMapLink(activity.location)} 
                           target="_blank"
                           rel="noopener noreferrer"
-                          sx={{ 
-                            color: 'primary.main',
-                            textDecoration: 'none',
-                            '&:hover': {
-                              textDecoration: 'underline',
-                            }
-                          }}
-                          onClick={(e) => {
-                            // Modern devices should handle opening maps apps natively
-                            // If needed, implement further platform-specific logic here
+                          style={{ 
+                            color: theme.palette.primary.main,
+                            textDecoration: 'none' 
                           }}
                         >
                           {activity.location}
-                        </Typography>
-                      </Box>
-                    )}
+                        </a>
+                      </Typography>
+                    </Box>
                     
                     {activity.notes && (
-                      <Box sx={{ mb: 1, display: 'flex', alignItems: 'center' }}>
-                        <NotesIcon sx={{ color: 'text.secondary', mr: 1, fontSize: 20 }} />
-                        <Typography variant="body2" noWrap>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                        <NotesIcon sx={{ 
+                          color: 'text.secondary', 
+                          mr: 1, 
+                          mt: 0.2,
+                          fontSize: { xs: '1.2rem', sm: '1.4rem' } 
+                        }} />
+                        <Typography 
+                          variant="body2" 
+                          color="text.secondary"
+                          sx={{ 
+                            fontStyle: 'italic',
+                            fontSize: { xs: '0.9rem', sm: '1rem' } 
+                          }}
+                        >
                           {activity.notes}
                         </Typography>
                       </Box>
                     )}
-                    
-                    <Box sx={{ mt: 2 }}>
-                      <Typography variant="body2" color="text.secondary" gutterBottom>
-                        Assigned to:
-                      </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {activityChildren.map(child => (
-                          <Chip
-                            key={child.id}
-                            label={child.name}
-                            size="small"
-                            sx={{ 
-                              backgroundColor: child.colorCode,
-                              color: 'white',
-                              fontWeight: 'medium'
-                            }}
-                          />
-                        ))}
-                      </Box>
-                    </Box>
-                  </CardContent>
-                  <CardActions sx={{ justifyContent: 'flex-end' }}>
-                    <IconButton 
-                      size="small" 
-                      onClick={() => handleEditDialogOpen(activity)}
-                      aria-label="edit activity"
-                    >
-                      <EditIcon />
-                    </IconButton>
-                    <IconButton 
-                      size="small" 
-                      onClick={() => handleDeleteActivity(activity.id)}
-                      aria-label="delete activity"
-                    >
-                      <DeleteIcon />
-                    </IconButton>
-                  </CardActions>
-                </Card>
-              </Grid>
-            );
-          })
+                  </Box>
+                </CardContent>
+                
+                <CardActions sx={{ 
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  p: 1.5,
+                  pt: 0
+                }}>
+                  <IconButton 
+                    size="small" 
+                    onClick={() => handleEditDialogOpen(activity)}
+                    color="primary"
+                    sx={{ fontSize: { xs: '1.1rem', sm: '1.2rem' } }}
+                  >
+                    <EditIcon />
+                  </IconButton>
+                  <IconButton 
+                    size="small" 
+                    //onClick={() => handleDeleteActivity(activity.id)}
+                    color="error"
+                    sx={{ fontSize: { xs: '1.1rem', sm: '1.2rem' } }}
+                  >
+                    <DeleteIcon />
+                  </IconButton>
+                </CardActions>
+              </Card>
+            </Grid>
+          ))
         )}
       </Grid>
+
+      {/* Mobile Floating Action Button for adding activity */}
+      {isMobile && (
+        <Fab 
+          color="primary" 
+          aria-label="add activity"
+          onClick={handleAddDialogOpen}
+          sx={{ 
+            position: 'fixed', 
+            bottom: 16, 
+            right: 16,
+            zIndex: 1000
+          }}
+        >
+          <AddIcon />
+        </Fab>
+      )}
 
       {/* Add/Edit Activity Dialog */}
       <Dialog 
@@ -801,16 +953,15 @@ const Activities: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar for feedback */}
-      <Snackbar 
-        open={snackbar.open} 
-        autoHideDuration={6000} 
+      {/* Snackbar for notifications */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
         onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
         <Alert 
           onClose={handleCloseSnackbar} 
-          severity={snackbar.severity} 
+          severity={snackbar.severity}
           sx={{ width: '100%' }}
         >
           {snackbar.message}
