@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Paper, Typography, Grid, List, ListItem, ListItemText, ListItemIcon } from '@mui/material';
+import { Box, Paper, Typography, Grid, List, ListItem, ListItemText, ListItemIcon, useMediaQuery, useTheme } from '@mui/material';
 import { Event as EventIcon } from '@mui/icons-material';
 
 interface Activity {
@@ -35,6 +35,8 @@ const SimpleCalendar: React.FC<{
   onDateSelect: (date: Date) => void,
   activities: Activity[]
 }> = ({ selectedDate, onDateSelect, activities }) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [currentMonth, setCurrentMonth] = useState(new Date(selectedDate));
   
   // Get the current month and year
@@ -62,7 +64,7 @@ const SimpleCalendar: React.FC<{
   };
   
   // Generate calendar days
-  const calendarDays = [];
+  const calendarDays: (Date | null)[] = [];
   
   // Add blank cells for days from previous month
   for (let i = 0; i < daysFromPrevMonth; i++) {
@@ -87,18 +89,42 @@ const SimpleCalendar: React.FC<{
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="button" onClick={() => navigateMonth(-1)} sx={{ cursor: 'pointer' }}>
+        <Typography 
+          variant="button" 
+          onClick={() => navigateMonth(-1)} 
+          sx={{ 
+            cursor: 'pointer',
+            px: 1,
+            py: 0.5,
+            borderRadius: 1,
+            '&:hover': {
+              backgroundColor: 'action.hover'
+            }
+          }}
+        >
           ◀ Prev
         </Typography>
         <Typography variant="h6">
           {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
         </Typography>
-        <Typography variant="button" onClick={() => navigateMonth(1)} sx={{ cursor: 'pointer' }}>
+        <Typography 
+          variant="button" 
+          onClick={() => navigateMonth(1)} 
+          sx={{ 
+            cursor: 'pointer',
+            px: 1,
+            py: 0.5,
+            borderRadius: 1,
+            '&:hover': {
+              backgroundColor: 'action.hover'
+            }
+          }}
+        >
           Next ▶
         </Typography>
       </Box>
       
-      <Grid container spacing={1}>
+      <Grid container spacing={isMobile ? 0.5 : 1}>
         {/* Weekday headers */}
         {weekdays.map(day => (
           <Grid item xs={12/7} key={`header-${day}`} sx={{ textAlign: 'center' }}>
@@ -131,8 +157,8 @@ const SimpleCalendar: React.FC<{
                   py: 1, 
                   cursor: 'pointer',
                   borderRadius: '50%',
-                  width: 36,
-                  height: 36,
+                  width: isMobile ? 28 : 36,
+                  height: isMobile ? 28 : 36,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -167,6 +193,8 @@ const SimpleCalendar: React.FC<{
 };
 
 const CalendarView: React.FC<CalendarViewProps> = ({ activities }) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
   // Filter activities for the selected date
@@ -183,8 +211,12 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities }) => {
   });
 
   return (
-    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-      <Paper elevation={2} sx={{ p: 2, flex: '1 1 auto', minWidth: 320 }}>
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: isMobile ? 'column' : 'row',
+      gap: 2
+    }}>
+      <Paper elevation={2} sx={{ p: 2, flex: 1, minWidth: isMobile ? 'auto' : 320 }}>
         <SimpleCalendar 
           selectedDate={selectedDate}
           onDateSelect={setSelectedDate}
@@ -192,14 +224,14 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities }) => {
         />
       </Paper>
 
-      <Paper elevation={2} sx={{ p: 2, flex: '1 1 auto', minWidth: 320 }}>
+      <Paper elevation={2} sx={{ p: 2, flex: 1, minWidth: isMobile ? 'auto' : 320 }}>
         <Typography variant="h6" gutterBottom>
           {formatDateForDisplay(selectedDate)}
         </Typography>
         {selectedDateActivities.length > 0 ? (
-          <List>
+          <List disablePadding>
             {selectedDateActivities.map((activity) => (
-              <ListItem key={activity.id}>
+              <ListItem key={activity.id} sx={{ px: isMobile ? 1 : 2 }}>
                 <ListItemIcon>
                   <EventIcon color="primary" />
                 </ListItemIcon>
