@@ -27,7 +27,7 @@ import {
   ListItemIcon,
   Avatar
 } from '@mui/material';
-import CalendarView from '../components/Calendar/CalendarView.tsx';
+import CalendarView from '../components/Calendar/CalendarView';
 import { AccessTime as TimeIcon } from '@mui/icons-material';
 
 // Mock data for demonstration
@@ -140,25 +140,52 @@ const timePeriods = [
   { label: "Evening (5PM-8PM)", value: "evening", startHour: 17, endHour: 20 }
 ];
 
-// Generate full-day time slots based on selected time period
-const generateDynamicTimeSlots = (selectedPeriod, increment = 30) => {
+// 修复接口冲突问题，更新 Activity 接口，改名为 CalendarActivity 避免冲突
+export interface CalendarActivity {
+  id: string;
+  title: string;
+  date: Date;
+  startTime: string;
+  endTime: string;
+  children: string[];
+  childName?: string;
+  location?: string;
+  notes?: string;
+  [key: string]: any;
+}
+
+// 定义时间槽类型
+interface TimeSlot {
+  time12h: string;
+  time24h: string;
+  displayTime?: string;
+  hour?: number;
+  minute?: number;
+  [key: string]: any;
+}
+
+// 更新 mockActivities 数据，确保每个项目都有 children 字段
+const mockActivitiesWithChildren = mockActivities.map(activity => ({
+  ...activity,
+  children: []  // 添加默认的空数组
+}));
+
+// 修改 generateDynamicTimeSlots 返回类型确保兼容
+const generateDynamicTimeSlots = (selectedPeriod: string, increment = 30): TimeSlot[] => {
   const period = timePeriods.find(p => p.value === selectedPeriod) || timePeriods[0];
-  const slots = [];
+  const slots: TimeSlot[] = [];
   
   for (let hour = period.startHour; hour < period.endHour; hour++) {
     for (let minute = 0; minute < 60; minute += increment) {
-      const formattedHour = hour.toString().padStart(2, '0');
-      const formattedMinute = minute.toString().padStart(2, '0');
-      const time24h = `${formattedHour}:${formattedMinute}`;
-      
-      // Convert to AM/PM format for display
-      let displayHour = hour % 12;
-      if (displayHour === 0) displayHour = 12;
+      const time24h = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+      const hour12 = hour % 12 || 12;
       const ampm = hour >= 12 ? 'PM' : 'AM';
-      const displayTime = `${displayHour}:${formattedMinute} ${ampm}`;
+      const formattedMinute = minute.toString().padStart(2, '0');
+      const displayTime = `${hour12}:${formattedMinute} ${ampm}`;
       
       slots.push({
-        time24h, 
+        time24h,
+        time12h: `${hour12}:${formattedMinute} ${ampm}`,
         displayTime,
         hour,
         minute
@@ -168,9 +195,9 @@ const generateDynamicTimeSlots = (selectedPeriod, increment = 30) => {
   return slots;
 };
 
-// Group activities by date
-const groupActivitiesByDate = (activities) => {
-  const grouped = {};
+// 更新 groupActivitiesByDate 函数参数和返回类型
+const groupActivitiesByDate = (activities: CalendarActivity[]): Record<string, CalendarActivity[]> => {
+  const grouped: Record<string, CalendarActivity[]> = {};
   
   activities.forEach(activity => {
     const dateStr = activity.date.toDateString();
@@ -183,13 +210,13 @@ const groupActivitiesByDate = (activities) => {
   return grouped;
 };
 
-// Get upcoming activities sorted by date
-const getUpcomingActivities = (activities, daysToInclude = 7) => {
+// 更新 getUpcomingActivities 函数参数和返回类型
+const getUpcomingActivities = (activities: CalendarActivity[], daysToInclude = 7): CalendarActivity[] => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   
   const endDate = new Date(today);
-  endDate.setDate(today.getDate() + daysToInclude);
+  endDate.setDate(endDate.getDate() + daysToInclude);
   
   return activities
     .filter(activity => {
@@ -202,7 +229,7 @@ const getUpcomingActivities = (activities, daysToInclude = 7) => {
       const dateCompare = new Date(a.date).getTime() - new Date(b.date).getTime();
       if (dateCompare !== 0) return dateCompare;
       
-      // Then sort by time for same-day activities
+      // Then by start time
       return a.startTime.localeCompare(b.startTime);
     });
 };
@@ -210,7 +237,8 @@ const getUpcomingActivities = (activities, daysToInclude = 7) => {
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const shortDaysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const getActivitiesForTimeSlot = (day, timeSlot, activitiesData) => {
+// 更新 getActivitiesForTimeSlot 函数参数类型
+const getActivitiesForTimeSlot = (day: string, timeSlot: TimeSlot, activitiesData: CalendarActivity[]): CalendarActivity[] => {
   const dayNumber = daysOfWeek.indexOf(day);
   const today = new Date();
   const currentDayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ...
@@ -234,7 +262,7 @@ const getActivitiesForTimeSlot = (day, timeSlot, activitiesData) => {
 };
 
 // Format date for display in a user-friendly way
-const formatDate = (date, options = {}) => {
+const formatDate = (date: Date, options = {}): string => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   
@@ -276,10 +304,10 @@ const Calendar: React.FC = () => {
   );
 
   // Adjust activities for week offset
-  const adjustedActivities = useMemo(() => {
-    if (currentWeekOffset === 0) return mockActivities;
+  const adjustedActivities: CalendarActivity[] = useMemo(() => {
+    if (currentWeekOffset === 0) return mockActivitiesWithChildren;
     
-    return mockActivities.map(activity => {
+    return mockActivitiesWithChildren.map(activity => {
       const newDate = new Date(activity.date);
       newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
       return { ...activity, date: newDate };
@@ -287,8 +315,8 @@ const Calendar: React.FC = () => {
   }, [currentWeekOffset]);
 
   // Get upcoming activities
-  const upcomingActivities = useMemo(() => 
-    getUpcomingActivities(adjustedActivities), 
+  const upcomingActivities = useMemo(() =>
+    getUpcomingActivities(adjustedActivities),
     [adjustedActivities]
   );
 
@@ -315,11 +343,11 @@ const Calendar: React.FC = () => {
     setActiveTab(newValue);
   };
 
-  const handleTimePeriodChange = (period) => {
+  const handleTimePeriodChange = (period: string) => {
     setTimePeriod(period);
   };
 
-  const navigateWeek = (offset) => {
+  const navigateWeek = (offset: number) => {
     setCurrentWeekOffset(currentWeekOffset + offset);
   };
 
@@ -343,6 +371,20 @@ const Calendar: React.FC = () => {
     const endDateStr = endOfWeek.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     
     return `${startDateStr} - ${endDateStr}`;
+  };
+
+  // 处理 childName 可能为 undefined 的问题
+  const renderChildInitial = (activity: CalendarActivity) => {
+    return activity.childName ? activity.childName[0] : '?';
+  };
+
+  // 修复时间格式化函数的类型
+  const formatInnerTime = (time24h: string): string => {
+    const [hours, minutes] = time24h.split(':');
+    const hour = parseInt(hours, 10);
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const hour12 = hour % 12 || 12;
+    return `${hour12}:${minutes} ${ampm}`;
   };
 
   return (
@@ -424,15 +466,7 @@ const Calendar: React.FC = () => {
                     {activities
                       .sort((a, b) => a.startTime.localeCompare(b.startTime))
                       .map(activity => {
-                        // Convert 24h time to 12h time with AM/PM
-                        const formatTime = (time24h) => {
-                          const [hours, minutes] = time24h.split(':');
-                          const hour = parseInt(hours, 10);
-                          const ampm = hour >= 12 ? 'PM' : 'AM';
-                          const hour12 = hour % 12 || 12;
-                          return `${hour12}:${minutes} ${ampm}`;
-                        };
-                        
+                        // 使用外部定义的 formatInnerTime 函数
                         return (
                           <ListItem 
                             key={activity.id} 
@@ -456,7 +490,7 @@ const Calendar: React.FC = () => {
                                   bgcolor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main'
                                 }}
                               >
-                                {activity.childName[0]}
+                                {renderChildInitial(activity)}
                               </Avatar>
                             </ListItemIcon>
                             <ListItemText 
@@ -469,7 +503,7 @@ const Calendar: React.FC = () => {
                                 <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
                                   <TimeIcon sx={{ fontSize: 14, mr: 0.5, opacity: 0.7 }} />
                                   <Typography variant="body2" color="text.secondary">
-                                    {formatTime(activity.startTime)} - {formatTime(activity.endTime)}
+                                    {formatInnerTime(activity.startTime)} - {formatInnerTime(activity.endTime)}
                                   </Typography>
                                 </Box>
                               }
@@ -610,7 +644,7 @@ const Calendar: React.FC = () => {
                                   {activities[0].title}
                                 </Typography>
                                 <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
-                                  {activities[0].childName} • {activities[0].startTime}-{activities[0].endTime}
+                                  {activities[0].childName} • {formatInnerTime(activities[0].startTime)}-{formatInnerTime(activities[0].endTime)}
                                 </Typography>
                                 {activities.length > 1 && (
                                   <Typography variant="caption" sx={{ 

@@ -24,7 +24,8 @@ import {
   Alert,
   useTheme,
   useMediaQuery,
-  Fab
+  Fab,
+  CircularProgress
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -32,48 +33,17 @@ import {
   Delete as DeleteIcon,
   Close as CloseIcon
 } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext.tsx';
+import { useAuth } from '../contexts/AuthContext';
+import { 
+  getChildProfiles, 
+  addChild,
+  updateChildProfile, 
+  deleteChildProfile 
+} from '../services/childProfileService';
+import { Child } from '../types/child';
 import { deepOrange, deepPurple, blue, pink, green } from '@mui/material/colors';
 
-// Define Child type
-interface Child {
-  id: string;
-  name: string;
-  age: number;
-  gender: 'male' | 'female' | 'other';
-  school?: string;
-  grade?: string;
-  interests?: string[];
-  notes?: string;
-  colorCode: string;
-}
-
-// Mock data - will be replaced with Firebase data in the future
-const initialChildren: Child[] = [
-  {
-    id: '1',
-    name: 'Emma Thompson',
-    age: 8,
-    gender: 'female',
-    school: 'Lincoln Elementary',
-    grade: '3rd Grade',
-    interests: ['Swimming', 'Art', 'Reading'],
-    notes: 'Allergic to nuts',
-    colorCode: pink[500]
-  },
-  {
-    id: '2',
-    name: 'Liam Johnson',
-    age: 10,
-    gender: 'male',
-    school: 'Washington Middle School',
-    grade: '5th Grade',
-    interests: ['Soccer', 'Math', 'Video games'],
-    notes: '',
-    colorCode: blue[500]
-  }
-];
-
+// Define colors for child profiles
 const colors = [
   { name: 'Blue', value: blue[500] },
   { name: 'Pink', value: pink[500] },
@@ -82,8 +52,8 @@ const colors = [
   { name: 'Green', value: green[500] }
 ];
 
-const emptyChild: Child = {
-  id: '',
+// Empty child template for new entries
+const emptyChild: Omit<Child, 'id' | 'parentId' | 'createdAt'> = {
   name: '',
   age: 0,
   gender: 'other',
@@ -91,7 +61,9 @@ const emptyChild: Child = {
   grade: '',
   interests: [],
   notes: '',
-  colorCode: blue[500]
+  colorCode: blue[500],
+  color: blue[500],
+  updatedAt: new Date().toISOString()
 };
 
 const Children: React.FC = () => {
@@ -100,12 +72,39 @@ const Children: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
   
-  const [children, setChildren] = useState<Child[]>(initialChildren);
+  const [children, setChildren] = useState<Child[]>([]);
   const [openAddDialog, setOpenAddDialog] = useState(false);
   const [openEditDialog, setOpenEditDialog] = useState(false);
-  const [currentChild, setCurrentChild] = useState<Child>(emptyChild);
+  const [currentChild, setCurrentChild] = useState<any>(emptyChild);
   const [interestsInput, setInterestsInput] = useState('');
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
+  const [loading, setLoading] = useState(true);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [childToDelete, setChildToDelete] = useState<string | null>(null);
+
+  // Fetch children data from Firebase
+  useEffect(() => {
+    const fetchChildren = async () => {
+      if (!user) return;
+      
+      try {
+        setLoading(true);
+        const childrenData = await getChildProfiles(user.uid);
+        setChildren(childrenData);
+      } catch (error) {
+        console.error('Error fetching children:', error);
+        setSnackbar({ 
+          open: true, 
+          message: 'Failed to load children profiles. Please try again.', 
+          severity: 'error' 
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchChildren();
+  }, [user]);
 
   const handleAddDialogOpen = () => {
     setCurrentChild(emptyChild);
@@ -137,49 +136,112 @@ const Children: React.FC = () => {
 
   const handleSelectChange = (e: any) => {
     const { name, value } = e.target;
-    setCurrentChild({ ...currentChild, [name]: value });
+    if (name === 'colorCode') {
+      // When colorCode changes, also update color to keep them in sync
+      setCurrentChild({ ...currentChild, colorCode: value, color: value });
+    } else {
+      setCurrentChild({ ...currentChild, [name]: value });
+    }
   };
 
-  const handleAddChild = () => {
-    // Process interests string into array
-    const interestsArray = interestsInput
-      .split(',')
-      .map(item => item.trim())
-      .filter(item => item !== '');
+  const handleAddChild = async () => {
+    if (!user) return;
 
-    const newChild: Child = {
-      ...currentChild,
-      id: Date.now().toString(), // Simple ID generation for now
-      interests: interestsArray
-    };
+    try {
+      setLoading(true);
+      
+      // Process the interests input string into an array
+      let interests: string[] = [];
+      if (interestsInput) {
+        interests = interestsInput.split(',').map(interest => interest.trim()).filter(Boolean);
+      }
+      
+      const childData = {
+        ...currentChild,
+        interests,
+        parentId: user.uid
+      };
+      
+      console.log('Adding child with data:', JSON.stringify(childData));
 
-    setChildren([...children, newChild]);
-    setSnackbar({ open: true, message: 'Child added successfully!', severity: 'success' });
-    handleDialogClose();
+      const addedChild = await addChild(childData, user.uid);
+      console.log('Child added successfully:', addedChild);
+      
+      setChildren([...children, addedChild]);
+      setSnackbar({ open: true, message: 'Child added successfully!', severity: 'success' });
+      handleDialogClose();
+    } catch (error) {
+      console.error('Error adding child:', error);
+      setSnackbar({ 
+        open: true, 
+        message: `Failed to add child: ${error instanceof Error ? error.message : 'Unknown error'}`, 
+        severity: 'error' 
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleUpdateChild = () => {
-    // Process interests string into array
-    const interestsArray = interestsInput
-      .split(',')
-      .map(item => item.trim())
-      .filter(item => item !== '');
+  const handleUpdateChild = async () => {
+    if (!user) return;
 
-    const updatedChild: Child = {
-      ...currentChild,
-      interests: interestsArray
-    };
+    try {
+      setLoading(true);
+      
+      // Process the interests input string into an array
+      let interests: string[] = [];
+      if (interestsInput) {
+        interests = interestsInput.split(',').map(interest => interest.trim()).filter(Boolean);
+      }
+      
+      const updatedData = {
+        ...currentChild,
+        interests,
+        parentId: user.uid
+      };
 
-    setChildren(children.map(child => 
-      child.id === updatedChild.id ? updatedChild : child
-    ));
-    setSnackbar({ open: true, message: 'Child updated successfully!', severity: 'success' });
-    handleDialogClose();
+      await updateChildProfile(currentChild.id, updatedData);
+      
+      // Update local state
+      setChildren(children.map(child => 
+        child.id === currentChild.id ? {...child, ...updatedData} : child
+      ));
+      
+      setSnackbar({ open: true, message: 'Child updated successfully!', severity: 'success' });
+    } catch (error) {
+      console.error('Error updating child:', error);
+      setSnackbar({ 
+        open: true, 
+        message: `Failed to update child: ${error instanceof Error ? error.message : 'Unknown error'}`, 
+        severity: 'error' 
+      });
+    } finally {
+      setLoading(false);
+      handleDialogClose();
+    }
   };
 
-  const handleDeleteChild = (id: string) => {
-    setChildren(children.filter(child => child.id !== id));
-    setSnackbar({ open: true, message: 'Child removed successfully!', severity: 'success' });
+  const openDeleteDialog = (id: string) => {
+    setChildToDelete(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteChild = async () => {
+    if (!user || !childToDelete) return;
+    
+    try {
+      setLoading(true);
+      await deleteChildProfile(childToDelete);
+      setChildren(children.filter(child => child.id !== childToDelete));
+      setSnackbar({ open: true, message: 'Child removed successfully!', severity: 'success' });
+    } catch (error) {
+      console.error('Error deleting child:', error);
+      setSnackbar({ open: true, message: 'Failed to delete child. Please try again.', severity: 'error' });
+    } finally {
+      setLoading(false);
+      setDeleteDialogOpen(false);
+      setChildToDelete(null);
+    }
   };
 
   const handleCloseSnackbar = () => {
@@ -401,7 +463,7 @@ const Children: React.FC = () => {
                   </Button>
                   <Button 
                     startIcon={<DeleteIcon />}
-                    onClick={() => handleDeleteChild(child.id)}
+                    onClick={() => openDeleteDialog(child.id)}
                     color="error"
                     size={isMobile ? "medium" : "small"}
                     sx={{ fontSize: { xs: '0.9rem', sm: '0.875rem' } }}

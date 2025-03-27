@@ -17,11 +17,11 @@ import {
   Logout as LogoutIcon,
   Info as InfoIcon
 } from '@mui/icons-material';
-import { useAuth } from '../../contexts/AuthContext.tsx';
+import { useAuth } from '../../contexts/AuthContext';
 
 const UserAvatar: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const { currentUser, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const theme = useTheme();
   const open = Boolean(anchorEl);
@@ -71,7 +71,7 @@ const UserAvatar: React.FC = () => {
           fontSize: '0.875rem',
           fontWeight: 'bold' 
         }}>
-          {currentUser?.displayName ? currentUser.displayName.charAt(0).toUpperCase() : 'U'}
+          {user?.displayName ? user.displayName.charAt(0).toUpperCase() : 'U'}
         </Avatar>
       </IconButton>
       <Menu
@@ -108,10 +108,10 @@ const UserAvatar: React.FC = () => {
       >
         <Box sx={{ px: 2, py: 1.5 }}>
           <Typography variant="subtitle1" fontWeight="medium">
-            {currentUser?.displayName || 'User'}
+            {user?.displayName || 'User'}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {currentUser?.email || ''}
+            {user?.email || ''}
           </Typography>
         </Box>
         <Divider />

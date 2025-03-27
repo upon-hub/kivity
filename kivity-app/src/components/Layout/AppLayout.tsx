@@ -28,9 +28,9 @@ import {
   Event as EventIcon,
   CalendarMonth as CalendarIcon,
 } from '@mui/icons-material';
-import { useAuth } from '../../contexts/AuthContext.tsx';
-import UserAvatar from './UserAvatar.tsx';
-import Footer from './Footer.tsx';
+import { useAuth } from '../../contexts/AuthContext';
+import UserAvatar from './UserAvatar';
+import Footer from './Footer';
 
 const drawerWidth = 240;
 
@@ -70,6 +70,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     if (path.startsWith('/children')) return '/children';
     if (path.startsWith('/activities')) return '/activities';
     if (path.startsWith('/calendar')) return '/calendar';
+    if (path.startsWith('/profile')) return '/profile';
+    if (path.startsWith('/settings')) return '/settings';
+    if (path.startsWith('/about')) return '/about';
     return false;
   };
 

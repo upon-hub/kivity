@@ -1,0 +1,38 @@
+import { initializeApp } from 'firebase/app';
+import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { getStorage, connectStorageEmulator } from 'firebase/storage';
+
+// Firebase configuration
+// Use emulators for local development
+const firebaseConfig = {
+  apiKey: "AIzaSyDevelopmentMockKey123456789",
+  authDomain: "kivity-app-dev.firebaseapp.com",
+  projectId: "kivity-app-dev",
+  storageBucket: "kivity-app-dev.appspot.com",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:abcdef1234567890",
+  measurementId: "G-DEVMEASUREMENT"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+export const storage = getStorage(app);
+
+// Connect to emulators in development mode
+if (process.env.NODE_ENV === 'development' || window.location.hostname === 'localhost') {
+  // Auth emulator typically runs on port 9099
+  connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+  
+  // Firestore emulator typically runs on port 8080
+  connectFirestoreEmulator(db, 'localhost', 8080);
+  
+  // Storage emulator typically runs on port 9199
+  connectStorageEmulator(storage, 'localhost', 9199);
+  
+  console.log('Using Firebase emulators for local development');
+}
+
+export default app; 

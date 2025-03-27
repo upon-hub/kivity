@@ -1,147 +1,163 @@
-import {
-  collection,
-  doc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  where,
-  getDocs,
-  getDoc,
-  orderBy,
-} from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { 
+  doc, 
+  addDoc, 
+  updateDoc, 
+  deleteDoc, 
+  getDocs, 
+  getDoc, 
+  query, 
+  where, 
+  orderBy, 
+  limit 
+} from 'firebase/firestore';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 
 const COLLECTION_NAME = 'activities';
 
-export const activityService = {
-  async createActivity(userId: string, data: CreateActivityData): Promise<Activity> {
-    const now = Date.now();
-    const activityData = {
-      ...data,
-      recurrence: data.recurrence || 'none',
-      createdBy: userId,
-      createdAt: now,
-      updatedAt: now,
-    };
+/**
+ * Helper function to convert a Firestore document to an Activity object
+ */
+const docToActivity = (doc: any): Activity => {
+  const data = doc.data();
+  return {
+    id: doc.id,
+    title: data?.title || '',
+    description: data?.description || '',
+    parentId: data?.parentId || '',
+    childId: data?.childId || '',
+    startTime: data?.startTime || '',
+    endTime: data?.endTime || '',
+    date: data?.date || '',
+    status: data?.status || 'pending',
+    colorCode: data?.colorCode || '#1976d2',
+    createdAt: data?.createdAt || new Date().toISOString(),
+    updatedAt: data?.updatedAt || new Date().toISOString()
+  };
+};
 
-    const docRef = await addDoc(collection(db, COLLECTION_NAME), activityData);
-    return {
-      id: docRef.id,
-      ...activityData,
-    } as Activity;
-  },
+/**
+ * Create a new activity
+ */
+export const createActivity = async (activityData: CreateActivityData, userId: string): Promise<Activity> => {
+  const activity = {
+    ...activityData,
+    parentId: userId,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
 
-  async updateActivity(activityId: string, data: UpdateActivityData): Promise<void> {
-    const activityRef = doc(db, COLLECTION_NAME, activityId);
-    await updateDoc(activityRef, {
-      ...data,
-      updatedAt: Date.now(),
-    });
-  },
-
-  async deleteActivity(activityId: string): Promise<void> {
-    const activityRef = doc(db, COLLECTION_NAME, activityId);
-    await deleteDoc(activityRef);
-  },
-
-  async getActivitiesByParent(userId: string): Promise<Activity[]> {
-    const activitiesQuery = query(
-      collection(db, COLLECTION_NAME),
-      where('createdBy', '==', userId),
-      orderBy('startTime')
-    );
-
-    const querySnapshot = await getDocs(activitiesQuery);
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    } as Activity));
-  },
-
-  async getActivitiesByChild(childId: string): Promise<Activity[]> {
-    const activitiesQuery = query(
-      collection(db, COLLECTION_NAME),
-      where('childId', '==', childId),
-      orderBy('startTime')
-    );
-
-    const querySnapshot = await getDocs(activitiesQuery);
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    } as Activity));
-  },
-
-  async getActivity(activityId: string): Promise<Activity | null> {
-    const activityRef = doc(db, COLLECTION_NAME, activityId);
-    const activityDoc = await getDoc(activityRef);
-    
-    if (!activityDoc.exists()) {
-      return null;
-    }
-
-    return {
-      id: activityDoc.id,
-      ...activityDoc.data(),
-    } as Activity;
-  },
+  // Use db's collection method directly instead of imported collection function
+  const activitiesRef = db.collection(COLLECTION_NAME);
+  const docRef = await addDoc(activitiesRef, activity);
+  const activityDoc = await getDoc(docRef);
   
-  // Get activities within date range
-  async getActivitiesInRange(userId: string, startDate: string, endDate: string): Promise<Activity[]> {
-    const activitiesQuery = query(
-      collection(db, COLLECTION_NAME),
-      where('createdBy', '==', userId),
-      where('startTime', '>=', startDate),
-      where('startTime', '<=', endDate),
-      orderBy('startTime')
-    );
-
-    const querySnapshot = await getDocs(activitiesQuery);
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    } as Activity));
-  },
+  return docToActivity(activityDoc);
 };
 
-// Wrapper functions for simpler API
-export const getActivities = (userId: string): Promise<Activity[]> => {
-  return activityService.getActivitiesByParent(userId);
+/**
+ * Get all activities for a user
+ */
+export const getActivities = async (userId: string): Promise<Activity[]> => {
+  try {
+    console.log('Getting activities for userId:', userId);
+    // Use db's collection method directly
+    const activitiesRef = db.collection(COLLECTION_NAME);
+    const querySnapshot = await getDocs(activitiesRef);
+    console.log('Query snapshot received, docs count:', querySnapshot.docs.length);
+    const activities = querySnapshot.docs
+      .map(docToActivity)
+      .filter((activity: Activity) => activity.parentId === userId);
+    console.log('Filtered activities count:', activities.length);
+    return activities;
+  } catch (error) {
+    console.error('Error getting activities:', error);
+    return [];
+  }
 };
 
-export const getActivitiesByChildId = (childId: string): Promise<Activity[]> => {
-  return activityService.getActivitiesByChild(childId);
+/**
+ * Get activities by child ID
+ */
+export const getActivitiesByChild = async (childId: string): Promise<Activity[]> => {
+  try {
+    // Use db's collection method directly
+    const activitiesRef = db.collection(COLLECTION_NAME);
+    // Modify how we query to work with our mock
+    const querySnapshot = await getDocs(activitiesRef);
+    const activities = querySnapshot.docs
+      .map(docToActivity)
+      .filter((activity: Activity) => activity.childId === childId);
+    
+    return activities;
+  } catch (error) {
+    console.error('Error getting activities by child:', error);
+    return [];
+  }
 };
 
-export const getActivity = (activityId: string): Promise<Activity | null> => {
-  return activityService.getActivity(activityId);
+/**
+ * Get a activity by ID
+ */
+export const getActivity = async (id: string): Promise<Activity | null> => {
+  try {
+    const docRef = doc(db, COLLECTION_NAME, id);
+    const document = await getDoc(docRef);
+    
+    if (document.exists()) {
+      return docToActivity(document);
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Error getting activity:', error);
+    return null;
+  }
 };
 
-export const addActivity = (
-  userId: string,
-  data: Omit<Activity, 'id' | 'createdBy' | 'createdAt' | 'updatedAt'>
-): Promise<Activity> => {
-  return activityService.createActivity(userId, data as CreateActivityData);
+/**
+ * Update a activity
+ */
+export const updateActivity = async (id: string, data: UpdateActivityData): Promise<void> => {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  await updateDoc(docRef, {
+    ...data,
+    updatedAt: new Date().toISOString()
+  });
 };
 
-export const updateActivity = async (
-  activityId: string,
-  data: Omit<Activity, 'id' | 'createdBy' | 'createdAt' | 'updatedAt'>
-): Promise<Activity | null> => {
-  await activityService.updateActivity(activityId, data as UpdateActivityData);
-  return activityService.getActivity(activityId);
+/**
+ * Delete a activity
+ */
+export const deleteActivity = async (id: string): Promise<void> => {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  await deleteDoc(docRef);
 };
 
-export const deleteActivity = (activityId: string): Promise<void> => {
-  return activityService.deleteActivity(activityId);
+/**
+ * Wrapper function for createActivity (simplified API)
+ */
+export const addActivity = async (activityData: CreateActivityData, userId: string): Promise<Activity> => {
+  return createActivity(activityData, userId);
 };
 
-export const getActivitiesInDateRange = (
-  userId: string,
-  startDate: string,
-  endDate: string
-): Promise<Activity[]> => {
-  return activityService.getActivitiesInRange(userId, startDate, endDate);
+/**
+ * Wrapper function for getActivity (simplified API)
+ */
+export const getActivityById = async (id: string): Promise<Activity | null> => {
+  return getActivity(id);
+};
+
+/**
+ * Wrapper function for updateActivity (simplified API)
+ */
+export const updateActivityById = async (id: string, data: UpdateActivityData): Promise<void> => {
+  return updateActivity(id, data);
+};
+
+/**
+ * Wrapper function for deleteActivity (simplified API)
+ */
+export const deleteActivityById = async (id: string): Promise<void> => {
+  return deleteActivity(id);
 }; 

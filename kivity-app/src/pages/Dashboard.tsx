@@ -25,7 +25,7 @@ import {
   CheckCircle as CheckIcon,
   Notifications as NotifyIcon
 } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext.tsx';
+import { useAuth } from '../contexts/AuthContext';
 
 // Mock data for demonstration with more details
 const mockActivities = [
@@ -82,14 +82,14 @@ const mockActivities = [
 ];
 
 // Get only today's activities
-const getTodayActivities = (activities) => {
+const getTodayActivities = (activities: any[]) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   
-  return activities.filter(activity => {
+  return activities.filter((activity: any) => {
     const activityDate = new Date(activity.date);
     activityDate.setHours(0, 0, 0, 0);
     return activityDate.getTime() === today.getTime();
@@ -97,10 +97,10 @@ const getTodayActivities = (activities) => {
 };
 
 // Group activities by child
-const groupActivitiesByChild = (activities) => {
-  const grouped = {};
+const groupActivitiesByChild = (activities: any[]) => {
+  const grouped: Record<string, any[]> = {};
   
-  activities.forEach(activity => {
+  activities.forEach((activity: any) => {
     if (!grouped[activity.childName]) {
       grouped[activity.childName] = [];
     }
@@ -109,7 +109,7 @@ const groupActivitiesByChild = (activities) => {
   
   // Sort activities by start time
   Object.keys(grouped).forEach(childName => {
-    grouped[childName].sort((a, b) => {
+    grouped[childName].sort((a: any, b: any) => {
       return a.startTime.localeCompare(b.startTime);
     });
   });
@@ -117,8 +117,28 @@ const groupActivitiesByChild = (activities) => {
   return grouped;
 };
 
-// Check if activity is completed (past end time)
-const isActivityCompleted = (activity) => {
+// 在文件顶部添加 ActivityStatus 类型定义
+interface Activity {
+  id: string;
+  title: string;
+  date: Date;
+  childName: string;
+  startTime: string;
+  endTime: string;
+  location: string;
+  notes?: string;
+  [key: string]: any;
+}
+
+interface ActivityStatus {
+  label: string;
+  color: "default" | "primary" | "secondary" | "error" | "info" | "success" | "warning";
+  icon: React.ReactNode | null;
+  variant: "filled" | "outlined";
+}
+
+// 修复函数参数类型
+const isActivityCompleted = (activity: Activity): boolean => {
   const now = new Date();
   const [hours, minutes] = activity.endTime.split(':').map(Number);
   
@@ -128,8 +148,7 @@ const isActivityCompleted = (activity) => {
   return now > endTime;
 };
 
-// Check if activity is upcoming (within next 2 hours)
-const isActivityUpcoming = (activity) => {
+const isActivityUpcoming = (activity: Activity): boolean => {
   const now = new Date();
   const [hours, minutes] = activity.startTime.split(':').map(Number);
   
@@ -143,8 +162,7 @@ const isActivityUpcoming = (activity) => {
   return diffHours > 0 && diffHours <= 2 && !isActivityCompleted(activity);
 };
 
-// Check if activity is in progress (between start and end time)
-const isActivityInProgress = (activity) => {
+const isActivityInProgress = (activity: Activity): boolean => {
   const now = new Date();
   
   const [startHours, startMinutes] = activity.startTime.split(':').map(Number);
@@ -158,8 +176,7 @@ const isActivityInProgress = (activity) => {
   return now >= startTime && now <= endTime;
 };
 
-// Format time to AM/PM
-const formatTime = (time24h) => {
+const formatTime = (time24h: string): string => {
   const [hours, minutes] = time24h.split(':');
   const hour = parseInt(hours, 10);
   const ampm = hour >= 12 ? 'PM' : 'AM';
@@ -167,45 +184,44 @@ const formatTime = (time24h) => {
   return `${hour12}:${minutes} ${ampm}`;
 };
 
-// Get activity status and visual indicator
-const getActivityStatus = (activity) => {
+const getActivityStatus = (activity: Activity): ActivityStatus => {
   if (isActivityCompleted(activity)) {
     return { 
       label: 'Completed', 
-      color: 'success',
+      color: "success",
       icon: <CheckIcon fontSize="small" />,
-      variant: 'outlined'
+      variant: "outlined"
     };
   }
   
   if (isActivityInProgress(activity)) {
     return { 
       label: 'In Progress', 
-      color: 'primary',
+      color: "primary",
       icon: <ArrowIcon fontSize="small" />,
-      variant: 'filled'
+      variant: "filled"
     };
   }
   
   if (isActivityUpcoming(activity)) {
     return { 
       label: 'Upcoming Soon', 
-      color: 'warning',
+      color: "warning",
       icon: <NotifyIcon fontSize="small" />,
-      variant: 'filled'
+      variant: "filled"
     };
   }
   
   return { 
     label: 'Scheduled', 
-    color: 'default',
+    color: "default",
     icon: null,
-    variant: 'outlined'
+    variant: "outlined"
   };
 };
 
 const Dashboard: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { user } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   
@@ -223,7 +239,7 @@ const Dashboard: React.FC = () => {
   return (
     <Box sx={{ p: isMobile ? 2 : 3 }}>
       <Typography variant="h4" gutterBottom>
-        Welcome, {currentUser?.displayName || 'User'}!
+        Welcome, {user?.displayName || 'User'}!
       </Typography>
       
       {/* Today's Overview Card */}
@@ -354,7 +370,7 @@ const Dashboard: React.FC = () => {
                                   size="small" 
                                   label={status.label}
                                   color={status.color}
-                                  icon={status.icon}
+                                  icon={status.icon as React.ReactElement || undefined}
                                   variant={status.variant}
                                   sx={{ ml: 1 }}
                                 />

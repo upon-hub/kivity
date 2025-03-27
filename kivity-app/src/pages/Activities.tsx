@@ -32,7 +32,11 @@ import {
   useTheme,
   useMediaQuery,
   Fab,
-  Menu
+  Menu,
+  CircularProgress,
+  Tabs,
+  Tab,
+  Stack
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -43,40 +47,19 @@ import {
   Schedule as ScheduleIcon,
   LocationOn as LocationIcon,
   Notes as NotesIcon,
-  FilterList as FilterIcon
+  FilterList as FilterIcon,
+  CheckCircle as CheckCircleIcon
 } from '@mui/icons-material';
-import { useAuth } from '../contexts/AuthContext.tsx';
+import { useAuth } from '../contexts/AuthContext';
+import { getChildProfiles } from '../services/childProfileService';
+import { createActivity, getActivities, updateActivity, deleteActivity } from '../services/activityService';
+import { Child } from '../types/child';
+import { Activity, CreateActivityData } from '../types/activity';
 import { deepOrange, deepPurple, blue, pink, green, red, amber, teal, indigo } from '@mui/material/colors';
-
-// Define Activity and Child types
-interface Child {
-  id: string;
-  name: string;
-  colorCode: string;
-}
-
-interface Activity {
-  id: string;
-  title: string;
-  location: string;
-  startDate: string;
-  endDate: string | null;
-  startTime: string;
-  endTime: string;
-  children: string[]; // Array of child IDs
-  recurring: boolean;
-  recurrencePattern: 'daily' | 'weekly' | 'monthly';
-  recurrenceDays: string[]; // For weekly recurrence: ['monday', 'wednesday', etc.]
-  colorCode: string;
-  notes: string;
-}
-
-// Sample data for children (this would normally come from your Children context or API)
-const mockChildren: Child[] = [
-  { id: '1', name: 'Emma Thompson', colorCode: pink[500] },
-  { id: '2', name: 'Liam Johnson', colorCode: blue[500] },
-  { id: '3', name: 'Olivia Wilson', colorCode: deepPurple[500] }
-];
+import dayjs from 'dayjs';
+import { format } from 'date-fns';
+import { parse } from 'date-fns';
+import { v4 as uuidv4 } from 'uuid';
 
 // Get current date in YYYY-MM-DD format
 const getCurrentDate = (): string => {
@@ -122,56 +105,11 @@ const formatTimeForDisplay = (timeString: string): string => {
   return `${displayHour}:${minutes} ${suffix}`;
 };
 
-// Create map link based on platform
-const createMapLink = (address: string): string => {
-  if (!address) return '';
-  
-  const encodedAddress = encodeURIComponent(address);
-  
-  // Check if iOS device (for Apple Maps)
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
-  
-  if (isIOS) {
-    return `maps://?q=${encodedAddress}`;
-  } else {
-    // Default to Google Maps for Android and other platforms
-    return `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
-  }
+// Create Google Maps link if location is provided
+const createMapLink = (location?: string): string => {
+  if (!location) return '';
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
 };
-
-// Sample data for activities
-const mockActivities: Activity[] = [
-  { 
-    id: '1', 
-    title: 'Piano Lessons', 
-    location: 'Music Academy',
-    startDate: '2023-09-01',
-    endDate: '2023-12-15',
-    startTime: '16:00',
-    endTime: '17:00',
-    children: ['1'], // Just Emma
-    recurring: true,
-    recurrencePattern: 'weekly',
-    recurrenceDays: ['wednesday'],
-    colorCode: pink[500], // Same as Emma's color
-    notes: 'Bring sheet music'
-  },
-  { 
-    id: '2', 
-    title: 'Soccer Practice', 
-    location: 'Community Field',
-    startDate: '2023-09-05',
-    endDate: '2023-12-20',
-    startTime: '15:30',
-    endTime: '17:00',
-    children: ['2', '3'], // Liam and Olivia
-    recurring: true,
-    recurrencePattern: 'weekly',
-    recurrenceDays: ['tuesday', 'thursday'],
-    colorCode: blue[500], // Same as Liam's color
-    notes: 'Wear cleats and shin guards'
-  }
-];
 
 const activityColors = [
   { name: 'Blue', value: blue[500] },
@@ -195,20 +133,18 @@ const weekdays = [
   { name: 'Sunday', value: 'sunday' }
 ];
 
-const emptyActivity: Activity = {
-  id: '',
+const emptyActivity: CreateActivityData = {
   title: '',
   location: '',
-  startDate: getCurrentDate(),
-  endDate: getFutureDate(),
-  startTime: '15:00',
-  endTime: '16:00',
-  children: [],
-  recurring: true,
-  recurrencePattern: 'weekly',
-  recurrenceDays: ['monday'],
-  colorCode: blue[500],
-  notes: ''
+  date: getCurrentDate(),
+  startTime: getCurrentTime(),
+  endTime: getCurrentTime(),
+  notes: '',
+  isCompleted: false,
+  isRecurring: false,
+  recurrence: null,
+  color: '#2196f3',
+  childId: ''
 };
 
 const Activities: React.FC = () => {
@@ -217,38 +153,76 @@ const Activities: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
   
-  const [activities, setActivities] = useState<Activity[]>(mockActivities);
-  const [children, setChildren] = useState<Child[]>(mockChildren);
-  const [isLoading, setIsLoading] = useState(true);
+  // State variables
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [children, setChildren] = useState<Child[]>([]);
   const [openAddDialog, setOpenAddDialog] = useState(false);
   const [openEditDialog, setOpenEditDialog] = useState(false);
-  const [currentActivity, setCurrentActivity] = useState<Activity>(emptyActivity);
-  const [filter, setFilter] = useState('all');
+  const [currentActivity, setCurrentActivity] = useState<any>({
+    ...emptyActivity,
+    children: [],
+    startDate: getCurrentDate(),
+    startTime: getCurrentTime(),
+    endTime: getCurrentTime()
+  });
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
-  
-  // For mobile filter menu
-  const [filterAnchorEl, setFilterAnchorEl] = useState<null | HTMLElement>(null);
-  const openFilterMenu = Boolean(filterAnchorEl);
-  
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [selectedFilter, setSelectedFilter] = useState<string>('all');
+  const [loading, setLoading] = useState(true);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
+
+  // New activity state matching updated Activity interface
+  const [newActivity, setNewActivity] = useState<CreateActivityData>({
+    title: '',
+    location: '',
+    date: getCurrentDate(),
+    startTime: getCurrentTime(),
+    endTime: getCurrentTime(),
+    notes: '',
+    isCompleted: false,
+    isRecurring: false,
+    recurrence: null,
+    color: '#2196f3',
+    childId: ''
+  });
+
+  // Load children and activities
   useEffect(() => {
-    // Simulate API call to fetch data
-    setTimeout(() => {
-      setActivities(mockActivities);
-      setChildren(mockChildren);
-      setIsLoading(false);
-    }, 300);
-  }, []);
+    const fetchData = async () => {
+      if (!user) return;
+      
+      try {
+        setLoading(true);
+        // Load children first
+        const childrenData = await getChildProfiles(user.uid);
+        setChildren(childrenData);
+        
+        // Then load activities for this user
+        const userActivities = await getActivities(user.uid);
+        setActivities(userActivities);
+        
+        setLoading(false);
+      } catch (error) {
+        console.error('Error loading data:', error);
+        setSnackbar({ open: true, message: 'Failed to load data. Please try again.', severity: 'error' });
+        setLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, [user]);
 
   const handleFilterClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setFilterAnchorEl(event.currentTarget);
+    setAnchorEl(event.currentTarget);
   };
 
   const handleFilterClose = () => {
-    setFilterAnchorEl(null);
+    setAnchorEl(null);
   };
 
   const handleFilterSelect = (value: string) => {
-    setFilter(value);
+    setSelectedFilter(value);
     handleFilterClose();
   };
 
@@ -256,15 +230,14 @@ const Activities: React.FC = () => {
     setCurrentActivity({
       ...emptyActivity,
       startDate: getCurrentDate(),
-      endDate: getFutureDate(),
-      startTime: '15:00',
-      endTime: '16:00'
+      startTime: getCurrentTime(),
+      endTime: getCurrentTime()
     });
     setOpenAddDialog(true);
   };
 
   const handleEditDialogOpen = (activity: Activity) => {
-    setCurrentActivity({...activity});
+    setCurrentActivity(activity);
     setOpenEditDialog(true);
   };
 
@@ -281,81 +254,145 @@ const Activities: React.FC = () => {
   const handleSelectChange = (e: any) => {
     const { name, value } = e.target;
     
-    // Special handling for children multi-select
-    if (name === 'children') {
-      setCurrentActivity({ ...currentActivity, [name]: value });
-      
-      // If children are selected, default to the first child's color
-      if (value.length > 0 && !currentActivity.colorCode) {
-        const firstChildId = value[0];
-        const childColor = children.find(child => child.id === firstChildId)?.colorCode;
-        if (childColor) {
-          setCurrentActivity(prev => ({ ...prev, colorCode: childColor }));
-        }
+    // Special case for color - if selecting a child's color
+    if (name === 'childId' && value !== '') {
+      const selectedChild = children.find(child => child.id === value);
+      if (selectedChild) {
+        setCurrentActivity({
+          ...currentActivity,
+          childId: value,
+          colorCode: selectedChild.colorCode
+        });
+        return;
       }
-    } else {
-      setCurrentActivity({ ...currentActivity, [name]: value });
     }
+    
+    setCurrentActivity({ 
+      ...currentActivity, 
+      [name]: value,
+      children: value || [] // Ensure children is always an array
+    });
   };
 
   const handleRecurringChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { checked } = e.target;
-    setCurrentActivity({ 
-      ...currentActivity, 
-      recurring: checked,
-      // Reset recurrence pattern and days if turning off recurring
-      ...(checked ? {} : { recurrencePattern: 'weekly', recurrenceDays: ['monday'] })
+    setCurrentActivity({
+      ...currentActivity,
+      recurring: e.target.checked,
+      recurrencePattern: e.target.checked ? 'weekly' : '', // Default to weekly if turning on
+      recurrenceDays: e.target.checked ? ['monday'] : [] // Default to Monday if turning on
     });
   };
 
   const handleRecurrencePatternChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = e.target;
-    setCurrentActivity({ 
-      ...currentActivity, 
-      recurrencePattern: value as 'daily' | 'weekly' | 'monthly',
-      // Reset days when pattern changes
-      recurrenceDays: value === 'weekly' ? ['monday'] : []
+    setCurrentActivity({
+      ...currentActivity,
+      recurrencePattern: e.target.value as 'daily' | 'weekly' | 'monthly',
+      // Reset days if switching from weekly
+      recurrenceDays: e.target.value === 'weekly' ? 
+        currentActivity.recurrenceDays.length > 0 ? 
+          currentActivity.recurrenceDays : ['monday'] : []
     });
   };
 
   const handleRecurrenceDaysChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = e.target;
+    const value = e.target.value;
+    const dayToToggle = e.target.name;
     
-    // For checkbox, toggle the selection
-    const newDays = [...currentActivity.recurrenceDays];
-    const index = newDays.indexOf(value);
-    
-    if (index === -1) {
-      newDays.push(value);
-    } else {
-      newDays.splice(index, 1);
+    // For weekly recurrence, handle multiple day selection
+    if (currentActivity.recurrencePattern === 'weekly') {
+      const currentDays = currentActivity.recurrenceDays || [];
+      const newDays = currentDays.includes(dayToToggle)
+        ? currentDays.filter((day: string) => day !== dayToToggle)
+        : [...currentDays, dayToToggle];
+      
+      setCurrentActivity({
+        ...currentActivity,
+        recurrenceDays: newDays
+      });
     }
+  };
+
+  const handleAddActivity = async () => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+      const activityData = {
+        ...newActivity,
+        createdBy: user.uid,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const addedActivity = await createActivity(activityData, user.uid);
+      setActivities([...activities, addedActivity]);
+      setSnackbar({ open: true, message: 'Activity added successfully!', severity: 'success' });
+      handleDialogClose();
+    } catch (error) {
+      console.error('Error adding activity:', error);
+      setSnackbar({ open: true, message: 'Failed to add activity. Please try again.', severity: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateActivity = async () => {
+    try {
+      setLoading(true);
+      
+      const activityData = {
+        title: currentActivity.title,
+        location: currentActivity.location,
+        startDate: currentActivity.startDate,
+        endDate: currentActivity.endDate,
+        startTime: currentActivity.startTime,
+        endTime: currentActivity.endTime,
+        children: currentActivity.children,
+        recurring: currentActivity.recurring,
+        recurrencePattern: currentActivity.recurrencePattern,
+        recurrenceDays: currentActivity.recurrenceDays,
+        colorCode: currentActivity.colorCode,
+        notes: currentActivity.notes
+      };
+      
+      await updateActivity(currentActivity.id, activityData);
+      
+      // Update local state
+      setActivities(activities.map(activity => 
+        activity.id === currentActivity.id ? {...activity, ...activityData} : activity
+      ));
+      
+      setSnackbar({ open: true, message: 'Activity updated successfully!', severity: 'success' });
+    } catch (error) {
+      console.error('Error updating activity:', error);
+      setSnackbar({ open: true, message: 'Failed to update activity. Please try again.', severity: 'error' });
+    } finally {
+      setLoading(false);
+      handleDialogClose();
+    }
+  };
+
+  const openDeleteDialog = (id: string) => {
+    setActivityToDelete(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteActivity = async () => {
+    if (!activityToDelete) return;
     
-    setCurrentActivity({ ...currentActivity, recurrenceDays: newDays });
-  };
-
-  const handleAddActivity = () => {
-    const newActivity: Activity = {
-      ...currentActivity,
-      id: Date.now().toString() // Simple ID generation for now
-    };
-
-    setActivities([...activities, newActivity]);
-    setSnackbar({ open: true, message: 'Activity added successfully!', severity: 'success' });
-    handleDialogClose();
-  };
-
-  const handleUpdateActivity = () => {
-    setActivities(activities.map(activity => 
-      activity.id === currentActivity.id ? currentActivity : activity
-    ));
-    setSnackbar({ open: true, message: 'Activity updated successfully!', severity: 'success' });
-    handleDialogClose();
-  };
-
-  const handleDeleteActivity = (id: string) => {
-    setActivities(activities.filter(activity => activity.id !== id));
-    setSnackbar({ open: true, message: 'Activity removed successfully!', severity: 'success' });
+    try {
+      setLoading(true);
+      await deleteActivity(activityToDelete);
+      setActivities(activities.filter(activity => activity.id !== activityToDelete));
+      setSnackbar({ open: true, message: 'Activity removed successfully!', severity: 'success' });
+    } catch (error) {
+      console.error('Error deleting activity:', error);
+      setSnackbar({ open: true, message: 'Failed to delete activity. Please try again.', severity: 'error' });
+    } finally {
+      setLoading(false);
+      setDeleteDialogOpen(false);
+      setActivityToDelete(null);
+    }
   };
 
   const handleCloseSnackbar = () => {
@@ -364,29 +401,40 @@ const Activities: React.FC = () => {
 
   // Format recurrence for display
   const formatRecurrence = (activity: Activity) => {
-    if (!activity.recurring) return 'One-time';
+    if (!activity.isRecurring || !activity.recurrence) return '';
     
-    if (activity.recurrencePattern === 'daily') {
-      return 'Daily';
-    } else if (activity.recurrencePattern === 'weekly') {
-      const days = activity.recurrenceDays.map(day => 
-        day.charAt(0).toUpperCase() + day.slice(1).substring(0, 2)
-      ).join(', ');
-      return `Weekly on ${days}`;
-    } else {
-      return 'Monthly';
+    const { pattern, days } = activity.recurrence;
+    if (pattern === 'daily') return 'Daily';
+    if (pattern === 'weekly') {
+      return `Weekly (${days.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})`;
     }
+    return 'Monthly';
   };
 
   // Get the list of children for an activity
   const getActivityChildren = (activity: Activity) => {
-    return children.filter(child => activity.children.includes(child.id));
+    return children.filter(child => child.id === activity.childId);
   };
 
   // Filter activities by child if needed
-  const filteredActivities = filter === 'all' 
+  const filteredActivities = selectedFilter === 'all' 
     ? activities 
-    : activities.filter(activity => activity.children.includes(filter));
+    : activities.filter(activity => activity.childId === selectedFilter);
+
+  // Filter day handler with type
+  const handleToggleDay = (dayToToggle: string) => {
+    if (currentActivity) {
+      const currentDays = currentActivity.recurrenceDays || [];
+      const newDays = currentDays.includes(dayToToggle)
+        ? currentDays.filter((day: string) => day !== dayToToggle)
+        : [...currentDays, dayToToggle];
+      
+      setCurrentActivity({
+        ...currentActivity,
+        recurrenceDays: newDays
+      });
+    }
+  };
 
   return (
     <Box sx={{ p: isMobile ? 2 : 3 }}>
@@ -412,8 +460,8 @@ const Activities: React.FC = () => {
               <Select
                 labelId="filter-label"
                 id="filter"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as string)}
+                value={selectedFilter}
+                onChange={(e) => setSelectedFilter(e.target.value as string)}
                 label="Filter by Child"
               >
                 <MenuItem value="all">All Children</MenuItem>
@@ -450,11 +498,11 @@ const Activities: React.FC = () => {
                   onClick={handleFilterClick}
                   sx={{ flexGrow: 1 }}
                 >
-                  {filter === 'all' ? 'All Children' : children.find(c => c.id === filter)?.name || 'Filter'}
+                  {selectedFilter === 'all' ? 'All Children' : children.find(c => c.id === selectedFilter)?.name || 'Filter'}
                 </Button>
                 <Menu
-                  anchorEl={filterAnchorEl}
-                  open={openFilterMenu}
+                  anchorEl={anchorEl}
+                  open={Boolean(anchorEl)}
                   onClose={handleFilterClose}
                   PaperProps={{
                     style: {
@@ -463,7 +511,7 @@ const Activities: React.FC = () => {
                   }}
                 >
                   <MenuItem
-                    selected={filter === 'all'}
+                    selected={selectedFilter === 'all'}
                     onClick={() => handleFilterSelect('all')}
                     sx={{ fontSize: '1rem' }}
                   >
@@ -474,7 +522,7 @@ const Activities: React.FC = () => {
                     <MenuItem 
                       key={child.id} 
                       onClick={() => handleFilterSelect(child.id)}
-                      selected={filter === child.id}
+                      selected={selectedFilter === child.id}
                       sx={{ fontSize: '1rem' }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
@@ -523,7 +571,7 @@ const Activities: React.FC = () => {
             <Grid item xs={12} sm={6} lg={4} key={activity.id}>
               <Card sx={{ 
                 position: 'relative',
-                borderLeft: `6px solid ${activity.colorCode}`,
+                borderLeft: `6px solid ${activity.color}`,
                 boxShadow: 2,
                 height: '100%',
                 display: 'flex',
@@ -544,21 +592,17 @@ const Activities: React.FC = () => {
                   </Box>
                   
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
-                    {activity.children.map(childId => {
-                      const child = children.find(c => c.id === childId);
-                      return child ? (
-                        <Chip 
-                          key={childId}
-                          label={child.name}
-                          size={isMobile ? "small" : "medium"}
-                          sx={{ 
-                            bgcolor: child.colorCode, 
-                            color: 'white',
-                            fontSize: { xs: '0.75rem', sm: '0.85rem' }
-                          }}
-                        />
-                      ) : null;
-                    })}
+                    {activity.childId && (
+                      <Chip 
+                        label={children.find(c => c.id === activity.childId)?.name || 'Unknown Child'}
+                        size={isMobile ? "small" : "medium"}
+                        sx={{ 
+                          bgcolor: activity.color, 
+                          color: 'white',
+                          fontSize: { xs: '0.75rem', sm: '0.85rem' }
+                        }}
+                      />
+                    )}
                   </Box>
                   
                   <Divider sx={{ my: 1.5 }} />
@@ -575,8 +619,7 @@ const Activities: React.FC = () => {
                         color="text.secondary"
                         sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
                       >
-                        {formatDateForDisplay(activity.startDate)}
-                        {activity.endDate && ` to ${formatDateForDisplay(activity.endDate)}`}
+                        {formatDateForDisplay(activity.date)}
                       </Typography>
                     </Box>
                     
@@ -588,13 +631,10 @@ const Activities: React.FC = () => {
                         sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
                       >
                         {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
-                        {activity.recurring && (
+                        {activity.isRecurring && (
                           <>
                             {' • '}
-                            {activity.recurrencePattern === 'daily' ? 'Daily' : 
-                             activity.recurrencePattern === 'weekly' ? 
-                              `Weekly (${activity.recurrenceDays.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})` : 
-                              'Monthly'}
+                            {formatRecurrence(activity)}
                           </>
                         )}
                       </Typography>
@@ -613,7 +653,7 @@ const Activities: React.FC = () => {
                         sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
                       >
                         <a 
-                          href={createMapLink(activity.location)} 
+                          href={activity.location ? createMapLink(activity.location) : '#'} 
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{ 
@@ -621,7 +661,7 @@ const Activities: React.FC = () => {
                             textDecoration: 'none' 
                           }}
                         >
-                          {activity.location}
+                          {activity.location || 'No location set'}
                         </a>
                       </Typography>
                     </Box>
@@ -665,7 +705,7 @@ const Activities: React.FC = () => {
                   </IconButton>
                   <IconButton 
                     size="small" 
-                    //onClick={() => handleDeleteActivity(activity.id)}
+                    onClick={() => openDeleteDialog(activity.id)}
                     color="error"
                     sx={{ fontSize: { xs: '1.1rem', sm: '1.2rem' } }}
                   >
@@ -749,21 +789,20 @@ const Activities: React.FC = () => {
                   id="children"
                   multiple
                   name="children"
-                  value={currentActivity.children}
+                  value={currentActivity.children || []}
                   onChange={handleSelectChange}
-                  renderValue={(selected) => (
+                  renderValue={(selected: string[]) => (
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {selected.map((childId) => {
+                      {selected.map((childId: string) => {
                         const child = children.find(c => c.id === childId);
                         return child ? (
                           <Chip 
-                            key={child.id} 
-                            label={child.name} 
+                            key={childId}
+                            label={child.name}
                             size="small"
                             sx={{ 
-                              backgroundColor: child.colorCode,
-                              color: 'white',
-                              fontWeight: 'medium'
+                              bgcolor: child.colorCode,
+                              color: '#fff'
                             }}
                           />
                         ) : null;
@@ -774,7 +813,7 @@ const Activities: React.FC = () => {
                 >
                   {children.map((child) => (
                     <MenuItem key={child.id} value={child.id}>
-                      <Checkbox checked={currentActivity.children.indexOf(child.id) > -1} />
+                      <Checkbox checked={(currentActivity.children || []).indexOf(child.id) > -1} />
                       <Box sx={{ 
                         width: 12, 
                         height: 12, 
@@ -967,6 +1006,27 @@ const Activities: React.FC = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      {/* Delete Activity Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+        aria-labelledby="alert-dialog-title"
+        aria-describedby="alert-dialog-description"
+      >
+        <DialogTitle id="alert-dialog-title">{"Confirm Activity Deletion"}</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete this activity? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleDeleteActivity} autoFocus>
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

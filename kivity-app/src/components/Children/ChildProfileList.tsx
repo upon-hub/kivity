@@ -18,11 +18,11 @@ import {
   Delete as DeleteIcon,
   Schedule as ScheduleIcon,
 } from '@mui/icons-material';
-import { ChildProfile } from '../../types/child';
+import { Child } from '../../types/child';
 
 interface ChildProfileListProps {
-  children: ChildProfile[];
-  onEdit: (child: ChildProfile) => void;
+  children: Child[];
+  onEdit: (child: Child) => void;
   onDelete: (childId: string) => void;
   onViewSchedule: (childId: string) => void;
 }
@@ -55,14 +55,14 @@ const ChildProfileList: React.FC<ChildProfileListProps> = ({
               height: '100%',
               display: 'flex',
               flexDirection: 'column',
-              borderLeft: `6px solid ${child.color}`,
+              borderLeft: `6px solid ${child.colorCode}`,
             }}
           >
             <CardContent sx={{ flexGrow: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                 <Avatar
                   sx={{
-                    bgcolor: child.color,
+                    bgcolor: child.colorCode,
                     width: 50,
                     height: 50,
                     mr: 2,

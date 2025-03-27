@@ -1,106 +1,156 @@
-import {
-  collection,
-  doc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  where,
-  getDocs,
-  getDoc,
-} from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { ChildProfile, CreateChildProfileData, UpdateChildProfileData } from '../types/child';
+import { 
+  doc, 
+  addDoc, 
+  updateDoc, 
+  deleteDoc, 
+  getDocs, 
+  getDoc
+} from 'firebase/firestore';
+import { Child, CreateChildProfileData, UpdateChildProfileData } from '../types/child';
 
 const COLLECTION_NAME = 'childProfiles';
 
-export const childProfileService = {
-  async createChild(userId: string, data: CreateChildProfileData): Promise<ChildProfile> {
-    const now = Date.now();
-    const childData = {
-      ...data,
-      parentId: userId,
-      createdAt: now,
-      updatedAt: now,
-    };
+/**
+ * Helper function to convert a Firestore document to a Child object
+ */
+const docToChild = (doc: any): Child => {
+  const data = doc.data();
+  return {
+    id: doc.id,
+    name: data?.name || '',
+    parentId: data?.parentId || '',
+    age: data?.age,
+    gender: data?.gender,
+    school: data?.school || '',
+    grade: data?.grade,
+    interests: data?.interests || [],
+    notes: data?.notes || '',
+    colorCode: data?.colorCode || '#1976d2',
+    color: data?.color || '#1976d2',
+    imageUrl: data?.imageUrl || '',
+    createdAt: data?.createdAt || new Date().toISOString(),
+    updatedAt: data?.updatedAt || new Date().toISOString()
+  };
+};
 
-    const docRef = await addDoc(collection(db, COLLECTION_NAME), childData);
-    return {
-      id: docRef.id,
-      ...childData,
-    } as ChildProfile;
-  },
-
-  async updateChild(childId: string, data: UpdateChildProfileData): Promise<void> {
-    const childRef = doc(db, COLLECTION_NAME, childId);
-    await updateDoc(childRef, {
-      ...data,
-      updatedAt: Date.now(),
-    });
-  },
-
-  async deleteChild(childId: string): Promise<void> {
-    const childRef = doc(db, COLLECTION_NAME, childId);
-    await deleteDoc(childRef);
-  },
-
-  async getChildrenByParent(userId: string): Promise<ChildProfile[]> {
-    const childrenQuery = query(
-      collection(db, COLLECTION_NAME),
-      where('parentId', '==', userId)
-    );
-
-    const querySnapshot = await getDocs(childrenQuery);
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    } as ChildProfile));
-  },
-
-  async getChild(childId: string): Promise<ChildProfile | null> {
-    const childRef = doc(db, COLLECTION_NAME, childId);
-    const childDoc = await getDoc(childRef);
+/**
+ * Create a new child profile
+ */
+export const createChildProfile = async (childData: CreateChildProfileData, userId: string): Promise<Child> => {
+  try {
+    console.log('Creating child profile with data:', JSON.stringify(childData));
     
-    if (!childDoc.exists()) {
-      return null;
-    }
+    const childProfile = {
+      ...childData,
+      parentId: userId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    console.log('Profile after adding timestamps:', JSON.stringify(childProfile));
 
-    return {
-      id: childDoc.id,
-      ...childDoc.data(),
-    } as ChildProfile;
-  },
-};
-
-// Wrapper functions for simpler API
-export const getChildProfiles = (userId: string): Promise<ChildProfile[]> => {
-  return childProfileService.getChildrenByParent(userId);
-};
-
-export const getChildProfile = (childId: string): Promise<ChildProfile | null> => {
-  return childProfileService.getChild(childId);
-};
-
-export const addChildProfile = (
-  userId: string,
-  data: Omit<ChildProfile, 'id' | 'parentId' | 'createdAt' | 'updatedAt'>
-): Promise<ChildProfile> => {
-  return childProfileService.createChild(userId, data as CreateChildProfileData);
-};
-
-export const updateChildProfile = async (
-  userId: string,
-  childId: string,
-  data: Omit<ChildProfile, 'id' | 'parentId' | 'createdAt' | 'updatedAt'>
-): Promise<ChildProfile> => {
-  await childProfileService.updateChild(childId, data as UpdateChildProfileData);
-  const updatedChild = await childProfileService.getChild(childId);
-  if (!updatedChild) {
-    throw new Error('Failed to retrieve updated child profile');
+    const childrenRef = db.collection(COLLECTION_NAME);
+    console.log('Got collection reference');
+    
+    const docRef = await addDoc(childrenRef, childProfile);
+    console.log('Document added with ID:', docRef.id);
+    
+    const childDoc = await getDoc(docRef);
+    console.log('Retrieved document, exists:', childDoc.exists());
+    
+    const result = docToChild(childDoc);
+    console.log('Converted to child object:', JSON.stringify(result));
+    
+    return result;
+  } catch (error) {
+    console.error('Error in createChildProfile:', error);
+    throw error;
   }
-  return updatedChild;
 };
 
-export const deleteChildProfile = (userId: string, childId: string): Promise<void> => {
-  return childProfileService.deleteChild(childId);
+/**
+ * Get all child profiles for a user
+ */
+export const getChildProfiles = async (userId: string): Promise<Child[]> => {
+  try {
+    console.log('Getting child profiles for userId:', userId);
+    const childrenRef = db.collection(COLLECTION_NAME);
+    const querySnapshot = await getDocs(childrenRef);
+    console.log('Query snapshot received, docs count:', querySnapshot.docs.length);
+    const children = querySnapshot.docs
+      .map(docToChild)
+      .filter((child: Child) => child.parentId === userId);
+    console.log('Filtered children count:', children.length);
+    return children;
+  } catch (error) {
+    console.error('Error getting child profiles:', error);
+    return [];
+  }
+};
+
+/**
+ * Get a child profile by ID
+ */
+export const getChildProfile = async (id: string): Promise<Child | null> => {
+  try {
+    const docRef = doc(db, COLLECTION_NAME, id);
+    const document = await getDoc(docRef);
+    
+    if (document.exists()) {
+      return docToChild(document);
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Error getting child profile:', error);
+    return null;
+  }
+};
+
+/**
+ * Update a child profile
+ */
+export const updateChildProfile = async (id: string, data: UpdateChildProfileData): Promise<void> => {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  await updateDoc(docRef, {
+    ...data,
+    updatedAt: new Date().toISOString()
+  });
+};
+
+/**
+ * Delete a child profile
+ */
+export const deleteChildProfile = async (id: string): Promise<void> => {
+  const docRef = doc(db, COLLECTION_NAME, id);
+  await deleteDoc(docRef);
+};
+
+/**
+ * Wrapper function for createChildProfile (simplified API)
+ */
+export const addChild = async (childData: CreateChildProfileData, userId: string): Promise<Child> => {
+  return createChildProfile(childData, userId);
+};
+
+/**
+ * Wrapper function for getChildProfile (simplified API)
+ */
+export const getChild = async (id: string): Promise<Child | null> => {
+  return getChildProfile(id);
+};
+
+/**
+ * Wrapper function for updateChildProfile (simplified API)
+ */
+export const updateChild = async (id: string, data: UpdateChildProfileData): Promise<void> => {
+  return updateChildProfile(id, data);
+};
+
+/**
+ * Wrapper function for deleteChildProfile (simplified API)
+ */
+export const deleteChild = async (id: string): Promise<void> => {
+  return deleteChildProfile(id);
 }; 

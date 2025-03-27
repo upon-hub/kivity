@@ -1,108 +1,168 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext.tsx';
-import AppLayout from '../components/Layout/AppLayout.tsx';
+import { useAuth } from '../contexts/AuthContext';
+import AppLayout from '../components/Layout/AppLayout';
 
 // Lazy load components
-const Landing = React.lazy(() => import('../pages/Landing.tsx'));
-const Login = React.lazy(() => import('../pages/Login.tsx'));
-const Register = React.lazy(() => import('../pages/Register.tsx'));
-const Dashboard = React.lazy(() => import('../pages/Dashboard.tsx'));
-const Profile = React.lazy(() => import('../pages/Profile.tsx'));
-const Children = React.lazy(() => import('../pages/Children.tsx'));
-const Activities = React.lazy(() => import('../pages/Activities.tsx'));
-const Calendar = React.lazy(() => import('../pages/Calendar.tsx'));
-const Settings = React.lazy(() => import('../pages/Settings.tsx'));
-const About = React.lazy(() => import('../pages/About.tsx'));
+const Landing = React.lazy(() => import('../pages/Landing'));
+const Login = React.lazy(() => import('../pages/Login'));
+const Register = React.lazy(() => import('../pages/Register'));
+const PasswordReset = React.lazy(() => import('../pages/PasswordReset'));
+const Dashboard = React.lazy(() => import('../pages/Dashboard'));
+const Profile = React.lazy(() => import('../pages/Profile'));
+const Children = React.lazy(() => import('../pages/Children'));
+const Activities = React.lazy(() => import('../pages/Activities'));
+const Calendar = React.lazy(() => import('../pages/Calendar'));
+const Settings = React.lazy(() => import('../pages/Settings'));
+const About = React.lazy(() => import('../pages/About'));
 
 // Protected Route wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser } = useAuth();
-  
-  if (!currentUser) {
-    return <Navigate to="/" />;
+  const { user } = useAuth();
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
   }
 
-  return <AppLayout>{children}</AppLayout>;
+  return <>{children}</>;
 };
 
-const AppRoutes = () => {
-  const { currentUser } = useAuth();
+// Public route - redirects to dashboard if already logged in
+const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+
+  if (user) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <>{children}</>;
+};
+
+const AppRoutes: React.FC = () => {
+  // Add a fallback for lazy loading
+  const fallback = (
+    <div style={{ 
+      display: 'flex', 
+      justifyContent: 'center', 
+      alignItems: 'center', 
+      height: '100vh', 
+      fontSize: '1.5rem' 
+    }}>
+      Loading...
+    </div>
+  );
 
   return (
-    <React.Suspense fallback={<div>Loading...</div>}>
+    <React.Suspense fallback={fallback}>
       <Routes>
-        {/* Public routes */}
-        <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        
-        {/* Redirect to dashboard if logged in */}
+        {/* Public Routes */}
         <Route 
-          path="/home" 
-          element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/" />} 
+          path="/" 
+          element={
+            <PublicRoute>
+              <Landing />
+            </PublicRoute>
+          } 
         />
-        
-        {/* Protected routes */}
-        <Route
-          path="/dashboard"
+        <Route 
+          path="/login" 
+          element={
+            <PublicRoute>
+              <Login />
+            </PublicRoute>
+          } 
+        />
+        <Route 
+          path="/register" 
+          element={
+            <PublicRoute>
+              <Register />
+            </PublicRoute>
+          } 
+        />
+        <Route 
+          path="/password-reset" 
+          element={
+            <PublicRoute>
+              <PasswordReset />
+            </PublicRoute>
+          } 
+        />
+
+        {/* Protected Routes with AppLayout */}
+        <Route 
+          path="/dashboard" 
           element={
             <ProtectedRoute>
-              <Dashboard />
+              <AppLayout>
+                <Dashboard />
+              </AppLayout>
             </ProtectedRoute>
-          }
+          } 
         />
-        <Route
-          path="/profile"
+        <Route 
+          path="/profile" 
           element={
             <ProtectedRoute>
-              <Profile />
+              <AppLayout>
+                <Profile />
+              </AppLayout>
             </ProtectedRoute>
-          }
+          } 
         />
-        <Route
-          path="/children"
+        <Route 
+          path="/children" 
           element={
             <ProtectedRoute>
-              <Children />
+              <AppLayout>
+                <Children />
+              </AppLayout>
             </ProtectedRoute>
-          }
+          } 
         />
-        <Route
-          path="/activities"
+        <Route 
+          path="/activities" 
           element={
             <ProtectedRoute>
-              <Activities />
+              <AppLayout>
+                <Activities />
+              </AppLayout>
             </ProtectedRoute>
-          }
+          } 
         />
-        <Route
-          path="/calendar"
+        <Route 
+          path="/calendar" 
           element={
             <ProtectedRoute>
-              <Calendar />
+              <AppLayout>
+                <Calendar />
+              </AppLayout>
             </ProtectedRoute>
-          }
+          } 
         />
-        <Route
-          path="/settings"
+        <Route 
+          path="/settings" 
           element={
             <ProtectedRoute>
-              <Settings />
+              <AppLayout>
+                <Settings />
+              </AppLayout>
             </ProtectedRoute>
-          }
+          } 
         />
-        <Route
-          path="/about"
+        <Route 
+          path="/about" 
           element={
             <ProtectedRoute>
-              <About />
+              <AppLayout>
+                <About />
+              </AppLayout>
             </ProtectedRoute>
-          }
+          } 
         />
-        
-        {/* Catch all - redirect to landing or dashboard */}
-        <Route path="*" element={currentUser ? <Navigate to="/dashboard" /> : <Navigate to="/" />} />
+
+        {/* Fallback for all other routes */}
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </React.Suspense>
   );

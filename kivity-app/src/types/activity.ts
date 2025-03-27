@@ -1,41 +1,65 @@
-export type RecurrencePattern = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
-
 export interface Activity {
   id: string;
-  childId: string;
   title: string;
-  description?: string;
+  description: string;
+  parentId: string;
+  childId: string;
+  startTime: string;
+  endTime: string;
+  date: string;
+  status: string;
+  colorCode: string;
+  color?: string;
   location?: string;
-  startTime: string; // ISO format
-  endTime: string; // ISO format
-  color?: string; // Inherited from child if not specified
-  recurrence: RecurrencePattern;
-  recurrenceEndDate?: string; // ISO format
-  createdBy: string; // userId
-  createdAt: number;
-  updatedAt: number;
+  notes?: string;
+  isRecurring?: boolean;
+  recurrence?: {
+    pattern: 'daily' | 'weekly' | 'monthly';
+    days: string[];
+    interval: number;
+  } | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CreateActivityData {
-  childId: string;
   title: string;
   description?: string;
-  location?: string;
-  startTime: string; // ISO format
-  endTime: string; // ISO format
+  childId: string;
+  startTime: string;
+  endTime: string;
+  date: string;
+  status?: string;
+  colorCode?: string;
   color?: string;
-  recurrence?: RecurrencePattern;
-  recurrenceEndDate?: string; // ISO format
+  location?: string;
+  notes?: string;
+  isCompleted?: boolean;
+  isRecurring?: boolean;
+  recurrence?: {
+    pattern: 'daily' | 'weekly' | 'monthly';
+    days: string[];
+    interval: number;
+  } | null;
 }
 
 export interface UpdateActivityData {
-  childId?: string;
   title?: string;
   description?: string;
-  location?: string;
+  childId?: string;
   startTime?: string;
   endTime?: string;
+  date?: string;
+  status?: string;
+  colorCode?: string;
   color?: string;
-  recurrence?: RecurrencePattern;
-  recurrenceEndDate?: string;
+  location?: string;
+  notes?: string;
+  isCompleted?: boolean;
+  isRecurring?: boolean;
+  recurrence?: {
+    pattern: 'daily' | 'weekly' | 'monthly';
+    days: string[];
+    interval: number;
+  } | null;
 } 

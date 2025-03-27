@@ -1,19 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Paper, Typography, Grid, List, ListItem, ListItemText, ListItemIcon, useMediaQuery, useTheme } from '@mui/material';
 import { Event as EventIcon } from '@mui/icons-material';
-
-interface Activity {
-  id: string;
-  title: string;
-  date: Date;
-  childName: string;
-  startTime?: string;
-  endTime?: string;
-}
-
-interface CalendarViewProps {
-  activities: Activity[];
-}
+import { CalendarActivity } from '../../pages/Calendar';
 
 // Format date to YYYY-MM-DD
 const formatDateKey = (date: Date): string => {
@@ -33,7 +21,7 @@ const formatDateForDisplay = (date: Date): string => {
 const SimpleCalendar: React.FC<{ 
   selectedDate: Date, 
   onDateSelect: (date: Date) => void,
-  activities: Activity[]
+  activities: CalendarActivity[]
 }> = ({ selectedDate, onDateSelect, activities }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -191,6 +179,10 @@ const SimpleCalendar: React.FC<{
     </Box>
   );
 };
+
+interface CalendarViewProps {
+  activities: CalendarActivity[];
+}
 
 const CalendarView: React.FC<CalendarViewProps> = ({ activities }) => {
   const theme = useTheme();
