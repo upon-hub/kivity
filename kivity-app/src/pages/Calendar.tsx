@@ -100,17 +100,13 @@ const Calendar: React.FC = () => {
       
       <Paper sx={{ p: 3, mb: 3 }}>
         <Tabs value={activeTab} onChange={handleTabChange} centered>
-          <Tab label="Monthly View" />
           <Tab label="Weekly Schedule" />
+          <Tab label="Monthly View" />
           <Tab label="All Activities" />
         </Tabs>
       </Paper>
 
       {activeTab === 0 && (
-        <CalendarView activities={mockActivities} />
-      )}
-
-      {activeTab === 1 && (
         <Paper sx={{ p: 3, minHeight: '400px' }}>
           <Typography variant="h6" gutterBottom>
             Weekly Schedule
@@ -165,6 +161,10 @@ const Calendar: React.FC = () => {
             </Table>
           </TableContainer>
         </Paper>
+      )}
+
+      {activeTab === 1 && (
+        <CalendarView activities={mockActivities} />
       )}
 
       {activeTab === 2 && (
