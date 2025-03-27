@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../index';
+import { useAuth } from '../index.tsx';
 
 const Register: React.FC = () => {
   const [email, setEmail] = useState('');

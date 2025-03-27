@@ -1,42 +1,32 @@
-import React, { useState } from 'react';
+import React, { useState, MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Avatar, 
   Box, 
+  IconButton, 
   Menu, 
   MenuItem, 
   ListItemIcon, 
-  ListItemText,
-  IconButton,
-  Tooltip,
-  Divider
+  Divider,
+  Typography,
+  useTheme,
 } from '@mui/material';
 import { 
   Settings as SettingsIcon,
   Person as PersonIcon,
-  Info as InfoIcon,
-  Logout as LogoutIcon
+  Logout as LogoutIcon,
+  Info as InfoIcon
 } from '@mui/icons-material';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext.tsx';
 
 const UserAvatar: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
+  const theme = useTheme();
+  const open = Boolean(anchorEl);
 
-  // Get user's initials for the avatar
-  const getUserInitials = () => {
-    if (!currentUser || !currentUser.displayName) return '?';
-    
-    const nameArray = currentUser.displayName.split(' ');
-    if (nameArray.length >= 2) {
-      return `${nameArray[0][0]}${nameArray[1][0]}`.toUpperCase();
-    }
-    return nameArray[0][0].toUpperCase();
-  };
-
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+  const handleClick = (event: MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
 
@@ -44,97 +34,111 @@ const UserAvatar: React.FC = () => {
     setAnchorEl(null);
   };
 
-  const handleMenuItemClick = (path: string) => {
-    navigate(path);
-    handleClose();
-  };
-
   const handleLogout = async () => {
+    handleClose();
     try {
       await logout();
       navigate('/login');
     } catch (error) {
       console.error('Failed to log out', error);
     }
+  };
+
+  const navigateTo = (path: string) => {
     handleClose();
+    setTimeout(() => {
+      navigate(path);
+    }, 50);
   };
 
   return (
     <Box>
-      <Tooltip title="Account settings">
-        <IconButton
-          onClick={handleClick}
-          size="small"
-          aria-controls={open ? 'account-menu' : undefined}
-          aria-haspopup="true"
-          aria-expanded={open ? 'true' : undefined}
-        >
-          <Avatar 
-            sx={{ 
-              width: 38, 
-              height: 38, 
-              bgcolor: 'secondary.main',
-              color: 'white',
-              fontWeight: 'bold'
-            }}
-          >
-            {getUserInitials()}
-          </Avatar>
-        </IconButton>
-      </Tooltip>
+      <IconButton
+        onClick={handleClick}
+        size="small"
+        sx={{ 
+          ml: 2,
+          border: open ? `2px solid ${theme.palette.primary.main}` : 'none',
+        }}
+        aria-controls={open ? 'account-menu' : undefined}
+        aria-haspopup="true"
+        aria-expanded={open ? 'true' : undefined}
+      >
+        <Avatar sx={{ 
+          width: 32, 
+          height: 32, 
+          bgcolor: theme.palette.secondary.main,
+          fontSize: '0.875rem',
+          fontWeight: 'bold' 
+        }}>
+          {currentUser?.displayName ? currentUser.displayName.charAt(0).toUpperCase() : 'U'}
+        </Avatar>
+      </IconButton>
       <Menu
         anchorEl={anchorEl}
         id="account-menu"
         open={open}
         onClose={handleClose}
-        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-        PaperProps={{
-          elevation: 3,
-          sx: {
-            minWidth: 200,
-            mt: 1.5,
-            borderRadius: 2,
-            overflow: 'visible',
-            '&:before': {
-              content: '""',
-              display: 'block',
-              position: 'absolute',
-              top: 0,
-              right: 14,
-              width: 10,
-              height: 10,
-              bgcolor: 'background.paper',
-              transform: 'translateY(-50%) rotate(45deg)',
-              zIndex: 0,
+        keepMounted
+        disablePortal
+        slotProps={{
+          paper: {
+            elevation: 3,
+            sx: {
+              overflow: 'visible',
+              mt: 1.5,
+              minWidth: 220,
+              '&:before': {
+                content: '""',
+                display: 'block',
+                position: 'absolute',
+                top: 0,
+                right: 14,
+                width: 10,
+                height: 10,
+                bgcolor: 'background.paper',
+                transform: 'translateY(-50%) rotate(45deg)',
+                zIndex: 0,
+              },
             },
           },
         }}
+        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
       >
-        <MenuItem onClick={() => handleMenuItemClick('/profile')}>
+        <Box sx={{ px: 2, py: 1.5 }}>
+          <Typography variant="subtitle1" fontWeight="medium">
+            {currentUser?.displayName || 'User'}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {currentUser?.email || ''}
+          </Typography>
+        </Box>
+        <Divider />
+        <MenuItem onClick={() => navigateTo('/profile')} disableRipple>
           <ListItemIcon>
-            <PersonIcon fontSize="small" />
+            <PersonIcon fontSize="small" color="primary" />
           </ListItemIcon>
-          <ListItemText>Profile</ListItemText>
+          Profile
         </MenuItem>
-        <MenuItem onClick={() => handleMenuItemClick('/settings')}>
+        <MenuItem onClick={() => navigateTo('/settings')} disableRipple>
           <ListItemIcon>
-            <SettingsIcon fontSize="small" />
+            <SettingsIcon fontSize="small" color="primary" />
           </ListItemIcon>
-          <ListItemText>Settings</ListItemText>
+          Settings
         </MenuItem>
-        <MenuItem onClick={() => handleMenuItemClick('/about')}>
+        <MenuItem onClick={() => navigateTo('/about')} disableRipple>
           <ListItemIcon>
-            <InfoIcon fontSize="small" />
+            <InfoIcon fontSize="small" color="primary" />
           </ListItemIcon>
-          <ListItemText>About</ListItemText>
+          About
         </MenuItem>
         <Divider />
-        <MenuItem onClick={handleLogout}>
+        <MenuItem onClick={handleLogout} disableRipple>
           <ListItemIcon>
-            <LogoutIcon fontSize="small" />
+            <LogoutIcon fontSize="small" color="error" />
           </ListItemIcon>
-          <ListItemText>Logout</ListItemText>
+          <Typography color="error">Logout</Typography>
         </MenuItem>
       </Menu>
     </Box>

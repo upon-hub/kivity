@@ -19,7 +19,9 @@ Create cross-platform iOS, Android, and Progressive Web Apps with JavaScript, HT
 
 A cross-platform native runtime for web apps: capacitorjs.com as cross-platform is open source native runtime for building Web Native apps. 
 
-This should be under c:\repo\kivity folder.
+Your folder is "c:\repo\kivity"
+
+DON'T repeat creating kivity-app in the wrong path/folder.
 
 npm install @capacitor/cli @capacitor/core
 npx cap init

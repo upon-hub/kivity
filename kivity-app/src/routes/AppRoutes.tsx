@@ -1,18 +1,18 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
-import AppLayout from '../components/Layout/AppLayout';
+import { useAuth } from '../contexts/AuthContext.tsx';
+import AppLayout from '../components/Layout/AppLayout.tsx';
 
 // Lazy load components
-const Login = React.lazy(() => import('../pages/Login'));
-const Register = React.lazy(() => import('../pages/Register'));
-const Dashboard = React.lazy(() => import('../pages/Dashboard'));
-const Profile = React.lazy(() => import('../pages/Profile'));
-const Children = React.lazy(() => import('../pages/Children'));
-const Activities = React.lazy(() => import('../pages/Activities'));
-const Calendar = React.lazy(() => import('../pages/Calendar'));
-const Settings = React.lazy(() => import('../pages/Settings'));
-const About = React.lazy(() => import('../pages/About'));
+const Login = React.lazy(() => import('../pages/Login.tsx'));
+const Register = React.lazy(() => import('../pages/Register.tsx'));
+const Dashboard = React.lazy(() => import('../pages/Dashboard.tsx'));
+const Profile = React.lazy(() => import('../pages/Profile.tsx'));
+const Children = React.lazy(() => import('../pages/Children.tsx'));
+const Activities = React.lazy(() => import('../pages/Activities.tsx'));
+const Calendar = React.lazy(() => import('../pages/Calendar.tsx'));
+const Settings = React.lazy(() => import('../pages/Settings.tsx'));
+const About = React.lazy(() => import('../pages/About.tsx'));
 
 // Protected Route wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {

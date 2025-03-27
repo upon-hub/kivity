@@ -11,7 +11,7 @@ import {
   Alert,
   Divider,
 } from '@mui/material';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext.tsx';
 
 const Login = () => {
   const [email, setEmail] = useState('');

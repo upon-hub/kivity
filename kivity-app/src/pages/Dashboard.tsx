@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Box, Grid, Paper, Typography } from '@mui/material';
-import { useAuth } from '../contexts/AuthContext';
-import CalendarView from '../components/Calendar/CalendarView';
+import { useAuth } from '../contexts/AuthContext.tsx';
+import CalendarView from '../components/Calendar/CalendarView.tsx';
 
 // Mock data for demonstration
 const mockActivities = [

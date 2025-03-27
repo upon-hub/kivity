@@ -2,7 +2,11 @@ import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 // Import App component at the top with other imports
-import App from './App2'; // Using App2.tsx which exists in the codebase
+import App from './App.tsx'; // Using App.tsx with explicit file extension
+// Export useAuth for pages that import it from index.tsx
+import { useAuth } from './contexts/AuthContext.tsx';
+
+export { useAuth };
 
 // Define theme constants
 const theme = {

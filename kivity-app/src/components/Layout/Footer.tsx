@@ -1,37 +1,29 @@
 import React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
-import { Box, Container, Typography, Link, useTheme } from '@mui/material';
+import { Box, Container, Typography, Link } from '@mui/material';
 
 const Footer: React.FC = () => {
-  const theme = useTheme();
-  
   return (
     <Box
       component="footer"
       sx={{
-        backgroundColor: theme.palette.primary.main,
-        color: 'white',
         py: 3,
+        px: 2,
         mt: 'auto',
+        backgroundColor: (theme) => theme.palette.background.paper,
       }}
     >
-      <Container maxWidth="lg">
-        <Box sx={{ textAlign: 'center' }}>
-          <Typography variant="body2">
-            © {new Date().getFullYear()} Kivity - After-School Activity Scheduler
-          </Typography>
-          <Box sx={{ mt: 1, display: 'flex', justifyContent: 'center', gap: 3 }}>
-            <Link component={RouterLink} to="/about" color="inherit" underline="hover">
-              About
-            </Link>
-            <Link component={RouterLink} to="/" color="inherit" underline="hover">
-              Home
-            </Link>
-            <Link component={RouterLink} to="/settings" color="inherit" underline="hover">
-              Settings
-            </Link>
-          </Box>
-        </Box>
+      <Container maxWidth="sm">
+        <Typography variant="body2" color="text.secondary" align="center">
+          {'© '}
+          {new Date().getFullYear()}{' '}
+          <Link color="inherit" href="#">
+            Kivity
+          </Link>
+          {' - Child Activity Manager'}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" align="center" display="block" sx={{ mt: 1 }}>
+          Version 0.1.0
+        </Typography>
       </Container>
     </Box>
   );

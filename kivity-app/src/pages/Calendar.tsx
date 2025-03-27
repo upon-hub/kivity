@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Typography, Paper, Grid, Tabs, Tab } from '@mui/material';
-import CalendarView from '../components/Calendar/CalendarView';
+import CalendarView from '../components/Calendar/CalendarView.tsx';
 
 // Mock data for demonstration
 const mockActivities = [

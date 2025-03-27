@@ -1,9 +1,5 @@
 import React from 'react';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
-import { Box, Paper, Typography, List, ListItem, ListItemText, ListItemIcon } from '@mui/material';
-import { Event as EventIcon } from '@mui/icons-material';
+import { Paper, Typography, Box } from '@mui/material';
 import { format } from 'date-fns';
 
 interface Activity {
@@ -14,60 +10,60 @@ interface Activity {
 }
 
 interface CalendarViewProps {
-  activities?: Activity[];
+  activities: Activity[];
 }
 
-const CalendarView: React.FC<CalendarViewProps> = ({ activities = [] }) => {
-  const [selectedDate, setSelectedDate] = React.useState<Date | null>(new Date());
-
-  // Filter activities for the upcoming week
-  const upcomingActivities = activities
-    .filter(activity => {
-      const activityDate = new Date(activity.date);
-      const today = new Date();
-      const nextWeek = new Date();
-      nextWeek.setDate(today.getDate() + 7);
-      return activityDate >= today && activityDate <= nextWeek;
-    })
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+const CalendarView: React.FC<CalendarViewProps> = ({ activities }) => {
+  // Group activities by date
+  const groupedActivities = activities.reduce<Record<string, Activity[]>>((acc, activity) => {
+    const dateKey = format(activity.date, 'yyyy-MM-dd');
+    if (!acc[dateKey]) {
+      acc[dateKey] = [];
+    }
+    acc[dateKey].push(activity);
+    return acc;
+  }, {});
 
   return (
-    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-      <Paper elevation={2} sx={{ p: 2, flex: '1 1 auto', minWidth: 320 }}>
-        <LocalizationProvider dateAdapter={AdapterDateFns}>
-          <DateCalendar
-            value={selectedDate}
-            onChange={(newValue) => setSelectedDate(newValue)}
-            sx={{ width: '100%' }}
-          />
-        </LocalizationProvider>
-      </Paper>
-
-      <Paper elevation={2} sx={{ p: 2, flex: '1 1 auto', minWidth: 320 }}>
-        <Typography variant="h6" gutterBottom>
-          Upcoming Activities
-        </Typography>
-        <List>
-          {upcomingActivities.length > 0 ? (
-            upcomingActivities.map((activity) => (
-              <ListItem key={activity.id}>
-                <ListItemIcon>
-                  <EventIcon color="primary" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={activity.title}
-                  secondary={`${format(new Date(activity.date), 'PPP')} - ${activity.childName}`}
-                />
-              </ListItem>
-            ))
-          ) : (
-            <ListItem>
-              <ListItemText primary="No upcoming activities" />
-            </ListItem>
-          )}
-        </List>
-      </Paper>
-    </Box>
+    <Paper elevation={2} sx={{ p: 2 }}>
+      <Typography variant="h6" gutterBottom>
+        Upcoming Activities
+      </Typography>
+      
+      {Object.keys(groupedActivities).length === 0 ? (
+        <Typography color="text.secondary">No upcoming activities</Typography>
+      ) : (
+        Object.entries(groupedActivities)
+          .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+          .map(([dateStr, dateActivities]) => (
+            <Box key={dateStr} sx={{ mb: 2 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mt: 2 }}>
+                {format(new Date(dateStr), 'EEEE, MMMM d, yyyy')}
+              </Typography>
+              
+              {dateActivities.map(activity => (
+                <Box 
+                  key={activity.id} 
+                  sx={{ 
+                    p: 2, 
+                    borderLeft: '4px solid', 
+                    borderColor: 'primary.main',
+                    backgroundColor: 'background.paper',
+                    borderRadius: 1,
+                    my: 1,
+                    boxShadow: 1
+                  }}
+                >
+                  <Typography variant="body1">{activity.title}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Child: {activity.childName}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          ))
+      )}
+    </Paper>
   );
 };
 
