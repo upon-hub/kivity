@@ -20,9 +20,15 @@ import {
   FormControlLabel,
   Switch,
   Chip,
-  Stack
+  Stack,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemIcon,
+  Avatar
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView.tsx';
+import { AccessTime as TimeIcon } from '@mui/icons-material';
 
 // Mock data for demonstration
 const mockActivities = [
@@ -106,6 +112,23 @@ const mockActivities = [
     childName: 'Emma',
     startTime: '19:30',
     endTime: '20:30',
+  },
+  // Today's activities
+  {
+    id: '11',
+    title: 'Science Club',
+    date: new Date(),
+    childName: 'Jack',
+    startTime: '16:00',
+    endTime: '17:30',
+  },
+  {
+    id: '12',
+    title: 'Music Practice',
+    date: new Date(),
+    childName: 'Emma',
+    startTime: '18:00',
+    endTime: '19:00',
   }
 ];
 
@@ -145,6 +168,45 @@ const generateDynamicTimeSlots = (selectedPeriod, increment = 30) => {
   return slots;
 };
 
+// Group activities by date
+const groupActivitiesByDate = (activities) => {
+  const grouped = {};
+  
+  activities.forEach(activity => {
+    const dateStr = activity.date.toDateString();
+    if (!grouped[dateStr]) {
+      grouped[dateStr] = [];
+    }
+    grouped[dateStr].push(activity);
+  });
+  
+  return grouped;
+};
+
+// Get upcoming activities sorted by date
+const getUpcomingActivities = (activities, daysToInclude = 7) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  const endDate = new Date(today);
+  endDate.setDate(today.getDate() + daysToInclude);
+  
+  return activities
+    .filter(activity => {
+      const activityDate = new Date(activity.date);
+      activityDate.setHours(0, 0, 0, 0);
+      return activityDate >= today && activityDate < endDate;
+    })
+    .sort((a, b) => {
+      // Sort by date first
+      const dateCompare = new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (dateCompare !== 0) return dateCompare;
+      
+      // Then sort by time for same-day activities
+      return a.startTime.localeCompare(b.startTime);
+    });
+};
+
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const shortDaysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -169,6 +231,33 @@ const getActivitiesForTimeSlot = (day, timeSlot, activitiesData) => {
            timeSlot.time24h >= activity.startTime && 
            timeSlot.time24h < activity.endTime;
   });
+};
+
+// Format date for display in a user-friendly way
+const formatDate = (date, options = {}) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  
+  const activityDate = new Date(date);
+  activityDate.setHours(0, 0, 0, 0);
+  
+  // Check if date is today or tomorrow
+  if (activityDate.getTime() === today.getTime()) {
+    return 'Today';
+  } else if (activityDate.getTime() === tomorrow.getTime()) {
+    return 'Tomorrow';
+  } else {
+    // Default formatting
+    return activityDate.toLocaleDateString('en-US', { 
+      weekday: 'long', 
+      month: 'short', 
+      day: 'numeric',
+      ...options
+    });
+  }
 };
 
 const Calendar: React.FC = () => {
@@ -196,6 +285,18 @@ const Calendar: React.FC = () => {
       return { ...activity, date: newDate };
     });
   }, [currentWeekOffset]);
+
+  // Get upcoming activities
+  const upcomingActivities = useMemo(() => 
+    getUpcomingActivities(adjustedActivities), 
+    [adjustedActivities]
+  );
+
+  // Group upcoming activities by date
+  const groupedUpcomingActivities = useMemo(() => 
+    groupActivitiesByDate(upcomingActivities),
+    [upcomingActivities]
+  );
 
   // Filter slots that have activities if collapseEmpty is enabled
   const visibleTimeSlots = useMemo(() => {
@@ -255,25 +356,150 @@ const Calendar: React.FC = () => {
           value={activeTab} 
           onChange={handleTabChange} 
           centered 
-          variant={isMobile ? "fullWidth" : "standard"}
+          variant="scrollable"
+          scrollButtons={isMobile ? "auto" : false}
+          allowScrollButtonsMobile
           sx={{
             '& .MuiTabs-indicator': {
               height: 3
             },
             '& .MuiTab-root': {
               fontSize: isMobile ? '0.8rem' : '0.9rem',
-              minWidth: 0,
+              minWidth: isMobile ? 100 : 150,
               px: isMobile ? 1 : 2
             }
           }}
         >
+          <Tab label="Daily" />
           <Tab label="Weekly" />
           <Tab label="Monthly" />
-          <Tab label="All Activities" />
         </Tabs>
       </Paper>
 
       {activeTab === 0 && (
+        <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: isMobile ? 'column' : 'row',
+            justifyContent: 'space-between', 
+            alignItems: isMobile ? 'flex-start' : 'center', 
+            mb: 2,
+            gap: 2
+          }}>
+            <Box>
+              <Typography variant="h6" sx={{ mb: 0.5 }}>
+                Upcoming Activities
+              </Typography>
+              <Typography variant="subtitle2" color="text.secondary">
+                Next 7 days
+              </Typography>
+            </Box>
+            
+            <ButtonGroup size="small" variant="outlined">
+              <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
+              <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
+              <Button onClick={() => navigateWeek(1)}>Next Week</Button>
+            </ButtonGroup>
+          </Box>
+          
+          {Object.keys(groupedUpcomingActivities).length > 0 ? (
+            Object.entries(groupedUpcomingActivities)
+              .sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
+              .map(([dateStr, activities]) => (
+                <Box key={dateStr} sx={{ mb: 3 }}>
+                  <Typography 
+                    variant="subtitle1" 
+                    sx={{ 
+                      fontWeight: 'bold', 
+                      mb: 1, 
+                      pb: 1, 
+                      borderBottom: '1px solid',
+                      borderColor: 'divider'
+                    }}
+                  >
+                    {formatDate(new Date(dateStr))}
+                  </Typography>
+                  
+                  <List disablePadding>
+                    {activities
+                      .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                      .map(activity => {
+                        // Convert 24h time to 12h time with AM/PM
+                        const formatTime = (time24h) => {
+                          const [hours, minutes] = time24h.split(':');
+                          const hour = parseInt(hours, 10);
+                          const ampm = hour >= 12 ? 'PM' : 'AM';
+                          const hour12 = hour % 12 || 12;
+                          return `${hour12}:${minutes} ${ampm}`;
+                        };
+                        
+                        return (
+                          <ListItem 
+                            key={activity.id} 
+                            sx={{ 
+                              px: 0, 
+                              py: 1,
+                              borderLeft: '4px solid',
+                              borderColor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main',
+                              pl: 2,
+                              my: 1,
+                              backgroundColor: 'background.paper',
+                              borderRadius: '4px',
+                              boxShadow: 1
+                            }}
+                          >
+                            <ListItemIcon sx={{ minWidth: 40 }}>
+                              <Avatar 
+                                sx={{ 
+                                  width: 32, 
+                                  height: 32,
+                                  bgcolor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main'
+                                }}
+                              >
+                                {activity.childName[0]}
+                              </Avatar>
+                            </ListItemIcon>
+                            <ListItemText 
+                              primary={
+                                <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
+                                  {activity.title}
+                                </Typography>
+                              }
+                              secondary={
+                                <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
+                                  <TimeIcon sx={{ fontSize: 14, mr: 0.5, opacity: 0.7 }} />
+                                  <Typography variant="body2" color="text.secondary">
+                                    {formatTime(activity.startTime)} - {formatTime(activity.endTime)}
+                                  </Typography>
+                                </Box>
+                              }
+                            />
+                          </ListItem>
+                        );
+                      })}
+                  </List>
+                </Box>
+              ))
+          ) : (
+            <Box sx={{ 
+              display: 'flex', 
+              justifyContent: 'center', 
+              alignItems: 'center', 
+              height: 300, 
+              flexDirection: 'column' 
+            }}>
+              <Typography variant="body1" color="text.secondary">
+                No upcoming activities scheduled.
+              </Typography>
+              <Button variant="outlined" sx={{ mt: 2 }} onClick={() => navigateWeek(0)}>
+                View This Week
+              </Button>
+            </Box>
+          )}
+        </Paper>
+      )}
+
+      {activeTab === 1 && (
         <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
           <Box sx={{ 
             display: 'flex', 
@@ -426,49 +652,8 @@ const Calendar: React.FC = () => {
         </Paper>
       )}
 
-      {activeTab === 1 && (
-        <CalendarView activities={mockActivities} />
-      )}
-
       {activeTab === 2 && (
-        <Paper sx={{ p: isMobile ? 1 : 3, minHeight: '400px' }}>
-          <Typography variant="h6" gutterBottom>
-            All Activities
-          </Typography>
-          <Grid container spacing={isMobile ? 1 : 2}>
-            {mockActivities.map((activity) => (
-              <Grid item xs={12} sm={6} md={4} key={activity.id}>
-                <Paper 
-                  sx={{ 
-                    p: isMobile ? 1.5 : 2, 
-                    borderLeft: '4px solid',
-                    borderColor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main',
-                    height: '100%'
-                  }}
-                  elevation={1}
-                >
-                  <Typography variant="subtitle1" fontWeight="bold">
-                    {activity.title}
-                  </Typography>
-                  <Divider sx={{ my: 1 }} />
-                  <Typography variant="body2" color="text.secondary">
-                    {new Date(activity.date).toLocaleDateString('en-US', { 
-                      weekday: 'short', 
-                      month: 'short', 
-                      day: 'numeric' 
-                    })}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {activity.startTime}-{activity.endTime}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Child: {activity.childName}
-                  </Typography>
-                </Paper>
-              </Grid>
-            ))}
-          </Grid>
-        </Paper>
+        <CalendarView activities={adjustedActivities} />
       )}
     </Box>
   );
