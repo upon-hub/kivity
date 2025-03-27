@@ -1,60 +1,119 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../index';
+import { Box, Grid, Paper, Typography } from '@mui/material';
+import { useAuth } from '../contexts/AuthContext';
+import CalendarView from '../components/Calendar/CalendarView';
+
+// Mock data for demonstration
+const mockActivities = [
+  {
+    id: '1',
+    title: 'Swimming Class',
+    date: new Date(new Date().setDate(new Date().getDate() + 2)),
+    childName: 'Emma',
+  },
+  {
+    id: '2',
+    title: 'Piano Lesson',
+    date: new Date(new Date().setDate(new Date().getDate() + 4)),
+    childName: 'Jack',
+  },
+  {
+    id: '3',
+    title: 'Math Tutoring',
+    date: new Date(new Date().setDate(new Date().getDate() + 5)),
+    childName: 'Emma',
+  },
+];
 
 const Dashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { currentUser } = useAuth();
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h1>Welcome, {user?.name || 'User'}!</h1>
-      
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', 
-        gap: '20px',
-        marginTop: '20px'
-      }}>
-        <Link to="/children" style={{ textDecoration: 'none' }}>
-          <div style={{ 
-            backgroundColor: 'white',
-            padding: '20px',
-            borderRadius: '8px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            color: '#333'
-          }}>
-            <h2>Children</h2>
-            <p>Manage your children's profiles</p>
-          </div>
-        </Link>
+    <Box sx={{ p: 3 }}>
+      <Typography variant="h4" gutterBottom>
+        Welcome, {currentUser?.displayName || 'User'}!
+      </Typography>
 
-        <Link to="/activities" style={{ textDecoration: 'none' }}>
-          <div style={{ 
-            backgroundColor: 'white',
-            padding: '20px',
-            borderRadius: '8px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            color: '#333'
-          }}>
-            <h2>Activities</h2>
-            <p>Schedule and manage activities</p>
-          </div>
-        </Link>
+      <Grid container spacing={3}>
+        <Grid item xs={12}>
+          <CalendarView activities={mockActivities} />
+        </Grid>
 
-        <Link to="/calendar" style={{ textDecoration: 'none' }}>
-          <div style={{ 
-            backgroundColor: 'white',
-            padding: '20px',
-            borderRadius: '8px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            color: '#333'
-          }}>
-            <h2>Calendar</h2>
-            <p>View your schedule</p>
-          </div>
-        </Link>
-      </div>
-    </div>
+        <Grid item xs={12}>
+          <Typography variant="h5" gutterBottom sx={{ mt: 4 }}>
+            Quick Actions
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12} sm={6} md={4}>
+              <Link to="/children" style={{ textDecoration: 'none' }}>
+                <Paper
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    height: '100%',
+                    transition: 'transform 0.2s, box-shadow 0.2s',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: 4,
+                    },
+                  }}
+                >
+                  <Typography variant="h6">Children</Typography>
+                  <Typography color="text.secondary">
+                    Manage your children's profiles
+                  </Typography>
+                </Paper>
+              </Link>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={4}>
+              <Link to="/activities" style={{ textDecoration: 'none' }}>
+                <Paper
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    height: '100%',
+                    transition: 'transform 0.2s, box-shadow 0.2s',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: 4,
+                    },
+                  }}
+                >
+                  <Typography variant="h6">Activities</Typography>
+                  <Typography color="text.secondary">
+                    Schedule and manage activities
+                  </Typography>
+                </Paper>
+              </Link>
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={4}>
+              <Link to="/calendar" style={{ textDecoration: 'none' }}>
+                <Paper
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    height: '100%',
+                    transition: 'transform 0.2s, box-shadow 0.2s',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: 4,
+                    },
+                  }}
+                >
+                  <Typography variant="h6">Calendar</Typography>
+                  <Typography color="text.secondary">
+                    View full schedule
+                  </Typography>
+                </Paper>
+              </Link>
+            </Grid>
+          </Grid>
+        </Grid>
+      </Grid>
+    </Box>
   );
 };
 
