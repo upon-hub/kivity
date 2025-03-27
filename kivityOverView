@@ -22,6 +22,8 @@ A cross-platform native runtime for web apps: capacitorjs.com as cross-platform 
 Your folder is "c:\repo\kivity"
 
 DON'T repeat creating kivity-app in the wrong path/folder.
+DON't remove or delete files without checking.
+Try to do the backup before do so.
 
 npm install @capacitor/cli @capacitor/core
 npx cap init
