@@ -25,10 +25,13 @@ import {
   ListItem,
   ListItemText,
   ListItemIcon,
-  Avatar
+  Avatar,
+  Modal,
+  IconButton
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView';
-import { AccessTime as TimeIcon } from '@mui/icons-material';
+import CalendarPDF from '../components/Calendar/CalendarPDF';
+import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon } from '@mui/icons-material';
 
 // Mock data for demonstration
 const mockActivities = [
@@ -288,6 +291,22 @@ const formatDate = (date: Date, options = {}): string => {
   }
 };
 
+// Add modal styles
+const modalStyle = {
+  position: 'absolute',
+  top: '50%',
+  left: '50%',
+  transform: 'translate(-50%, -50%)',
+  width: '90%',
+  maxWidth: 1000,
+  height: '85vh',
+  bgcolor: 'background.paper',
+  boxShadow: 24,
+  p: 0, // Remove padding to maximize space for PDF
+  display: 'flex',
+  flexDirection: 'column'
+};
+
 const Calendar: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -296,6 +315,7 @@ const Calendar: React.FC = () => {
   const [timePeriod, setTimePeriod] = useState("all");
   const [collapseEmpty, setCollapseEmpty] = useState(true);
   const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   // Generate time slots based on selected period
   const timeSlots = useMemo(
@@ -389,11 +409,17 @@ const Calendar: React.FC = () => {
 
   return (
     <Box sx={{ p: isMobile ? 1 : 3 }}>
-      <Typography variant="h4" gutterBottom>
-        Activity Calendar
-      </Typography>
-      
-      <Paper sx={{ p: isMobile ? 1 : 3, mb: 3 }}>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+          <Typography variant="h5" component="h1">Calendar</Typography>
+          <Button
+            variant="outlined"
+            startIcon={<PdfIcon />}
+            onClick={() => setPdfOpen(true)}
+          >
+            Export PDF
+          </Button>
+        </Box>
         <Tabs 
           value={activeTab} 
           onChange={handleTabChange} 
@@ -416,8 +442,8 @@ const Calendar: React.FC = () => {
           <Tab label="Weekly" />
           <Tab label="Monthly" />
         </Tabs>
-      </Paper>
-
+      </Box>
+      
       {activeTab === 0 && (
         <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
           <Box sx={{ 
@@ -689,6 +715,36 @@ const Calendar: React.FC = () => {
       {activeTab === 2 && (
         <CalendarView activities={adjustedActivities} />
       )}
+
+      <Modal
+        open={pdfOpen}
+        onClose={() => setPdfOpen(false)}
+        aria-labelledby="pdf-modal-title"
+      >
+        <Box sx={modalStyle}>
+          <Box sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            p: 2, 
+            borderBottom: '1px solid', 
+            borderColor: 'divider' 
+          }}>
+            <Typography variant="h6" component="div">
+              Print Calendar
+            </Typography>
+            <IconButton onClick={() => setPdfOpen(false)} size="small">
+              <CloseIcon />
+            </IconButton>
+          </Box>
+          <Box sx={{ flex: 1, overflow: 'hidden' }}>
+            <CalendarPDF 
+              activities={adjustedActivities}
+              title="Weekly Activities"
+            />
+          </Box>
+        </Box>
+      </Modal>
     </Box>
   );
 };
