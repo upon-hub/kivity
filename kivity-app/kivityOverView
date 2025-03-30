@@ -21,12 +21,6 @@ A cross-platform native runtime for web apps: capacitorjs.com as cross-platform 
 
 This should be under c:\repo\kivity folder.
 
-npm install @capacitor/cli @capacitor/core
-npx cap init
-
-npm install @capacitor/ios @capacitor/android
-npx cap add ios
-npx cap add android
 
 run in windows powershell: 
 
@@ -47,7 +41,7 @@ it doesn't support "&&" this in command.
   - Basic calendar views
   - Simple PDF exports
 
-- **Premium Features** ($2.99):
+- **Premium Tier** ($2.99):
   - Co-parent coordination with real-time sync
   - Multiple children profiles with color-coding
   - Conflict detection and alerts

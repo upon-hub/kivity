@@ -84,27 +84,30 @@ const Children: React.FC = () => {
 
   // Fetch children data from Firebase
   useEffect(() => {
-    const fetchChildren = async () => {
-      if (!user) return;
-      
-      try {
-        setLoading(true);
-        const childrenData = await getChildProfiles(user.uid);
-        setChildren(childrenData);
-      } catch (error) {
-        console.error('Error fetching children:', error);
-        setSnackbar({ 
-          open: true, 
-          message: 'Failed to load children profiles. Please try again.', 
-          severity: 'error' 
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchChildren();
   }, [user]);
+
+  // Extract fetchChildren function to be able to call it elsewhere
+  const fetchChildren = async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      console.log('Fetching children for user:', user.uid);
+      const childrenData = await getChildProfiles(user.uid);
+      console.log('Fetched children data:', childrenData);
+      setChildren(childrenData);
+    } catch (error) {
+      console.error('Error fetching children:', error);
+      setSnackbar({ 
+        open: true, 
+        message: 'Failed to load children profiles. Please try again.', 
+        severity: 'error' 
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleAddDialogOpen = () => {
     setCurrentChild(emptyChild);
@@ -164,12 +167,15 @@ const Children: React.FC = () => {
       
       console.log('Adding child with data:', JSON.stringify(childData));
 
+      // Close the dialog immediately before the async operation
+      handleDialogClose();
+      
       const addedChild = await addChild(childData, user.uid);
       console.log('Child added successfully:', addedChild);
       
-      setChildren([...children, addedChild]);
+      // Instead of just adding to local state, refresh the entire list
+      fetchChildren();
       setSnackbar({ open: true, message: 'Child added successfully!', severity: 'success' });
-      handleDialogClose();
     } catch (error) {
       console.error('Error adding child:', error);
       setSnackbar({ 
@@ -202,10 +208,8 @@ const Children: React.FC = () => {
 
       await updateChildProfile(currentChild.id, updatedData);
       
-      // Update local state
-      setChildren(children.map(child => 
-        child.id === currentChild.id ? {...child, ...updatedData} : child
-      ));
+      // Refresh the entire list instead of updating just one item
+      fetchChildren();
       
       setSnackbar({ open: true, message: 'Child updated successfully!', severity: 'success' });
     } catch (error) {
@@ -232,7 +236,10 @@ const Children: React.FC = () => {
     try {
       setLoading(true);
       await deleteChildProfile(childToDelete);
-      setChildren(children.filter(child => child.id !== childToDelete));
+      
+      // Refresh the entire list instead of filtering locally
+      fetchChildren();
+      
       setSnackbar({ open: true, message: 'Child removed successfully!', severity: 'success' });
     } catch (error) {
       console.error('Error deleting child:', error);

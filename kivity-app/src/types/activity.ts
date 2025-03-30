@@ -4,6 +4,7 @@ export interface Activity {
   description: string;
   parentId: string;
   childId: string;
+  children?: string[];
   startTime: string;
   endTime: string;
   date: string;
@@ -26,6 +27,7 @@ export interface CreateActivityData {
   title: string;
   description?: string;
   childId: string;
+  children?: string[];
   startTime: string;
   endTime: string;
   date: string;
@@ -47,6 +49,7 @@ export interface UpdateActivityData {
   title?: string;
   description?: string;
   childId?: string;
+  children?: string[];
   startTime?: string;
   endTime?: string;
   date?: string;

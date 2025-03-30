@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Box, 
   Typography, 
@@ -32,108 +32,11 @@ import {
 import CalendarView from '../components/Calendar/CalendarView';
 import CalendarPDF from '../components/Calendar/CalendarPDF';
 import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon } from '@mui/icons-material';
-
-// Mock data for demonstration
-const mockActivities = [
-  {
-    id: '1',
-    title: 'Swimming Class',
-    date: new Date(new Date().setDate(new Date().getDate() + 2)),
-    childName: 'Emma',
-    startTime: '15:00',
-    endTime: '16:30',
-  },
-  {
-    id: '2',
-    title: 'Piano Lesson',
-    date: new Date(new Date().setDate(new Date().getDate() + 4)),
-    childName: 'Jack',
-    startTime: '16:00',
-    endTime: '17:00',
-  },
-  {
-    id: '3',
-    title: 'Math Tutoring',
-    date: new Date(new Date().setDate(new Date().getDate() + 5)),
-    childName: 'Emma',
-    startTime: '14:30',
-    endTime: '15:30',
-  },
-  {
-    id: '4',
-    title: 'Soccer Practice',
-    date: new Date(new Date().setDate(new Date().getDate() + 7)),
-    childName: 'Jack',
-    startTime: '17:00',
-    endTime: '18:30',
-  },
-  {
-    id: '5',
-    title: 'Art Class',
-    date: new Date(new Date().setDate(new Date().getDate() + 3)),
-    childName: 'Emma',
-    startTime: '13:00',
-    endTime: '14:30',
-  },
-  {
-    id: '6',
-    title: 'Dance Class',
-    date: new Date(new Date().setDate(new Date().getDate() + 1)),
-    childName: 'Jack',
-    startTime: '16:30',
-    endTime: '17:30',
-  },
-  {
-    id: '7',
-    title: 'Coding Workshop',
-    date: new Date(new Date().setDate(new Date().getDate() + 6)),
-    childName: 'Emma',
-    startTime: '15:00',
-    endTime: '16:00',
-  },
-  // Early morning activities
-  {
-    id: '8',
-    title: 'Morning Swim',
-    date: new Date(new Date().setDate(new Date().getDate() + 1)),
-    childName: 'Emma',
-    startTime: '08:30',
-    endTime: '09:30',
-  },
-  {
-    id: '9',
-    title: 'Chess Club',
-    date: new Date(new Date().setDate(new Date().getDate() + 3)),
-    childName: 'Jack',
-    startTime: '09:00',
-    endTime: '10:30',
-  },
-  {
-    id: '10',
-    title: 'Evening Reading',
-    date: new Date(new Date().setDate(new Date().getDate() + 4)),
-    childName: 'Emma',
-    startTime: '19:30',
-    endTime: '20:30',
-  },
-  // Today's activities
-  {
-    id: '11',
-    title: 'Science Club',
-    date: new Date(),
-    childName: 'Jack',
-    startTime: '16:00',
-    endTime: '17:30',
-  },
-  {
-    id: '12',
-    title: 'Music Practice',
-    date: new Date(),
-    childName: 'Emma',
-    startTime: '18:00',
-    endTime: '19:00',
-  }
-];
+import { useAuth } from '../contexts/AuthContext';
+import { getChildProfiles } from '../services/childProfileService';
+import { getActivities } from '../services/activityService';
+import { Activity } from '../types/activity';
+import { Child } from '../types/child';
 
 // Time periods for filtering
 const timePeriods = [
@@ -166,12 +69,6 @@ interface TimeSlot {
   minute?: number;
   [key: string]: any;
 }
-
-// 更新 mockActivities 数据，确保每个项目都有 children 字段
-const mockActivitiesWithChildren = mockActivities.map(activity => ({
-  ...activity,
-  children: []  // 添加默认的空数组
-}));
 
 // 修改 generateDynamicTimeSlots 返回类型确保兼容
 const generateDynamicTimeSlots = (selectedPeriod: string, increment = 30): TimeSlot[] => {
@@ -291,9 +188,8 @@ const formatDate = (date: Date, options = {}): string => {
   }
 };
 
-// Add modal styles
-const modalStyle = {
-  position: 'absolute',
+const pdfStyle = {
+  position: 'absolute' as 'absolute',
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
@@ -308,6 +204,7 @@ const modalStyle = {
 };
 
 const Calendar: React.FC = () => {
+  const { user } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
@@ -316,6 +213,60 @@ const Calendar: React.FC = () => {
   const [collapseEmpty, setCollapseEmpty] = useState(true);
   const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
   const [pdfOpen, setPdfOpen] = useState(false);
+  
+  // Add state for real data
+  const [children, setChildren] = useState<Child[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  // Fetch real data from Firestore
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!user) return;
+      
+      try {
+        setLoading(true);
+        // Load children first
+        const childrenData = await getChildProfiles(user.uid);
+        setChildren(childrenData || []);
+        
+        // Then load activities for this user
+        const userActivities = await getActivities(user.uid);
+        setActivities(userActivities || []);
+        
+        setLoading(false);
+      } catch (error) {
+        console.error('Error loading calendar data:', error);
+        setLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, [user]);
+
+  // Convert Firestore activities to CalendarActivity format
+  const calendarActivities: CalendarActivity[] = useMemo(() => {
+    return activities.map(activity => {
+      // Find the child for this activity
+      const child = children.find(c => c.id === activity.childId);
+      
+      // Parse the date string into a Date object
+      const dateObj = activity.date ? new Date(activity.date) : new Date();
+      
+      return {
+        id: activity.id,
+        title: activity.title,
+        date: dateObj,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+        children: activity.children || [],
+        childName: child?.name || 'Unknown Child',
+        location: activity.location,
+        notes: activity.notes,
+        colorCode: child?.colorCode || activity.color || '#1976d2'
+      };
+    });
+  }, [activities, children]);
 
   // Generate time slots based on selected period
   const timeSlots = useMemo(
@@ -325,14 +276,14 @@ const Calendar: React.FC = () => {
 
   // Adjust activities for week offset
   const adjustedActivities: CalendarActivity[] = useMemo(() => {
-    if (currentWeekOffset === 0) return mockActivitiesWithChildren;
+    if (currentWeekOffset === 0) return calendarActivities;
     
-    return mockActivitiesWithChildren.map(activity => {
+    return calendarActivities.map(activity => {
       const newDate = new Date(activity.date);
       newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
       return { ...activity, date: newDate };
     });
-  }, [currentWeekOffset]);
+  }, [currentWeekOffset, calendarActivities]);
 
   // Get upcoming activities
   const upcomingActivities = useMemo(() =>
@@ -721,7 +672,7 @@ const Calendar: React.FC = () => {
         onClose={() => setPdfOpen(false)}
         aria-labelledby="pdf-modal-title"
       >
-        <Box sx={modalStyle}>
+        <Box sx={pdfStyle}>
           <Box sx={{ 
             display: 'flex', 
             justifyContent: 'space-between', 

@@ -1,12 +1,15 @@
-import { db } from '../config/firebase';
 import { 
+  db, 
   doc, 
   addDoc, 
   updateDoc, 
   deleteDoc, 
   getDocs, 
-  getDoc
-} from 'firebase/firestore';
+  getDoc,
+  collection,
+  query,
+  where
+} from '../config/firebase';
 import { Child, CreateChildProfileData, UpdateChildProfileData } from '../types/child';
 
 const COLLECTION_NAME = 'childProfiles';
@@ -50,7 +53,7 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
     
     console.log('Profile after adding timestamps:', JSON.stringify(childProfile));
 
-    const childrenRef = db.collection(COLLECTION_NAME);
+    const childrenRef = collection(db, COLLECTION_NAME);
     console.log('Got collection reference');
     
     const docRef = await addDoc(childrenRef, childProfile);
@@ -75,12 +78,11 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
 export const getChildProfiles = async (userId: string): Promise<Child[]> => {
   try {
     console.log('Getting child profiles for userId:', userId);
-    const childrenRef = db.collection(COLLECTION_NAME);
-    const querySnapshot = await getDocs(childrenRef);
+    const childrenRef = collection(db, COLLECTION_NAME);
+    const q = query(childrenRef, where("parentId", "==", userId));
+    const querySnapshot = await getDocs(q);
     console.log('Query snapshot received, docs count:', querySnapshot.docs.length);
-    const children = querySnapshot.docs
-      .map(docToChild)
-      .filter((child: Child) => child.parentId === userId);
+    const children = querySnapshot.docs.map(docToChild);
     console.log('Filtered children count:', children.length);
     return children;
   } catch (error) {
@@ -112,19 +114,29 @@ export const getChildProfile = async (id: string): Promise<Child | null> => {
  * Update a child profile
  */
 export const updateChildProfile = async (id: string, data: UpdateChildProfileData): Promise<void> => {
-  const docRef = doc(db, COLLECTION_NAME, id);
-  await updateDoc(docRef, {
-    ...data,
-    updatedAt: new Date().toISOString()
-  });
+  try {
+    const docRef = doc(db, COLLECTION_NAME, id);
+    await updateDoc(docRef, {
+      ...data,
+      updatedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('Error updating child profile:', error);
+    throw error;
+  }
 };
 
 /**
  * Delete a child profile
  */
 export const deleteChildProfile = async (id: string): Promise<void> => {
-  const docRef = doc(db, COLLECTION_NAME, id);
-  await deleteDoc(docRef);
+  try {
+    const docRef = doc(db, COLLECTION_NAME, id);
+    await deleteDoc(docRef);
+  } catch (error) {
+    console.error('Error deleting child profile:', error);
+    throw error;
+  }
 };
 
 /**

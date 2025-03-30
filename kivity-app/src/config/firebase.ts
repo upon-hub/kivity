@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getAnalytics } from 'firebase/analytics';
 import { 
   getFirestore, 
   Firestore, 
@@ -7,40 +8,62 @@ import {
   CollectionReference,
   Query,
   DocumentReference,
-  connectFirestoreEmulator
+  connectFirestoreEmulator,
+  collection,
+  doc,
+  addDoc,
+  getDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  limit
 } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator } from 'firebase/storage';
 import mockAuth from '../mocks/AuthMock';
-import { initMockFirestore } from '../mocks/FirestoreMock';
-import { mockStorage } from '../mocks/StorageMock';
 
 // Firebase Configuration
 const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "",
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN || "",
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID || "",
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || "",
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID || "",
-  appId: process.env.REACT_APP_FIREBASE_APP_ID || ""
+  apiKey: "AIzaSyB-m4Q2QVkvikY3cxAWMQY-Yri4vtqw5D8",
+  authDomain: "kivity-anz.firebaseapp.com",
+  projectId: "kivity-anz",
+  storageBucket: "kivity-anz.firebasestorage.app",
+  messagingSenderId: "757038939292",
+  appId: "1:757038939292:web:bb8e5c9af72bb61ffd4159",
+  measurementId: "G-Z0HQ4J1C68"
 };
 
-// Flag to use mocks or not
-export const useMocks = true; // Hardcode to true for now to ensure we use mocks
+// Flag to use mocks instead of real Firebase - Setting to true to use mock auth
+export const useMocks = false;
 
 // Initialize the Firebase application
 export const app = initializeApp(firebaseConfig);
 
-// Initialize Firebase Authentication
-export const auth = useMocks ? mockAuth : getAuth(app);
+// Initialize Analytics
+export const analytics = getAnalytics(app);
+
+// Initialize Firebase Authentication - Using mock auth for authentication
+export const auth = useMocks ? {} as any : getAuth(app);
 
 // Initialize Firestore
-const firestore = getFirestore(app);
+export const db = getFirestore(app);
 
-// Initialize and get the mock Firestore
-const mockFirestore = initMockFirestore();
-
-// Export the Firestore instance based on the mock flag
-export const db: any = useMocks ? mockFirestore : firestore;
+// Export Firestore functions for v9 modular API
+export {
+  collection,
+  doc,
+  addDoc,
+  getDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
+  limit
+};
 
 // Export Firestore types for type checking
 export type { 
@@ -52,22 +75,24 @@ export type {
 };
 
 // Export Firebase services for use in application
-export const storage = useMocks ? mockStorage : getStorage(app);
+export const storage = getStorage(app);
 
 // Log Firebase connection status
-console.log(`Firebase initialized in ${useMocks ? 'MOCK' : 'REAL'} mode`);
+console.log('Firebase initialized in MOCK mode');
 
-// If in development mode and using real services, connect to emulators if available
-if (process.env.NODE_ENV === 'development' && !useMocks) {
-  try {
-    // Connect to Firebase emulators if available
-    connectAuthEmulator(getAuth(app), 'http://localhost:9099');
-    connectFirestoreEmulator(getFirestore(app), 'localhost', 8080);
-    connectStorageEmulator(getStorage(app), 'localhost', 9199);
-    console.log('Connected to Firebase emulators');
-  } catch (error) {
-    console.error('Error connecting to Firebase emulators:', error);
-  }
+/* Comment out emulator connections since Java is not installed
+try {
+  // Connect to Firebase emulators - adding { disableWarnings: true } to auth emulator
+  connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, 'localhost', 8080);
+  connectStorageEmulator(storage, 'localhost', 9199);
+  console.log('Connected to Firebase emulators');
+} catch (error) {
+  console.error('Error connecting to Firebase emulators:', error);
 }
+*/
+
+// Export mock auth functions if using mocks
+export const { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, addTestUser } = useMocks ? mockAuth : {} as any;
 
 export default app; 

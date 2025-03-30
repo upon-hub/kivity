@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import {
   Container,
@@ -9,7 +9,6 @@ import {
   Link,
   Paper,
   Alert,
-  Divider,
   IconButton,
   Dialog,
   DialogActions,
@@ -20,39 +19,17 @@ import {
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
-import { auth } from '../config/firebase';
-import mockAuth from '../mocks/AuthMock';
-
-// Test account credentials
-const TEST_EMAIL = 'test@kivityapp.com';
-const TEST_PASSWORD = 'Test123456!';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [info, setInfo] = useState(`Test account available:\nEmail: ${TEST_EMAIL}\nPassword: ${TEST_PASSWORD}`);
   const [loading, setLoading] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
   const navigate = useNavigate();
   const { login, resetPassword } = useAuth();
-
-  // Attempt to create the test account when component mounts
-  useEffect(() => {
-    // Check if test account exists in localStorage
-    console.log('Login component mounted - checking for test user account');
-    
-    try {
-      // Ensure the test user exists
-      mockAuth.addTestUser(TEST_EMAIL, TEST_PASSWORD);
-      setInfo(`Test account is ready!\nEmail: ${TEST_EMAIL}\nPassword: ${TEST_PASSWORD}\nUse the "Login as Test User" button to login directly.`);
-    } catch (error) {
-      console.error('Error setting up test account:', error);
-      setError('There was an issue setting up the test account.');
-    }
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,10 +63,14 @@ const Login = () => {
       setResetMessage('');
       setLoading(true);
       await resetPassword(resetEmail);
-      setResetMessage('Password reset simulation successful! In a real app, you would receive an email.');
+      setResetMessage('Password reset email sent. Please check your inbox.');
     } catch (err: any) {
       console.error('Reset error:', err);
-      setResetMessage('Failed to simulate password reset.');
+      if (err?.code === 'auth/user-not-found') {
+        setResetMessage('No account found with this email.');
+      } else {
+        setResetMessage(`Failed to reset password: ${err.message || 'Unknown error'}`);
+      }
     } finally {
       setLoading(false);
     }
@@ -99,33 +80,6 @@ const Login = () => {
     setResetDialogOpen(true);
     setResetEmail(email); // Pre-fill with the email from login form
     setResetMessage('');
-  };
-
-  const fillTestCredentials = () => {
-    setEmail(TEST_EMAIL);
-    setPassword(TEST_PASSWORD);
-  };
-
-  const handleDirectLogin = async () => {
-    try {
-      setError('');
-      setLoading(true);
-      console.log('Attempting direct login with test account');
-      
-      // Use direct mock auth login
-      await mockAuth.signInWithEmailAndPassword(auth, TEST_EMAIL, TEST_PASSWORD)
-        .then((result) => {
-          console.log('Direct login successful with test account');
-          // Dispatch auth change event to update UI
-          window.dispatchEvent(new Event('kivity-auth-change'));
-          navigate('/dashboard');
-        });
-    } catch (err: any) {
-      console.error('Direct login error:', err);
-      setError(`Direct login failed: ${err.message || 'Unknown error'}`);
-    } finally {
-      setLoading(false);
-    }
   };
 
   return (
@@ -174,31 +128,6 @@ const Login = () => {
               {error}
             </Alert>
           )}
-
-          {info && (
-            <Alert severity="info" sx={{ mt: 2, width: '100%', mb: 2 }}>
-              <Typography variant="body2" whiteSpace="pre-line">
-                {info}
-              </Typography>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-                <Button 
-                  size="small" 
-                  variant="outlined" 
-                  onClick={fillTestCredentials}
-                >
-                  Fill Test Credentials
-                </Button>
-                <Button 
-                  size="small" 
-                  variant="contained" 
-                  onClick={handleDirectLogin}
-                  color="primary"
-                >
-                  Login as Test User
-                </Button>
-              </Box>
-            </Alert>
-          )}
           
           <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1, width: '100%' }}>
             <TextField
@@ -238,7 +167,7 @@ const Login = () => {
               }}
               disabled={loading}
             >
-              Sign In
+              {loading ? <CircularProgress size={24} /> : 'Sign In'}
             </Button>
             <Box sx={{ textAlign: 'center', display: 'flex', justifyContent: 'space-between' }}>
               <Link component={RouterLink} to="/register" variant="body2">
@@ -262,24 +191,29 @@ const Login = () => {
           <TextField
             autoFocus
             margin="dense"
-            id="reset-email"
+            id="resetEmail"
             label="Email Address"
             type="email"
             fullWidth
-            variant="outlined"
             value={resetEmail}
             onChange={(e) => setResetEmail(e.target.value)}
           />
           {resetMessage && (
-            <Alert severity={resetMessage.includes('successful') ? "success" : "error"} sx={{ mt: 2 }}>
+            <Alert severity={resetMessage.includes('Failed') ? 'error' : 'success'} sx={{ mt: 2 }}>
               {resetMessage}
             </Alert>
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setResetDialogOpen(false)}>Cancel</Button>
-          <Button onClick={handleResetPassword} disabled={loading || !resetEmail}>
-            Send Reset Link
+          <Button onClick={() => setResetDialogOpen(false)} color="primary">
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleResetPassword} 
+            color="primary"
+            disabled={loading}
+          >
+            {loading ? <CircularProgress size={24} /> : 'Send Reset Link'}
           </Button>
         </DialogActions>
       </Dialog>

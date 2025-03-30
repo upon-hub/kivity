@@ -1,5 +1,4 @@
-import { db } from '../config/firebase';
-import { getDocs } from 'firebase/firestore';
+import { db, collection, getDocs, query, where } from '../config/firebase';
 import { Activity } from '../types/activity';
 import { getActivities } from './activityService';
 
@@ -62,12 +61,14 @@ export const getActivitiesByDate = async (
   try {
     console.log(`Getting activities for user ${userId} on ${date}`);
     // Get all activities for the user
-    const activitiesRef = db.collection('activities');
-    const querySnapshot = await getDocs(activitiesRef);
+    const activitiesRef = collection(db, 'activities');
+    const q = query(activitiesRef, 
+      where("parentId", "==", userId),
+      where("date", "==", date)
+    );
+    const querySnapshot = await getDocs(q);
     
-    return querySnapshot.docs
-      .map(docToActivity)
-      .filter(activity => activity.parentId === userId && activity.date === date);
+    return querySnapshot.docs.map(docToActivity);
   } catch (error) {
     console.error('Error getting activities by date:', error);
     return [];

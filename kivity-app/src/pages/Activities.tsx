@@ -153,14 +153,14 @@ const Activities: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
   
-  // State variables
+  // State variables - Initialize arrays as empty arrays
   const [activities, setActivities] = useState<Activity[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
   const [openAddDialog, setOpenAddDialog] = useState(false);
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [currentActivity, setCurrentActivity] = useState<any>({
     ...emptyActivity,
-    children: [],
+    children: [], // Ensure this is initialized as an empty array
     startDate: getCurrentDate(),
     startTime: getCurrentTime(),
     endTime: getCurrentTime()
@@ -168,7 +168,7 @@ const Activities: React.FC = () => {
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Set to false initially to avoid premature loading screens
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
 
@@ -196,17 +196,20 @@ const Activities: React.FC = () => {
         setLoading(true);
         // Load children first
         const childrenData = await getChildProfiles(user.uid);
-        setChildren(childrenData);
+        setChildren(childrenData || []); // Ensure we set an empty array if null
         
         // Then load activities for this user
         const userActivities = await getActivities(user.uid);
-        setActivities(userActivities);
+        setActivities(userActivities || []); // Ensure we set an empty array if null
         
         setLoading(false);
       } catch (error) {
         console.error('Error loading data:', error);
         setSnackbar({ open: true, message: 'Failed to load data. Please try again.', severity: 'error' });
         setLoading(false);
+        // Initialize with empty arrays on error
+        setChildren([]);
+        setActivities([]);
       }
     };
     
@@ -256,12 +259,12 @@ const Activities: React.FC = () => {
     
     // Special case for color - if selecting a child's color
     if (name === 'childId' && value !== '') {
-      const selectedChild = children.find(child => child.id === value);
+      const selectedChild = children ? children.find(child => child.id === value) : null;
       if (selectedChild) {
         setCurrentActivity({
           ...currentActivity,
           childId: value,
-          colorCode: selectedChild.colorCode
+          colorCode: selectedChild.colorCode || '#1976d2' // Provide a default if colorCode is missing
         });
         return;
       }
@@ -270,7 +273,8 @@ const Activities: React.FC = () => {
     setCurrentActivity({ 
       ...currentActivity, 
       [name]: value,
-      children: value || [] // Ensure children is always an array
+      // Ensure children is always an array if it's the children field being updated
+      ...(name === 'children' ? { children: Array.isArray(value) ? value : [] } : {})
     });
   };
 
@@ -326,8 +330,12 @@ const Activities: React.FC = () => {
 
       const addedActivity = await createActivity(activityData, user.uid);
       setActivities([...activities, addedActivity]);
-      setSnackbar({ open: true, message: 'Activity added successfully!', severity: 'success' });
+      
+      // Close dialog first, before showing feedback
       handleDialogClose();
+      
+      // Then show the success message
+      setSnackbar({ open: true, message: 'Activity added successfully!', severity: 'success' });
     } catch (error) {
       console.error('Error adding activity:', error);
       setSnackbar({ open: true, message: 'Failed to add activity. Please try again.', severity: 'error' });
@@ -401,19 +409,34 @@ const Activities: React.FC = () => {
 
   // Format recurrence for display
   const formatRecurrence = (activity: Activity) => {
-    if (!activity.isRecurring || !activity.recurrence) return '';
+    if (!activity) return '';
     
-    const { pattern, days } = activity.recurrence;
+    const { pattern, days } = activity.recurrence || {};
     if (pattern === 'daily') return 'Daily';
     if (pattern === 'weekly') {
-      return `Weekly (${days.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})`;
+      return `Weekly (${days?.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ') || 'No days selected'})`;
     }
     return 'Monthly';
   };
 
   // Get the list of children for an activity
   const getActivityChildren = (activity: Activity) => {
-    return children.filter(child => child.id === activity.childId);
+    if (!activity) return [];
+    
+    // Check if activity.children exists and is an array
+    if (!activity.children || !Array.isArray(activity.children)) {
+      // Fallback to using childId if children array is not available
+      if (activity.childId) {
+        const child = children.find(c => c.id === activity.childId);
+        return child ? [child] : [];
+      }
+      return [];
+    }
+    
+    if (!children || !Array.isArray(children)) return [];
+    
+    // Filter children based on the activity.children array
+    return children.filter(child => activity.children!.includes(child.id));
   };
 
   // Filter activities by child if needed

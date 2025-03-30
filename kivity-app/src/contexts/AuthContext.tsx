@@ -1,17 +1,22 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { 
   User, 
-  UserCredential
+  UserCredential,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  sendPasswordResetEmail,
+  onAuthStateChanged
 } from 'firebase/auth';
-import { auth } from '../config/firebase';
+import { auth, useMocks, createUserWithEmailAndPassword as mockCreateUser, signInWithEmailAndPassword as mockSignIn, signOut as mockSignOut } from '../config/firebase';
 import mockAuth from '../mocks/AuthMock';
 
 // Define the Auth context types
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<UserCredential | void>;
-  register: (email: string, password: string) => Promise<UserCredential | void>;
+  login: (email: string, password: string) => Promise<UserCredential>;
+  register: (email: string, password: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
 }
@@ -20,10 +25,10 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  login: async () => {},
-  register: async () => {},
-  logout: async () => {},
-  resetPassword: async () => {},
+  login: async () => { throw new Error('Not implemented'); },
+  register: async () => { throw new Error('Not implemented'); },
+  logout: async () => { throw new Error('Not implemented'); },
+  resetPassword: async () => { throw new Error('Not implemented'); },
 });
 
 // Export a hook to use the Auth context
@@ -34,38 +39,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Initialize the auth state with our mock auth
+  // Initialize the auth state
   useEffect(() => {
     console.log('AuthProvider: Setting up auth state listener');
     
-    // Set initial user from localStorage
-    const currentUser = mockAuth.getCurrentUser();
-    setUser(currentUser);
-    setLoading(false);
-    
-    // Set up a listener for changes to localStorage - custom event
-    const handleAuthChange = () => {
-      console.log('Auth state changed, updating user');
-      const updatedUser = mockAuth.getCurrentUser();
-      setUser(updatedUser);
-    };
-    
-    window.addEventListener('kivity-auth-change', handleAuthChange);
-    
-    return () => {
-      window.removeEventListener('kivity-auth-change', handleAuthChange);
-    };
+    if (useMocks) {
+      // Use mock auth
+      const currentUser = mockAuth.getCurrentUser();
+      setUser(currentUser);
+      setLoading(false);
+      console.log('Mock auth state initialized', currentUser?.email);
+      
+      return () => {};
+    } else {
+      // Use real Firebase auth
+      const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        setUser(currentUser);
+        setLoading(false);
+        console.log('Firebase auth state changed', currentUser?.email);
+      });
+      
+      // Cleanup subscription
+      return () => unsubscribe();
+    }
   }, []);
 
-  // Login function - use our mock implementation
-  const login = async (email: string, password: string): Promise<UserCredential | void> => {
+  // Login function
+  const login = async (email: string, password: string): Promise<UserCredential> => {
     console.log(`Attempting to log in: ${email}`);
     try {
-      const result = await mockAuth.signInWithEmailAndPassword(auth, email, password);
+      let result;
+      if (useMocks) {
+        result = await mockSignIn(auth, email, password);
+      } else {
+        result = await signInWithEmailAndPassword(auth, email, password);
+      }
       console.log('Login successful:', result.user.email);
       setUser(result.user);
-      // Dispatch custom event to notify of auth change
-      window.dispatchEvent(new Event('kivity-auth-change'));
       return result;
     } catch (error: any) {
       console.error('Login error:', error.code, error.message);
@@ -73,15 +83,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Register function - use our mock implementation
-  const register = async (email: string, password: string): Promise<UserCredential | void> => {
+  // Register function
+  const register = async (email: string, password: string): Promise<UserCredential> => {
     console.log(`Attempting to register: ${email}`);
     try {
-      const result = await mockAuth.createUserWithEmailAndPassword(auth, email, password);
+      let result;
+      if (useMocks) {
+        result = await mockCreateUser(auth, email, password);
+      } else {
+        result = await createUserWithEmailAndPassword(auth, email, password);
+      }
       console.log('Registration successful:', result.user.email);
       setUser(result.user);
-      // Dispatch custom event to notify of auth change
-      window.dispatchEvent(new Event('kivity-auth-change'));
       return result;
     } catch (error: any) {
       console.error('Registration error:', error.code, error.message);
@@ -89,27 +102,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Logout function - use our mock implementation
+  // Logout function
   const logout = async () => {
     console.log('Attempting to log out');
     try {
-      await mockAuth.signOut(auth);
+      if (useMocks) {
+        await mockSignOut(auth);
+      } else {
+        await signOut(auth);
+      }
       setUser(null);
       console.log('Logout successful');
-      // Dispatch custom event to notify of auth change
-      window.dispatchEvent(new Event('kivity-auth-change'));
     } catch (error: any) {
       console.error('Logout error:', error.code, error.message);
       throw error;
     }
   };
 
-  // Reset password function - mock implementation (just console log in development)
+  // Reset password function
   const resetPassword = async (email: string) => {
-    console.log(`Mock: Reset password for: ${email}`);
-    // In a real app, this would send a password reset email
-    // For our mock, we'll just log it and consider it successful
-    return Promise.resolve();
+    try {
+      if (useMocks) {
+        console.log('Mock password reset for:', email);
+        // Mock just logs the request but doesn't do anything
+      } else {
+        await sendPasswordResetEmail(auth, email);
+      }
+      console.log('Password reset email sent to:', email);
+    } catch (error: any) {
+      console.error('Reset password error:', error.code, error.message);
+      throw error;
+    }
   };
 
   const value = {
@@ -126,6 +149,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {!loading && children}
     </AuthContext.Provider>
   );
-};
-
-export default AuthProvider; 
+}; 

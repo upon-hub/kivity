@@ -1,5 +1,6 @@
-import { db } from '../config/firebase';
 import { 
+  db, 
+  collection, 
   doc, 
   addDoc, 
   updateDoc, 
@@ -10,7 +11,7 @@ import {
   where, 
   orderBy, 
   limit 
-} from 'firebase/firestore';
+} from '../config/firebase';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 
 const COLLECTION_NAME = 'activities';
@@ -47,8 +48,8 @@ export const createActivity = async (activityData: CreateActivityData, userId: s
     updatedAt: new Date().toISOString()
   };
 
-  // Use db's collection method directly instead of imported collection function
-  const activitiesRef = db.collection(COLLECTION_NAME);
+  // Use the imported collection function
+  const activitiesRef = collection(db, COLLECTION_NAME);
   const docRef = await addDoc(activitiesRef, activity);
   const activityDoc = await getDoc(docRef);
   
@@ -61,14 +62,13 @@ export const createActivity = async (activityData: CreateActivityData, userId: s
 export const getActivities = async (userId: string): Promise<Activity[]> => {
   try {
     console.log('Getting activities for userId:', userId);
-    // Use db's collection method directly
-    const activitiesRef = db.collection(COLLECTION_NAME);
-    const querySnapshot = await getDocs(activitiesRef);
+    // Use the imported collection function
+    const activitiesRef = collection(db, COLLECTION_NAME);
+    const q = query(activitiesRef, where("parentId", "==", userId));
+    const querySnapshot = await getDocs(q);
     console.log('Query snapshot received, docs count:', querySnapshot.docs.length);
-    const activities = querySnapshot.docs
-      .map(docToActivity)
-      .filter((activity: Activity) => activity.parentId === userId);
-    console.log('Filtered activities count:', activities.length);
+    const activities = querySnapshot.docs.map(docToActivity);
+    console.log('Activities count:', activities.length);
     return activities;
   } catch (error) {
     console.error('Error getting activities:', error);
@@ -81,13 +81,11 @@ export const getActivities = async (userId: string): Promise<Activity[]> => {
  */
 export const getActivitiesByChild = async (childId: string): Promise<Activity[]> => {
   try {
-    // Use db's collection method directly
-    const activitiesRef = db.collection(COLLECTION_NAME);
-    // Modify how we query to work with our mock
-    const querySnapshot = await getDocs(activitiesRef);
-    const activities = querySnapshot.docs
-      .map(docToActivity)
-      .filter((activity: Activity) => activity.childId === childId);
+    // Use the imported collection function
+    const activitiesRef = collection(db, COLLECTION_NAME);
+    const q = query(activitiesRef, where("childId", "==", childId));
+    const querySnapshot = await getDocs(q);
+    const activities = querySnapshot.docs.map(docToActivity);
     
     return activities;
   } catch (error) {
