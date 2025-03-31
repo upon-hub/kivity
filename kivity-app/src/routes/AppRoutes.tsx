@@ -16,6 +16,11 @@ const Calendar = React.lazy(() => import('../pages/Calendar'));
 const Settings = React.lazy(() => import('../pages/Settings'));
 const About = React.lazy(() => import('../pages/About'));
 
+// Add props interface for AppRoutes to accept the debug component
+interface AppRoutesProps {
+  debugComponent?: React.ComponentType;
+}
+
 // Protected Route wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
@@ -38,7 +43,7 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return <>{children}</>;
 };
 
-const AppRoutes: React.FC = () => {
+const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent }) => {
   // Add a fallback for lazy loading
   const fallback = (
     <div style={{ 
@@ -160,6 +165,20 @@ const AppRoutes: React.FC = () => {
             </ProtectedRoute>
           } 
         />
+
+        {/* Debug Route */}
+        {DebugComponent && (
+          <Route 
+            path="/debug-db" 
+            element={
+              <ProtectedRoute>
+                <AppLayout>
+                  <DebugComponent />
+                </AppLayout>
+              </ProtectedRoute>
+            } 
+          />
+        )}
 
         {/* Fallback for all other routes */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -180,29 +180,46 @@ const Dashboard: React.FC = () => {
   const [children, setChildren] = useState<Child[]>([]);
   const [firestoreActivities, setFirestoreActivities] = useState<FirestoreActivity[]>([]);
   const [loading, setLoading] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
 
   // Fetch real data from Firestore
   useEffect(() => {
     const fetchData = async () => {
-      if (!user) return;
+      if (!user) {
+        console.log('Dashboard: No user found, skipping data fetch');
+        return;
+      }
       
       try {
+        console.log('Dashboard: Starting to fetch data for user:', user.uid);
         setLoading(true);
+        
         // Load children first
+        console.log('Dashboard: Fetching child profiles...');
         const childrenData = await getChildProfiles(user.uid);
+        console.log('Dashboard: Child profiles fetched:', childrenData ? childrenData.length : 0, 'children');
         setChildren(childrenData || []);
         
         // Then load activities for this user
+        console.log('Dashboard: Fetching activities...');
         const userActivities = await getActivities(user.uid);
+        console.log('Dashboard: Activities fetched:', userActivities ? userActivities.length : 0, 'activities');
         setFirestoreActivities(userActivities || []);
         
+        console.log('Dashboard: Data fetch complete');
         setLoading(false);
       } catch (error) {
         console.error('Error loading dashboard data:', error);
+        setSnackbar({ 
+          open: true, 
+          message: 'Failed to load dashboard data. Please try again.', 
+          severity: 'error' 
+        });
         setLoading(false);
       }
     };
     
+    console.log('Dashboard: Initial data fetch triggered');
     fetchData();
   }, [user]);
 

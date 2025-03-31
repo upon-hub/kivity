@@ -42,6 +42,8 @@ import {
 } from '../services/childProfileService';
 import { Child } from '../types/child';
 import { deepOrange, deepPurple, blue, pink, green } from '@mui/material/colors';
+import { collection, query, where, getDocs } from '../config/firebase';
+import { db } from '../config/firebase';
 
 // Define colors for child profiles
 const colors = [
@@ -82,6 +84,36 @@ const Children: React.FC = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [childToDelete, setChildToDelete] = useState<string | null>(null);
 
+  // Debugging section - add this at the end
+  const [showDebug, setShowDebug] = useState(false);
+  const toggleDebug = () => setShowDebug(!showDebug);
+
+  // Double-check database directly to verify children
+  const [directDbChildren, setDirectDbChildren] = useState<any[]>([]);
+  
+  const checkDatabaseDirectly = async () => {
+    if (!user) return;
+    
+    try {
+      console.log('Checking database directly for children');
+      
+      // Get direct reference to childProfiles collection
+      const childrenRef = collection(db, 'childProfiles');
+      const childrenQuery = query(childrenRef, where("parentId", "==", user.uid));
+      const childrenSnapshot = await getDocs(childrenQuery);
+      
+      const childrenData = childrenSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      
+      console.log('Direct DB check - children found:', childrenData.length);
+      setDirectDbChildren(childrenData);
+    } catch (error) {
+      console.error('Error in direct DB check:', error);
+    }
+  };
+
   // Fetch children data from Firebase
   useEffect(() => {
     fetchChildren();
@@ -89,16 +121,26 @@ const Children: React.FC = () => {
 
   // Extract fetchChildren function to be able to call it elsewhere
   const fetchChildren = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('Children: No user found, skipping data fetch');
+      return;
+    }
     
     try {
+      console.log('Children: Starting to fetch children data');
       setLoading(true);
-      console.log('Fetching children for user:', user.uid);
+      
+      // Add a small delay to ensure Firestore has time to update
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      console.log('Children: Fetching children for user:', user.uid);
       const childrenData = await getChildProfiles(user.uid);
-      console.log('Fetched children data:', childrenData);
-      setChildren(childrenData);
+      console.log('Children: Fetched children data:', childrenData ? 
+        childrenData.map(c => ({ id: c.id, name: c.name })) : 'No data');
+      
+      setChildren(childrenData || []);
     } catch (error) {
-      console.error('Error fetching children:', error);
+      console.error('Children: Error fetching children:', error);
       setSnackbar({ 
         open: true, 
         message: 'Failed to load children profiles. Please try again.', 
@@ -110,6 +152,7 @@ const Children: React.FC = () => {
   };
 
   const handleAddDialogOpen = () => {
+    console.log('Children: Opening Add Dialog');
     setCurrentChild(emptyChild);
     setInterestsInput('');
     setOpenAddDialog(true);
@@ -122,6 +165,7 @@ const Children: React.FC = () => {
   };
 
   const handleDialogClose = () => {
+    console.log('Children: Closing Dialog');
     setOpenAddDialog(false);
     setOpenEditDialog(false);
   };
@@ -148,9 +192,13 @@ const Children: React.FC = () => {
   };
 
   const handleAddChild = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('Children: No user found, cannot add child');
+      return;
+    }
 
     try {
+      console.log('Children: Starting add child process');
       setLoading(true);
       
       // Process the interests input string into an array
@@ -165,19 +213,22 @@ const Children: React.FC = () => {
         parentId: user.uid
       };
       
-      console.log('Adding child with data:', JSON.stringify(childData));
+      console.log('Children: Adding child with data:', JSON.stringify(childData));
 
       // Close the dialog immediately before the async operation
       handleDialogClose();
       
+      // Show a temporary loading indicator if needed
       const addedChild = await addChild(childData, user.uid);
-      console.log('Child added successfully:', addedChild);
+      console.log('Children: Child added successfully with ID:', addedChild.id);
       
       // Instead of just adding to local state, refresh the entire list
-      fetchChildren();
+      console.log('Children: Refreshing child list after adding new child');
+      await fetchChildren();
+      
       setSnackbar({ open: true, message: 'Child added successfully!', severity: 'success' });
     } catch (error) {
-      console.error('Error adding child:', error);
+      console.error('Children: Error adding child:', error);
       setSnackbar({ 
         open: true, 
         message: `Failed to add child: ${error instanceof Error ? error.message : 'Unknown error'}`, 
@@ -813,6 +864,68 @@ const Children: React.FC = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      {/* Debug section - Add this at the end, just before closing the main Box */}
+      <Box sx={{ mt: 4, pt: 2, borderTop: '1px dashed #ccc' }}>
+        <Button 
+          variant="outlined" 
+          color="secondary" 
+          size="small" 
+          onClick={() => {
+            toggleDebug();
+            if (!showDebug) {
+              checkDatabaseDirectly();
+            }
+          }}
+          sx={{ mb: 2 }}
+        >
+          {showDebug ? 'Hide Debug Info' : 'Show Debug Info'}
+        </Button>
+        
+        {showDebug && (
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="h6">Debug Information</Typography>
+            
+            <Typography variant="subtitle1" sx={{ mt: 2 }}>
+              Children in Component State: {children.length}
+            </Typography>
+            <Box component="pre" sx={{ p: 2, bgcolor: '#f5f5f5', borderRadius: 1, overflow: 'auto', fontSize: '0.75rem' }}>
+              {JSON.stringify(children, null, 2)}
+            </Box>
+            
+            <Typography variant="subtitle1" sx={{ mt: 2 }}>
+              Children in Database (Direct Check): {directDbChildren.length}
+            </Typography>
+            <Box component="pre" sx={{ p: 2, bgcolor: '#f5f5f5', borderRadius: 1, overflow: 'auto', fontSize: '0.75rem' }}>
+              {JSON.stringify(directDbChildren, null, 2)}
+            </Box>
+            
+            <Typography variant="subtitle1" sx={{ mt: 2 }}>User Info:</Typography>
+            <Box component="pre" sx={{ p: 2, bgcolor: '#f5f5f5', borderRadius: 1, overflow: 'auto', fontSize: '0.75rem' }}>
+              {JSON.stringify({
+                uid: user?.uid,
+                email: user?.email,
+                displayName: user?.displayName
+              }, null, 2)}
+            </Box>
+            
+            <Box sx={{ mt: 2 }}>
+              <Button variant="contained" size="small" onClick={checkDatabaseDirectly}>
+                Refresh Database Check
+              </Button>
+              <Button 
+                variant="contained" 
+                color="primary" 
+                size="small" 
+                onClick={fetchChildren}
+                sx={{ ml: 2 }}
+              >
+                Refresh Children List
+              </Button>
+            </Box>
+          </Box>
+        )}
+      </Box>
     </Box>
   );
 };

@@ -41,19 +41,36 @@ const docToActivity = (doc: any): Activity => {
  * Create a new activity
  */
 export const createActivity = async (activityData: CreateActivityData, userId: string): Promise<Activity> => {
-  const activity = {
-    ...activityData,
-    parentId: userId,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
+  try {
+    console.log('Creating activity with data:', JSON.stringify(activityData));
+    
+    const activity = {
+      ...activityData,
+      parentId: userId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    console.log('Activity after adding parentId and timestamps:', JSON.stringify(activity));
 
-  // Use the imported collection function
-  const activitiesRef = collection(db, COLLECTION_NAME);
-  const docRef = await addDoc(activitiesRef, activity);
-  const activityDoc = await getDoc(docRef);
-  
-  return docToActivity(activityDoc);
+    // Use the imported collection function
+    const activitiesRef = collection(db, COLLECTION_NAME);
+    console.log('Got collection reference');
+    
+    const docRef = await addDoc(activitiesRef, activity);
+    console.log('Document added with ID:', docRef.id);
+    
+    const activityDoc = await getDoc(docRef);
+    console.log('Retrieved document, exists:', activityDoc.exists());
+    
+    const result = docToActivity(activityDoc);
+    console.log('Converted to activity object:', JSON.stringify(result));
+    
+    return result;
+  } catch (error) {
+    console.error('Error in createActivity:', error);
+    throw error;
+  }
 };
 
 /**

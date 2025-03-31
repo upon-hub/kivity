@@ -76,17 +76,53 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
  * Get all child profiles for a user
  */
 export const getChildProfiles = async (userId: string): Promise<Child[]> => {
+  if (!userId) {
+    console.error('getChildProfiles: Missing userId parameter');
+    return [];
+  }
+  
   try {
-    console.log('Getting child profiles for userId:', userId);
+    console.log('getChildProfiles: Fetching profiles for userId:', userId);
     const childrenRef = collection(db, COLLECTION_NAME);
+    
+    console.log('getChildProfiles: Creating query with parentId:', userId);
     const q = query(childrenRef, where("parentId", "==", userId));
+    
+    console.log('getChildProfiles: Executing query...');
     const querySnapshot = await getDocs(q);
-    console.log('Query snapshot received, docs count:', querySnapshot.docs.length);
-    const children = querySnapshot.docs.map(docToChild);
-    console.log('Filtered children count:', children.length);
+    
+    console.log('getChildProfiles: Query complete. Document count:', querySnapshot.docs.length);
+    
+    // If no documents, log this info
+    if (querySnapshot.docs.length === 0) {
+      console.log('getChildProfiles: No child profiles found for user:', userId);
+    }
+    
+    const children = querySnapshot.docs.map(doc => {
+      try {
+        return docToChild(doc);
+      } catch (docError) {
+        console.error('getChildProfiles: Error processing document:', doc.id, docError);
+        return null;
+      }
+    }).filter(child => child !== null) as Child[];
+    
+    console.log('getChildProfiles: Processed children data, valid profiles:', children.length);
+    
+    // Log the actual profile data for debugging
+    children.forEach((child, index) => {
+      console.log(`getChildProfiles: Child ${index + 1}:`, 
+        JSON.stringify({
+          id: child.id,
+          name: child.name,
+          parentId: child.parentId
+        })
+      );
+    });
+    
     return children;
   } catch (error) {
-    console.error('Error getting child profiles:', error);
+    console.error('getChildProfiles: Error fetching child profiles:', error);
     return [];
   }
 };

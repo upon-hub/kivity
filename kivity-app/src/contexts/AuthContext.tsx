@@ -8,8 +8,7 @@ import {
   sendPasswordResetEmail,
   onAuthStateChanged
 } from 'firebase/auth';
-import { auth, useMocks, createUserWithEmailAndPassword as mockCreateUser, signInWithEmailAndPassword as mockSignIn, signOut as mockSignOut } from '../config/firebase';
-import mockAuth from '../mocks/AuthMock';
+import { auth } from '../config/firebase';
 
 // Define the Auth context types
 interface AuthContextType {
@@ -43,37 +42,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     console.log('AuthProvider: Setting up auth state listener');
     
-    if (useMocks) {
-      // Use mock auth
-      const currentUser = mockAuth.getCurrentUser();
+    // Use real Firebase auth
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       setLoading(false);
-      console.log('Mock auth state initialized', currentUser?.email);
-      
-      return () => {};
-    } else {
-      // Use real Firebase auth
-      const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-        setUser(currentUser);
-        setLoading(false);
-        console.log('Firebase auth state changed', currentUser?.email);
-      });
-      
-      // Cleanup subscription
-      return () => unsubscribe();
-    }
+      console.log('Firebase auth state changed', currentUser?.email);
+    });
+    
+    // Cleanup subscription
+    return () => unsubscribe();
   }, []);
 
   // Login function
   const login = async (email: string, password: string): Promise<UserCredential> => {
     console.log(`Attempting to log in: ${email}`);
     try {
-      let result;
-      if (useMocks) {
-        result = await mockSignIn(auth, email, password);
-      } else {
-        result = await signInWithEmailAndPassword(auth, email, password);
-      }
+      const result = await signInWithEmailAndPassword(auth, email, password);
       console.log('Login successful:', result.user.email);
       setUser(result.user);
       return result;
@@ -87,12 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (email: string, password: string): Promise<UserCredential> => {
     console.log(`Attempting to register: ${email}`);
     try {
-      let result;
-      if (useMocks) {
-        result = await mockCreateUser(auth, email, password);
-      } else {
-        result = await createUserWithEmailAndPassword(auth, email, password);
-      }
+      const result = await createUserWithEmailAndPassword(auth, email, password);
       console.log('Registration successful:', result.user.email);
       setUser(result.user);
       return result;
@@ -106,11 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     console.log('Attempting to log out');
     try {
-      if (useMocks) {
-        await mockSignOut(auth);
-      } else {
-        await signOut(auth);
-      }
+      await signOut(auth);
       setUser(null);
       console.log('Logout successful');
     } catch (error: any) {
@@ -122,12 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Reset password function
   const resetPassword = async (email: string) => {
     try {
-      if (useMocks) {
-        console.log('Mock password reset for:', email);
-        // Mock just logs the request but doesn't do anything
-      } else {
-        await sendPasswordResetEmail(auth, email);
-      }
+      await sendPasswordResetEmail(auth, email);
       console.log('Password reset email sent to:', email);
     } catch (error: any) {
       console.error('Reset password error:', error.code, error.message);

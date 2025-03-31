@@ -160,10 +160,19 @@ const Activities: React.FC = () => {
   const [openEditDialog, setOpenEditDialog] = useState(false);
   const [currentActivity, setCurrentActivity] = useState<any>({
     ...emptyActivity,
+    title: '',
     children: [], // Ensure this is initialized as an empty array
+    childId: '',
     startDate: getCurrentDate(),
     startTime: getCurrentTime(),
-    endTime: getCurrentTime()
+    endTime: getCurrentTime(),
+    location: '',
+    notes: '',
+    color: '#2196f3',
+    colorCode: '#2196f3',
+    recurring: false,
+    recurrencePattern: 'weekly',
+    recurrenceDays: []
   });
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -190,21 +199,49 @@ const Activities: React.FC = () => {
   // Load children and activities
   useEffect(() => {
     const fetchData = async () => {
-      if (!user) return;
+      if (!user) {
+        console.log('Activities: No user found, skipping data fetch');
+        return;
+      }
       
       try {
         setLoading(true);
+        console.log('Activities: Starting to fetch data for user:', user.uid);
+        
         // Load children first
+        console.log('Activities: Fetching child profiles...');
         const childrenData = await getChildProfiles(user.uid);
-        setChildren(childrenData || []); // Ensure we set an empty array if null
+        console.log('Activities: Child profiles fetched:', childrenData ? childrenData.length : 0, 'children');
+        
+        if (childrenData && childrenData.length > 0) {
+          console.log('Activities: Child data details:', 
+            childrenData.map(child => ({ id: child.id, name: child.name }))
+          );
+          setChildren(childrenData);
+          
+          // If we have at least one child, pre-select it for new activities
+          if (childrenData.length > 0) {
+            setNewActivity(prev => ({
+              ...prev,
+              childId: childrenData[0].id,
+              color: childrenData[0].colorCode || '#2196f3'
+            }));
+          }
+        } else {
+          console.log('Activities: No children found for this user');
+          setChildren([]);
+        }
         
         // Then load activities for this user
+        console.log('Activities: Fetching activities...');
         const userActivities = await getActivities(user.uid);
-        setActivities(userActivities || []); // Ensure we set an empty array if null
+        console.log('Activities: Activities fetched:', userActivities ? userActivities.length : 0, 'activities');
+        setActivities(userActivities || []); 
         
+        console.log('Activities: Data fetch complete');
         setLoading(false);
       } catch (error) {
-        console.error('Error loading data:', error);
+        console.error('Activities: Error loading data:', error);
         setSnackbar({ open: true, message: 'Failed to load data. Please try again.', severity: 'error' });
         setLoading(false);
         // Initialize with empty arrays on error
@@ -213,6 +250,7 @@ const Activities: React.FC = () => {
       }
     };
     
+    console.log('Activities: Initial data fetch triggered');
     fetchData();
   }, [user]);
 
@@ -230,17 +268,47 @@ const Activities: React.FC = () => {
   };
 
   const handleAddDialogOpen = () => {
-    setCurrentActivity({
+    console.log('Activities: Opening add dialog, available children:', children.length);
+    
+    // Create a starting activity with the first child selected if available
+    const defaultChildId = children.length > 0 ? children[0].id : '';
+    const defaultColor = children.length > 0 ? (children[0].colorCode || '#2196f3') : '#2196f3';
+    
+    const newActivityData = {
       ...emptyActivity,
+      childId: defaultChildId,
+      color: defaultColor,
       startDate: getCurrentDate(),
       startTime: getCurrentTime(),
       endTime: getCurrentTime()
-    });
+    };
+    
+    console.log('Activities: Setting current activity with defaultChildId:', defaultChildId);
+    setCurrentActivity(newActivityData);
     setOpenAddDialog(true);
   };
 
   const handleEditDialogOpen = (activity: Activity) => {
-    setCurrentActivity(activity);
+    // Map all activity fields properly
+    const mappedActivity = {
+      id: activity.id,
+      title: activity.title || '',
+      location: activity.location || '',
+      startDate: activity.date || getCurrentDate(),
+      startTime: activity.startTime || getCurrentTime(),
+      endTime: activity.endTime || getCurrentTime(),
+      notes: activity.notes || '',
+      childId: activity.childId || '',
+      children: Array.isArray(activity.children) ? activity.children : activity.childId ? [activity.childId] : [],
+      color: activity.color || '#2196f3',
+      colorCode: activity.color || '#2196f3',
+      recurring: !!activity.isRecurring,
+      recurrencePattern: activity.recurrence?.pattern || 'weekly',
+      recurrenceDays: Array.isArray(activity.recurrence?.days) ? activity.recurrence.days : []
+    };
+    
+    console.log('Opening edit dialog with activity:', mappedActivity);
+    setCurrentActivity(mappedActivity);
     setOpenEditDialog(true);
   };
 
@@ -251,132 +319,228 @@ const Activities: React.FC = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setCurrentActivity({ ...currentActivity, [name]: value });
+    console.log(`Updating ${name} to ${value}`);
+    setCurrentActivity((prev: any) => ({ ...prev, [name]: value }));
   };
 
   const handleSelectChange = (e: any) => {
     const { name, value } = e.target;
+    console.log(`Select change: ${name} = ${value}`);
     
     // Special case for color - if selecting a child's color
     if (name === 'childId' && value !== '') {
-      const selectedChild = children ? children.find(child => child.id === value) : null;
+      const selectedChild = children.find(child => child.id === value);
       if (selectedChild) {
-        setCurrentActivity({
-          ...currentActivity,
+        setCurrentActivity((prev: any) => ({
+          ...prev,
           childId: value,
-          colorCode: selectedChild.colorCode || '#1976d2' // Provide a default if colorCode is missing
-        });
+          colorCode: selectedChild.colorCode || '#1976d2'
+        }));
         return;
       }
     }
     
-    setCurrentActivity({ 
-      ...currentActivity, 
+    // Create a safe copy to avoid reference issues
+    setCurrentActivity((prev: any) => ({ 
+      ...prev, 
       [name]: value,
       // Ensure children is always an array if it's the children field being updated
       ...(name === 'children' ? { children: Array.isArray(value) ? value : [] } : {})
-    });
+    }));
   };
 
   const handleRecurringChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCurrentActivity({
-      ...currentActivity,
-      recurring: e.target.checked,
-      recurrencePattern: e.target.checked ? 'weekly' : '', // Default to weekly if turning on
-      recurrenceDays: e.target.checked ? ['monday'] : [] // Default to Monday if turning on
-    });
+    const isChecked = e.target.checked;
+    setCurrentActivity((prev: any) => ({
+      ...prev,
+      recurring: isChecked,
+      recurrencePattern: isChecked ? 'weekly' : '', 
+      recurrenceDays: isChecked ? ['monday'] : []
+    }));
   };
 
   const handleRecurrencePatternChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCurrentActivity({
-      ...currentActivity,
-      recurrencePattern: e.target.value as 'daily' | 'weekly' | 'monthly',
+    const newPattern = e.target.value as 'daily' | 'weekly' | 'monthly';
+    setCurrentActivity((prev: any) => ({
+      ...prev,
+      recurrencePattern: newPattern,
       // Reset days if switching from weekly
-      recurrenceDays: e.target.value === 'weekly' ? 
-        currentActivity.recurrenceDays.length > 0 ? 
-          currentActivity.recurrenceDays : ['monday'] : []
-    });
+      recurrenceDays: newPattern === 'weekly' ? 
+        prev.recurrenceDays && prev.recurrenceDays.length > 0 ? 
+          prev.recurrenceDays : ['monday'] : []
+    }));
   };
 
   const handleRecurrenceDaysChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
     const dayToToggle = e.target.name;
+    const isChecked = e.target.checked;
+    
+    console.log(`Toggling day ${dayToToggle}, checked: ${isChecked}`);
     
     // For weekly recurrence, handle multiple day selection
     if (currentActivity.recurrencePattern === 'weekly') {
-      const currentDays = currentActivity.recurrenceDays || [];
-      const newDays = currentDays.includes(dayToToggle)
-        ? currentDays.filter((day: string) => day !== dayToToggle)
-        : [...currentDays, dayToToggle];
-      
-      setCurrentActivity({
-        ...currentActivity,
-        recurrenceDays: newDays
+      setCurrentActivity((prev: any) => {
+        // Ensure we're working with an array
+        const currentDays = Array.isArray(prev.recurrenceDays) ? prev.recurrenceDays : [];
+        let newDays = [...currentDays];
+        
+        if (isChecked && !currentDays.includes(dayToToggle)) {
+          // Add the day if it's checked and not already in the array
+          newDays.push(dayToToggle);
+        } else if (!isChecked && currentDays.includes(dayToToggle)) {
+          // Remove the day if it's unchecked and in the array
+          newDays = currentDays.filter((day: string) => day !== dayToToggle);
+        }
+        
+        console.log('New recurrence days:', newDays);
+        
+        return {
+          ...prev,
+          recurrenceDays: newDays
+        };
       });
     }
   };
 
   const handleAddActivity = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('Activities: Cannot add activity - no user logged in');
+      return;
+    }
+
+    // Make sure we have either childId or at least one child in the children array
+    const hasChildId = !!currentActivity.childId;
+    const hasChildren = Array.isArray(currentActivity.children) && currentActivity.children.length > 0;
+    
+    if (!hasChildId && !hasChildren) {
+      console.log('Activities: No child selected for activity');
+      setSnackbar({ open: true, message: 'Please select a child for this activity', severity: 'error' });
+      return;
+    }
 
     try {
+      console.log('Activities: Adding new activity:', JSON.stringify(currentActivity));
       setLoading(true);
+      
+      // If no explicit childId but we have children array, use the first child as childId
+      const childId = currentActivity.childId || 
+        (Array.isArray(currentActivity.children) && currentActivity.children.length > 0 
+          ? currentActivity.children[0] 
+          : '');
+      
+      // Create proper activityData object from currentActivity
       const activityData = {
-        ...newActivity,
-        createdBy: user.uid,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        title: currentActivity.title || '',
+        date: currentActivity.startDate || getCurrentDate(),
+        startTime: currentActivity.startTime || getCurrentTime(),
+        endTime: currentActivity.endTime || getCurrentTime(),
+        location: currentActivity.location || '',
+        notes: currentActivity.notes || '',
+        childId: childId,
+        children: Array.isArray(currentActivity.children) ? currentActivity.children : [],
+        color: currentActivity.color || currentActivity.colorCode || '#2196f3',
+        isRecurring: !!currentActivity.recurring,
+        recurrence: currentActivity.recurring ? {
+          pattern: currentActivity.recurrencePattern || 'weekly',
+          days: Array.isArray(currentActivity.recurrenceDays) ? currentActivity.recurrenceDays : [],
+          interval: 1 
+        } : null,
+        isCompleted: false,
+        parentId: user.uid
       };
 
-      const addedActivity = await createActivity(activityData, user.uid);
-      setActivities([...activities, addedActivity]);
+      console.log('Activities: Submitting activity data:', JSON.stringify(activityData));
       
-      // Close dialog first, before showing feedback
+      // Close dialog first, before processing
       handleDialogClose();
+      
+      // Add the activity through the service
+      const addedActivity = await createActivity(activityData, user.uid);
+      console.log('Activities: Activity added successfully with ID:', addedActivity.id);
+      
+      // Reload the full activities list to ensure consistency
+      console.log('Activities: Reloading activities after add');
+      const updatedActivities = await getActivities(user.uid);
+      setActivities(updatedActivities || []);
       
       // Then show the success message
       setSnackbar({ open: true, message: 'Activity added successfully!', severity: 'success' });
     } catch (error) {
-      console.error('Error adding activity:', error);
-      setSnackbar({ open: true, message: 'Failed to add activity. Please try again.', severity: 'error' });
+      console.error('Activities: Error adding activity:', error);
+      setSnackbar({ 
+        open: true, 
+        message: `Failed to add activity: ${error instanceof Error ? error.message : 'Unknown error'}`, 
+        severity: 'error' 
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const handleUpdateActivity = async () => {
+    if (!user) {
+      console.log('Activities: Cannot update activity - no user logged in');
+      return;
+    }
+    
+    if (!currentActivity.id) {
+      console.log('Activities: No activity ID for update');
+      setSnackbar({ open: true, message: 'Cannot update activity: Missing ID', severity: 'error' });
+      return;
+    }
+
     try {
+      console.log('Activities: Updating activity:', JSON.stringify(currentActivity));
       setLoading(true);
       
+      // Get the selected child's color code
+      const selectedChild = children.find(child => child.id === currentActivity.childId);
+      const childColorCode = selectedChild?.colorCode || '#2196f3';
+      
+      // Create proper activityData object from currentActivity
       const activityData = {
-        title: currentActivity.title,
-        location: currentActivity.location,
-        startDate: currentActivity.startDate,
-        endDate: currentActivity.endDate,
-        startTime: currentActivity.startTime,
-        endTime: currentActivity.endTime,
-        children: currentActivity.children,
-        recurring: currentActivity.recurring,
-        recurrencePattern: currentActivity.recurrencePattern,
-        recurrenceDays: currentActivity.recurrenceDays,
-        colorCode: currentActivity.colorCode,
-        notes: currentActivity.notes
+        title: currentActivity.title || '',
+        date: currentActivity.startDate || getCurrentDate(),
+        startTime: currentActivity.startTime || getCurrentTime(),
+        endTime: currentActivity.endTime || getCurrentTime(),
+        location: currentActivity.location || '',
+        notes: currentActivity.notes || '',
+        childId: currentActivity.childId || '',
+        children: Array.isArray(currentActivity.children) ? currentActivity.children : [],
+        color: childColorCode, // Use child's color code
+        isRecurring: !!currentActivity.recurring,
+        recurrence: currentActivity.recurring ? {
+          pattern: currentActivity.recurrencePattern || 'weekly',
+          days: Array.isArray(currentActivity.recurrenceDays) ? currentActivity.recurrenceDays : [],
+          interval: 1 
+        } : null
       };
       
+      console.log('Activities: Submitting update data:', JSON.stringify(activityData));
+      
+      // Close dialog first, before processing
+      handleDialogClose();
+      
+      // Update the activity
       await updateActivity(currentActivity.id, activityData);
+      console.log('Activities: Activity updated successfully with ID:', currentActivity.id);
       
-      // Update local state
-      setActivities(activities.map(activity => 
-        activity.id === currentActivity.id ? {...activity, ...activityData} : activity
-      ));
+      // Reload the full activities list to ensure consistency
+      console.log('Activities: Reloading activities after update');
+      const updatedActivities = await getActivities(user.uid);
+      setActivities(updatedActivities || []);
       
+      // Show success message
       setSnackbar({ open: true, message: 'Activity updated successfully!', severity: 'success' });
     } catch (error) {
-      console.error('Error updating activity:', error);
-      setSnackbar({ open: true, message: 'Failed to update activity. Please try again.', severity: 'error' });
+      console.error('Activities: Error updating activity:', error);
+      setSnackbar({ 
+        open: true, 
+        message: `Failed to update activity: ${error instanceof Error ? error.message : 'Unknown error'}`, 
+        severity: 'error' 
+      });
     } finally {
       setLoading(false);
-      handleDialogClose();
     }
   };
 
@@ -620,7 +784,7 @@ const Activities: React.FC = () => {
                         label={children.find(c => c.id === activity.childId)?.name || 'Unknown Child'}
                         size={isMobile ? "small" : "medium"}
                         sx={{ 
-                          bgcolor: activity.color, 
+                          bgcolor: children.find(c => c.id === activity.childId)?.colorCode || activity.color || '#2196f3', 
                           color: 'white',
                           fontSize: { xs: '0.75rem', sm: '0.85rem' }
                         }}
@@ -814,34 +978,41 @@ const Activities: React.FC = () => {
                   name="children"
                   value={currentActivity.children || []}
                   onChange={handleSelectChange}
-                  renderValue={(selected: string[]) => (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {selected.map((childId: string) => {
-                        const child = children.find(c => c.id === childId);
-                        return child ? (
-                          <Chip 
-                            key={childId}
-                            label={child.name}
-                            size="small"
-                            sx={{ 
-                              bgcolor: child.colorCode,
-                              color: '#fff'
-                            }}
-                          />
-                        ) : null;
-                      })}
-                    </Box>
-                  )}
+                  renderValue={(selected) => {
+                    // Defensive programming to ensure selected is always treated as an array
+                    const selectedArray = Array.isArray(selected) ? selected : [];
+                    return (
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        {selectedArray.map((childId) => {
+                          const child = children.find(c => c.id === childId);
+                          return child ? (
+                            <Chip 
+                              key={childId}
+                              label={child.name}
+                              size="small"
+                              sx={{ 
+                                bgcolor: child.colorCode || '#1976d2',
+                                color: '#fff'
+                              }}
+                            />
+                          ) : null;
+                        })}
+                      </Box>
+                    );
+                  }}
                   label="Assign Children"
                 >
                   {children.map((child) => (
                     <MenuItem key={child.id} value={child.id}>
-                      <Checkbox checked={(currentActivity.children || []).indexOf(child.id) > -1} />
+                      <Checkbox 
+                        checked={Array.isArray(currentActivity.children) && 
+                          currentActivity.children.indexOf(child.id) > -1} 
+                      />
                       <Box sx={{ 
                         width: 12, 
                         height: 12, 
                         borderRadius: '50%', 
-                        bgcolor: child.colorCode,
+                        bgcolor: child.colorCode || '#1976d2',
                         mr: 1,
                         display: 'inline-block'
                       }} />
@@ -893,10 +1064,10 @@ const Activities: React.FC = () => {
                             key={day.value}
                             control={
                               <Checkbox
-                                checked={currentActivity.recurrenceDays.includes(day.value)}
+                                checked={Array.isArray(currentActivity.recurrenceDays) && 
+                                  currentActivity.recurrenceDays.includes(day.value)}
                                 onChange={handleRecurrenceDaysChange}
-                                name="recurrenceDays"
-                                value={day.value}
+                                name={day.value}
                               />
                             }
                             label={day.name.substring(0, 3)}
@@ -1008,7 +1179,9 @@ const Activities: React.FC = () => {
           <Button 
             onClick={openAddDialog ? handleAddActivity : handleUpdateActivity} 
             variant="contained"
-            disabled={!currentActivity.title || currentActivity.children.length === 0}
+            disabled={!currentActivity.title || 
+              ((!currentActivity.childId || currentActivity.childId === '') && 
+              (!Array.isArray(currentActivity.children) || currentActivity.children.length === 0))}
           >
             {openAddDialog ? 'Add Activity' : 'Update Activity'}
           </Button>
