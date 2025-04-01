@@ -27,11 +27,17 @@ const docToActivity = (doc: any): Activity => {
     description: data?.description || '',
     parentId: data?.parentId || '',
     childId: data?.childId || '',
+    children: data?.children || [],
     startTime: data?.startTime || '',
     endTime: data?.endTime || '',
     date: data?.date || '',
     status: data?.status || 'pending',
     colorCode: data?.colorCode || '#1976d2',
+    color: data?.color || data?.colorCode || '#1976d2',
+    location: data?.location || '',
+    notes: data?.notes || '',
+    isRecurring: data?.isRecurring || false,
+    recurrence: data?.recurrence || null,
     createdAt: data?.createdAt || new Date().toISOString(),
     updatedAt: data?.updatedAt || new Date().toISOString()
   };

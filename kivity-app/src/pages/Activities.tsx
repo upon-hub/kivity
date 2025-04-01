@@ -72,6 +72,12 @@ interface ActivityFormDialogProps {
   children: Child[];
 }
 
+interface ActivityState extends Activity {
+  recurring?: boolean;
+  recurrencePattern?: 'daily' | 'weekly' | 'monthly';
+  recurrenceDays?: string[];
+}
+
 // Get current date in YYYY-MM-DD format
 const getCurrentDate = (): string => {
   const now = new Date();
@@ -168,17 +174,74 @@ const ActivityFormDialog = ({
   handleSelectChange,
   children
 }: ActivityFormDialogProps) => {
+  // Add local state to track selected days
+  const [selectedDays, setSelectedDays] = useState<string[]>([]);
   
-  // Format date for input field (from DD/MM/YYYY to YYYY-MM-DD)
-  const formatDateForInput = (dateStr: string) => {
+  // Update local state when activity changes
+  useEffect(() => {
+    console.log("Activity changed in form, recurrence:", activity.recurrence);
+    if (activity.recurrence && Array.isArray(activity.recurrence.days)) {
+      console.log("Setting selected days from activity:", activity.recurrence.days);
+      setSelectedDays(activity.recurrence.days);
+    } else {
+      setSelectedDays([]);
+    }
+  }, [activity]);
+  
+  // Format date for input field (from any format to YYYY-MM-DD)
+  const formatDateForInput = (dateStr: string): string => {
+    if (!dateStr) return getCurrentDate();
     try {
-      const [day, month, year] = dateStr.split('/');
-      return `${year}-${month}-${day}`;
+      // If date contains slashes, assume it's DD/MM/YYYY
+      if (dateStr.includes('/')) {
+        const [day, month, year] = dateStr.split('/');
+        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+      // If date is already in YYYY-MM-DD format, validate it
+      if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+        const date = new Date(dateStr);
+        if (!isNaN(date.getTime())) {
+          return dateStr;
+        }
+      }
+      return getCurrentDate();
     } catch (e) {
-      console.error('Error formatting date for input:', e);
-      return dateStr;
+      console.error('Error formatting date:', e);
+      return getCurrentDate();
     }
   };
+
+  // Handle day selection (with local state first)
+  const handleDayToggle = (day: string) => {
+    console.log(`Toggling day ${day}, current days:`, selectedDays);
+    let newDays: string[];
+    
+    if (selectedDays.includes(day)) {
+      newDays = selectedDays.filter((d) => d !== day);
+    } else {
+      newDays = [...selectedDays, day];
+    }
+    
+    console.log("New selected days:", newDays);
+    setSelectedDays(newDays);
+    
+    // Update the parent component with properly structured recurrence data
+    const updatedRecurrence = {
+      pattern: activity.recurrence?.pattern || 'weekly',
+      days: newDays,
+      interval: activity.recurrence?.interval || 1
+    };
+    
+    console.log("Updated recurrence:", updatedRecurrence);
+    handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
+  };
+
+  console.log("RENDER FORM: Selected days:", selectedDays);
+  console.log("RENDER FORM: Activity recurrence days:", activity.recurrence?.days);
+
+  console.log("RENDER FORM: Activity data:", JSON.stringify(activity));
+  console.log("RENDER FORM: Recurrence:", activity.recurrence);
+  console.log("RENDER FORM: Days:", activity.recurrence?.days);
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
@@ -189,7 +252,7 @@ const ActivityFormDialog = ({
             required
             fullWidth
             label="Activity Name"
-            value={activity.title}
+            value={activity.title || ''}
             onChange={(e) => handleInputChange('title', e.target.value)}
             sx={{ mb: 2 }}
           />
@@ -197,7 +260,7 @@ const ActivityFormDialog = ({
           <TextField
             fullWidth
             label="Location"
-            value={activity.location}
+            value={activity.location || ''}
             onChange={(e) => handleInputChange('location', e.target.value)}
             sx={{ mb: 2 }}
             helperText="Address will be clickable to open in maps"
@@ -226,6 +289,14 @@ const ActivityFormDialog = ({
                   })}
                 </Box>
               )}
+              MenuProps={{
+                PaperProps: {
+                  style: {
+                    maxHeight: 224,
+                    width: 250
+                  }
+                }
+              }}
             >
               {children.map((child) => (
                 <MenuItem key={child.id} value={child.id}>
@@ -243,6 +314,89 @@ const ActivityFormDialog = ({
             </Select>
           </FormControl>
 
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={activity.isRecurring || activity.recurring || false}
+                onChange={(e) => {
+                  const isChecked = e.target.checked;
+                  handleInputChange('isRecurring', isChecked.toString());
+                  handleInputChange('recurring', isChecked.toString());
+                  
+                  if (isChecked) {
+                    // Initialize with proper recurrence object
+                    const recurrence = {
+                      pattern: 'weekly',
+                      days: ['monday'],
+                      interval: 1
+                    };
+                    handleInputChange('recurrence', JSON.stringify(recurrence));
+                  } else {
+                    // Reset recurrence when unchecked
+                    handleInputChange('recurrence', 'null');
+                  }
+                }}
+              />
+            }
+            label="Recurring Activity"
+            sx={{ mb: 2, display: 'block' }}
+          />
+
+          {(activity.isRecurring || activity.recurring) && (
+            <Box sx={{ mb: 2 }}>
+              <FormControl component="fieldset">
+                <FormLabel component="legend">Recurrence Pattern</FormLabel>
+                <RadioGroup
+                  value={(activity.recurrence && activity.recurrence.pattern) || 'weekly'}
+                  onChange={(e) => {
+                    const pattern = e.target.value as 'daily' | 'weekly' | 'monthly';
+                    const recurrence = {
+                      pattern,
+                      days: pattern === 'weekly' ? (selectedDays.length > 0 ? selectedDays : ['Monday']) : [],
+                      interval: 1
+                    };
+                    console.log("Changing recurrence pattern to:", pattern, recurrence);
+                    handleInputChange('recurrence', JSON.stringify(recurrence));
+                  }}
+                >
+                  <FormControlLabel value="daily" control={<Radio />} label="Daily" />
+                  <FormControlLabel value="weekly" control={<Radio />} label="Weekly" />
+                  <FormControlLabel value="monthly" control={<Radio />} label="Monthly" />
+                </RadioGroup>
+              </FormControl>
+
+              {(activity.isRecurring || activity.recurring) && 
+               (activity.recurrence?.pattern === 'weekly' || !activity.recurrence) && (
+                <FormGroup sx={{ mt: 2 }}>
+                  <FormLabel component="legend">Select Days</FormLabel>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+                    {[
+                      { value: 'Monday' },
+                      { value: 'Tuesday' },
+                      { value: 'Wednesday' },
+                      { value: 'Thursday' },
+                      { value: 'Friday' },
+                      { value: 'Saturday' },
+                      { value: 'Sunday' }
+                    ].map((day) => (
+                      <FormControlLabel
+                        key={day.value}
+                        control={
+                          <Checkbox
+                            checked={selectedDays.includes(day.value)}
+                            onChange={() => handleDayToggle(day.value)}
+                            name={day.value}
+                          />
+                        }
+                        label={day.value}
+                      />
+                    ))}
+                  </Box>
+                </FormGroup>
+              )}
+            </Box>
+          )}
+
           <Grid container spacing={2} sx={{ mb: 2 }}>
             <Grid item xs={12} sm={6}>
               <TextField
@@ -250,9 +404,15 @@ const ActivityFormDialog = ({
                 fullWidth
                 type="date"
                 label="Start Date"
-                value={formatDateForInput(activity.date)}
-                onChange={(e) => handleInputChange('date', e.target.value)}
+                value={formatDateForInput(activity.date || getCurrentDate())}
+                onChange={(e) => {
+                  console.log(`Date changed to: ${e.target.value}`);
+                  handleInputChange('date', e.target.value);
+                }}
                 InputLabelProps={{ shrink: true }}
+                InputProps={{
+                  onFocus: (e) => e.target.select() // Select all text on focus
+                }}
               />
             </Grid>
             <Grid item xs={12} sm={3}>
@@ -261,7 +421,7 @@ const ActivityFormDialog = ({
                 fullWidth
                 type="time"
                 label="Start Time"
-                value={activity.startTime}
+                value={activity.startTime || getCurrentTime()}
                 onChange={(e) => handleInputChange('startTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
               />
@@ -272,14 +432,22 @@ const ActivityFormDialog = ({
                 fullWidth
                 type="time"
                 label="End Time"
-                value={activity.endTime}
+                value={activity.endTime || getCurrentTime()}
                 onChange={(e) => handleInputChange('endTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
               />
             </Grid>
           </Grid>
-          
-          {/* Rest of the form */}
+
+          <TextField
+            fullWidth
+            multiline
+            rows={3}
+            label="Notes"
+            value={activity.notes || ''}
+            onChange={(e) => handleInputChange('notes', e.target.value)}
+            sx={{ mb: 2 }}
+          />
         </Box>
       </DialogContent>
       <DialogActions>
@@ -303,21 +471,25 @@ const Activities: React.FC = () => {
   const [children, setChildren] = useState<Child[]>([]);
   const [openAddDialog, setOpenAddDialog] = useState(false);
   const [openEditDialog, setOpenEditDialog] = useState(false);
-  const [currentActivity, setCurrentActivity] = useState<any>({
-    ...emptyActivity,
+  const [currentActivity, setCurrentActivity] = useState<ActivityState>({
+    id: '',
     title: '',
-    children: [], // Ensure this is initialized as an empty array
+    description: '',
+    parentId: '',
     childId: '',
-    startDate: getCurrentDate(),
+    children: [],
     startTime: getCurrentTime(),
     endTime: getCurrentTime(),
+    date: getCurrentDate(),
+    status: 'pending',
+    colorCode: '#2196f3',
+    color: '#2196f3',
     location: '',
     notes: '',
-    color: '#2196f3',
-    colorCode: '#2196f3',
-    recurring: false,
-    recurrencePattern: 'weekly',
-    recurrenceDays: []
+    isRecurring: false,
+    recurrence: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   });
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -419,13 +591,26 @@ const Activities: React.FC = () => {
     const defaultChildId = children.length > 0 ? children[0].id : '';
     const defaultColor = children.length > 0 ? (children[0].colorCode || '#2196f3') : '#2196f3';
     
-    const newActivityData = {
-      ...emptyActivity,
+    const newActivityData: ActivityState = {
+      id: '',
+      title: '',
+      description: '',
+      parentId: user?.uid || '',
       childId: defaultChildId,
-      color: defaultColor,
-      startDate: getCurrentDate(),
+      children: [],
       startTime: getCurrentTime(),
-      endTime: getCurrentTime()
+      endTime: getCurrentTime(),
+      date: getCurrentDate(),
+      status: 'pending',
+      colorCode: defaultColor,
+      color: defaultColor,
+      location: '',
+      notes: '',
+      isRecurring: false,
+      recurrence: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      recurring: false
     };
     
     console.log('Activities: Setting current activity with defaultChildId:', defaultChildId);
@@ -436,38 +621,9 @@ const Activities: React.FC = () => {
   const handleEditDialogOpen = (activity: Activity) => {
     console.log('Opening edit dialog with original activity:', activity);
     
-    // Format the date properly (from YYYY-MM-DD to DD/MM/YYYY for display)
-    const formatDate = (dateStr: string) => {
-      try {
-        const [year, month, day] = dateStr.split('-');
-        return `${day}/${month}/${year}`;
-      } catch (e) {
-        console.error('Error formatting date:', e);
-        return dateStr;
-      }
-    };
-
-    // Get the selected child's color code
-    const selectedChild = children.find(child => child.id === activity.childId);
-    const childColor = selectedChild?.colorCode || activity.color || '#2196f3';
-
-    // Map all activity fields properly
-    const mappedActivity = {
-      id: activity.id,
-      title: activity.title || '',
-      location: activity.location || '',
-      startDate: activity.date || getCurrentDate(),
-      date: formatDate(activity.date || getCurrentDate()),
-      startTime: activity.startTime || getCurrentTime(),
-      endTime: activity.endTime || getCurrentTime(),
-      notes: activity.notes || '',
-      childId: activity.childId || '',
-      children: Array.isArray(activity.children) ? activity.children : 
-               activity.childId ? [activity.childId] : [],
-      color: childColor,
-      colorCode: childColor,
-      isRecurring: !!activity.isRecurring,
-      recurring: !!activity.isRecurring,
+    const mappedActivity: ActivityState = {
+      ...activity,
+      recurring: activity.isRecurring || false,
       recurrencePattern: activity.recurrence?.pattern || 'weekly',
       recurrenceDays: activity.recurrence?.days || []
     };
@@ -483,76 +639,82 @@ const Activities: React.FC = () => {
   };
 
   const handleInputChange = (name: string, value: string) => {
-    console.log(`Updating ${name} to ${value}`);
-    setCurrentActivity((prev: typeof currentActivity) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSelectChange = (name: string, value: any) => {
-    console.log(`Select change: ${name} = ${value}`);
-    if (name === 'children') {
-      setCurrentActivity((prev: typeof currentActivity) => ({
+    console.log(`INPUT CHANGE: ${name} = ${value}`);
+    
+    if (name === 'recurrence') {
+      try {
+        const recurrenceValue = value === 'null' ? null : JSON.parse(value);
+        console.log(`Parsed recurrence:`, recurrenceValue);
+        
+        setCurrentActivity((prev: ActivityState) => ({
+          ...prev,
+          recurrence: recurrenceValue ? {
+            pattern: recurrenceValue.pattern as 'daily' | 'weekly' | 'monthly',
+            days: Array.isArray(recurrenceValue.days) ? recurrenceValue.days : [],
+            interval: recurrenceValue.interval || 1
+          } : null
+        }));
+      } catch (error) {
+        console.error('Error parsing recurrence JSON:', error);
+      }
+    } else if (name === 'date') {
+      console.log(`Setting date to: ${value}`);
+      setCurrentActivity((prev: ActivityState) => ({
         ...prev,
-        children: Array.isArray(value) ? value : []
+        date: value
+      }));
+    } else if (name === 'location') {
+      console.log(`Setting location to: ${value}`);
+      setCurrentActivity((prev: ActivityState) => ({
+        ...prev,
+        location: value
+      }));
+    } else if (name === 'isRecurring' || name === 'recurring') {
+      const boolValue = value.toLowerCase() === 'true';
+      console.log(`Setting ${name} to: ${boolValue}`);
+      
+      setCurrentActivity((prev: ActivityState) => ({
+        ...prev,
+        isRecurring: boolValue,
+        recurring: boolValue,
+        recurrence: boolValue ? {
+          pattern: 'weekly',
+          days: [],
+          interval: 1
+        } : null
       }));
     } else {
-      setCurrentActivity((prev: typeof currentActivity) => ({
+      setCurrentActivity((prev: ActivityState) => ({
         ...prev,
         [name]: value
       }));
     }
   };
 
-  const handleRecurringChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const isChecked = e.target.checked;
-    setCurrentActivity((prev: typeof currentActivity) => ({
-      ...prev,
-      recurring: isChecked,
-      recurrencePattern: isChecked ? 'weekly' : '', 
-      recurrenceDays: isChecked ? ['monday'] : []
-    }));
-  };
-
-  const handleRecurrencePatternChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newPattern = e.target.value as 'daily' | 'weekly' | 'monthly';
-    setCurrentActivity((prev: typeof currentActivity) => ({
-      ...prev,
-      recurrencePattern: newPattern,
-      // Reset days if switching from weekly
-      recurrenceDays: newPattern === 'weekly' ? 
-        prev.recurrenceDays && prev.recurrenceDays.length > 0 ? 
-          prev.recurrenceDays : ['monday'] : []
-    }));
-  };
-
-  const handleRecurrenceDaysChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const dayToToggle = e.target.name;
-    const isChecked = e.target.checked;
-    
-    console.log(`Toggling day ${dayToToggle}, checked: ${isChecked}`);
-    
-    // For weekly recurrence, handle multiple day selection
-    if (currentActivity.recurrencePattern === 'weekly') {
-      setCurrentActivity((prev: typeof currentActivity) => {
-        // Ensure we're working with an array
-        const currentDays = Array.isArray(prev.recurrenceDays) ? prev.recurrenceDays : [];
-        let newDays = [...currentDays];
-        
-        if (isChecked && !currentDays.includes(dayToToggle)) {
-          // Add the day if it's checked and not already in the array
-          newDays.push(dayToToggle);
-        } else if (!isChecked && currentDays.includes(dayToToggle)) {
-          // Remove the day if it's unchecked and in the array
-          newDays = currentDays.filter((day: string) => day !== dayToToggle);
-        }
-        
-        console.log('New recurrence days:', newDays);
-        
-        return {
-          ...prev,
-          recurrenceDays: newDays
-        };
-      });
+  const handleSelectChange = (name: string, value: any) => {
+    console.log(`Select change: ${name} = ${value}`);
+    if (name === 'children') {
+      setCurrentActivity((prev: ActivityState) => ({
+        ...prev,
+        children: Array.isArray(value) ? value : []
+      }));
+    } else {
+      setCurrentActivity((prev: ActivityState) => ({
+        ...prev,
+        [name]: value
+      }));
     }
+  };
+
+  const handleRecurrencePatternChange = (pattern: 'daily' | 'weekly' | 'monthly') => {
+    setCurrentActivity((prev: ActivityState) => ({
+      ...prev,
+      recurrence: {
+        pattern,
+        days: pattern === 'weekly' ? ['monday'] : [],
+        interval: 1
+      }
+    }));
   };
 
   const handleAddActivity = async () => {
@@ -561,62 +723,57 @@ const Activities: React.FC = () => {
       return;
     }
 
-    // Make sure we have either childId or at least one child in the children array
-    const hasChildId = !!currentActivity.childId;
-    const hasChildren = Array.isArray(currentActivity.children) && currentActivity.children.length > 0;
-    
-    if (!hasChildId && !hasChildren) {
-      console.log('Activities: No child selected for activity');
-      setSnackbar({ open: true, message: 'Please select a child for this activity', severity: 'error' });
-      return;
-    }
-
     try {
       console.log('Activities: Adding new activity:', JSON.stringify(currentActivity));
       setLoading(true);
       
-      // If no explicit childId but we have children array, use the first child as childId
       const childId = currentActivity.childId || 
         (Array.isArray(currentActivity.children) && currentActivity.children.length > 0 
           ? currentActivity.children[0] 
           : '');
       
-      // Create proper activityData object from currentActivity
-      const activityData = {
+      // Ensure proper date format
+      const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
+      console.log('Formatted date:', formattedDate);
+      
+      // Create a properly formatted recurrence object if activity is recurring
+      let recurrenceData = null;
+      if (currentActivity.isRecurring) {
+        recurrenceData = {
+          pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
+          days: Array.isArray(currentActivity.recurrence?.days) 
+            ? currentActivity.recurrence.days.map(day => day.toLowerCase())
+            : [],
+          interval: 1
+        };
+        console.log('Recurrence data:', JSON.stringify(recurrenceData));
+      }
+      
+      const activityData: CreateActivityData = {
         title: currentActivity.title || '',
-        date: currentActivity.startDate || getCurrentDate(),
+        date: formattedDate,
         startTime: currentActivity.startTime || getCurrentTime(),
         endTime: currentActivity.endTime || getCurrentTime(),
         location: currentActivity.location || '',
         notes: currentActivity.notes || '',
         childId: childId,
         children: Array.isArray(currentActivity.children) ? currentActivity.children : [],
-        color: currentActivity.color || currentActivity.colorCode || '#2196f3',
-        isRecurring: !!currentActivity.recurring,
-        recurrence: currentActivity.recurring ? {
-          pattern: currentActivity.recurrencePattern || 'weekly',
-          days: Array.isArray(currentActivity.recurrenceDays) ? currentActivity.recurrenceDays : [],
-          interval: 1 
-        } : null,
-        isCompleted: false,
-        parentId: user.uid
+        color: currentActivity.color || '#2196f3',
+        isRecurring: Boolean(currentActivity.isRecurring),
+        recurrence: recurrenceData,
+        isCompleted: false
       };
 
       console.log('Activities: Submitting activity data:', JSON.stringify(activityData));
       
-      // Close dialog first, before processing
       handleDialogClose();
       
-      // Add the activity through the service
       const addedActivity = await createActivity(activityData, user.uid);
       console.log('Activities: Activity added successfully with ID:', addedActivity.id);
       
-      // Reload the full activities list to ensure consistency
-      console.log('Activities: Reloading activities after add');
       const updatedActivities = await getActivities(user.uid);
       setActivities(updatedActivities || []);
       
-      // Then show the success message
       setSnackbar({ open: true, message: 'Activity added successfully!', severity: 'success' });
     } catch (error) {
       console.error('Activities: Error adding activity:', error);
@@ -631,65 +788,52 @@ const Activities: React.FC = () => {
   };
 
   const handleUpdateActivity = async () => {
-    if (!user) {
-      console.error('Cannot update activity: No user logged in');
-      return;
-    }
-
-    if (!currentActivity.id) {
-      setSnackbar({ open: true, message: 'Cannot update activity: Missing ID', severity: 'error' });
+    if (!user || !currentActivity.id) {
+      setSnackbar({ open: true, message: 'Cannot update activity: Invalid data', severity: 'error' });
       return;
     }
 
     try {
       setLoading(true);
+      console.log('Updating activity with original data:', JSON.stringify(currentActivity));
       
-      // Format date back to YYYY-MM-DD for storage
-      const formatDateForStorage = (dateStr: string) => {
-        try {
-          const [day, month, year] = dateStr.split('/');
-          return `${year}-${month}-${day}`;
-        } catch (e) {
-          console.error('Error formatting date for storage:', e);
-          return dateStr;
-        }
-      };
-
-      // Get the selected child's color code
-      const selectedChild = children.find(child => 
-        child.id === currentActivity.childId || 
-        (Array.isArray(currentActivity.children) && currentActivity.children.includes(child.id))
-      );
+      // Ensure proper date format
+      const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
+      console.log('Formatted date:', formattedDate);
       
-      // Create the activity data for update
-      const activityData = {
+      // Create a properly formatted recurrence object if activity is recurring
+      let recurrenceData = null;
+      if (currentActivity.isRecurring) {
+        recurrenceData = {
+          pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
+          days: Array.isArray(currentActivity.recurrence?.days) 
+            ? currentActivity.recurrence.days.map(day => day.toLowerCase())
+            : [],
+          interval: 1
+        };
+        console.log('Recurrence data:', JSON.stringify(recurrenceData));
+      }
+      
+      const activityData: UpdateActivityData = {
         title: currentActivity.title,
         location: currentActivity.location || '',
-        date: formatDateForStorage(currentActivity.date),
+        date: formattedDate,
         startTime: currentActivity.startTime,
         endTime: currentActivity.endTime,
         notes: currentActivity.notes || '',
-        childId: currentActivity.childId || 
-                (Array.isArray(currentActivity.children) && currentActivity.children[0]) || '',
-        children: Array.isArray(currentActivity.children) ? currentActivity.children : [],
-        color: selectedChild?.colorCode || currentActivity.color || '#2196f3',
-        isRecurring: currentActivity.recurring || false,
-        recurrence: currentActivity.recurring ? {
-          pattern: currentActivity.recurrencePattern || 'weekly',
-          days: currentActivity.recurrenceDays || [],
-          interval: 1
-        } : null
-      } as UpdateActivityData;
+        childId: currentActivity.childId || currentActivity.children?.[0] || '',
+        children: currentActivity.children || [],
+        color: currentActivity.color || '#2196f3',
+        isRecurring: Boolean(currentActivity.isRecurring),
+        recurrence: recurrenceData
+      };
 
-      console.log('Updating activity with data:', activityData);
+      console.log('Updating activity with data:', JSON.stringify(activityData));
       
-      // Close dialog before the async operation
       handleDialogClose();
       
-      // Update the activity
       await updateActivity(currentActivity.id, activityData);
       
-      // Refresh the activities list
       const updatedActivities = await getActivities(user.uid);
       setActivities(updatedActivities || []);
       
@@ -735,14 +879,19 @@ const Activities: React.FC = () => {
 
   // Format recurrence for display
   const formatRecurrence = (activity: Activity) => {
-    if (!activity) return '';
+    if (!activity.isRecurring || !activity.recurrence) return '';
     
-    const { pattern, days } = activity.recurrence || {};
+    const { pattern, days } = activity.recurrence;
+    if (!pattern) return '';
+    
     if (pattern === 'daily') return 'Daily';
-    if (pattern === 'weekly') {
-      return `Weekly (${days?.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ') || 'No days selected'})`;
+    if (pattern === 'weekly' && Array.isArray(days)) {
+      const validDays = days.filter(day => typeof day === 'string' && day !== 'recurrenceDays');
+      return validDays.length > 0 ? 
+        `Weekly (${validDays.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})` :
+        'Weekly';
     }
-    return 'Monthly';
+    return pattern === 'monthly' ? 'Monthly' : '';
   };
 
   // Get the list of children for an activity
@@ -773,14 +922,29 @@ const Activities: React.FC = () => {
   // Filter day handler with type
   const handleToggleDay = (dayToToggle: string) => {
     if (currentActivity) {
-      const currentDays = currentActivity.recurrenceDays || [];
+      const recurrence = currentActivity.recurrence || { pattern: 'weekly', days: [], interval: 1 };
+      const currentDays = Array.isArray(recurrence.days) ? [...recurrence.days] : [];
       const newDays = currentDays.includes(dayToToggle)
-        ? currentDays.filter((day: string) => day !== dayToToggle)
+        ? currentDays.filter(day => day !== dayToToggle)
         : [...currentDays, dayToToggle];
       
-      setCurrentActivity((prev: typeof currentActivity) => ({
+      setCurrentActivity((prev: ActivityState) => ({
         ...prev,
-        recurrenceDays: newDays
+        recurrence: {
+          ...recurrence,
+          days: newDays
+        }
+      }));
+    }
+  };
+
+  const handleRecurrenceChange = (activity: Activity) => {
+    if (activity.recurrence) {
+      setCurrentActivity((prev: ActivityState) => ({
+        ...prev,
+        childName: activity.childName,
+        isRecurring: true,
+        recurrence: activity.recurrence as typeof prev.recurrence
       }));
     }
   };
@@ -1091,15 +1255,15 @@ const Activities: React.FC = () => {
         activity={currentActivity}
         onSubmit={openAddDialog ? handleAddActivity : handleUpdateActivity}
         title={openAddDialog ? 'Add New Activity' : 'Edit Activity'}
-        handleInputChange={(name, value) => setCurrentActivity((prev: typeof currentActivity) => ({ ...prev, [name]: value }))}
+        handleInputChange={(name, value) => setCurrentActivity((prev: ActivityState) => ({ ...prev, [name]: value }))}
         handleSelectChange={(name: string, value: any) => {
           if (name === 'children') {
-            setCurrentActivity((prev: typeof currentActivity) => ({
+            setCurrentActivity((prev: ActivityState) => ({
               ...prev,
               children: Array.isArray(value) ? value : []
             }));
           } else {
-            setCurrentActivity((prev: typeof currentActivity) => ({
+            setCurrentActivity((prev: ActivityState) => ({
               ...prev,
               [name]: value
             }));

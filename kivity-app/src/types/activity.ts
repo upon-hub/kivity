@@ -4,6 +4,7 @@ export interface Activity {
   description: string;
   parentId: string;
   childId: string;
+  childName?: string;
   children?: string[];
   startTime: string;
   endTime: string;

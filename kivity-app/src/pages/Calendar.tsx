@@ -27,7 +27,12 @@ import {
   ListItemIcon,
   Avatar,
   Modal,
-  IconButton
+  IconButton,
+  ToggleButtonGroup,
+  ToggleButton,
+  Dialog,
+  DialogTitle,
+  DialogContent
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView';
 import CalendarPDF from '../components/Calendar/CalendarPDF';
@@ -37,6 +42,7 @@ import { getChildProfiles } from '../services/childProfileService';
 import { getActivities } from '../services/activityService';
 import { Activity } from '../types/activity';
 import { Child } from '../types/child';
+import { format, addDays } from 'date-fns';
 
 // Time periods for filtering
 const timePeriods = [
@@ -96,49 +102,42 @@ const generateDynamicTimeSlots = (selectedPeriod: string, increment = 30): TimeS
 };
 
 // 更新 groupActivitiesByDate 函数参数和返回类型
-const groupActivitiesByDate = (activities: CalendarActivity[]): Record<string, CalendarActivity[]> => {
-  const grouped: Record<string, CalendarActivity[]> = {};
+const groupActivitiesByDate = (activities: Activity[]): Record<string, Activity[]> => {
+  const grouped: Record<string, Activity[]> = {};
   
   activities.forEach(activity => {
-    const dateStr = activity.date.toDateString();
-    if (!grouped[dateStr]) {
-      grouped[dateStr] = [];
+    const dateKey = activity.date;
+    if (!grouped[dateKey]) {
+      grouped[dateKey] = [];
     }
-    grouped[dateStr].push(activity);
+    grouped[dateKey].push(activity);
+  });
+  
+  // Sort activities by start time for each date
+  Object.keys(grouped).forEach(date => {
+    grouped[date].sort((a, b) => a.startTime.localeCompare(b.startTime));
   });
   
   return grouped;
 };
 
 // 更新 getUpcomingActivities 函数参数和返回类型
-const getUpcomingActivities = (activities: CalendarActivity[], daysToInclude = 7): CalendarActivity[] => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  
-  const endDate = new Date(today);
-  endDate.setDate(endDate.getDate() + daysToInclude);
-  
-  return activities
-    .filter(activity => {
-      const activityDate = new Date(activity.date);
-      activityDate.setHours(0, 0, 0, 0);
-      return activityDate >= today && activityDate < endDate;
-    })
-    .sort((a, b) => {
-      // Sort by date first
-      const dateCompare = new Date(a.date).getTime() - new Date(b.date).getTime();
-      if (dateCompare !== 0) return dateCompare;
-      
-      // Then by start time
-      return a.startTime.localeCompare(b.startTime);
-    });
+const getUpcomingActivities = (activities: Activity[]): Activity[] => {
+  const now = new Date();
+  const today = format(now, 'yyyy-MM-dd');
+  const nextWeek = format(addDays(now, 7), 'yyyy-MM-dd');
+
+  return activities.filter(activity => {
+    const activityDate = activity.date;
+    return activityDate >= today && activityDate <= nextWeek;
+  });
 };
 
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const shortDaysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // 更新 getActivitiesForTimeSlot 函数参数类型
-const getActivitiesForTimeSlot = (day: string, timeSlot: TimeSlot, activitiesData: CalendarActivity[]): CalendarActivity[] => {
+const getActivitiesForTimeSlot = (day: string, timeSlot: TimeSlot, activitiesData: Activity[]): Activity[] => {
   const dayNumber = daysOfWeek.indexOf(day);
   const today = new Date();
   const currentDayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ...
@@ -151,11 +150,10 @@ const getActivitiesForTimeSlot = (day: string, timeSlot: TimeSlot, activitiesDat
   targetDate.setDate(today.getDate() - adjustedCurrentDay + dayNumber);
   
   // Format the target date for comparison
-  const targetDateString = targetDate.toDateString();
+  const targetDateString = format(targetDate, 'yyyy-MM-dd');
   
   return activitiesData.filter(activity => {
-    const activityDate = new Date(activity.date).toDateString();
-    return activityDate === targetDateString && 
+    return activity.date === targetDateString && 
            timeSlot.time24h >= activity.startTime && 
            timeSlot.time24h < activity.endTime;
   });
@@ -213,56 +211,55 @@ const Calendar: React.FC = () => {
   const [collapseEmpty, setCollapseEmpty] = useState(true);
   const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [showPDF, setShowPDF] = useState(false);
   
-  // Add state for real data
-  const [children, setChildren] = useState<Child[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [children, setChildren] = useState<Child[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Fetch real data from Firestore
   useEffect(() => {
     const fetchData = async () => {
       if (!user) return;
-      
+
       try {
         setLoading(true);
-        // Load children first
-        const childrenData = await getChildProfiles(user.uid);
-        setChildren(childrenData || []);
-        
-        // Then load activities for this user
-        const userActivities = await getActivities(user.uid);
-        setActivities(userActivities || []);
-        
-        setLoading(false);
-      } catch (error) {
-        console.error('Error loading calendar data:', error);
+        const [activitiesData, childrenData] = await Promise.all([
+          getActivities(user.uid),
+          getChildProfiles(user.uid)
+        ]);
+
+        // Map child names to activities
+        const activitiesWithChildNames = activitiesData.map(activity => {
+          const child = childrenData.find(c => c.id === activity.childId);
+          return {
+            ...activity,
+            childName: child?.name || 'Unknown Child'
+          };
+        });
+
+        setActivities(activitiesWithChildNames);
+        setChildren(childrenData);
+      } catch (err) {
+        console.error('Error fetching calendar data:', err);
+        setError('Failed to load calendar data');
+      } finally {
         setLoading(false);
       }
     };
-    
+
     fetchData();
   }, [user]);
 
   // Convert Firestore activities to CalendarActivity format
-  const calendarActivities: CalendarActivity[] = useMemo(() => {
+  const calendarActivities: Activity[] = useMemo(() => {
     return activities.map(activity => {
       // Find the child for this activity
       const child = children.find(c => c.id === activity.childId);
       
-      // Parse the date string into a Date object
-      const dateObj = activity.date ? new Date(activity.date) : new Date();
-      
       return {
-        id: activity.id,
-        title: activity.title,
-        date: dateObj,
-        startTime: activity.startTime,
-        endTime: activity.endTime,
-        children: activity.children || [],
+        ...activity,
         childName: child?.name || 'Unknown Child',
-        location: activity.location,
-        notes: activity.notes,
         colorCode: child?.colorCode || activity.color || '#1976d2'
       };
     });
@@ -275,13 +272,16 @@ const Calendar: React.FC = () => {
   );
 
   // Adjust activities for week offset
-  const adjustedActivities: CalendarActivity[] = useMemo(() => {
+  const adjustedActivities: Activity[] = useMemo(() => {
     if (currentWeekOffset === 0) return calendarActivities;
     
     return calendarActivities.map(activity => {
       const newDate = new Date(activity.date);
       newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
-      return { ...activity, date: newDate };
+      return { 
+        ...activity, 
+        date: format(newDate, 'yyyy-MM-dd')
+      };
     });
   }, [currentWeekOffset, calendarActivities]);
 
@@ -345,8 +345,9 @@ const Calendar: React.FC = () => {
   };
 
   // 处理 childName 可能为 undefined 的问题
-  const renderChildInitial = (activity: CalendarActivity) => {
-    return activity.childName ? activity.childName[0] : '?';
+  const renderChildInitial = (activity: Activity): string => {
+    if (!activity.childName) return '?';
+    return activity.childName.charAt(0).toUpperCase();
   };
 
   // 修复时间格式化函数的类型
@@ -358,344 +359,370 @@ const Calendar: React.FC = () => {
     return `${hour12}:${minutes} ${ampm}`;
   };
 
+  if (loading) {
+    return <Typography>Loading calendar...</Typography>;
+  }
+
+  if (error) {
+    return <Typography color="error">{error}</Typography>;
+  }
+
   return (
-    <Box sx={{ p: isMobile ? 1 : 3 }}>
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h5" component="h1">Calendar</Typography>
-          <Button
-            variant="outlined"
-            startIcon={<PdfIcon />}
-            onClick={() => setPdfOpen(true)}
-          >
-            Export PDF
-          </Button>
-        </Box>
-        <Tabs 
-          value={activeTab} 
-          onChange={handleTabChange} 
-          centered 
-          variant="scrollable"
-          scrollButtons={isMobile ? "auto" : false}
-          allowScrollButtonsMobile
-          sx={{
-            '& .MuiTabs-indicator': {
-              height: 3
-            },
-            '& .MuiTab-root': {
-              fontSize: isMobile ? '0.8rem' : '0.9rem',
-              minWidth: isMobile ? 100 : 150,
-              px: isMobile ? 1 : 2
-            }
-          }}
-        >
-          <Tab label="Daily" />
-          <Tab label="Weekly" />
-          <Tab label="Monthly" />
-        </Tabs>
-      </Box>
+    <Box sx={{ 
+      height: '100%', 
+      display: 'flex', 
+      flexDirection: 'column',
+      p: 3,
+      overflow: 'hidden'
+    }}>
+      <Typography variant="h5" gutterBottom>Calendar</Typography>
       
-      {activeTab === 0 && (
-        <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
-          <Box sx={{ 
-            display: 'flex', 
-            flexDirection: isMobile ? 'column' : 'row',
-            justifyContent: 'space-between', 
-            alignItems: isMobile ? 'flex-start' : 'center', 
-            mb: 2,
-            gap: 2
-          }}>
-            <Box>
-              <Typography variant="h6" sx={{ mb: 0.5 }}>
-                Upcoming Activities
-              </Typography>
-              <Typography variant="subtitle2" color="text.secondary">
-                Next 7 days
-              </Typography>
-            </Box>
-            
-            <ButtonGroup size="small" variant="outlined">
-              <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
-              <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
-              <Button onClick={() => navigateWeek(1)}>Next Week</Button>
-            </ButtonGroup>
-          </Box>
-          
-          {Object.keys(groupedUpcomingActivities).length > 0 ? (
-            Object.entries(groupedUpcomingActivities)
-              .sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
-              .map(([dateStr, activities]) => (
-                <Box key={dateStr} sx={{ mb: 3 }}>
-                  <Typography 
-                    variant="subtitle1" 
-                    sx={{ 
-                      fontWeight: 'bold', 
-                      mb: 1, 
-                      pb: 1, 
-                      borderBottom: '1px solid',
-                      borderColor: 'divider'
-                    }}
-                  >
-                    {formatDate(new Date(dateStr))}
-                  </Typography>
-                  
-                  <List disablePadding>
-                    {activities
-                      .sort((a, b) => a.startTime.localeCompare(b.startTime))
-                      .map(activity => {
-                        // 使用外部定义的 formatInnerTime 函数
-                        return (
-                          <ListItem 
-                            key={activity.id} 
-                            sx={{ 
-                              px: 0, 
-                              py: 1,
-                              borderLeft: '4px solid',
-                              borderColor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main',
-                              pl: 2,
-                              my: 1,
-                              backgroundColor: 'background.paper',
-                              borderRadius: '4px',
-                              boxShadow: 1
-                            }}
-                          >
-                            <ListItemIcon sx={{ minWidth: 40 }}>
-                              <Avatar 
-                                sx={{ 
-                                  width: 32, 
-                                  height: 32,
-                                  bgcolor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main'
-                                }}
-                              >
-                                {renderChildInitial(activity)}
-                              </Avatar>
-                            </ListItemIcon>
-                            <ListItemText 
-                              primary={
-                                <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-                                  {activity.title}
-                                </Typography>
-                              }
-                              secondary={
-                                <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                                  <TimeIcon sx={{ fontSize: 14, mr: 0.5, opacity: 0.7 }} />
-                                  <Typography variant="body2" color="text.secondary">
-                                    {formatInnerTime(activity.startTime)} - {formatInnerTime(activity.endTime)}
-                                  </Typography>
-                                </Box>
-                              }
-                            />
-                          </ListItem>
-                        );
-                      })}
-                  </List>
-                </Box>
-              ))
-          ) : (
+      <Box sx={{ 
+        display: 'flex', 
+        gap: 2, 
+        mb: 2,
+        alignItems: 'center',
+        flexWrap: 'wrap'
+      }}>
+        <ToggleButtonGroup
+          value={activeTab}
+          exclusive
+          onChange={handleTabChange}
+          aria-label="calendar view"
+        >
+          <ToggleButton value={0} aria-label="daily view">
+            DAILY
+          </ToggleButton>
+          <ToggleButton value={1} aria-label="weekly view">
+            WEEKLY
+          </ToggleButton>
+          <ToggleButton value={2} aria-label="monthly view">
+            MONTHLY
+          </ToggleButton>
+        </ToggleButtonGroup>
+
+        <Box sx={{ flexGrow: 1 }} />
+        
+        <Button
+          variant="outlined"
+          startIcon={<PdfIcon />}
+          onClick={() => setShowPDF(true)}
+        >
+          Export PDF
+        </Button>
+      </Box>
+
+      <Box sx={{ 
+        flexGrow: 1, 
+        overflow: 'auto',
+        minHeight: 0,
+        '& .fc': {
+          height: '100%'
+        },
+        '& .fc-view': {
+          overflow: 'auto'
+        }
+      }}>
+        {activeTab === 0 && (
+          <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
             <Box sx={{ 
               display: 'flex', 
-              justifyContent: 'center', 
-              alignItems: 'center', 
-              height: 300, 
-              flexDirection: 'column' 
+              flexDirection: isMobile ? 'column' : 'row',
+              justifyContent: 'space-between', 
+              alignItems: isMobile ? 'flex-start' : 'center', 
+              mb: 2,
+              gap: 2
             }}>
-              <Typography variant="body1" color="text.secondary">
-                No upcoming activities scheduled.
-              </Typography>
-              <Button variant="outlined" sx={{ mt: 2 }} onClick={() => navigateWeek(0)}>
-                View This Week
-              </Button>
-            </Box>
-          )}
-        </Paper>
-      )}
-
-      {activeTab === 1 && (
-        <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
-          <Box sx={{ 
-            display: 'flex', 
-            flexDirection: isMobile ? 'column' : 'row',
-            justifyContent: 'space-between', 
-            alignItems: isMobile ? 'flex-start' : 'center', 
-            mb: 2,
-            gap: 2
-          }}>
-            <Box>
-              <Typography variant="h6" sx={{ mb: 0.5 }}>
-                Weekly Schedule
-              </Typography>
-              <Typography variant="subtitle2" color="text.secondary">
-                {getWeekDateRange()}
-              </Typography>
+              <Box>
+                <Typography variant="h6" sx={{ mb: 0.5 }}>
+                  Upcoming Activities
+                </Typography>
+                <Typography variant="subtitle2" color="text.secondary">
+                  Next 7 days
+                </Typography>
+              </Box>
+              
+              <ButtonGroup size="small" variant="outlined">
+                <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
+                <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
+                <Button onClick={() => navigateWeek(1)}>Next Week</Button>
+              </ButtonGroup>
             </Box>
             
-            <ButtonGroup size="small" variant="outlined">
-              <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
-              <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
-              <Button onClick={() => navigateWeek(1)}>Next Week</Button>
-            </ButtonGroup>
-          </Box>
-          
-          <Box sx={{ 
-            display: 'flex', 
-            flexDirection: isMobile ? 'column' : 'row',
-            justifyContent: 'space-between', 
-            alignItems: 'center', 
-            mb: 2,
-            gap: 1,
-            flexWrap: 'wrap'
-          }}>
-            <Stack direction="row" spacing={1} sx={{ mb: isMobile ? 1 : 0, flexWrap: 'wrap', gap: 1 }}>
-              {timePeriods.map(period => (
-                <Chip 
-                  key={period.value}
-                  label={period.label} 
-                  onClick={() => handleTimePeriodChange(period.value)}
-                  color={timePeriod === period.value ? "primary" : "default"}
-                  variant={timePeriod === period.value ? "filled" : "outlined"}
-                  sx={{ mb: isMobile ? 1 : 0 }}
-                />
-              ))}
-            </Stack>
-            
-            <FormControlLabel
-              control={
-                <Switch 
-                  checked={collapseEmpty} 
-                  onChange={(e) => setCollapseEmpty(e.target.checked)}
-                  color="primary"
-                  size="small"
-                />
-              }
-              label="Hide empty slots"
-              sx={{ ml: 0 }}
-            />
-          </Box>
-          
-          <TableContainer component={Paper} sx={{ 
-            maxHeight: 600, 
-            overflow: 'auto',
-            '& .MuiTableCell-root': {
-              padding: isMobile ? '6px 4px' : '8px 16px',
-              fontSize: isMobile ? '0.75rem' : '0.875rem'
-            }
-          }}>
-            <Table stickyHeader size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ minWidth: isMobile ? 60 : 80, fontWeight: 'bold' }}>Time</TableCell>
-                  {(isMobile ? shortDaysOfWeek : daysOfWeek).map((day) => (
-                    <TableCell key={day} sx={{ 
-                      minWidth: isMobile ? 80 : 120, 
-                      fontWeight: 'bold',
-                      textAlign: 'center'
-                    }}>
-                      {day}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {visibleTimeSlots.length > 0 ? (
-                  visibleTimeSlots.map((timeSlot) => (
-                    <TableRow key={timeSlot.time24h} sx={{ '&:nth-of-type(even)': { backgroundColor: '#f5f5f5' } }}>
-                      <TableCell sx={{ fontWeight: 'medium', whiteSpace: 'nowrap' }}>
-                        {timeSlot.displayTime}
-                      </TableCell>
-                      {daysOfWeek.map((day) => {
-                        const activities = getActivitiesForTimeSlot(day, timeSlot, adjustedActivities);
-                        return (
-                          <TableCell key={`${day}-${timeSlot.time24h}`} align="center">
-                            {activities.length > 0 && (
-                              <Box sx={{ 
-                                p: isMobile ? 0.5 : 1, 
-                                backgroundColor: activities[0].childName === 'Emma' ? 'primary.light' : 'secondary.light', 
-                                color: activities[0].childName === 'Emma' ? 'primary.contrastText' : 'secondary.contrastText',
-                                borderRadius: 1,
-                                fontSize: isMobile ? '0.65rem' : '0.75rem',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis'
-                              }}>
-                                <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
-                                  {activities[0].title}
-                                </Typography>
-                                <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
-                                  {activities[0].childName} • {formatInnerTime(activities[0].startTime)}-{formatInnerTime(activities[0].endTime)}
-                                </Typography>
-                                {activities.length > 1 && (
-                                  <Typography variant="caption" sx={{ 
-                                    display: 'block',
-                                    mt: 0.5,
-                                    fontStyle: 'italic',
-                                    fontSize: '0.65rem'
-                                  }}>
-                                    +{activities.length - 1} more
+            {Object.keys(groupedUpcomingActivities).length > 0 ? (
+              Object.entries(groupedUpcomingActivities)
+                .sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
+                .map(([dateStr, activities]) => (
+                  <Box key={dateStr} sx={{ mb: 3 }}>
+                    <Typography 
+                      variant="subtitle1" 
+                      sx={{ 
+                        fontWeight: 'bold', 
+                        mb: 1, 
+                        pb: 1, 
+                        borderBottom: '1px solid',
+                        borderColor: 'divider'
+                      }}
+                    >
+                      {formatDate(new Date(dateStr))}
+                    </Typography>
+                    
+                    <List disablePadding>
+                      {activities
+                        .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                        .map(activity => {
+                          // 使用外部定义的 formatInnerTime 函数
+                          return (
+                            <ListItem 
+                              key={activity.id} 
+                              sx={{ 
+                                px: 0, 
+                                py: 1,
+                                borderLeft: '4px solid',
+                                borderColor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main',
+                                pl: 2,
+                                my: 1,
+                                backgroundColor: 'background.paper',
+                                borderRadius: '4px',
+                                boxShadow: 1
+                              }}
+                            >
+                              <ListItemIcon sx={{ minWidth: 40 }}>
+                                <Avatar 
+                                  sx={{ 
+                                    width: 32, 
+                                    height: 32,
+                                    bgcolor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main'
+                                  }}
+                                >
+                                  {renderChildInitial(activity)}
+                                </Avatar>
+                              </ListItemIcon>
+                              <ListItemText 
+                                primary={
+                                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
+                                    {activity.title}
                                   </Typography>
-                                )}
-                              </Box>
-                            )}
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  ))
-                ) : (
+                                }
+                                secondary={
+                                  <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
+                                    <TimeIcon sx={{ fontSize: 14, mr: 0.5, opacity: 0.7 }} />
+                                    <Typography variant="body2" color="text.secondary">
+                                      {formatInnerTime(activity.startTime)} - {formatInnerTime(activity.endTime)}
+                                    </Typography>
+                                  </Box>
+                                }
+                              />
+                            </ListItem>
+                          );
+                        })}
+                    </List>
+                  </Box>
+                ))
+            ) : (
+              <Box sx={{ 
+                display: 'flex', 
+                justifyContent: 'center', 
+                alignItems: 'center', 
+                height: 300, 
+                flexDirection: 'column' 
+              }}>
+                <Typography variant="body1" color="text.secondary">
+                  No upcoming activities scheduled.
+                </Typography>
+                <Button variant="outlined" sx={{ mt: 2 }} onClick={() => navigateWeek(0)}>
+                  View This Week
+                </Button>
+              </Box>
+            )}
+          </Paper>
+        )}
+
+        {activeTab === 1 && (
+          <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: isMobile ? 'column' : 'row',
+              justifyContent: 'space-between', 
+              alignItems: isMobile ? 'flex-start' : 'center', 
+              mb: 2,
+              gap: 2
+            }}>
+              <Box>
+                <Typography variant="h6" sx={{ mb: 0.5 }}>
+                  Weekly Schedule
+                </Typography>
+                <Typography variant="subtitle2" color="text.secondary">
+                  {getWeekDateRange()}
+                </Typography>
+              </Box>
+              
+              <ButtonGroup size="small" variant="outlined">
+                <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
+                <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
+                <Button onClick={() => navigateWeek(1)}>Next Week</Button>
+              </ButtonGroup>
+            </Box>
+            
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: isMobile ? 'column' : 'row',
+              justifyContent: 'space-between', 
+              alignItems: 'center', 
+              mb: 2,
+              gap: 1,
+              flexWrap: 'wrap'
+            }}>
+              <Stack direction="row" spacing={1} sx={{ mb: isMobile ? 1 : 0, flexWrap: 'wrap', gap: 1 }}>
+                {timePeriods.map(period => (
+                  <Chip 
+                    key={period.value}
+                    label={period.label} 
+                    onClick={() => handleTimePeriodChange(period.value)}
+                    color={timePeriod === period.value ? "primary" : "default"}
+                    variant={timePeriod === period.value ? "filled" : "outlined"}
+                    sx={{ mb: isMobile ? 1 : 0 }}
+                  />
+                ))}
+              </Stack>
+              
+              <FormControlLabel
+                control={
+                  <Switch 
+                    checked={collapseEmpty} 
+                    onChange={(e) => setCollapseEmpty(e.target.checked)}
+                    color="primary"
+                    size="small"
+                  />
+                }
+                label="Hide empty slots"
+                sx={{ ml: 0 }}
+              />
+            </Box>
+            
+            <TableContainer component={Paper} sx={{ 
+              maxHeight: 600, 
+              overflow: 'auto',
+              '& .MuiTableCell-root': {
+                padding: isMobile ? '6px 4px' : '8px 16px',
+                fontSize: isMobile ? '0.75rem' : '0.875rem'
+              }
+            }}>
+              <Table stickyHeader size="small">
+                <TableHead>
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
-                      <Typography variant="body2" color="text.secondary">
-                        No activities scheduled during this time period.
-                      </Typography>
-                      <Button 
-                        size="small" 
-                        variant="outlined" 
-                        sx={{ mt: 1 }}
-                        onClick={() => setCollapseEmpty(false)}
-                      >
-                        Show all time slots
-                      </Button>
-                    </TableCell>
+                    <TableCell sx={{ minWidth: isMobile ? 60 : 80, fontWeight: 'bold' }}>Time</TableCell>
+                    {(isMobile ? shortDaysOfWeek : daysOfWeek).map((day) => (
+                      <TableCell key={day} sx={{ 
+                        minWidth: isMobile ? 80 : 120, 
+                        fontWeight: 'bold',
+                        textAlign: 'center'
+                      }}>
+                        {day}
+                      </TableCell>
+                    ))}
                   </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Paper>
-      )}
+                </TableHead>
+                <TableBody>
+                  {visibleTimeSlots.length > 0 ? (
+                    visibleTimeSlots.map((timeSlot) => (
+                      <TableRow key={timeSlot.time24h} sx={{ '&:nth-of-type(even)': { backgroundColor: '#f5f5f5' } }}>
+                        <TableCell sx={{ fontWeight: 'medium', whiteSpace: 'nowrap' }}>
+                          {timeSlot.displayTime}
+                        </TableCell>
+                        {daysOfWeek.map((day) => {
+                          const activities = getActivitiesForTimeSlot(day, timeSlot, adjustedActivities);
+                          return (
+                            <TableCell key={`${day}-${timeSlot.time24h}`} align="center">
+                              {activities.length > 0 && (
+                                <Box sx={{ 
+                                  p: isMobile ? 0.5 : 1, 
+                                  backgroundColor: activities[0].childName === 'Emma' ? 'primary.light' : 'secondary.light', 
+                                  color: activities[0].childName === 'Emma' ? 'primary.contrastText' : 'secondary.contrastText',
+                                  borderRadius: 1,
+                                  fontSize: isMobile ? '0.65rem' : '0.75rem',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis'
+                                }}>
+                                  <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
+                                    {activities[0].title}
+                                  </Typography>
+                                  <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
+                                    {activities[0].childName} • {formatInnerTime(activities[0].startTime)}-{formatInnerTime(activities[0].endTime)}
+                                  </Typography>
+                                  {activities.length > 1 && (
+                                    <Typography variant="caption" sx={{ 
+                                      display: 'block',
+                                      mt: 0.5,
+                                      fontStyle: 'italic',
+                                      fontSize: '0.65rem'
+                                    }}>
+                                      +{activities.length - 1} more
+                                    </Typography>
+                                  )}
+                                </Box>
+                              )}
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          No activities scheduled during this time period.
+                        </Typography>
+                        <Button 
+                          size="small" 
+                          variant="outlined" 
+                          sx={{ mt: 1 }}
+                          onClick={() => setCollapseEmpty(false)}
+                        >
+                          Show all time slots
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+        )}
 
-      {activeTab === 2 && (
-        <CalendarView activities={adjustedActivities} />
-      )}
+        {activeTab === 2 && (
+          <CalendarView 
+            activities={adjustedActivities} 
+            onEventClick={handleEventClick}
+          />
+        )}
+      </Box>
 
-      <Modal
-        open={pdfOpen}
-        onClose={() => setPdfOpen(false)}
-        aria-labelledby="pdf-modal-title"
-      >
-        <Box sx={pdfStyle}>
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center', 
-            p: 2, 
-            borderBottom: '1px solid', 
-            borderColor: 'divider' 
-          }}>
-            <Typography variant="h6" component="div">
-              Print Calendar
-            </Typography>
-            <IconButton onClick={() => setPdfOpen(false)} size="small">
+      {showPDF && (
+        <Dialog
+          open={showPDF}
+          onClose={() => setShowPDF(false)}
+          maxWidth="lg"
+          fullWidth
+        >
+          <DialogTitle>
+            Calendar PDF Preview
+            <IconButton
+              aria-label="close"
+              onClick={() => setShowPDF(false)}
+              sx={{ position: 'absolute', right: 8, top: 8 }}
+            >
               <CloseIcon />
             </IconButton>
-          </Box>
-          <Box sx={{ flex: 1, overflow: 'hidden' }}>
-            <CalendarPDF 
-              activities={adjustedActivities}
-              title="Weekly Activities"
-            />
-          </Box>
-        </Box>
-      </Modal>
+          </DialogTitle>
+          <DialogContent sx={{ height: '80vh' }}>
+            <Box sx={{ height: '100%' }}>
+              <CalendarPDF activities={adjustedActivities} />
+            </Box>
+          </DialogContent>
+        </Dialog>
+      )}
     </Box>
   );
 };

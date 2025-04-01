@@ -1,6 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, PDFViewer } from '@react-pdf/renderer';
-import { CalendarActivity } from '../../pages/Calendar';
+import { Activity } from '../../types/activity';
 
 // Create styles with more vivid colors
 const styles = StyleSheet.create({
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 // Get active time slots for the day
-const getActiveTimeSlots = (activities: CalendarActivity[]): { start: number, end: number } => {
+const getActiveTimeSlots = (activities: Activity[]): { start: number, end: number } => {
   if (!activities?.length) return { start: 8, end: 17 }; // Default 8 AM - 5 PM
 
   const times = activities.flatMap(activity => {
@@ -127,23 +127,16 @@ const formatTime = (time: string): string => {
 type ActivityCategory = 'default' | 'sports' | 'academic' | 'arts' | 'music' | 'other';
 
 interface CalendarPDFProps {
-  activities: CalendarActivity[];
+  activities: Activity[];
   title?: string;
 }
 
 // Activity colors based on type or category
-const getActivityColor = (activity: CalendarActivity): { bg: string, border: string } => {
-  const colors: Record<ActivityCategory, { bg: string, border: string }> = {
-    default: { bg: '#bbdefb', border: '#1976d2' },
-    sports: { bg: '#c8e6c9', border: '#388e3c' },
-    academic: { bg: '#fff9c4', border: '#fbc02d' },
-    arts: { bg: '#f8bbd0', border: '#c2185b' },
-    music: { bg: '#e1bee7', border: '#7b1fa2' },
-    other: { bg: '#b2dfdb', border: '#00796b' }
+const getActivityColor = (activity: Activity): { bg: string, border: string } => {
+  return {
+    bg: activity.colorCode || '#bbdefb',
+    border: activity.color || '#1976d2'
   };
-
-  const category = (activity.category as ActivityCategory) || 'default';
-  return colors[category] || colors.default;
 };
 
 const DEFAULT_TITLE = 'Weekly Activities';
@@ -151,10 +144,10 @@ const DEFAULT_TITLE = 'Weekly Activities';
 const CalendarPDF: React.FC<CalendarPDFProps> = ({ activities = [], title = DEFAULT_TITLE }) => {
   // Group activities by day
   const activitiesByDay = daysOfWeek.map((_, index) => {
-    return activities.filter((activity: CalendarActivity) => {
+    return activities.filter((activity: Activity) => {
       const date = new Date(activity.date);
       return (date.getDay() + 6) % 7 === index;
-    }).sort((a: CalendarActivity, b: CalendarActivity) => {
+    }).sort((a: Activity, b: Activity) => {
       const [aHour] = a.startTime.split(':').map(Number);
       const [bHour] = b.startTime.split(':').map(Number);
       return aHour - bHour;

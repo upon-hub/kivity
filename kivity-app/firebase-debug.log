@@ -1,0 +1,26 @@
+[debug] [2025-04-01T10:15:15.501Z] ----------------------------------------------------------------------
+[debug] [2025-04-01T10:15:15.503Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\LawrenceWang\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js init
+[debug] [2025-04-01T10:15:15.503Z] CLI Version:   14.0.0
+[debug] [2025-04-01T10:15:15.503Z] Platform:      win32
+[debug] [2025-04-01T10:15:15.503Z] Node Version:  v22.14.0
+[debug] [2025-04-01T10:15:15.503Z] Time:          Tue Apr 01 2025 23:15:15 GMT+1300 (New Zealand Daylight Time)
+[debug] [2025-04-01T10:15:15.503Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2025-04-01T10:15:15.636Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2025-04-01T10:15:15.637Z] > authorizing via signed-in user (app@upon.co.nz)
+[info] 
+     ######## #### ########  ######## ########     ###     ######  ########
+     ##        ##  ##     ## ##       ##     ##  ##   ##  ##       ##
+     ######    ##  ########  ######   ########  #########  ######  ######
+     ##        ##  ##    ##  ##       ##     ## ##     ##       ## ##
+     ##       #### ##     ## ######## ########  ##     ##  ######  ########
+
+You're about to initialize a Firebase project in this directory:
+
+  C:\repo\kivity\kivity-app
+
+Before we get started, keep in mind:
+
+  * You are currently outside your home directory
+  * You are initializing within an existing Firebase project directory
+

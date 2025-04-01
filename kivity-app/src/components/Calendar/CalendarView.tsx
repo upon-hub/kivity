@@ -1,7 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Box, Paper, Typography, Grid, List, ListItem, ListItemText, ListItemIcon, useMediaQuery, useTheme } from '@mui/material';
 import { Event as EventIcon } from '@mui/icons-material';
 import { CalendarActivity } from '../../pages/Calendar';
+import { format, startOfWeek, endOfWeek, addDays, isWithinInterval, parseISO, addWeeks } from 'date-fns';
+import { Activity } from '../../types/activity';
+import FullCalendar from '@fullcalendar/react';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import interactionPlugin from '@fullcalendar/interaction';
+import { CalendarOptions } from '@fullcalendar/core';
+
+interface CalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  backgroundColor?: string;
+  borderColor?: string;
+  textColor?: string;
+  extendedProps: {
+    childId?: string;
+    location?: string;
+    notes?: string;
+    childName?: string;
+    isRecurring?: boolean;
+    recurrence?: {
+      pattern: 'daily' | 'weekly' | 'monthly';
+      days?: string[];
+      interval?: number;
+    };
+  };
+}
 
 // Format date to YYYY-MM-DD
 const formatDateKey = (date: Date): string => {
@@ -181,69 +210,146 @@ const SimpleCalendar: React.FC<{
 };
 
 interface CalendarViewProps {
-  activities: CalendarActivity[];
+  activities: Activity[];
+  onEventClick?: (event: any) => void;
 }
 
-const CalendarView: React.FC<CalendarViewProps> = ({ activities }) => {
+const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick }) => {
+  const calendarRef = useRef<FullCalendar>(null);
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
-  // Filter activities for the selected date
-  const selectedDateActivities = activities.filter(activity => {
-    const activityDate = new Date(activity.date);
-    return activityDate.getDate() === selectedDate.getDate() && 
-           activityDate.getMonth() === selectedDate.getMonth() && 
-           activityDate.getFullYear() === selectedDate.getFullYear();
-  }).sort((a, b) => {
-    if (a.startTime && b.startTime) {
-      return a.startTime.localeCompare(b.startTime);
+  const processActivities = (activities: Activity[]): CalendarEvent[] => {
+    const events: CalendarEvent[] = [];
+    const now = new Date();
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 }); // Start from Monday
+    const weekEnd = endOfWeek(now, { weekStartsOn: 1 }); // End on Sunday
+
+    activities.forEach(activity => {
+      const recurrence = activity.recurrence;
+      if (activity.isRecurring && recurrence?.pattern) {
+        const startDate = parseISO(activity.date);
+        
+        if (recurrence.pattern === 'weekly' && recurrence.days) {
+          // Generate events for each selected day of the week
+          recurrence.days.forEach(day => {
+            const dayIndex = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].indexOf(day.toLowerCase());
+            if (dayIndex !== -1) {
+              // Create events for the next 4 weeks
+              for (let i = 0; i < 4; i++) {
+                const weekStartDate = addWeeks(weekStart, i);
+                const eventDate = addDays(weekStartDate, dayIndex);
+                
+                events.push({
+                  id: `${activity.id}-${i}-${day}`,
+                  title: activity.title,
+                  start: `${format(eventDate, 'yyyy-MM-dd')}T${activity.startTime}`,
+                  end: `${format(eventDate, 'yyyy-MM-dd')}T${activity.endTime}`,
+                  backgroundColor: activity.color || '#2196f3',
+                  borderColor: activity.color || '#2196f3',
+                  textColor: '#ffffff',
+                  extendedProps: {
+                    childId: activity.childId,
+                    location: activity.location,
+                    notes: activity.notes,
+                    childName: activity.childName,
+                    isRecurring: true,
+                    recurrence: activity.recurrence
+                  }
+                });
+              }
+            }
+          });
+        }
+      } else {
+        // Non-recurring event
+        events.push({
+          id: activity.id,
+          title: activity.title,
+          start: `${activity.date}T${activity.startTime}`,
+          end: `${activity.date}T${activity.endTime}`,
+          backgroundColor: activity.color || '#2196f3',
+          borderColor: activity.color || '#2196f3',
+          textColor: '#ffffff',
+          extendedProps: {
+            childId: activity.childId,
+            location: activity.location,
+            notes: activity.notes,
+            childName: activity.childName,
+            isRecurring: false
+          }
+        });
+      }
+    });
+
+    return events;
+  };
+
+  const calendarOptions: CalendarOptions = {
+    plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
+    initialView: 'timeGridWeek',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,timeGridWeek,timeGridDay'
+    },
+    slotMinTime: '06:00:00',
+    slotMaxTime: '22:00:00',
+    expandRows: true,
+    height: 'auto',
+    allDaySlot: false,
+    weekends: true,
+    editable: false,
+    selectable: true,
+    selectMirror: true,
+    dayMaxEvents: true,
+    weekNumbers: false,
+    nowIndicator: true,
+    events: processActivities(activities),
+    eventClick: (info) => {
+      if (onEventClick) {
+        onEventClick(info);
+      }
+    },
+    eventContent: (arg) => {
+      return (
+        <Box sx={{ 
+          p: 0.5, 
+          height: '100%',
+          overflow: 'hidden',
+          fontSize: isMobile ? '0.7rem' : '0.85rem'
+        }}>
+          <Typography variant="subtitle2" noWrap>
+            {arg.event.title}
+          </Typography>
+          {arg.event.extendedProps.childName && (
+            <Typography variant="caption" display="block" noWrap>
+              {arg.event.extendedProps.childName}
+            </Typography>
+          )}
+          {arg.event.extendedProps.location && (
+            <Typography variant="caption" display="block" noWrap>
+              📍 {arg.event.extendedProps.location}
+            </Typography>
+          )}
+        </Box>
+      );
     }
-    return new Date(a.date).getTime() - new Date(b.date).getTime();
-  });
+  };
 
   return (
     <Box sx={{ 
-      display: 'flex', 
-      flexDirection: isMobile ? 'column' : 'row',
-      gap: 2
+      height: 'calc(100vh - 120px)', // Adjust height to account for header and padding
+      display: 'flex',
+      flexDirection: 'column',
+      '& .fc': { 
+        flexGrow: 1,
+        '& .fc-view-harness': {
+          height: '100% !important'
+        }
+      }
     }}>
-      <Paper elevation={2} sx={{ p: 2, flex: 1, minWidth: isMobile ? 'auto' : 320 }}>
-        <SimpleCalendar 
-          selectedDate={selectedDate}
-          onDateSelect={setSelectedDate}
-          activities={activities}
-        />
-      </Paper>
-
-      <Paper elevation={2} sx={{ p: 2, flex: 1, minWidth: isMobile ? 'auto' : 320 }}>
-        <Typography variant="h6" gutterBottom>
-          {formatDateForDisplay(selectedDate)}
-        </Typography>
-        {selectedDateActivities.length > 0 ? (
-          <List disablePadding>
-            {selectedDateActivities.map((activity) => (
-              <ListItem key={activity.id} sx={{ px: isMobile ? 1 : 2 }}>
-                <ListItemIcon>
-                  <EventIcon color="primary" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={activity.title}
-                  secondary={
-                    <>
-                      {activity.startTime && activity.endTime ? `${activity.startTime} - ${activity.endTime}` : ''}
-                      {activity.startTime && activity.childName ? ' • ' : ''}
-                      {activity.childName}
-                    </>
-                  }
-                />
-              </ListItem>
-            ))}
-          </List>
-        ) : (
-          <Typography color="text.secondary">No activities on this date</Typography>
-        )}
-      </Paper>
+      <FullCalendar {...calendarOptions} ref={calendarRef} />
     </Box>
   );
 };
