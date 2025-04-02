@@ -25,12 +25,10 @@ DON'T repeat creating kivity-app in the wrong path/folder.
 DON't remove or delete files without checking.
 Try to do the backup before do so.
 
-npm install @capacitor/cli @capacitor/core
-npx cap init
-
-npm install @capacitor/ios @capacitor/android
-npx cap add ios
-npx cap add android
+your local environment and npm should start from here:
+C:\repo\kivity\kivity-app
+For C:\repo\kivity\ push to github: @https://github.com/upon-hub/kivity 
+you are in powershell
 
 run in windows powershell: 
 

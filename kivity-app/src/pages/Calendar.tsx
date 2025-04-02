@@ -32,24 +32,29 @@ import {
   ToggleButton,
   Dialog,
   DialogTitle,
-  DialogContent
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  CircularProgress,
+  Snackbar,
+  Alert
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView';
-import CalendarPDF from '../components/Calendar/CalendarPDF';
-import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon } from '@mui/icons-material';
+import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { getChildProfiles } from '../services/childProfileService';
 import { getActivities } from '../services/activityService';
 import { Activity } from '../types/activity';
 import { Child } from '../types/child';
 import { format, addDays } from 'date-fns';
+import { generatePDF } from '../components/Calendar/CalendarPDF';
 
 // Time periods for filtering
 const timePeriods = [
-  { label: "All Day (8AM-8PM)", value: "all", startHour: 8, endHour: 20 },
+  { label: "All Day (8AM-9PM)", value: "all", startHour: 8, endHour: 21 },
   { label: "Morning (8AM-12PM)", value: "morning", startHour: 8, endHour: 12 },
   { label: "Afternoon (12PM-5PM)", value: "afternoon", startHour: 12, endHour: 17 },
-  { label: "Evening (5PM-8PM)", value: "evening", startHour: 17, endHour: 20 }
+  { label: "Evening (5PM-9PM)", value: "evening", startHour: 17, endHour: 21 }
 ];
 
 // 修复接口冲突问题，更新 Activity 接口，改名为 CalendarActivity 避免冲突
@@ -121,22 +126,88 @@ const groupActivitiesByDate = (activities: Activity[]): Record<string, Activity[
   return grouped;
 };
 
-// 更新 getUpcomingActivities 函数参数和返回类型
+// Modify the getUpcomingActivities function to correctly filter recurring activities
 const getUpcomingActivities = (activities: Activity[]): Activity[] => {
   const now = new Date();
   const today = format(now, 'yyyy-MM-dd');
   const nextWeek = format(addDays(now, 7), 'yyyy-MM-dd');
-
+  
+  console.log(`Upcoming activities date range: ${today} to ${nextWeek}`);
+  
+  // Filter activities that should appear in the upcoming section
   return activities.filter(activity => {
-    const activityDate = activity.date;
-    return activityDate >= today && activityDate <= nextWeek;
+    // For non-recurring activities, check if the date is in the range
+    if (!activity.isRecurring) {
+      const activityDate = activity.date;
+      const activityDateTime = new Date(activityDate);
+      const nowTime = now.getTime();
+      
+      // Only include activities that haven't already passed
+      const isInFuture = activityDateTime.getTime() >= nowTime - (24 * 60 * 60 * 1000); // Include today
+      const isInRange = activityDate >= today && activityDate <= nextWeek;
+      
+      console.log(`Non-recurring activity ${activity.title} on ${activityDate}: in range=${isInRange}, in future=${isInFuture}`);
+      return isInRange && isInFuture;
+    }
+    
+    // For recurring activities
+    if (activity.isRecurring && activity.recurrence) {
+      const recurrence = activity.recurrence;
+      
+      // Daily recurrence always shows up in the upcoming week
+      if (recurrence.pattern === 'daily') {
+        console.log(`Daily recurring activity ${activity.title}: included in upcoming`);
+        return true;
+      }
+      
+      // Weekly recurrence - check if any of the days overlap with the next 7 days
+      if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+        const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        
+        // Check each of the next 7 days
+        for (let i = 0; i < 7; i++) {
+          const checkDate = addDays(now, i);
+          const dayIndex = checkDate.getDay(); // 0 = Sunday, 1 = Monday, etc.
+          const dayName = daysOfWeek[dayIndex].toLowerCase();
+          
+          // If this day is in the recurrence days, the activity is upcoming
+          if (recurrence.days.some((day: string) => day.toLowerCase() === dayName)) {
+            console.log(`Weekly recurring activity ${activity.title} occurs on ${dayName} which is in the next 7 days`);
+            return true;
+          }
+        }
+        
+        console.log(`Weekly recurring activity ${activity.title} doesn't occur in the next 7 days`);
+        return false;
+      }
+      
+      // Monthly recurrence - check if the day of month falls within the next 7 days
+      if (recurrence.pattern === 'monthly') {
+        const activityDate = new Date(activity.date);
+        const activityDayOfMonth = activityDate.getDate();
+        
+        // Check each of the next 7 days
+        for (let i = 0; i < 7; i++) {
+          const checkDate = addDays(now, i);
+          if (checkDate.getDate() === activityDayOfMonth) {
+            console.log(`Monthly recurring activity ${activity.title} occurs on day ${activityDayOfMonth} which is in the next 7 days`);
+            return true;
+          }
+        }
+        
+        console.log(`Monthly recurring activity ${activity.title} doesn't occur in the next 7 days`);
+        return false;
+      }
+    }
+    
+    return false;
   });
 };
 
 const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const shortDaysOfWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-// 更新 getActivitiesForTimeSlot 函数参数类型
+// Modify getActivitiesForTimeSlot to handle weekly recurrence correctly
 const getActivitiesForTimeSlot = (day: string, timeSlot: TimeSlot, activitiesData: Activity[]): Activity[] => {
   const dayNumber = daysOfWeek.indexOf(day);
   const today = new Date();
@@ -152,11 +223,72 @@ const getActivitiesForTimeSlot = (day: string, timeSlot: TimeSlot, activitiesDat
   // Format the target date for comparison
   const targetDateString = format(targetDate, 'yyyy-MM-dd');
   
-  return activitiesData.filter(activity => {
-    return activity.date === targetDateString && 
-           timeSlot.time24h >= activity.startTime && 
-           timeSlot.time24h < activity.endTime;
+  // Day of week in lowercase for recurrence comparison
+  const dayLower = day.toLowerCase();
+  
+  //console.log(`Checking activities for ${day} (${dayLower}), date: ${targetDateString}, time: ${timeSlot.time24h}`);
+  
+  const matchingActivities = activitiesData.filter(activity => {
+    // Check for recurring activities
+    if (activity.isRecurring && activity.recurrence) {
+      //console.log(`Evaluating recurring activity: ${activity.title}, pattern: ${activity.recurrence.pattern}, days:`, activity.recurrence.days);
+      
+      const recurrence = activity.recurrence;
+      
+      // For weekly recurrence, check if this day is in the selected days
+      if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+        // Make case-insensitive comparison
+        const normalizedRecurrenceDays = recurrence.days.map(d => d.toLowerCase());
+        const isDaySelected = normalizedRecurrenceDays.includes(dayLower);
+        
+        //console.log(`Weekly recurrence check for ${dayLower}: selected=${isDaySelected}, all days:`, normalizedRecurrenceDays);
+        
+        if (isDaySelected) {
+          const isInTimeSlot = timeSlot.time24h >= activity.startTime && 
+                               timeSlot.time24h < activity.endTime;
+          
+          //console.log(`Time slot check for ${activity.title}: ${isInTimeSlot} (${timeSlot.time24h} >= ${activity.startTime} && ${timeSlot.time24h} < ${activity.endTime})`);
+          
+          return isInTimeSlot;
+        }
+        return false;
+      }
+      
+      // For daily recurrence, include every day
+      if (recurrence.pattern === 'daily') {
+        const isInTimeSlot = timeSlot.time24h >= activity.startTime && 
+                            timeSlot.time24h < activity.endTime;
+        
+        //console.log(`Daily recurrence check for ${activity.title}: ${isInTimeSlot}`);
+        
+        return isInTimeSlot;
+      }
+      
+      // For monthly recurrence, check if this is the same day of month
+      if (recurrence.pattern === 'monthly') {
+        const activityDate = new Date(activity.date);
+        const isSameDayOfMonth = activityDate.getDate() === targetDate.getDate();
+        const isInTimeSlot = timeSlot.time24h >= activity.startTime && 
+                            timeSlot.time24h < activity.endTime;
+        
+        //console.log(`Monthly recurrence check for ${activity.title}: same day=${isSameDayOfMonth}, in time slot=${isInTimeSlot}`);
+        
+        return isSameDayOfMonth && isInTimeSlot;
+      }
+    }
+    
+    // For non-recurring activities, check the exact date
+    const matchesDate = activity.date === targetDateString;
+    const isInTimeSlot = timeSlot.time24h >= activity.startTime && 
+                        timeSlot.time24h < activity.endTime;
+    
+    //console.log(`Non-recurring check for ${activity.title}: matches date=${matchesDate}, in time slot=${isInTimeSlot}`);
+    
+    return matchesDate && isInTimeSlot;
   });
+  
+  //console.log(`Found ${matchingActivities.length} activities for ${day} at ${timeSlot.time24h}`);
+  return matchingActivities;
 };
 
 // Format date for display in a user-friendly way
@@ -201,7 +333,43 @@ const pdfStyle = {
   flexDirection: 'column'
 };
 
-const Calendar: React.FC = () => {
+// Add a new function to handle PDF generation and download
+const handlePDFDownload = async (
+  activities: Activity[], 
+  view: 'daily' | 'weekly' | 'monthly',
+  title?: string
+): Promise<void> => {
+  try {
+    // Get the PDF blob
+    const blob = await generatePDF(activities, view);
+    
+    // Create a URL for the blob
+    const url = URL.createObjectURL(blob);
+    
+    // Create a temporary anchor element
+    const link = document.createElement('a');
+    link.href = url;
+    const downloadName = title ? 
+      `${title.toLowerCase().replace(/\s+/g, '-')}-${format(new Date(), 'yyyy-MM-dd')}.pdf` :
+      `calendar-${view}-${format(new Date(), 'yyyy-MM-dd')}.pdf`;
+    link.download = downloadName;
+    
+    // Add to the DOM, click it, and remove it
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Clean up the URL object
+    URL.revokeObjectURL(url);
+    
+    return Promise.resolve();
+  } catch (error) {
+    console.error('Error downloading PDF:', error);
+    return Promise.reject(error);
+  }
+};
+
+const Calendar: React.FC = (): React.ReactElement => {
   const { user } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -210,8 +378,12 @@ const Calendar: React.FC = () => {
   const [timePeriod, setTimePeriod] = useState("all");
   const [collapseEmpty, setCollapseEmpty] = useState(true);
   const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
-  const [pdfOpen, setPdfOpen] = useState(false);
   const [showPDF, setShowPDF] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'error'>('success');
   
   const [activities, setActivities] = useState<Activity[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
@@ -257,10 +429,26 @@ const Calendar: React.FC = () => {
       // Find the child for this activity
       const child = children.find(c => c.id === activity.childId);
       
+      // Handle multiple children
+      let childName = child?.name || 'Unknown Child';
+      let colorCode = child?.colorCode || activity.color || '#1976d2';
+      
+      // If the activity has children array, use it for multiple children
+      if (activity.children && activity.children.length > 0) {
+        const childrenNames = activity.children.map(childId => {
+          const childObj = children.find(c => c.id === childId);
+          return childObj?.name || 'Unknown Child';
+        });
+        
+        if (childrenNames.length > 0) {
+          childName = childrenNames.join(', ');
+        }
+      }
+      
       return {
         ...activity,
-        childName: child?.name || 'Unknown Child',
-        colorCode: child?.colorCode || activity.color || '#1976d2'
+        childName: childName,
+        colorCode: colorCode
       };
     });
   }, [activities, children]);
@@ -359,6 +547,19 @@ const Calendar: React.FC = () => {
     return `${hour12}:${minutes} ${ampm}`;
   };
 
+  // Handle event click
+  const handleEventClick = (info: any) => {
+    const { event } = info;
+    const eventId = event.id.split('-')[0]; // Extract the original activity ID
+    const activity = activities.find(a => a.id === eventId);
+    
+    if (activity) {
+      // Do something with the clicked activity
+      console.log('Activity clicked:', activity);
+      // You could open a modal or navigate to a details page
+    }
+  };
+
   if (loading) {
     return <Typography>Loading calendar...</Typography>;
   }
@@ -444,7 +645,12 @@ const Calendar: React.FC = () => {
               
               <ButtonGroup size="small" variant="outlined">
                 <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
-                <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
+                <Button onClick={() => {
+                  setActiveTab(1); // Switch to weekly tab
+                  resetToCurrentWeek();
+                }}>
+                  View This Week
+                </Button>
                 <Button onClick={() => navigateWeek(1)}>Next Week</Button>
               </ButtonGroup>
             </Box>
@@ -637,8 +843,8 @@ const Calendar: React.FC = () => {
                               {activities.length > 0 && (
                                 <Box sx={{ 
                                   p: isMobile ? 0.5 : 1, 
-                                  backgroundColor: activities[0].childName === 'Emma' ? 'primary.light' : 'secondary.light', 
-                                  color: activities[0].childName === 'Emma' ? 'primary.contrastText' : 'secondary.contrastText',
+                                  backgroundColor: activities[0].colorCode || 'primary.light', 
+                                  color: '#fff',
                                   borderRadius: 1,
                                   fontSize: isMobile ? '0.65rem' : '0.75rem',
                                   whiteSpace: 'nowrap',
@@ -699,30 +905,102 @@ const Calendar: React.FC = () => {
         )}
       </Box>
 
-      {showPDF && (
-        <Dialog
-          open={showPDF}
-          onClose={() => setShowPDF(false)}
-          maxWidth="lg"
-          fullWidth
+      {/* Updated PDF Export Dialog */}
+      <Dialog
+        open={showPDF}
+        onClose={() => {
+          if (!isExporting) {
+            setShowPDF(false);
+            setExportError(null);
+          }
+        }}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          Calendar PDF Export
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ py: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            {isExporting ? (
+              <Box sx={{ textAlign: 'center', my: 3 }}>
+                <CircularProgress size={40} />
+                <Typography variant="body2" sx={{ mt: 2 }}>
+                  Generating PDF...
+                </Typography>
+              </Box>
+            ) : exportError ? (
+              <Box sx={{ textAlign: 'center', my: 3 }}>
+                <Typography color="error" variant="body1">
+                  Error generating PDF: {exportError}
+                </Typography>
+                <Typography variant="body2" sx={{ mt: 2 }}>
+                  Please try again later or contact support.
+                </Typography>
+              </Box>
+            ) : (
+              <>
+                <Typography variant="body1" paragraph align="center">
+                  Export your calendar to PDF to print or share.
+                </Typography>
+                <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    startIcon={<DownloadIcon />}
+                    onClick={async () => {
+                      try {
+                        setIsExporting(true);
+                        await handlePDFDownload(adjustedActivities, activeTab === 0 ? 'daily' : activeTab === 1 ? 'weekly' : 'monthly');
+                        setSnackbarMessage('PDF downloaded successfully!');
+                        setSnackbarSeverity('success');
+                        setSnackbarOpen(true);
+                        setShowPDF(false);
+                      } catch (error) {
+                        console.error('Failed to generate PDF:', error);
+                        setExportError(error instanceof Error ? error.message : 'Unknown error');
+                      } finally {
+                        setIsExporting(false);
+                      }
+                    }}
+                  >
+                    Download PDF
+                  </Button>
+                </Box>
+              </>
+            )}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button 
+            onClick={() => {
+              if (!isExporting) {
+                setShowPDF(false);
+                setExportError(null);
+              }
+            }}
+            disabled={isExporting}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
+      
+      {/* Snackbar for notifications */}
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={5000}
+        onClose={() => setSnackbarOpen(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert 
+          onClose={() => setSnackbarOpen(false)} 
+          severity={snackbarSeverity}
+          variant="filled"
         >
-          <DialogTitle>
-            Calendar PDF Preview
-            <IconButton
-              aria-label="close"
-              onClick={() => setShowPDF(false)}
-              sx={{ position: 'absolute', right: 8, top: 8 }}
-            >
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
-          <DialogContent sx={{ height: '80vh' }}>
-            <Box sx={{ height: '100%' }}>
-              <CalendarPDF activities={adjustedActivities} />
-            </Box>
-          </DialogContent>
-        </Dialog>
-      )}
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

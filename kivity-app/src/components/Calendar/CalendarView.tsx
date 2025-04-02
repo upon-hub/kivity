@@ -222,31 +222,82 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
   const processActivities = (activities: Activity[]): CalendarEvent[] => {
     const events: CalendarEvent[] = [];
     const now = new Date();
-    const weekStart = startOfWeek(now, { weekStartsOn: 1 }); // Start from Monday
-    const weekEnd = endOfWeek(now, { weekStartsOn: 1 }); // End on Sunday
-
+    const startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1); // Start from one month ago
+    
+    console.log('Processing activities for calendar:', activities.length);
+    
     activities.forEach(activity => {
+      console.log('Processing activity:', activity.title, 'date:', activity.date, 'isRecurring:', activity.isRecurring);
+      const activityColor = activity.colorCode || activity.color || '#2196f3';
+      
       const recurrence = activity.recurrence;
       if (activity.isRecurring && recurrence?.pattern) {
-        const startDate = parseISO(activity.date);
+        console.log('Recurring activity:', activity.title, 'pattern:', recurrence.pattern, 'days:', recurrence.days);
         
-        if (recurrence.pattern === 'weekly' && recurrence.days) {
+        if (recurrence.pattern === 'daily') {
+          // Generate daily events for the next 60 days (to ensure coverage)
+          for (let i = -30; i < 60; i++) {
+            const eventDate = addDays(now, i);
+            const formattedDate = format(eventDate, 'yyyy-MM-dd');
+            
+            events.push({
+              id: `${activity.id}-daily-${i}`,
+              title: activity.title,
+              start: `${formattedDate}T${activity.startTime}`,
+              end: `${formattedDate}T${activity.endTime}`,
+              backgroundColor: activityColor,
+              borderColor: activityColor,
+              textColor: '#ffffff',
+              extendedProps: {
+                childId: activity.childId,
+                location: activity.location,
+                notes: activity.notes,
+                childName: activity.childName,
+                isRecurring: true,
+                recurrence: {
+                  pattern: 'daily',
+                  interval: recurrence.interval || 1
+                }
+              }
+            });
+          }
+        }
+        else if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
           // Generate events for each selected day of the week
-          recurrence.days.forEach(day => {
-            const dayIndex = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].indexOf(day.toLowerCase());
-            if (dayIndex !== -1) {
-              // Create events for the next 4 weeks
-              for (let i = 0; i < 4; i++) {
-                const weekStartDate = addWeeks(weekStart, i);
-                const eventDate = addDays(weekStartDate, dayIndex);
+          const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+          
+          console.log('Weekly activity days:', recurrence.days);
+          
+          // Start from 4 weeks ago and generate for 12 weeks (to ensure full coverage)
+          const startWeek = addDays(startDate, -28); 
+          
+          // For each day in the week
+          weekdays.forEach((weekday, dayIndex) => {
+            // Check if this weekday is in the recurrence days (case insensitive)
+            const isDaySelected = recurrence.days.some(day => 
+              day.toLowerCase() === weekday
+            );
+            
+            console.log(`Checking ${weekday}: selected=${isDaySelected}`);
+            
+            if (isDaySelected) {
+              // Create events for the next 12 weeks
+              for (let i = 0; i < 12; i++) {
+                const weekStartDate = addWeeks(startWeek, i);
+                // Sunday is 0 in JS Date, so we need to adjust our index
+                const adjustedDayIndex = dayIndex;
+                const eventDate = addDays(weekStartDate, adjustedDayIndex);
+                const formattedDate = format(eventDate, 'yyyy-MM-dd');
+                
+                console.log(`Creating weekly event for ${activity.title} on ${formattedDate} (${weekday})`);
                 
                 events.push({
-                  id: `${activity.id}-${i}-${day}`,
+                  id: `${activity.id}-weekly-${i}-${weekday}`,
                   title: activity.title,
-                  start: `${format(eventDate, 'yyyy-MM-dd')}T${activity.startTime}`,
-                  end: `${format(eventDate, 'yyyy-MM-dd')}T${activity.endTime}`,
-                  backgroundColor: activity.color || '#2196f3',
-                  borderColor: activity.color || '#2196f3',
+                  start: `${formattedDate}T${activity.startTime}`,
+                  end: `${formattedDate}T${activity.endTime}`,
+                  backgroundColor: activityColor,
+                  borderColor: activityColor,
                   textColor: '#ffffff',
                   extendedProps: {
                     childId: activity.childId,
@@ -254,22 +305,69 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
                     notes: activity.notes,
                     childName: activity.childName,
                     isRecurring: true,
-                    recurrence: activity.recurrence
+                    recurrence: {
+                      pattern: 'weekly',
+                      days: recurrence.days,
+                      interval: recurrence.interval || 1
+                    }
                   }
                 });
               }
             }
           });
         }
+        else if (recurrence.pattern === 'monthly') {
+          // Generate monthly events for the next 6 months
+          const activityDate = parseISO(activity.date);
+          const dayOfMonth = activityDate.getDate();
+          
+          // Also include past months (for viewing history)
+          for (let i = -3; i < 8; i++) {
+            // Create a new date for each month
+            const eventDate = new Date(now.getFullYear(), now.getMonth() + i, dayOfMonth);
+            const formattedDate = format(eventDate, 'yyyy-MM-dd');
+            
+            // Check if the date is valid (e.g., Feb 30 would become Mar 2)
+            if (eventDate.getDate() !== dayOfMonth) {
+              // Skip invalid dates
+              continue;
+            }
+            
+            console.log(`Creating monthly event for ${activity.title} on ${formattedDate}`);
+            
+            events.push({
+              id: `${activity.id}-monthly-${i}`,
+              title: activity.title,
+              start: `${formattedDate}T${activity.startTime}`,
+              end: `${formattedDate}T${activity.endTime}`,
+              backgroundColor: activityColor,
+              borderColor: activityColor,
+              textColor: '#ffffff',
+              extendedProps: {
+                childId: activity.childId,
+                location: activity.location,
+                notes: activity.notes,
+                childName: activity.childName,
+                isRecurring: true,
+                recurrence: {
+                  pattern: 'monthly',
+                  interval: recurrence.interval || 1
+                }
+              }
+            });
+          }
+        }
       } else {
-        // Non-recurring event
+        // For non-recurring events, just add them directly
+        console.log(`Adding non-recurring event ${activity.title} on ${activity.date}`);
+        
         events.push({
           id: activity.id,
           title: activity.title,
           start: `${activity.date}T${activity.startTime}`,
           end: `${activity.date}T${activity.endTime}`,
-          backgroundColor: activity.color || '#2196f3',
-          borderColor: activity.color || '#2196f3',
+          backgroundColor: activityColor,
+          borderColor: activityColor,
           textColor: '#ffffff',
           extendedProps: {
             childId: activity.childId,
@@ -282,6 +380,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
       }
     });
 
+    console.log('Total events generated for calendar:', events.length);
     return events;
   };
 
@@ -312,26 +411,24 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
       }
     },
     eventContent: (arg) => {
+      const activityId = arg.event.id.split('-')[0];
+      const activity = activities.find(a => a.id === activityId);
+      
       return (
         <Box sx={{ 
-          p: 0.5, 
+          p: 1, 
           height: '100%',
-          overflow: 'hidden',
-          fontSize: isMobile ? '0.7rem' : '0.85rem'
+          borderRadius: '4px',
+          backgroundColor: activity?.colorCode || arg.backgroundColor,
+          color: '#fff',
+          overflow: 'hidden'
         }}>
-          <Typography variant="subtitle2" noWrap>
+          <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
             {arg.event.title}
           </Typography>
-          {arg.event.extendedProps.childName && (
-            <Typography variant="caption" display="block" noWrap>
-              {arg.event.extendedProps.childName}
-            </Typography>
-          )}
-          {arg.event.extendedProps.location && (
-            <Typography variant="caption" display="block" noWrap>
-              📍 {arg.event.extendedProps.location}
-            </Typography>
-          )}
+          <Typography variant="caption" sx={{ fontSize: '0.7rem' }}>
+            {activity?.childName || ''}
+          </Typography>
         </Box>
       );
     }

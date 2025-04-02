@@ -60,17 +60,7 @@ import dayjs from 'dayjs';
 import { format } from 'date-fns';
 import { parse } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
-
-interface ActivityFormDialogProps {
-  open: boolean;
-  onClose: () => void;
-  activity: any;
-  onSubmit: () => void;
-  title: string;
-  handleInputChange: (name: string, value: string) => void;
-  handleSelectChange: (name: string, value: any) => void;
-  children: Child[];
-}
+import ActivityFormDialog from '../components/ActivityFormDialog';
 
 interface ActivityState extends Activity {
   recurring?: boolean;
@@ -78,13 +68,40 @@ interface ActivityState extends Activity {
   recurrenceDays?: string[];
 }
 
+// Utility functions
+const formatDateForInput = (dateStr: string) => {
+  if (!dateStr) return getCurrentDate();
+  
+  // If date is already in YYYY-MM-DD format, return as is
+  if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+    return dateStr;
+  }
+  
+  try {
+    // Convert from DD/MM/YYYY to YYYY-MM-DD
+    const [day, month, year] = dateStr.split('/');
+    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  } catch (e) {
+    console.error('Error formatting date for input:', e);
+    return getCurrentDate();
+  }
+};
+
 // Get current date in YYYY-MM-DD format
-const getCurrentDate = (): string => {
+const getCurrentDate = () => {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+};
+
+// Get current time in HH:MM format
+const getCurrentTime = () => {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
 };
 
 // Get future date (3 months ahead) in YYYY-MM-DD format
@@ -95,14 +112,6 @@ const getFutureDate = (): string => {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
-};
-
-// Get current time in HH:MM format
-const getCurrentTime = (): string => {
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
 };
 
 // Format date for display (MM/DD/YYYY)
@@ -162,302 +171,6 @@ const emptyActivity: CreateActivityData = {
   recurrence: null,
   color: '#2196f3',
   childId: ''
-};
-
-const ActivityFormDialog = ({ 
-  open, 
-  onClose, 
-  activity, 
-  onSubmit, 
-  title,
-  handleInputChange,
-  handleSelectChange,
-  children
-}: ActivityFormDialogProps) => {
-  // Add local state to track selected days
-  const [selectedDays, setSelectedDays] = useState<string[]>([]);
-  
-  // Update local state when activity changes
-  useEffect(() => {
-    console.log("Activity changed in form, recurrence:", activity.recurrence);
-    if (activity.recurrence && Array.isArray(activity.recurrence.days)) {
-      console.log("Setting selected days from activity:", activity.recurrence.days);
-      setSelectedDays(activity.recurrence.days);
-    } else {
-      setSelectedDays([]);
-    }
-  }, [activity]);
-  
-  // Format date for input field (from any format to YYYY-MM-DD)
-  const formatDateForInput = (dateStr: string): string => {
-    if (!dateStr) return getCurrentDate();
-    try {
-      // If date contains slashes, assume it's DD/MM/YYYY
-      if (dateStr.includes('/')) {
-        const [day, month, year] = dateStr.split('/');
-        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-      }
-      // If date is already in YYYY-MM-DD format, validate it
-      if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-        const date = new Date(dateStr);
-        if (!isNaN(date.getTime())) {
-          return dateStr;
-        }
-      }
-      return getCurrentDate();
-    } catch (e) {
-      console.error('Error formatting date:', e);
-      return getCurrentDate();
-    }
-  };
-
-  // Handle day selection (with local state first)
-  const handleDayToggle = (day: string) => {
-    console.log(`Toggling day ${day}, current days:`, selectedDays);
-    let newDays: string[];
-    
-    if (selectedDays.includes(day)) {
-      newDays = selectedDays.filter((d) => d !== day);
-    } else {
-      newDays = [...selectedDays, day];
-    }
-    
-    console.log("New selected days:", newDays);
-    setSelectedDays(newDays);
-    
-    // Update the parent component with properly structured recurrence data
-    const updatedRecurrence = {
-      pattern: activity.recurrence?.pattern || 'weekly',
-      days: newDays,
-      interval: activity.recurrence?.interval || 1
-    };
-    
-    console.log("Updated recurrence:", updatedRecurrence);
-    handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
-  };
-
-  console.log("RENDER FORM: Selected days:", selectedDays);
-  console.log("RENDER FORM: Activity recurrence days:", activity.recurrence?.days);
-
-  console.log("RENDER FORM: Activity data:", JSON.stringify(activity));
-  console.log("RENDER FORM: Recurrence:", activity.recurrence);
-  console.log("RENDER FORM: Days:", activity.recurrence?.days);
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{title}</DialogTitle>
-      <DialogContent>
-        <Box component="form" sx={{ mt: 2 }}>
-          <TextField
-            required
-            fullWidth
-            label="Activity Name"
-            value={activity.title || ''}
-            onChange={(e) => handleInputChange('title', e.target.value)}
-            sx={{ mb: 2 }}
-          />
-          
-          <TextField
-            fullWidth
-            label="Location"
-            value={activity.location || ''}
-            onChange={(e) => handleInputChange('location', e.target.value)}
-            sx={{ mb: 2 }}
-            helperText="Address will be clickable to open in maps"
-          />
-          
-          <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Assign Children *</InputLabel>
-            <Select
-              multiple
-              value={Array.isArray(activity.children) ? activity.children : []}
-              onChange={(e) => handleSelectChange('children', e.target.value)}
-              renderValue={(selected: string[]) => (
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                  {selected.map((childId: string) => {
-                    const child = children.find(c => c.id === childId);
-                    return (
-                      <Chip
-                        key={childId}
-                        label={child?.name || 'Unknown'}
-                        sx={{
-                          bgcolor: child?.colorCode || '#2196f3',
-                          color: 'white'
-                        }}
-                      />
-                    );
-                  })}
-                </Box>
-              )}
-              MenuProps={{
-                PaperProps: {
-                  style: {
-                    maxHeight: 224,
-                    width: 250
-                  }
-                }
-              }}
-            >
-              {children.map((child) => (
-                <MenuItem key={child.id} value={child.id}>
-                  <Checkbox checked={activity.children?.includes(child.id)} />
-                  <ListItemText 
-                    primary={child.name}
-                    sx={{
-                      '& .MuiTypography-root': {
-                        color: child.colorCode || '#2196f3'
-                      }
-                    }}
-                  />
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={activity.isRecurring || activity.recurring || false}
-                onChange={(e) => {
-                  const isChecked = e.target.checked;
-                  handleInputChange('isRecurring', isChecked.toString());
-                  handleInputChange('recurring', isChecked.toString());
-                  
-                  if (isChecked) {
-                    // Initialize with proper recurrence object
-                    const recurrence = {
-                      pattern: 'weekly',
-                      days: ['monday'],
-                      interval: 1
-                    };
-                    handleInputChange('recurrence', JSON.stringify(recurrence));
-                  } else {
-                    // Reset recurrence when unchecked
-                    handleInputChange('recurrence', 'null');
-                  }
-                }}
-              />
-            }
-            label="Recurring Activity"
-            sx={{ mb: 2, display: 'block' }}
-          />
-
-          {(activity.isRecurring || activity.recurring) && (
-            <Box sx={{ mb: 2 }}>
-              <FormControl component="fieldset">
-                <FormLabel component="legend">Recurrence Pattern</FormLabel>
-                <RadioGroup
-                  value={(activity.recurrence && activity.recurrence.pattern) || 'weekly'}
-                  onChange={(e) => {
-                    const pattern = e.target.value as 'daily' | 'weekly' | 'monthly';
-                    const recurrence = {
-                      pattern,
-                      days: pattern === 'weekly' ? (selectedDays.length > 0 ? selectedDays : ['Monday']) : [],
-                      interval: 1
-                    };
-                    console.log("Changing recurrence pattern to:", pattern, recurrence);
-                    handleInputChange('recurrence', JSON.stringify(recurrence));
-                  }}
-                >
-                  <FormControlLabel value="daily" control={<Radio />} label="Daily" />
-                  <FormControlLabel value="weekly" control={<Radio />} label="Weekly" />
-                  <FormControlLabel value="monthly" control={<Radio />} label="Monthly" />
-                </RadioGroup>
-              </FormControl>
-
-              {(activity.isRecurring || activity.recurring) && 
-               (activity.recurrence?.pattern === 'weekly' || !activity.recurrence) && (
-                <FormGroup sx={{ mt: 2 }}>
-                  <FormLabel component="legend">Select Days</FormLabel>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
-                    {[
-                      { value: 'Monday' },
-                      { value: 'Tuesday' },
-                      { value: 'Wednesday' },
-                      { value: 'Thursday' },
-                      { value: 'Friday' },
-                      { value: 'Saturday' },
-                      { value: 'Sunday' }
-                    ].map((day) => (
-                      <FormControlLabel
-                        key={day.value}
-                        control={
-                          <Checkbox
-                            checked={selectedDays.includes(day.value)}
-                            onChange={() => handleDayToggle(day.value)}
-                            name={day.value}
-                          />
-                        }
-                        label={day.value}
-                      />
-                    ))}
-                  </Box>
-                </FormGroup>
-              )}
-            </Box>
-          )}
-
-          <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                required
-                fullWidth
-                type="date"
-                label="Start Date"
-                value={formatDateForInput(activity.date || getCurrentDate())}
-                onChange={(e) => {
-                  console.log(`Date changed to: ${e.target.value}`);
-                  handleInputChange('date', e.target.value);
-                }}
-                InputLabelProps={{ shrink: true }}
-                InputProps={{
-                  onFocus: (e) => e.target.select() // Select all text on focus
-                }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={3}>
-              <TextField
-                required
-                fullWidth
-                type="time"
-                label="Start Time"
-                value={activity.startTime || getCurrentTime()}
-                onChange={(e) => handleInputChange('startTime', e.target.value)}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={3}>
-              <TextField
-                required
-                fullWidth
-                type="time"
-                label="End Time"
-                value={activity.endTime || getCurrentTime()}
-                onChange={(e) => handleInputChange('endTime', e.target.value)}
-                InputLabelProps={{ shrink: true }}
-              />
-            </Grid>
-          </Grid>
-
-          <TextField
-            fullWidth
-            multiline
-            rows={3}
-            label="Notes"
-            value={activity.notes || ''}
-            onChange={(e) => handleInputChange('notes', e.target.value)}
-            sx={{ mb: 2 }}
-          />
-        </Box>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button onClick={onSubmit} variant="contained">
-          {title === 'Add Activity' ? 'Add Activity' : 'Update Activity'}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
 };
 
 const Activities: React.FC = () => {
@@ -571,7 +284,7 @@ const Activities: React.FC = () => {
     fetchData();
   }, [user]);
 
-  const handleFilterClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleFilterClick = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
   };
 
@@ -679,7 +392,7 @@ const Activities: React.FC = () => {
         recurring: boolValue,
         recurrence: boolValue ? {
           pattern: 'weekly',
-          days: [],
+          days: ['monday'],
           interval: 1
         } : null
       }));
@@ -707,14 +420,7 @@ const Activities: React.FC = () => {
   };
 
   const handleRecurrencePatternChange = (pattern: 'daily' | 'weekly' | 'monthly') => {
-    setCurrentActivity((prev: ActivityState) => ({
-      ...prev,
-      recurrence: {
-        pattern,
-        days: pattern === 'weekly' ? ['monday'] : [],
-        interval: 1
-      }
-    }));
+    // Remove this function entirely as we now handle it in the dialog component
   };
 
   const handleAddActivity = async () => {
@@ -742,7 +448,7 @@ const Activities: React.FC = () => {
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
           days: Array.isArray(currentActivity.recurrence?.days) 
-            ? currentActivity.recurrence.days.map(day => day.toLowerCase())
+            ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
           interval: 1
         };
@@ -807,7 +513,7 @@ const Activities: React.FC = () => {
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
           days: Array.isArray(currentActivity.recurrence?.days) 
-            ? currentActivity.recurrence.days.map(day => day.toLowerCase())
+            ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
           interval: 1
         };
@@ -1105,16 +811,37 @@ const Activities: React.FC = () => {
                   </Box>
                   
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
-                    {activity.childId && (
-                      <Chip 
-                        label={children.find(c => c.id === activity.childId)?.name || 'Unknown Child'}
-                        size={isMobile ? "small" : "medium"}
-                        sx={{ 
-                          bgcolor: children.find(c => c.id === activity.childId)?.colorCode || activity.color || '#2196f3', 
-                          color: 'white',
-                          fontSize: { xs: '0.75rem', sm: '0.85rem' }
-                        }}
-                      />
+                    {/* Show all children assigned to the activity */}
+                    {Array.isArray(activity.children) && activity.children.length > 0 ? (
+                      // Display all children from the array
+                      activity.children.map(childId => {
+                        const child = children.find(c => c.id === childId);
+                        return (
+                          <Chip 
+                            key={childId}
+                            label={child?.name || 'Unknown Child'}
+                            size={isMobile ? "small" : "medium"}
+                            sx={{ 
+                              bgcolor: child?.colorCode || activity.color || '#2196f3', 
+                              color: 'white',
+                              fontSize: { xs: '0.75rem', sm: '0.85rem' }
+                            }}
+                          />
+                        );
+                      })
+                    ) : (
+                      // Fallback to childId if children array is not available
+                      activity.childId ? (
+                        <Chip 
+                          label={children.find(c => c.id === activity.childId)?.name || 'Unknown Child'}
+                          size={isMobile ? "small" : "medium"}
+                          sx={{ 
+                            bgcolor: children.find(c => c.id === activity.childId)?.colorCode || activity.color || '#2196f3', 
+                            color: 'white',
+                            fontSize: { xs: '0.75rem', sm: '0.85rem' }
+                          }}
+                        />
+                      ) : null
                     )}
                   </Box>
                   
@@ -1165,17 +892,19 @@ const Activities: React.FC = () => {
                         color="text.secondary"
                         sx={{ fontSize: { xs: '0.9rem', sm: '1rem' } }}
                       >
-                        <a 
-                          href={activity.location ? createMapLink(activity.location) : '#'} 
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ 
-                            color: theme.palette.primary.main,
-                            textDecoration: 'none' 
-                          }}
-                        >
-                          {activity.location || 'No location set'}
-                        </a>
+                        {activity.location ? (
+                          <a 
+                            href={createMapLink(activity.location)} 
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ 
+                              color: theme.palette.primary.main,
+                              textDecoration: 'none' 
+                            }}
+                          >
+                            {activity.location}
+                          </a>
+                        ) : 'No location set'}
                       </Typography>
                     </Box>
                     
@@ -1255,20 +984,8 @@ const Activities: React.FC = () => {
         activity={currentActivity}
         onSubmit={openAddDialog ? handleAddActivity : handleUpdateActivity}
         title={openAddDialog ? 'Add New Activity' : 'Edit Activity'}
-        handleInputChange={(name, value) => setCurrentActivity((prev: ActivityState) => ({ ...prev, [name]: value }))}
-        handleSelectChange={(name: string, value: any) => {
-          if (name === 'children') {
-            setCurrentActivity((prev: ActivityState) => ({
-              ...prev,
-              children: Array.isArray(value) ? value : []
-            }));
-          } else {
-            setCurrentActivity((prev: ActivityState) => ({
-              ...prev,
-              [name]: value
-            }));
-          }
-        }}
+        handleInputChange={handleInputChange}
+        handleSelectChange={handleSelectChange}
         children={children}
       />
 

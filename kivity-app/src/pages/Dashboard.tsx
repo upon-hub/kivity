@@ -41,9 +41,40 @@ const getTodayActivities = (activities: Activity[]) => {
   tomorrow.setDate(tomorrow.getDate() + 1);
   
   return activities.filter((activity: Activity) => {
+    // For non-recurring activities, check exact date match
     const activityDate = new Date(activity.date);
     activityDate.setHours(0, 0, 0, 0);
-    return activityDate.getTime() === today.getTime();
+    
+    // Direct date match for non-recurring activities
+    if (activityDate.getTime() === today.getTime() && !activity.isRecurring) {
+      return true;
+    }
+    
+    // Handle recurring activities
+    if (activity.isRecurring && activity.recurrence) {
+      const recurrence = activity.recurrence;
+      
+      // Daily recurrence - always include
+      if (recurrence.pattern === 'daily') {
+        return true;
+      }
+      
+      // Weekly recurrence - check if today's day of week is in the selected days
+      if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+        const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+        const todayDayIndex = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
+        const todayDayName = daysOfWeek[todayDayIndex].toLowerCase();
+        
+        return recurrence.days.some((day: string) => day.toLowerCase() === todayDayName);
+      }
+      
+      // Monthly recurrence - check if it's the same day of month
+      if (recurrence.pattern === 'monthly') {
+        return activityDate.getDate() === today.getDate();
+      }
+    }
+    
+    return false;
   });
 };
 
@@ -229,6 +260,21 @@ const Dashboard: React.FC = () => {
       // Find the child for this activity
       const child = children.find(c => c.id === activity.childId);
       
+      // Handle activities with multiple children
+      let childName = child?.name || 'Unknown Child';
+      
+      // If the activity has children array, handle multiple children
+      if (activity.children && activity.children.length > 0) {
+        const childrenNames = activity.children.map(childId => {
+          const childObj = children.find(c => c.id === childId);
+          return childObj?.name || 'Unknown Child';
+        });
+        
+        if (childrenNames.length > 0) {
+          childName = childrenNames.join(', ');
+        }
+      }
+      
       // Parse the date string into a Date object
       const dateObj = activity.date ? new Date(activity.date) : new Date();
       
@@ -238,10 +284,12 @@ const Dashboard: React.FC = () => {
         date: dateObj,
         startTime: activity.startTime,
         endTime: activity.endTime,
-        childName: child?.name || 'Unknown Child',
+        childName: childName,
         location: activity.location || 'No location specified',
         notes: activity.notes,
-        colorCode: child?.colorCode || activity.color || '#1976d2'
+        colorCode: child?.colorCode || activity.color || '#1976d2',
+        isRecurring: activity.isRecurring || false,
+        recurrence: activity.recurrence
       };
     });
   }, [firestoreActivities, children]);

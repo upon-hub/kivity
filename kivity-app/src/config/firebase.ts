@@ -24,13 +24,13 @@ import { getStorage } from 'firebase/storage';
 
 // Firebase Configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyB-m4Q2QVkvikY3cxAWMQY-Yri4vtqw5D8",
-  authDomain: "kivity-anz.firebaseapp.com",
-  projectId: "kivity-anz",
-  storageBucket: "kivity-anz.appspot.com", // Fixed storage bucket URL
-  messagingSenderId: "757038939292",
-  appId: "1:757038939292:web:bb8e5c9af72bb61ffd4159",
-  measurementId: "G-Z0HQ4J1C68"
+  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
+  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.REACT_APP_FIREBASE_APP_ID,
+  measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID
 };
 
 // Initialize the Firebase application
