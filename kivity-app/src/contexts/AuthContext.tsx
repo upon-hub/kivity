@@ -9,10 +9,13 @@ import {
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
-  updateProfile
+  updateProfile,
+  updatePassword as firebaseUpdatePassword,
+  EmailAuthProvider,
+  reauthenticateWithCredential
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
-import { createUserProfile, updateLastLogin, getUserProfile } from '../services/userService';
+import { createUserProfile, updateLastLogin, getUserProfile, updateUserProfile as updateUserData } from '../services/userService';
 
 // Define the Auth context types
 interface AuthContextType {
@@ -25,6 +28,8 @@ interface AuthContextType {
   resetPassword: (email: string) => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential>;
   updateUserDisplayName: (displayName: string) => Promise<void>;
+  updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  updateUserProfile: (data: {firstName?: string, lastName?: string}) => Promise<void>;
 }
 
 // Create the Auth context
@@ -38,6 +43,8 @@ const AuthContext = createContext<AuthContextType>({
   resetPassword: async () => { throw new Error('Not implemented'); },
   signInWithGoogle: async () => { throw new Error('Not implemented'); },
   updateUserDisplayName: async () => { throw new Error('Not implemented'); },
+  updatePassword: async () => { throw new Error('Not implemented'); },
+  updateUserProfile: async () => { throw new Error('Not implemented'); },
 });
 
 // Export a hook to use the Auth context
@@ -200,6 +207,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw error;
     }
   };
+  
+  // Update password
+  const updatePassword = async (currentPassword: string, newPassword: string) => {
+    try {
+      if (user && user.email) {
+        // Re-authenticate user first
+        const credential = EmailAuthProvider.credential(user.email, currentPassword);
+        await reauthenticateWithCredential(user, credential);
+        
+        // Then update password
+        await firebaseUpdatePassword(user, newPassword);
+        console.log('Password updated successfully');
+      } else {
+        throw new Error('User not logged in or missing email');
+      }
+    } catch (error: any) {
+      console.error('Update password error:', error);
+      if (error.code === 'auth/wrong-password') {
+        throw new Error('Current password is incorrect');
+      } else if (error.code === 'auth/weak-password') {
+        throw new Error('New password is too weak. It should be at least 6 characters');
+      }
+      throw error;
+    }
+  };
+  
+  // Update user profile data (first name, last name)
+  const updateUserProfile = async (data: {firstName?: string, lastName?: string}) => {
+    try {
+      if (user) {
+        // Update Firestore profile
+        await updateUserData(user.uid, data);
+        
+        // Update display name in Firebase Auth
+        if (data.firstName || data.lastName) {
+          const firstName = data.firstName || (userProfile?.firstName || '');
+          const lastName = data.lastName || (userProfile?.lastName || '');
+          const displayName = `${firstName} ${lastName}`.trim();
+          
+          if (displayName) {
+            await updateUserDisplayName(displayName);
+          }
+        }
+        
+        // Update local state
+        setUserProfile((prevProfile: any) => ({
+          ...prevProfile,
+          ...data
+        }));
+        
+        console.log('User profile updated successfully');
+      } else {
+        throw new Error('User not logged in');
+      }
+    } catch (error: any) {
+      console.error('Update user profile error:', error);
+      throw error;
+    }
+  };
 
   const value = {
     user,
@@ -211,6 +277,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     resetPassword,
     signInWithGoogle,
     updateUserDisplayName,
+    updatePassword,
+    updateUserProfile,
   };
 
   return (

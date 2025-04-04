@@ -26,7 +26,7 @@ const Footer: React.FC = () => {
           {' - Child Activity Manager'}
         </Typography>
         <Typography variant="caption" color="text.secondary" align="center" display="block" sx={{ mt: 1 }}>
-          Version 0.1.0
+          Version 0.2.7
         </Typography>
       </Container>
     </Box>

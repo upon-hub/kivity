@@ -21,10 +21,29 @@ import { useAuth } from '../../contexts/AuthContext';
 
 const UserAvatar: React.FC = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const { user, logout } = useAuth();
+  const { user, logout, userProfile } = useAuth();
   const navigate = useNavigate();
   const theme = useTheme();
   const open = Boolean(anchorEl);
+
+  // Get the initial for the avatar
+  const getInitial = () => {
+    if (userProfile?.firstName) {
+      return userProfile.firstName.charAt(0).toUpperCase();
+    }
+    if (user?.displayName) {
+      return user.displayName.charAt(0).toUpperCase();
+    }
+    return user?.email?.charAt(0).toUpperCase() || 'U';
+  };
+
+  // Get the display name for the menu
+  const getDisplayName = () => {
+    if (userProfile?.firstName && userProfile?.lastName) {
+      return `${userProfile.firstName} ${userProfile.lastName}`;
+    }
+    return user?.displayName || 'User';
+  };
 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -71,7 +90,7 @@ const UserAvatar: React.FC = () => {
           fontSize: '0.875rem',
           fontWeight: 'bold' 
         }}>
-          {user?.displayName ? user.displayName.charAt(0).toUpperCase() : 'U'}
+          {getInitial()}
         </Avatar>
       </IconButton>
       <Menu
@@ -108,7 +127,7 @@ const UserAvatar: React.FC = () => {
       >
         <Box sx={{ px: 2, py: 1.5 }}>
           <Typography variant="subtitle1" fontWeight="medium">
-            {user?.displayName || 'User'}
+            {getDisplayName()}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {user?.email || ''}
