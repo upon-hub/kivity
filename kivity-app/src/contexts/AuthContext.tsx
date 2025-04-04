@@ -237,8 +237,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateUserProfile = async (data: {firstName?: string, lastName?: string}) => {
     try {
       if (user) {
-        // Update Firestore profile
-        await updateUserData(user.uid, data);
+        // Check if profile exists
+        if (!userProfile) {
+          // Create initial profile if it doesn't exist
+          console.log('Creating initial user profile for:', user.uid);
+          await createUserProfile(user.uid, {
+            firstName: data.firstName || '',
+            lastName: data.lastName || '',
+            email: user.email || '',
+            photoURL: user.photoURL || '',
+            createdAt: new Date().toISOString(),
+          });
+        } else {
+          // Update existing Firestore profile
+          await updateUserData(user.uid, data);
+        }
         
         // Update display name in Firebase Auth
         if (data.firstName || data.lastName) {
