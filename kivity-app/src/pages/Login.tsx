@@ -15,10 +15,19 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  CircularProgress
+  CircularProgress,
+  Divider,
+  Grid
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { 
+  ArrowBack as ArrowBackIcon,
+  Google as GoogleIcon,
+  Apple as AppleIcon,
+  Facebook as FacebookIcon
+} from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '@mui/material/styles';
+import Logo from '../components/Logo';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -29,7 +38,8 @@ const Login = () => {
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
   const navigate = useNavigate();
-  const { login, resetPassword } = useAuth();
+  const { login, resetPassword, signInWithGoogle } = useAuth();
+  const theme = useTheme();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,11 +92,26 @@ const Login = () => {
     setResetMessage('');
   };
 
+  const handleGoogleSignIn = async () => {
+    try {
+      setError('');
+      setLoading(true);
+      await signInWithGoogle();
+      navigate('/dashboard');
+    } catch (err: any) {
+      console.error('Google sign-in error:', err);
+      setError('Failed to sign in with Google. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <Container component="main" maxWidth="xs">
+    <Container component="main" maxWidth="sm">
       <Box
         sx={{
-          marginTop: 8,
+          marginTop: 4,
+          marginBottom: 4,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -114,13 +139,17 @@ const Login = () => {
             borderRadius: 2,
           }}
         >
+          <Box sx={{ mb: 3 }}>
+            <Logo variant="large" />
+          </Box>
+          
           <Typography 
             component="h1" 
             variant="h4" 
             color="primary.main" 
             sx={{ fontWeight: 'bold', mb: 3 }}
           >
-            Sign in to Kivity
+            Welcome Back
           </Typography>
           
           {error && (
@@ -169,13 +198,49 @@ const Login = () => {
             >
               {loading ? <CircularProgress size={24} /> : 'Sign In'}
             </Button>
-            <Box sx={{ textAlign: 'center', display: 'flex', justifyContent: 'space-between' }}>
-              <Link component={RouterLink} to="/register" variant="body2">
-                {"Don't have an account? Sign Up"}
-              </Link>
+            
+            <Box sx={{ textAlign: 'center', mb: 2 }}>
               <Link onClick={openResetDialog} variant="body2" style={{ cursor: 'pointer' }}>
                 Forgot password?
               </Link>
+            </Box>
+            
+            <Divider sx={{ my: 2 }}>
+              <Typography variant="body2" color="text.secondary">
+                or continue with
+              </Typography>
+            </Divider>
+            
+            <Grid container spacing={2} sx={{ mt: 1 }}>
+              <Grid item xs={12}>
+                <Button 
+                  fullWidth 
+                  variant="outlined" 
+                  startIcon={<GoogleIcon />}
+                  onClick={handleGoogleSignIn}
+                  disabled={loading}
+                  sx={{ 
+                    py: 1,
+                    borderColor: '#DDDDDD',
+                    color: 'text.primary',
+                    '&:hover': {
+                      borderColor: theme.palette.primary.main,
+                      backgroundColor: 'rgba(25, 118, 210, 0.04)'
+                    }
+                  }}
+                >
+                  Sign in with Google
+                </Button>
+              </Grid>
+            </Grid>
+            
+            <Box sx={{ textAlign: 'center', mt: 3 }}>
+              <Typography variant="body2" color="text.secondary">
+                New to Kivity?{' '}
+                <Link component={RouterLink} to="/register" variant="body2" color="primary">
+                  Create an account
+                </Link>
+              </Typography>
             </Box>
           </Box>
         </Paper>

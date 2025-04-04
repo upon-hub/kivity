@@ -32,7 +32,10 @@ import {
   SportsSoccer as SportsIcon,
   MusicNote as MusicIcon,
   Devices as DevicesIcon,
+  ChevronRight as ChevronRightIcon,
 } from '@mui/icons-material';
+import { Link as RouterLink } from 'react-router-dom';
+import Logo from '../components/Logo';
 
 // Mock testimonials
 const testimonials = [
@@ -103,532 +106,255 @@ const LandingPage: React.FC = () => {
   const isMedium = useMediaQuery(theme.breakpoints.down('md'));
 
   return (
-    <Box sx={{ bgcolor: 'background.default' }}>
-      {/* Header/Navigation */}
+    <Box sx={{ bgcolor: 'background.default', minHeight: '100vh' }}>
+      {/* Hero section */}
       <Box 
-        sx={{ 
-          bgcolor: 'background.paper', 
-          boxShadow: 1,
-          position: 'sticky',
-          top: 0,
-          zIndex: 10
-        }}
-      >
-        <Container maxWidth="lg">
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center',
-            py: 2
-          }}>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              <Typography 
-                variant="h4" 
-                component="h1" 
-                sx={{ 
-                  fontWeight: 'bold',
-                  color: 'primary.main',
-                  mr: 1
-                }}
-              >
-                Kivity
-              </Typography>
-              <Typography 
-                variant="body2" 
-                sx={{ 
-                  color: 'text.secondary',
-                  display: { xs: 'none', sm: 'block' }
-                }}
-              >
-                After-School Activity Scheduler
-              </Typography>
-            </Box>
-            <Box>
-              <Button 
-                variant="outlined" 
-                color="primary" 
-                onClick={() => navigate('/login')}
-                sx={{ mr: 1 }}
-              >
-                Sign In
-              </Button>
-              <Button 
-                variant="contained" 
-                color="primary"
-                onClick={() => navigate('/register')}
-              >
-                Sign Up
-              </Button>
-            </Box>
-          </Box>
-        </Container>
-      </Box>
-
-      {/* Hero Section */}
-      <Box 
-        sx={{ 
-          bgcolor: 'primary.main', 
-          color: 'white',
-          pt: { xs: 8, md: 12 },
-          pb: { xs: 10, md: 14 },
+        sx={{
+          bgcolor: 'primary.main',
+          color: 'primary.contrastText',
+          py: { xs: 6, md: 10 },
           position: 'relative',
           overflow: 'hidden'
         }}
       >
         <Container maxWidth="lg">
           <Grid container spacing={4} alignItems="center">
-            <Grid item xs={12} md={6}>
-              <Typography 
-                variant="h3" 
-                component="h2" 
-                sx={{ 
-                  fontWeight: 'bold',
-                  fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' },
-                  mb: 2
-                }}
-              >
-                Simplify Your Family's Activity Schedule
-              </Typography>
-              <Typography 
-                variant="h6" 
-                component="p" 
-                sx={{ 
-                  mb: 4,
-                  fontWeight: 'normal',
-                  opacity: 0.9
-                }}
-              >
-                Manage after-school activities, coordinate with co-parents, and reduce scheduling stress—all in one beautiful app.
-              </Typography>
-              <Stack direction="row" spacing={2}>
-                <Button 
-                  variant="contained" 
-                  size="large"
-                  color="secondary"
-                  onClick={() => navigate('/register')}
+            <Grid item xs={12} md={7}>
+              <Box sx={{ textAlign: { xs: 'center', md: 'left' } }}>
+                <Box sx={{ display: 'flex', justifyContent: { xs: 'center', md: 'flex-start' }, mb: 4 }}>
+                  <Logo variant="large" color="#fff" />
+                </Box>
+                <Typography 
+                  variant="h2" 
+                  component="h1" 
+                  gutterBottom
                   sx={{ 
                     fontWeight: 'bold',
-                    px: 4,
-                    py: 1.5
+                    fontSize: { xs: '2.5rem', sm: '3rem', md: '3.5rem' } 
                   }}
                 >
-                  Get Started - It's Free
-                </Button>
-                <Button 
-                  variant="outlined" 
-                  color="inherit"
-                  size="large"
-                  onClick={() => {
-                    document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  sx={{ 
-                    fontWeight: 'medium',
-                    px: 3,
-                    py: 1.5,
-                    borderColor: 'white'
-                  }}
+                  Simplify After-School Activities
+                </Typography>
+                <Typography 
+                  variant="h5" 
+                  sx={{ mb: 4, opacity: 0.9 }}
                 >
-                  Learn More
-                </Button>
-              </Stack>
+                  Manage your children's schedules, coordinate with co-parents, and never miss an activity again.
+                </Typography>
+                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, justifyContent: { xs: 'center', md: 'flex-start' } }}>
+                  <Button 
+                    component={RouterLink} 
+                    to="/register" 
+                    variant="contained" 
+                    size="large"
+                    color="secondary"
+                    endIcon={<ChevronRightIcon />}
+                    sx={{ 
+                      fontWeight: 'bold', 
+                      fontSize: '1.1rem',
+                      py: 1.5,
+                      px: 3
+                    }}
+                  >
+                    Get Started Free
+                  </Button>
+                  <Button 
+                    component={RouterLink} 
+                    to="/login" 
+                    variant="outlined" 
+                    size="large"
+                    sx={{ 
+                      fontWeight: 'bold',
+                      color: 'white',
+                      borderColor: 'white',
+                      '&:hover': {
+                        borderColor: 'white',
+                        backgroundColor: 'rgba(255, 255, 255, 0.1)'
+                      }
+                    }}
+                  >
+                    Sign In
+                  </Button>
+                </Box>
+              </Box>
             </Grid>
-            <Grid item xs={12} md={6} sx={{ display: { xs: 'none', md: 'block' } }}>
+            <Grid item xs={12} md={5} sx={{ display: { xs: 'none', md: 'block' } }}>
               <Box 
                 sx={{ 
-                  position: 'relative',
-                  height: '400px',
+                  height: 400, 
+                  bgcolor: 'rgba(255, 255, 255, 0.1)',
+                  borderRadius: 4,
                   display: 'flex',
-                  justifyContent: 'center'
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: 3
                 }}
               >
-                <Paper 
-                  elevation={6} 
-                  sx={{ 
-                    position: 'absolute',
-                    width: '80%',
-                    height: '70%',
-                    borderRadius: 4,
-                    overflow: 'hidden'
-                  }}
-                >
-                  <Box 
-                    component="img"
-                    src="/calendar-preview.png"
-                    alt="Calendar view preview"
-                    onError={(e: any) => {
-                      e.target.style.display = 'none';
-                      e.target.parentElement.style.backgroundColor = '#f5f5f5';
-                      e.target.parentElement.style.display = 'flex';
-                      e.target.parentElement.style.justifyContent = 'center';
-                      e.target.parentElement.style.alignItems = 'center';
-                      e.target.parentElement.innerHTML = '<div style="display: flex; flex-direction: column; align-items: center;"><CalendarIcon style="font-size: 64px; color: #4285F4; margin-bottom: 16px;" /><Typography variant="h6" style="color: #666;">Calendar Preview</Typography></div>';
-                    }}
-                    sx={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover'
-                    }}
-                  />
-                </Paper>
+                <CalendarIcon sx={{ fontSize: 200, opacity: 0.8 }} />
               </Box>
             </Grid>
           </Grid>
         </Container>
-        
-        {/* Decorative circles */}
-        <Box 
-          sx={{ 
-            position: 'absolute',
-            top: -100,
-            right: -100,
-            width: 300,
-            height: 300,
-            borderRadius: '50%',
-            backgroundColor: 'primary.dark',
-            opacity: 0.3,
-            zIndex: 0
-          }} 
-        />
-        <Box 
-          sx={{ 
-            position: 'absolute',
-            bottom: -150,
-            left: -50,
-            width: 250,
-            height: 250,
-            borderRadius: '50%',
-            backgroundColor: 'secondary.main',
-            opacity: 0.2,
-            zIndex: 0
-          }} 
-        />
       </Box>
 
-      {/* Activity types showcase */}
-      <Container maxWidth="lg">
-        <Box sx={{ 
-          py: 6,
-          textAlign: 'center'
-        }}>
-          <Typography 
-            variant="h5" 
-            component="h3"
-            color="text.secondary"
-            sx={{ mb: 4 }}
-          >
-            <span style={{ fontWeight: 'bold' }}>One App</span> for All Your Children's Activities
-          </Typography>
-          
-          <Grid container spacing={2} justifyContent="center">
-            {activities.map((activity, index) => (
-              <Grid item xs={6} sm={3} key={index}>
-                <Card elevation={0} sx={{ 
-                  bgcolor: 'background.default',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  p: 2
-                }}>
-                  <Avatar 
-                    sx={{ 
-                      width: 56, 
-                      height: 56, 
-                      bgcolor: 'primary.light',
-                      mb: 1 
-                    }}
-                  >
-                    {activity.icon}
-                  </Avatar>
-                  <Typography variant="h6">
-                    {activity.label}
-                  </Typography>
-                </Card>
-              </Grid>
-            ))}
+      {/* Features section */}
+      <Container sx={{ py: 8 }}>
+        <Typography 
+          variant="h4" 
+          component="h2" 
+          align="center" 
+          gutterBottom
+          sx={{ fontWeight: 'bold', mb: 6 }}
+        >
+          Key Features
+        </Typography>
+        
+        <Grid container spacing={4}>
+          <Grid item xs={12} sm={6} md={4}>
+            <Paper 
+              elevation={2} 
+              sx={{ 
+                p: 3, 
+                height: '100%', 
+                display: 'flex', 
+                flexDirection: 'column',
+                borderRadius: 2,
+                transition: 'transform 0.2s',
+                '&:hover': {
+                  transform: 'translateY(-5px)'
+                }
+              }}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                <CalendarIcon color="primary" sx={{ fontSize: 60 }} />
+              </Box>
+              <Typography variant="h5" component="h3" align="center" gutterBottom>
+                Activity Scheduling
+              </Typography>
+              <Typography align="center" color="text.secondary">
+                Create and manage activity schedules for each child with color-coding and recurring events.
+              </Typography>
+            </Paper>
           </Grid>
           
-          <Typography 
-            variant="body1"
-            color="text.secondary"
-            sx={{ mt: 4, fontStyle: 'italic' }}
-          >
-            ...and many more activity types to organize!
-          </Typography>
-        </Box>
+          <Grid item xs={12} sm={6} md={4}>
+            <Paper 
+              elevation={2} 
+              sx={{ 
+                p: 3, 
+                height: '100%', 
+                display: 'flex', 
+                flexDirection: 'column',
+                borderRadius: 2,
+                transition: 'transform 0.2s',
+                '&:hover': {
+                  transform: 'translateY(-5px)'
+                }
+              }}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                <NotificationsIcon color="primary" sx={{ fontSize: 60 }} />
+              </Box>
+              <Typography variant="h5" component="h3" align="center" gutterBottom>
+                Reminders & Alerts
+              </Typography>
+              <Typography align="center" color="text.secondary">
+                Never miss an activity with timely reminders and real-time alerts for schedule changes.
+              </Typography>
+            </Paper>
+          </Grid>
+          
+          <Grid item xs={12} sm={6} md={4}>
+            <Paper 
+              elevation={2} 
+              sx={{ 
+                p: 3, 
+                height: '100%', 
+                display: 'flex', 
+                flexDirection: 'column',
+                borderRadius: 2,
+                transition: 'transform 0.2s',
+                '&:hover': {
+                  transform: 'translateY(-5px)'
+                }
+              }}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                <PeopleIcon color="primary" sx={{ fontSize: 60 }} />
+              </Box>
+              <Typography variant="h5" component="h3" align="center" gutterBottom>
+                Co-Parent Coordination
+              </Typography>
+              <Typography align="center" color="text.secondary">
+                Seamlessly share and coordinate schedules with co-parents and caregivers (Premium).
+              </Typography>
+            </Paper>
+          </Grid>
+        </Grid>
       </Container>
 
-      {/* Features Section */}
-      <Box id="features" sx={{ bgcolor: 'background.paper', py: 8 }}>
-        <Container maxWidth="lg">
-          <Typography 
-            variant="h4" 
-            component="h2" 
-            align="center"
-            sx={{ 
-              mb: 6,
-              fontWeight: 'bold'
-            }}
-          >
-            Why Parents Love Kivity
-          </Typography>
-          
-          <Grid container spacing={4}>
-            {features.map((feature, index) => (
-              <Grid item xs={12} sm={6} md={4} key={index}>
-                <Card elevation={0} sx={{ 
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: {xs: 'flex-start', sm: 'center'},
-                  textAlign: {xs: 'left', sm: 'center'},
-                  p: 3,
-                  borderRadius: 4,
-                  bgcolor: 'background.default'
-                }}>
-                  <Box sx={{ mb: 2 }}>
-                    {feature.icon}
-                  </Box>
-                  <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
-                    {feature.title}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {feature.description}
-                  </Typography>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        </Container>
-      </Box>
-
-      {/* Benefits Section */}
-      <Box sx={{ py: 8 }}>
-        <Container maxWidth="lg">
-          <Typography 
-            variant="h4" 
-            component="h2" 
-            align="center"
-            sx={{ 
-              mb: 6,
-              fontWeight: 'bold'
-            }}
-          >
-            Designed for Busy Parents
-          </Typography>
-          
-          <Grid container spacing={6} alignItems="center">
-            <Grid item xs={12} md={6}>
-              <Box component="img" 
-                src="/family-schedule.png" 
-                alt="Family using Kivity"
-                onError={(e: any) => {
-                  e.target.style.display = 'none';
-                  e.target.parentElement.innerHTML = '<Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", bgcolor: "#f5f5f5", height: "300px", borderRadius: 4 }}><PeopleIcon style="font-size: 64px; color: #4285F4; margin-bottom: 16px;" /><Typography>Family organizing activities</Typography></Box>';
+      {/* Call to action */}
+      <Box sx={{ bgcolor: 'primary.light', py: 8 }}>
+        <Container>
+          <Grid container justifyContent="center">
+            <Grid item xs={12} md={10} lg={8}>
+              <Paper 
+                elevation={3} 
+                sx={{ 
+                  p: 4,
+                  textAlign: 'center',
+                  borderRadius: 2
                 }}
-                sx={{
-                  width: '100%',
-                  height: 'auto',
-                  borderRadius: 4,
-                  boxShadow: 3
-                }}
-              />
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <List>
-                {[
-                  "Reduce the mental load of tracking multiple activities",
-                  "Easily share schedules with co-parents, grandparents, or caregivers",
-                  "Color-code by child for at-a-glance recognition",
-                  "Get notified about upcoming activities and conflicts",
-                  "Access your schedule from any device, even offline",
-                  "Save time and eliminate schedule-related stress"
-                ].map((benefit, index) => (
-                  <ListItem key={index} sx={{ py: 1 }}>
-                    <ListItemIcon sx={{ minWidth: 40 }}>
-                      <CheckIcon color="secondary" />
-                    </ListItemIcon>
-                    <ListItemText primary={benefit} />
-                  </ListItem>
-                ))}
-              </List>
-              <Button 
-                variant="contained" 
-                color="primary"
-                size="large"
-                fullWidth
-                onClick={() => navigate('/register')}
-                sx={{ mt: 2, py: 1.5 }}
               >
-                Start Organizing Your Family Schedule
-              </Button>
-            </Grid>
-          </Grid>
-        </Container>
-      </Box>
-
-      {/* Testimonials Section */}
-      <Box sx={{ bgcolor: 'background.paper', py: 8 }}>
-        <Container maxWidth="lg">
-          <Typography 
-            variant="h4" 
-            component="h2" 
-            align="center"
-            sx={{ 
-              mb: 6,
-              fontWeight: 'bold'
-            }}
-          >
-            What Parents Are Saying
-          </Typography>
-          
-          <Grid container spacing={4}>
-            {testimonials.map((testimonial, index) => (
-              <Grid item xs={12} md={4} key={index}>
-                <Card 
-                  elevation={1} 
+                <Typography variant="h4" component="h2" gutterBottom sx={{ fontWeight: 'bold' }}>
+                  Ready to Simplify Your Family's Schedule?
+                </Typography>
+                <Typography variant="subtitle1" sx={{ mb: 4 }}>
+                  Join thousands of parents who are reducing stress and staying organized with Kivity.
+                </Typography>
+                <Button 
+                  component={RouterLink} 
+                  to="/register" 
+                  variant="contained" 
+                  color="primary"
+                  size="large"
                   sx={{ 
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    p: 3,
-                    borderRadius: 4
+                    py: 1.5, 
+                    px: 4,
+                    fontWeight: 'bold'
                   }}
                 >
-                  <CardContent sx={{ flexGrow: 1 }}>
-                    <Typography variant="body1" paragraph sx={{ fontStyle: 'italic', mb: 3 }}>
-                      "{testimonial.quote}"
-                    </Typography>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Avatar sx={{ bgcolor: 'primary.light', mr: 2 }}>
-                        {testimonial.name.charAt(0)}
-                      </Avatar>
-                      <Box>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                          {testimonial.name}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          {testimonial.role}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
+                  Create Your Free Account
+                </Button>
+              </Paper>
+            </Grid>
           </Grid>
-        </Container>
-      </Box>
-
-      {/* CTA Section */}
-      <Box 
-        sx={{ 
-          bgcolor: 'primary.main', 
-          color: 'white',
-          py: 8,
-          textAlign: 'center'
-        }}
-      >
-        <Container maxWidth="md">
-          <Typography 
-            variant="h4" 
-            component="h2"
-            sx={{ 
-              fontWeight: 'bold',
-              mb: 3
-            }}
-          >
-            Ready to Simplify Your Family Schedule?
-          </Typography>
-          <Typography 
-            variant="h6" 
-            component="p"
-            sx={{ 
-              mb: 4,
-              opacity: 0.9,
-              fontWeight: 'normal'
-            }}
-          >
-            Join thousands of parents who trust Kivity to organize their children's activities.
-          </Typography>
-          <Button 
-            variant="contained" 
-            color="secondary"
-            size="large"
-            onClick={() => navigate('/register')}
-            sx={{ 
-              py: 1.5,
-              px: 5,
-              fontSize: '1.1rem',
-              fontWeight: 'bold'
-            }}
-          >
-            Get Started For Free
-          </Button>
-          <Typography 
-            variant="body2"
-            sx={{ 
-              mt: 2,
-              opacity: 0.8
-            }}
-          >
-            No credit card required. Premium features available.
-          </Typography>
         </Container>
       </Box>
 
       {/* Footer */}
-      <Box 
-        component="footer"
-        sx={{ 
-          bgcolor: 'background.paper', 
-          py: 4,
-          borderTop: 1,
-          borderColor: 'divider'
-        }}
-      >
-        <Container maxWidth="lg">
-          <Grid container spacing={4}>
-            <Grid item xs={12} md={4}>
-              <Typography 
-                variant="h6" 
-                sx={{ fontWeight: 'bold', mb: 2 }}
-              >
-                Kivity
-              </Typography>
-              <Typography variant="body2" color="text.secondary" paragraph>
-                The smart way to manage your children's activities and reduce family scheduling stress.
+      <Box sx={{ bgcolor: 'background.paper', py: 4, borderTop: 1, borderColor: 'divider' }}>
+        <Container>
+          <Grid container spacing={2} justifyContent="space-between">
+            <Grid item xs={12} sm={6}>
+              <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                <Logo variant="small" />
+              </Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                © {new Date().getFullYear()} Kivity App. All rights reserved.
               </Typography>
             </Grid>
-            <Grid item xs={6} md={2}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2 }}>Product</Typography>
-              <Stack spacing={1}>
-                <Typography variant="body2" component="a" sx={{ color: 'text.secondary', textDecoration: 'none' }}>Features</Typography>
-                <Typography variant="body2" component="a" sx={{ color: 'text.secondary', textDecoration: 'none' }}>Pricing</Typography>
-                <Typography variant="body2" component="a" sx={{ color: 'text.secondary', textDecoration: 'none' }}>FAQ</Typography>
-              </Stack>
-            </Grid>
-            <Grid item xs={6} md={2}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2 }}>Company</Typography>
-              <Stack spacing={1}>
-                <Typography variant="body2" component="a" sx={{ color: 'text.secondary', textDecoration: 'none' }}>About</Typography>
-                <Typography variant="body2" component="a" sx={{ color: 'text.secondary', textDecoration: 'none' }}>Contact</Typography>
-                <Typography variant="body2" component="a" sx={{ color: 'text.secondary', textDecoration: 'none' }}>Privacy</Typography>
-              </Stack>
-            </Grid>
-            <Grid item xs={12} md={4}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2 }}>Get the App</Typography>
-              <Stack direction="row" spacing={2}>
-                <Button variant="outlined" size="small">App Store</Button>
-                <Button variant="outlined" size="small">Google Play</Button>
-              </Stack>
+            <Grid item xs={12} sm={6} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' }, mt: { xs: 2, sm: 0 } }}>
+              <Box sx={{ display: 'flex', gap: 2 }}>
+                <Button component={RouterLink} to="/terms" color="inherit" size="small">
+                  Terms of Service
+                </Button>
+                <Button component={RouterLink} to="/privacy" color="inherit" size="small">
+                  Privacy Policy
+                </Button>
+              </Box>
             </Grid>
           </Grid>
-          <Divider sx={{ my: 3 }} />
-          <Typography variant="body2" color="text.secondary" align="center">
-            © {new Date().getFullYear()} Kivity. All rights reserved.
-          </Typography>
         </Container>
       </Box>
     </Box>

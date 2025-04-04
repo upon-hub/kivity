@@ -15,6 +15,8 @@ const Activities = React.lazy(() => import('../pages/Activities'));
 const Calendar = React.lazy(() => import('../pages/Calendar'));
 const Settings = React.lazy(() => import('../pages/Settings'));
 const About = React.lazy(() => import('../pages/About'));
+const Terms = React.lazy(() => import('../pages/Terms'));
+const Privacy = React.lazy(() => import('../pages/Privacy'));
 
 // Add props interface for AppRoutes to accept the debug component
 interface AppRoutesProps {
@@ -93,6 +95,10 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             </PublicRoute>
           } 
         />
+        
+        {/* Legal Pages - Always public */}
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
 
         {/* Protected Routes with AppLayout */}
         <Route 

@@ -18,7 +18,9 @@ import {
   query,
   where,
   orderBy,
-  limit
+  limit,
+  setDoc,
+  serverTimestamp
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
@@ -57,7 +59,9 @@ export {
   query,
   where,
   orderBy,
-  limit
+  limit,
+  setDoc,
+  serverTimestamp
 };
 
 // Export Firestore types for type checking

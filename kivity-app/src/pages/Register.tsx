@@ -10,33 +10,86 @@ import {
   Paper,
   Alert,
   IconButton,
-  CircularProgress
+  CircularProgress,
+  Checkbox,
+  FormControlLabel,
+  Grid,
+  Divider
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
+import { createUserProfile } from '../services/userService';
+import Logo from '../components/Logo';
 
 const Register = () => {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [termsAgreed, setTermsAgreed] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { register } = useAuth();
 
+  const validateForm = () => {
+    if (!firstName.trim()) {
+      setError('First name is required');
+      return false;
+    }
+    if (!lastName.trim()) {
+      setError('Last name is required');
+      return false;
+    }
+    if (!email.trim()) {
+      setError('Email is required');
+      return false;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return false;
+    }
+    if (password.length < 6) {
+      setError('Password should be at least 6 characters');
+      return false;
+    }
+    if (!termsAgreed) {
+      setError('You must agree to the Terms of Service');
+      return false;
+    }
+    return true;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (password !== confirmPassword) {
-      return setError('Passwords do not match');
+    if (!validateForm()) {
+      return;
     }
 
     try {
       setError('');
       setLoading(true);
-      await register(email, password);
-      navigate('/dashboard');
+      
+      // Register the user
+      const userCredential = await register(email, password);
+      
+      if (userCredential?.user) {
+        // Create user profile with additional data
+        await createUserProfile(userCredential.user.uid, {
+          firstName,
+          lastName,
+          email,
+          createdAt: new Date().toISOString(),
+        });
+        
+        setSuccess('Account created successfully! Welcome to Kivity!');
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 1500);
+      }
     } catch (err: any) {
       console.error('Registration error:', err.code, err.message);
       if (err?.code === 'auth/email-already-in-use') {
@@ -52,10 +105,11 @@ const Register = () => {
   };
 
   return (
-    <Container component="main" maxWidth="xs">
+    <Container component="main" maxWidth="sm">
       <Box
         sx={{
-          marginTop: 8,
+          marginTop: 4,
+          marginBottom: 4,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -83,13 +137,17 @@ const Register = () => {
             borderRadius: 2,
           }}
         >
+          <Box sx={{ mb: 3 }}>
+            <Logo variant="large" />
+          </Box>
+          
           <Typography 
             component="h1" 
             variant="h4" 
             color="primary.main" 
             sx={{ fontWeight: 'bold', mb: 3 }}
           >
-            Create Account
+            Join Kivity
           </Typography>
           
           {error && (
@@ -105,6 +163,36 @@ const Register = () => {
           )}
           
           <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1, width: '100%' }}>
+            <Grid container spacing={2}>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  margin="normal"
+                  required
+                  fullWidth
+                  id="firstName"
+                  label="First Name"
+                  name="firstName"
+                  autoComplete="given-name"
+                  autoFocus
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  margin="normal"
+                  required
+                  fullWidth
+                  id="lastName"
+                  label="Last Name"
+                  name="lastName"
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              </Grid>
+            </Grid>
+            
             <TextField
               margin="normal"
               required
@@ -113,7 +201,6 @@ const Register = () => {
               label="Email Address"
               name="email"
               autoComplete="email"
-              autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -128,6 +215,7 @@ const Register = () => {
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              helperText="Password must be at least 6 characters"
             />
             <TextField
               margin="normal"
@@ -141,6 +229,40 @@ const Register = () => {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
+            
+            <FormControlLabel
+              control={
+                <Checkbox 
+                  value="terms" 
+                  color="primary" 
+                  checked={termsAgreed}
+                  onChange={(e) => setTermsAgreed(e.target.checked)}
+                  required
+                />
+              }
+              label={
+                <Typography variant="body2" component="span">
+                  I agree to the{' '}
+                  <Link component={RouterLink} to="/terms">
+                    Terms of Service
+                  </Link>
+                  {' '}and{' '}
+                  <Link component={RouterLink} to="/privacy">
+                    Privacy Policy
+                  </Link>
+                </Typography>
+              }
+              required
+              sx={{ 
+                mt: 2,
+                width: '100%',
+                alignItems: 'flex-start',
+                '& .MuiFormControlLabel-label': {
+                  mt: 0.5
+                }
+              }}
+            />
+            
             <Button
               type="submit"
               fullWidth
@@ -155,9 +277,16 @@ const Register = () => {
               }}
               disabled={loading}
             >
-              {loading ? <CircularProgress size={24} /> : 'Sign Up'}
+              {loading ? <CircularProgress size={24} /> : 'Create Account'}
             </Button>
-            <Box sx={{ textAlign: 'center' }}>
+            
+            <Divider sx={{ my: 2 }}>
+              <Typography variant="body2" color="text.secondary">
+                or
+              </Typography>
+            </Divider>
+            
+            <Box sx={{ textAlign: 'center', mt: 2 }}>
               <Link component={RouterLink} to="/login" variant="body2">
                 Already have an account? Sign In
               </Link>

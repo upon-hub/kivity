@@ -31,6 +31,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from './UserAvatar';
 import Footer from './Footer';
+import Logo from '../Logo';
 
 const drawerWidth = 240;
 
@@ -79,9 +80,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const drawer = (
     <div>
       <Toolbar sx={{ backgroundColor: theme.palette.primary.main, color: 'white' }}>
-        <Typography variant="h6" noWrap component="div">
-          Kivity
-        </Typography>
+        <Logo variant="small" color="white" />
       </Toolbar>
       <Divider />
       <Box sx={{ backgroundColor: theme.palette.background.default, height: '100%' }}>
@@ -217,26 +216,17 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           >
             <MenuIcon />
           </IconButton>
-          <Typography
-            variant="h6" 
-            component={RouterLink} 
+          <Box
+            component={RouterLink}
             to="/dashboard"
             sx={{ 
-              color: 'white', 
               textDecoration: 'none',
-              flexShrink: 0,
-              mr: 1,
-              fontWeight: 'bold',
-              letterSpacing: '0.05em',
-              textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-              fontSize: '1.4rem',
-              '&:hover': {
-                textShadow: '0 1px 4px rgba(0,0,0,0.5)',
-              }
+              display: 'flex',
+              alignItems: 'center',
             }}
           >
-            Kivity
-          </Typography>
+            <Logo variant="small" color="white" />
+          </Box>
           
           {/* Push content to right */}
           <Box sx={{ flexGrow: 1 }} />

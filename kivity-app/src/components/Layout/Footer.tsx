@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Container, Typography, Link } from '@mui/material';
+import Logo from '../Logo';
 
 const Footer: React.FC = () => {
   return (
@@ -13,6 +14,9 @@ const Footer: React.FC = () => {
       }}
     >
       <Container maxWidth="sm">
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1 }}>
+          <Logo variant="small" showText={false} />
+        </Box>
         <Typography variant="body2" color="text.secondary" align="center">
           {'© '}
           {new Date().getFullYear()}{' '}
