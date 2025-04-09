@@ -325,7 +325,9 @@ const Dashboard: React.FC = () => {
         sx={{ 
           p: 2, 
           mb: 3, 
-          background: 'linear-gradient(to right, #e0f7fa, #f1f8e9)', 
+          background: theme.palette.mode === 'dark' 
+            ? 'linear-gradient(to right, rgba(0, 137, 123, 0.2), rgba(46, 125, 50, 0.2))' 
+            : 'linear-gradient(to right, #e0f7fa, #f1f8e9)', 
           borderRadius: 2 
         }}
       >
@@ -418,9 +420,13 @@ const Dashboard: React.FC = () => {
                                   ? 'success.main' 
                                   : isActivityUpcoming(activity)
                                     ? 'warning.main'
-                                    : 'grey.300',
+                                    : theme.palette.mode === 'dark' ? 'grey.600' : 'grey.300',
                               mb: 1,
-                              bgcolor: isActivityInProgress(activity) ? 'rgba(33, 150, 243, 0.08)' : 'transparent',
+                              bgcolor: isActivityInProgress(activity) 
+                                ? (theme.palette.mode === 'dark' 
+                                  ? 'rgba(33, 150, 243, 0.15)' 
+                                  : 'rgba(33, 150, 243, 0.08)') 
+                                : 'transparent',
                               borderRadius: 1
                             }}
                           >
@@ -429,12 +435,12 @@ const Dashboard: React.FC = () => {
                                 variant="rounded"
                                 sx={{ 
                                   bgcolor: isActivityCompleted(activity)
-                                    ? 'success.light'
+                                    ? theme.palette.mode === 'dark' ? 'success.dark' : 'success.light'
                                     : isActivityInProgress(activity)
-                                      ? 'primary.light'
+                                      ? theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.light'
                                       : isActivityUpcoming(activity)
-                                        ? 'warning.light'
-                                        : 'grey.200'
+                                        ? theme.palette.mode === 'dark' ? 'warning.dark' : 'warning.light'
+                                        : theme.palette.mode === 'dark' ? 'grey.800' : 'grey.200'
                                 }}
                               >
                                 <TimeIcon />
@@ -500,7 +506,12 @@ const Dashboard: React.FC = () => {
           })}
         </Grid>
       ) : (
-        <Paper sx={{ p: 3, textAlign: 'center', mb: 3 }}>
+        <Paper sx={{ 
+          p: 3, 
+          textAlign: 'center', 
+          mb: 3,
+          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined
+        }}>
           <Typography variant="body1" color="text.secondary">
             No activities scheduled for today.
           </Typography>
@@ -528,10 +539,11 @@ const Dashboard: React.FC = () => {
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100%',
-                transition: 'transform 0.2s',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
                 '&:hover': {
                   transform: 'translateY(-5px)',
-                  boxShadow: 4
+                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
                 }
               }}
             >
@@ -558,10 +570,11 @@ const Dashboard: React.FC = () => {
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100%',
-                transition: 'transform 0.2s',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
                 '&:hover': {
                   transform: 'translateY(-5px)',
-                  boxShadow: 4
+                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
                 }
               }}
             >
@@ -588,10 +601,11 @@ const Dashboard: React.FC = () => {
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100%',
-                transition: 'transform 0.2s',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
                 '&:hover': {
                   transform: 'translateY(-5px)',
-                  boxShadow: 4
+                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
                 }
               }}
             >
@@ -618,10 +632,11 @@ const Dashboard: React.FC = () => {
                 display: 'flex',
                 flexDirection: 'column',
                 height: '100%',
-                transition: 'transform 0.2s',
+                transition: 'transform 0.2s, box-shadow 0.2s',
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
                 '&:hover': {
                   transform: 'translateY(-5px)',
-                  boxShadow: 4
+                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
                 }
               }}
             >

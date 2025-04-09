@@ -1,11 +1,12 @@
 import React from 'react';
 import { BrowserRouter as Router } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import './App.css';
 import AppRoutes from './routes/AppRoutes';
 import { AuthProvider } from './contexts/AuthContext';
-import theme from './theme/theme';
+import { ThemeProvider, useThemeContext } from './contexts/ThemeContext';
+import { getTheme } from './theme/theme';
 import DatabaseChecker from './debug/DatabaseChecker';
 import { Routes, Route } from 'react-router-dom';
 import Landing from './pages/Landing';
@@ -16,15 +17,27 @@ import AppLayout from './components/AppLayout';
 import Dashboard from './pages/Dashboard';
 import RequireAuth from './components/RequireAuth';
 
-function App() {
+// Theme-aware app content
+const ThemedApp: React.FC = () => {
+  const { darkMode } = useThemeContext();
+  const currentTheme = getTheme(darkMode ? 'dark' : 'light');
+
   return (
-    <ThemeProvider theme={theme}>
+    <MuiThemeProvider theme={currentTheme}>
       <CssBaseline />
       <Router>
         <AuthProvider>
           <AppRoutes debugComponent={DatabaseChecker} />
         </AuthProvider>
       </Router>
+    </MuiThemeProvider>
+  );
+};
+
+function App() {
+  return (
+    <ThemeProvider>
+      <ThemedApp />
     </ThemeProvider>
   );
 }

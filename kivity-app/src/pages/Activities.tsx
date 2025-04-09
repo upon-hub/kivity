@@ -364,7 +364,8 @@ const Activities: React.FC = () => {
           recurrence: recurrenceValue ? {
             pattern: recurrenceValue.pattern as 'daily' | 'weekly' | 'monthly',
             days: Array.isArray(recurrenceValue.days) ? recurrenceValue.days : [],
-            interval: recurrenceValue.interval || 1
+            interval: recurrenceValue.interval || 1,
+            endDate: recurrenceValue.endDate || ''
           } : null
         }));
       } catch (error) {
@@ -393,7 +394,8 @@ const Activities: React.FC = () => {
         recurrence: boolValue ? {
           pattern: 'weekly',
           days: ['monday'],
-          interval: 1
+          interval: 1,
+          endDate: prev.recurrence?.endDate || ''
         } : null
       }));
     } else {
@@ -445,14 +447,18 @@ const Activities: React.FC = () => {
       // Create a properly formatted recurrence object if activity is recurring
       let recurrenceData = null;
       if (currentActivity.isRecurring) {
+        // Log the current end date for debugging
+        console.log('Current end date before creating recurrence object:', currentActivity.recurrence?.endDate);
+        
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
           days: Array.isArray(currentActivity.recurrence?.days) 
             ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
-          interval: 1
+          interval: 1,
+          endDate: currentActivity.recurrence?.endDate || '' // Added endDate property
         };
-        console.log('Recurrence data:', JSON.stringify(recurrenceData));
+        console.log('Recurrence data with endDate:', JSON.stringify(recurrenceData));
       }
       
       const activityData: CreateActivityData = {
@@ -510,14 +516,18 @@ const Activities: React.FC = () => {
       // Create a properly formatted recurrence object if activity is recurring
       let recurrenceData = null;
       if (currentActivity.isRecurring) {
+        // Log the current end date for debugging
+        console.log('Current end date before updating recurrence object:', currentActivity.recurrence?.endDate);
+        
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
           days: Array.isArray(currentActivity.recurrence?.days) 
             ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
-          interval: 1
+          interval: 1,
+          endDate: currentActivity.recurrence?.endDate || '' // Added endDate property
         };
-        console.log('Recurrence data:', JSON.stringify(recurrenceData));
+        console.log('Recurrence data with endDate:', JSON.stringify(recurrenceData));
       }
       
       const activityData: UpdateActivityData = {

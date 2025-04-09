@@ -48,6 +48,8 @@ import { Activity } from '../types/activity';
 import { Child } from '../types/child';
 import { format, addDays } from 'date-fns';
 import { generatePDF } from '../components/Calendar/CalendarPDF';
+import ActivityFormDialog from '../components/ActivityFormDialog';
+import { updateActivity } from '../services/activityService';
 
 // Time periods for filtering
 const timePeriods = [
@@ -389,37 +391,40 @@ const Calendar: React.FC = (): React.ReactElement => {
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentActivity, setCurrentActivity] = useState<Activity | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  // Extract fetchData function to be reusable throughout the component
+  const fetchData = async () => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+      const [activitiesData, childrenData] = await Promise.all([
+        getActivities(user.uid),
+        getChildProfiles(user.uid)
+      ]);
+
+      // Map child names to activities
+      const activitiesWithChildNames = activitiesData.map(activity => {
+        const child = childrenData.find(c => c.id === activity.childId);
+        return {
+          ...activity,
+          childName: child?.name || 'Unknown Child'
+        };
+      });
+
+      setActivities(activitiesWithChildNames);
+      setChildren(childrenData);
+    } catch (err) {
+      console.error('Error fetching calendar data:', err);
+      setError('Failed to load calendar data');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchData = async () => {
-      if (!user) return;
-
-      try {
-        setLoading(true);
-        const [activitiesData, childrenData] = await Promise.all([
-          getActivities(user.uid),
-          getChildProfiles(user.uid)
-        ]);
-
-        // Map child names to activities
-        const activitiesWithChildNames = activitiesData.map(activity => {
-          const child = childrenData.find(c => c.id === activity.childId);
-          return {
-            ...activity,
-            childName: child?.name || 'Unknown Child'
-          };
-        });
-
-        setActivities(activitiesWithChildNames);
-        setChildren(childrenData);
-      } catch (err) {
-        console.error('Error fetching calendar data:', err);
-        setError('Failed to load calendar data');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchData();
   }, [user]);
 
@@ -549,14 +554,201 @@ const Calendar: React.FC = (): React.ReactElement => {
 
   // Handle event click
   const handleEventClick = (info: any) => {
-    const { event } = info;
-    const eventId = event.id.split('-')[0]; // Extract the original activity ID
-    const activity = activities.find(a => a.id === eventId);
+    try {
+      console.log('Raw event click info:', info);
+      
+      // Extract the activity ID from the event
+      let eventId: string | undefined;
+      if (info.event && info.event.id) {
+        eventId = info.event.id.split('-')[0]; // Extract the original activity ID
+      } else if (typeof info === 'object' && info.id) {
+        eventId = info.id.split('-')[0];
+      } else {
+        console.warn('Unable to extract activity ID from event:', info);
+        return;
+      }
+      
+      // Find the corresponding activity
+      const activity = activities.find(a => a.id === eventId);
+      
+      if (activity) {
+        console.log('Activity clicked:', JSON.stringify(activity, null, 2));
+        
+        // Make a deep copy of the activity to avoid reference issues
+        const activityCopy = JSON.parse(JSON.stringify(activity));
+        
+        // Ensure recurrence data is properly formatted
+        if (activityCopy.isRecurring && activityCopy.recurrence) {
+          // Make sure we have endDate as a property even if it's empty
+          if (!('endDate' in activityCopy.recurrence)) {
+            activityCopy.recurrence.endDate = '';
+          }
+          
+          console.log('Recurrence data before opening dialog:', activityCopy.recurrence);
+        }
+        
+        // Set current activity and open dialog
+        setCurrentActivity(activityCopy);
+        setDialogOpen(true);
+      } else {
+        console.warn('Activity not found with ID:', eventId);
+      }
+    } catch (error) {
+      console.error('Error handling event click:', error);
+    }
+  };
+
+  // Handle input changes in the activity form
+  const handleActivityInputChange = (name: string, value: string) => {
+    if (!currentActivity) return;
     
-    if (activity) {
-      // Do something with the clicked activity
-      console.log('Activity clicked:', activity);
-      // You could open a modal or navigate to a details page
+    console.log(`Updating ${name} to:`, value);
+    
+    // Special handling for 'recurrence' to ensure endDate is preserved
+    if (name === 'recurrence') {
+      try {
+        const recurrenceObj = JSON.parse(value);
+        console.log('Parsed recurrence object:', recurrenceObj);
+        
+        // Make sure endDate is preserved and in the right format
+        if (recurrenceObj) {
+          // Always set an endDate property, even if empty
+          if (!('endDate' in recurrenceObj)) {
+            recurrenceObj.endDate = '';
+          }
+          
+          // Log for debugging
+          console.log('endDate after parsing:', recurrenceObj.endDate);
+          
+          // Ensure days are present and properly formatted
+          if (!Array.isArray(recurrenceObj.days) || recurrenceObj.days.length === 0) {
+            recurrenceObj.days = ['monday'];
+          }
+          
+          // Ensure pattern is valid
+          if (!recurrenceObj.pattern || !['daily', 'weekly', 'monthly'].includes(recurrenceObj.pattern)) {
+            recurrenceObj.pattern = 'weekly';
+          }
+        }
+        
+        setCurrentActivity({
+          ...currentActivity,
+          recurrence: recurrenceObj
+        });
+      } catch (e) {
+        console.error('Error parsing recurrence JSON:', e);
+        // For type safety, set a default recurrence object with empty endDate
+        setCurrentActivity({
+          ...currentActivity,
+          recurrence: {
+            pattern: 'weekly',
+            days: ['monday'],
+            interval: 1,
+            endDate: ''
+          }
+        });
+      }
+    } else {
+      setCurrentActivity({
+        ...currentActivity,
+        [name]: value
+      });
+    }
+  };
+
+  // Handle select changes in the activity form
+  const handleActivitySelectChange = (name: string, value: any) => {
+    if (!currentActivity) return;
+    
+    console.log(`Updating ${name} to:`, value);
+    
+    setCurrentActivity({
+      ...currentActivity,
+      [name]: value
+    });
+  };
+
+  // Add the ActivityFormDialog to edit activities
+  const handleEditActivity = async () => {
+    try {
+      if (!currentActivity) return;
+      
+      console.log('Preparing to save activity:', JSON.stringify(currentActivity, null, 2));
+      
+      // Ensure recurrence data is properly structured before saving
+      let activityToUpdate: any = { ...currentActivity };
+      
+      // Convert recurrence from string to object if needed
+      if (typeof activityToUpdate.recurrence === 'string') {
+        try {
+          activityToUpdate.recurrence = JSON.parse(activityToUpdate.recurrence);
+          console.log('Parsed recurrence from string:', activityToUpdate.recurrence);
+        } catch (e) {
+          console.error('Error parsing recurrence JSON:', e);
+          // If parsing fails, set a default object
+          activityToUpdate.recurrence = {
+            pattern: 'weekly',
+            days: ['monday'],
+            interval: 1,
+            endDate: ''
+          };
+        }
+      }
+      
+      // Make sure recurrence is properly initialized
+      if (activityToUpdate.isRecurring && !activityToUpdate.recurrence) {
+        activityToUpdate.recurrence = {
+          pattern: 'weekly',
+          days: ['monday'],
+          interval: 1,
+          endDate: ''
+        };
+      }
+      
+      // Ensure endDate is explicitly set in the recurrence object
+      if (activityToUpdate.isRecurring && activityToUpdate.recurrence) {
+        console.log('Recurrence object before endDate processing:', activityToUpdate.recurrence);
+        
+        // Make sure endDate is explicitly set (even if empty)
+        if (!('endDate' in activityToUpdate.recurrence)) {
+          console.log('Adding missing endDate property');
+          activityToUpdate.recurrence.endDate = '';
+        } else if (activityToUpdate.recurrence.endDate === null || activityToUpdate.recurrence.endDate === undefined) {
+          console.log('Setting null/undefined endDate to empty string');
+          activityToUpdate.recurrence.endDate = '';
+        }
+        
+        console.log('Final recurrence object with endDate:', activityToUpdate.recurrence);
+      }
+      
+      // Convert isRecurring to boolean if it's a string (can happen from form input)
+      if (typeof activityToUpdate.isRecurring === 'string') {
+        activityToUpdate.isRecurring = activityToUpdate.isRecurring === 'true';
+      }
+      
+      console.log('Sending activity data to updateActivity:', JSON.stringify(activityToUpdate, null, 2));
+      
+      await updateActivity(activityToUpdate.id, activityToUpdate);
+      
+      // Update local state
+      setActivities(activities.map(a => 
+        a.id === activityToUpdate.id ? activityToUpdate : a
+      ));
+      
+      // Close dialog and show success message
+      setDialogOpen(false);
+      setCurrentActivity(null);
+      setSnackbarMessage('Activity updated successfully!');
+      setSnackbarSeverity('success');
+      setSnackbarOpen(true);
+      
+      // Refresh data
+      fetchData();
+    } catch (error) {
+      console.error('Error updating activity:', error);
+      setSnackbarMessage('Failed to update activity');
+      setSnackbarSeverity('error');
+      setSnackbarOpen(true);
     }
   };
 
@@ -1001,6 +1193,23 @@ const Calendar: React.FC = (): React.ReactElement => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
+
+      {/* Render the activity form dialog if needed */}
+      {dialogOpen && currentActivity && (
+        <ActivityFormDialog
+          open={dialogOpen}
+          onClose={() => {
+            setDialogOpen(false);
+            setCurrentActivity(null);
+          }}
+          activity={currentActivity}
+          onSubmit={handleEditActivity}
+          title="Edit Activity"
+          handleInputChange={handleActivityInputChange}
+          handleSelectChange={handleActivitySelectChange}
+          children={children}
+        />
+      )}
     </Box>
   );
 };

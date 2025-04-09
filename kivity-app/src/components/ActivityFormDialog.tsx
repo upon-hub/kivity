@@ -44,11 +44,19 @@ const getCurrentTime = (): string => {
 
 // Format date for input field (from any format to YYYY-MM-DD)
 const formatDateForInput = (dateStr: string): string => {
-  if (!dateStr) return getCurrentDate();
+  if (!dateStr || dateStr.trim() === '') return getCurrentDate();
   try {
     // If date contains slashes, assume it's DD/MM/YYYY
     if (dateStr.includes('/')) {
-      const [day, month, year] = dateStr.split('/');
+      const parts = dateStr.split('/');
+      if (parts.length !== 3) return getCurrentDate();
+      
+      const [day, month, year] = parts;
+      // Validate parts are numbers
+      if (isNaN(Number(day)) || isNaN(Number(month)) || isNaN(Number(year))) {
+        return getCurrentDate();
+      }
+      
       return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
     }
     // If date is already in YYYY-MM-DD format, validate it
@@ -62,6 +70,58 @@ const formatDateForInput = (dateStr: string): string => {
   } catch (e) {
     console.error('Error formatting date:', e);
     return getCurrentDate();
+  }
+};
+
+// Format date from YYYY-MM-DD to display format (DD/MM/YYYY)
+const formatDateForDisplay = (dateStr: string): string => {
+  if (!dateStr || dateStr.trim() === '') return '';
+  
+  try {
+    // If already in DD/MM/YYYY format, return as is
+    if (dateStr.includes('/')) {
+      const parts = dateStr.split('/');
+      if (parts.length === 3) {
+        return dateStr; // Already in correct format
+      }
+    }
+    
+    // If in YYYY-MM-DD format, convert to DD/MM/YYYY
+    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      const [year, month, day] = dateStr.split('-');
+      return `${day}/${month}/${year}`;
+    }
+    
+    return dateStr; // Return original if we can't parse it
+  } catch (e) {
+    console.error('Error formatting date for display:', e);
+    return dateStr;
+  }
+};
+
+// Helper function to ensure dates are properly formatted when saved
+const normalizeDate = (dateStr: string): string => {
+  if (!dateStr || dateStr.trim() === '') return '';
+  
+  // Always convert to YYYY-MM-DD format internally
+  try {
+    if (dateStr.includes('/')) {
+      const [day, month, year] = dateStr.split('/');
+      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    }
+    
+    // If already in YYYY-MM-DD format, validate and return
+    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      const date = new Date(dateStr);
+      if (!isNaN(date.getTime())) {
+        return dateStr;
+      }
+    }
+    
+    return '';
+  } catch (e) {
+    console.error('Error normalizing date:', e);
+    return '';
   }
 };
 
@@ -91,7 +151,9 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   
   // Update local state when activity changes
   useEffect(() => {
-    console.log("Activity changed in form, recurrence:", activity.recurrence);
+    console.log("Activity changed in form:", JSON.stringify(activity, null, 2));
+    console.log("Activity recurrence:", activity.recurrence);
+    
     if (activity.recurrence && Array.isArray(activity.recurrence.days)) {
       // Normalize day names to capitalize first letter
       const normalizedDays = activity.recurrence.days.map((day: string) => 
@@ -101,6 +163,26 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
       setSelectedDays(normalizedDays);
     } else {
       setSelectedDays([]);
+    }
+    
+    // Debug logging for date handling
+    if (activity.recurrence?.endDate) {
+      console.log("**** End date debugging ****");
+      console.log("End date raw value:", activity.recurrence.endDate);
+      console.log("End date format:", activity.recurrence.endDate.includes('/') ? 'DD/MM/YYYY' : 'YYYY-MM-DD');
+      console.log("Normalized date:", normalizeDate(activity.recurrence.endDate));
+      
+      try {
+        // Try parsing as date to see if it's valid
+        const testDate = new Date(
+          activity.recurrence.endDate.includes('/') ? 
+            normalizeDate(activity.recurrence.endDate) : 
+            activity.recurrence.endDate
+        );
+        console.log("Parsed as Date object:", testDate.toISOString());
+      } catch (e) {
+        console.error("Failed to parse as date:", e);
+      }
     }
   }, [activity]);
 
@@ -121,15 +203,20 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
     console.log("New selected days:", newDays);
     setSelectedDays(newDays);
     
+    // Get the current end date - preserve it exactly as is
+    const currentEndDate = activity.recurrence?.endDate || '';
+    console.log("Current end date when toggling day:", currentEndDate);
+    
     // Update the parent component with properly structured recurrence data
     // Use lowercase for storage to match backend expectations
     const updatedRecurrence = {
       pattern: activity.recurrence?.pattern || 'weekly',
       days: newDays.map((d: string) => d.toLowerCase()),
-      interval: activity.recurrence?.interval || 1
+      interval: activity.recurrence?.interval || 1,
+      endDate: currentEndDate // Preserve the exact end date string
     };
     
-    console.log("Updated recurrence:", updatedRecurrence);
+    console.log("Updated recurrence object with preserved end date:", updatedRecurrence);
     handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
   };
 
@@ -152,13 +239,18 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
       setSelectedDays(days);
     }
     
+    // Preserve the exact current end date without changing its format
+    const currentEndDate = activity.recurrence?.endDate || '';
+    console.log("Current end date when changing pattern:", currentEndDate);
+    
     const recurrence = {
       pattern: typedPattern,
       days: days.map(day => day.toLowerCase()),
-      interval: activity.recurrence?.interval || 1
+      interval: activity.recurrence?.interval || 1,
+      endDate: currentEndDate
     };
     
-    console.log("New recurrence object:", recurrence);
+    console.log("New recurrence object with preserved end date:", recurrence);
     handleInputChange('recurrence', JSON.stringify(recurrence));
   };
 
@@ -262,7 +354,8 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                     const recurrence = {
                       pattern: 'weekly',
                       days: ['monday'],
-                      interval: 1
+                      interval: 1,
+                      endDate: '' // Initialize with empty end date
                     };
                     handleInputChange('recurrence', JSON.stringify(recurrence));
                     // Initialize selected days with Monday to ensure UI consistency
@@ -372,6 +465,67 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               />
             </Grid>
           </Grid>
+
+          {/* End date field for recurring activities - moved after start date */}
+          {(activity.isRecurring || activity.recurring) && (
+            <TextField
+              fullWidth
+              type="date"
+              label="End Date (optional)"
+              value={activity.recurrence?.endDate || ''}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                const newDateValue = e.target.value;
+                console.log(`End date changed directly to: ${newDateValue}`);
+                
+                // Get the current recurrence object or create a new one
+                const currentRecurrence = activity.recurrence || {
+                  pattern: 'weekly',
+                  days: ['monday'],
+                  interval: 1,
+                  endDate: ''
+                };
+                
+                if (typeof currentRecurrence === 'string') {
+                  try {
+                    // If it's a string (JSON), parse it
+                    const parsedRecurrence = JSON.parse(currentRecurrence);
+                    parsedRecurrence.endDate = newDateValue;
+                    console.log('Updated recurrence with parsed object:', parsedRecurrence);
+                    handleInputChange('recurrence', JSON.stringify(parsedRecurrence));
+                  } catch (e) {
+                    console.error('Error parsing recurrence JSON:', e);
+                    // Create a new object with the end date
+                    const newRecurrence = {
+                      pattern: 'weekly',
+                      days: ['monday'],
+                      interval: 1,
+                      endDate: newDateValue
+                    };
+                    console.log('Created new recurrence object:', newRecurrence);
+                    handleInputChange('recurrence', JSON.stringify(newRecurrence));
+                  }
+                } else {
+                  // It's already an object, update the endDate
+                  const updatedRecurrence = {
+                    ...currentRecurrence,
+                    endDate: newDateValue
+                  };
+                  console.log('Updated recurrence with object:', updatedRecurrence);
+                  handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
+                }
+              }}
+              InputLabelProps={{ shrink: true }}
+              InputProps={{
+                onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(), // Select all text on focus
+                inputProps: {
+                  // Force browser to use native date picker with YYYY-MM-DD format
+                  pattern: "\\d{4}-\\d{2}-\\d{2}"
+                }
+              }}
+              sx={{ mb: 2 }}
+              helperText="Leave empty for indefinite recurrence"
+            />
+          )}
 
           <TextField
             fullWidth

@@ -19,6 +19,7 @@ export interface Activity {
     pattern: 'daily' | 'weekly' | 'monthly';
     days: string[];
     interval: number;
+    endDate?: string;
   } | null;
   createdAt: string;
   updatedAt: string;
@@ -28,6 +29,7 @@ export interface CreateActivityData {
   title: string;
   description?: string;
   childId: string;
+  childName?: string;
   children?: string[];
   startTime: string;
   endTime: string;
@@ -43,6 +45,7 @@ export interface CreateActivityData {
     pattern: 'daily' | 'weekly' | 'monthly';
     days: string[];
     interval: number;
+    endDate?: string;
   } | null;
 }
 
@@ -50,6 +53,7 @@ export interface UpdateActivityData {
   title?: string;
   description?: string;
   childId?: string;
+  childName?: string;
   children?: string[];
   startTime?: string;
   endTime?: string;
@@ -65,5 +69,7 @@ export interface UpdateActivityData {
     pattern: 'daily' | 'weekly' | 'monthly';
     days: string[];
     interval: number;
+    endDate?: string;
   } | null;
+  parentId?: string;
 } 

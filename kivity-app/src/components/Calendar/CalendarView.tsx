@@ -28,6 +28,7 @@ interface CalendarEvent {
       pattern: 'daily' | 'weekly' | 'monthly';
       days?: string[];
       interval?: number;
+      endDate?: string;
     };
   };
 }
@@ -214,6 +215,43 @@ interface CalendarViewProps {
   onEventClick?: (event: any) => void;
 }
 
+// Helper function to safely parse a date string in multiple formats
+const parseDateSafely = (dateStr: string | undefined | null): Date | null => {
+  if (!dateStr || dateStr.trim() === '') return null;
+  
+  try {
+    // Try to handle DD/MM/YYYY format
+    if (dateStr.includes('/')) {
+      const [day, month, year] = dateStr.split('/');
+      // Create date as YYYY-MM-DD format for proper parsing
+      const isoDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      const date = new Date(isoDate);
+      if (!isNaN(date.getTime())) {
+        return date;
+      }
+    }
+    
+    // Try standard ISO format (YYYY-MM-DD)
+    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      const date = new Date(dateStr);
+      if (!isNaN(date.getTime())) {
+        return date;
+      }
+    }
+    
+    // Last resort - try native Date parsing
+    const date = new Date(dateStr);
+    if (!isNaN(date.getTime())) {
+      return date;
+    }
+    
+    return null;
+  } catch (e) {
+    console.error('Error parsing date:', e, dateStr);
+    return null;
+  }
+};
+
 const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick }) => {
   const calendarRef = useRef<FullCalendar>(null);
   const theme = useTheme();
@@ -232,12 +270,41 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
       
       const recurrence = activity.recurrence;
       if (activity.isRecurring && recurrence?.pattern) {
-        console.log('Recurring activity:', activity.title, 'pattern:', recurrence.pattern, 'days:', recurrence.days);
+        console.log('Recurring activity:', activity.title, 'pattern:', recurrence.pattern, 'days:', recurrence.days, 'endDate:', recurrence.endDate);
+        
+        // Helper function to check if a date is before or on the end date
+        const isBeforeOrOnEndDate = (date: Date, endDate: Date | null): boolean => {
+          if (!endDate) return true; // If no end date, always include
+          
+          // Set the end date to end of day for better comparison
+          const endOfDay = new Date(endDate);
+          endOfDay.setHours(23, 59, 59, 999);
+          
+          return date <= endOfDay;
+        };
+        
+        // Check if there's an end date and convert it to a Date object if so
+        const hasEndDate = recurrence.endDate && recurrence.endDate.trim() !== '';
+        const endDate = hasEndDate ? parseDateSafely(recurrence.endDate) : null;
+        
+        // Log important debugging information
+        console.log('Processing recurring activity:', {
+          title: activity.title,
+          pattern: recurrence.pattern,
+          days: recurrence.days,
+          hasEndDate,
+          endDate: endDate ? endDate.toISOString() : null,
+          endDateOriginal: recurrence.endDate
+        });
         
         if (recurrence.pattern === 'daily') {
-          // Generate daily events for the next 60 days (to ensure coverage)
-          for (let i = -30; i < 60; i++) {
+          // Generate daily events for the next 183 days (to ensure coverage)
+          for (let i = -30; i < 183; i++) { // Extended from 120 to 183 days
             const eventDate = addDays(now, i);
+            
+            // Skip if this event is after the end date
+            if (!isBeforeOrOnEndDate(eventDate, endDate)) continue;
+            
             const formattedDate = format(eventDate, 'yyyy-MM-dd');
             
             events.push({
@@ -256,7 +323,8 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
                 isRecurring: true,
                 recurrence: {
                   pattern: 'daily',
-                  interval: recurrence.interval || 1
+                  interval: recurrence.interval || 1,
+                  endDate: recurrence.endDate
                 }
               }
             });
@@ -268,7 +336,7 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
           
           console.log('Weekly activity days:', recurrence.days);
           
-          // Start from 4 weeks ago and generate for 12 weeks (to ensure full coverage)
+          // Start from 4 weeks ago and generate for 40 weeks (to ensure full coverage)
           const startWeek = addDays(startDate, -28); 
           
           // For each day in the week
@@ -281,12 +349,22 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
             console.log(`Checking ${weekday}: selected=${isDaySelected}`);
             
             if (isDaySelected) {
-              // Create events for the next 12 weeks
-              for (let i = 0; i < 12; i++) {
+              // Create events for the next 40 weeks (extended from 24)
+              for (let i = 0; i < 40; i++) {
                 const weekStartDate = addWeeks(startWeek, i);
                 // Sunday is 0 in JS Date, so we need to adjust our index
                 const adjustedDayIndex = dayIndex;
                 const eventDate = addDays(weekStartDate, adjustedDayIndex);
+                
+                // Additional debug logging
+                const willBeIncluded = !endDate || isBeforeOrOnEndDate(eventDate, endDate);
+                if (i % 4 === 0) { // Log every 4th week to avoid excessive logging
+                  console.log(`Weekly event check: ${format(eventDate, 'yyyy-MM-dd')} for ${activity.title}, endDate: ${endDate ? format(endDate, 'yyyy-MM-dd') : 'none'}, included: ${willBeIncluded}`);
+                }
+                
+                // Skip if this event is after the end date
+                if (!isBeforeOrOnEndDate(eventDate, endDate)) continue;
+                
                 const formattedDate = format(eventDate, 'yyyy-MM-dd');
                 
                 console.log(`Creating weekly event for ${activity.title} on ${formattedDate} (${weekday})`);
@@ -308,7 +386,8 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
                     recurrence: {
                       pattern: 'weekly',
                       days: recurrence.days,
-                      interval: recurrence.interval || 1
+                      interval: recurrence.interval || 1,
+                      endDate: recurrence.endDate
                     }
                   }
                 });
@@ -321,10 +400,18 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
           const activityDate = parseISO(activity.date);
           const dayOfMonth = activityDate.getDate();
           
-          // Also include past months (for viewing history)
-          for (let i = -3; i < 8; i++) {
+          // Extend range to include more months (from -3 to 12 instead of -3 to 8)
+          for (let i = -3; i < 12; i++) {
             // Create a new date for each month
             const eventDate = new Date(now.getFullYear(), now.getMonth() + i, dayOfMonth);
+            
+            // Add debug logging for monthly events
+            const willBeIncluded = !endDate || isBeforeOrOnEndDate(eventDate, endDate);
+            console.log(`Monthly event check: ${format(eventDate, 'yyyy-MM-dd')} for ${activity.title}, endDate: ${endDate ? format(endDate, 'yyyy-MM-dd') : 'none'}, included: ${willBeIncluded}`);
+            
+            // Skip if this event is after the end date
+            if (!isBeforeOrOnEndDate(eventDate, endDate)) continue;
+            
             const formattedDate = format(eventDate, 'yyyy-MM-dd');
             
             // Check if the date is valid (e.g., Feb 30 would become Mar 2)
@@ -351,7 +438,8 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
                 isRecurring: true,
                 recurrence: {
                   pattern: 'monthly',
-                  interval: recurrence.interval || 1
+                  interval: recurrence.interval || 1,
+                  endDate: recurrence.endDate
                 }
               }
             });
@@ -405,33 +493,92 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
     weekNumbers: false,
     nowIndicator: true,
     events: processActivities(activities),
-    eventClick: (info) => {
-      if (onEventClick) {
-        onEventClick(info);
-      }
+    dateClick: (info) => {
+      console.log('Date clicked:', info.dateStr);
     },
-    eventContent: (arg) => {
-      const activityId = arg.event.id.split('-')[0];
-      const activity = activities.find(a => a.id === activityId);
+    eventClick: (info) => {
+      console.log('Event clicked:', info.event);
+      onEventClick && onEventClick(info.event);
+    },
+    eventContent: (info) => {
+      const event = info.event;
+      const isRecurring = event.extendedProps.isRecurring;
+      const recurrence = event.extendedProps.recurrence;
+      const hasEndDate = recurrence?.endDate && recurrence.endDate.trim() !== '';
+      
+      // Format the end date in DD/MM/YYYY format for display
+      let endDateText = '';
+      if (hasEndDate) {
+        try {
+          const endDate = parseDateSafely(recurrence!.endDate);
+          if (endDate) {
+            // Format as DD/MM/YYYY for display
+            const day = endDate.getDate().toString().padStart(2, '0');
+            const month = (endDate.getMonth() + 1).toString().padStart(2, '0');
+            const year = endDate.getFullYear();
+            endDateText = `End: ${day}/${month}/${year}`;
+          }
+        } catch (e) {
+          console.error('Error formatting end date for display:', e);
+          endDateText = `End: ${recurrence!.endDate}`;
+        }
+      }
+      
+      let recurrenceText = '';
+      if (isRecurring) {
+        if (recurrence?.pattern === 'daily') recurrenceText = 'Daily';
+        else if (recurrence?.pattern === 'weekly') recurrenceText = 'Weekly';
+        else if (recurrence?.pattern === 'monthly') recurrenceText = 'Monthly';
+      }
       
       return (
-        <Box sx={{ 
-          p: 1, 
-          height: '100%',
-          borderRadius: '4px',
-          backgroundColor: activity?.colorCode || arg.backgroundColor,
-          color: '#fff',
-          overflow: 'hidden'
-        }}>
-          <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
-            {arg.event.title}
-          </Typography>
-          <Typography variant="caption" sx={{ fontSize: '0.7rem' }}>
-            {activity?.childName || ''}
-          </Typography>
-        </Box>
+        <div className="fc-event-main-content" style={{ overflow: 'hidden' }}>
+          <div style={{ fontWeight: 'bold', marginBottom: '2px' }}>{event.title}</div>
+          {isRecurring && (
+            <div style={{ 
+              fontSize: '0.8em',
+              backgroundColor: 'rgba(0,0,0,0.3)',
+              display: 'inline-block',
+              padding: '0px 4px',
+              borderRadius: '3px',
+              marginBottom: '2px'
+            }}>
+              {recurrenceText}
+            </div>
+          )}
+          {event.extendedProps.childName && (
+            <div style={{ fontSize: '0.8em' }}>
+              Child: {event.extendedProps.childName}
+            </div>
+          )}
+          {event.extendedProps.location && (
+            <div style={{ fontSize: '0.8em' }}>
+              Location: {event.extendedProps.location}
+            </div>
+          )}
+          {hasEndDate && (
+            <div style={{ 
+              fontSize: '0.8em',
+              fontStyle: 'italic',
+              color: 'rgba(255,255,255,0.9)'
+            }}>
+              {endDateText}
+            </div>
+          )}
+        </div>
       );
-    }
+    },
+    firstDay: 0,  // Start week on Sunday (0) or Monday (1)
+    dayHeaderFormat: { weekday: 'short', day: 'numeric' }, // Format like "Mon 5"
+    views: {
+      dayGridMonth: {
+        dayMaxEvents: 3,
+        showNonCurrentDates: true,
+      },
+      timeGridWeek: {
+        slotEventOverlap: false
+      }
+    },
   };
 
   return (
@@ -443,6 +590,21 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick })
         flexGrow: 1,
         '& .fc-view-harness': {
           height: '100% !important'
+        },
+        '& .fc-theme-standard .fc-list-day-cushion': {
+          background: theme => theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.8)' : undefined
+        },
+        '& .fc-theme-standard td, & .fc-theme-standard th': {
+          borderColor: theme => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
+        },
+        '& .fc-theme-standard .fc-scrollgrid': {
+          borderColor: theme => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
+        },
+        '& .fc-col-header-cell': {
+          background: theme => theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined
+        },
+        '& .fc-day-today': {
+          background: theme => theme.palette.mode === 'dark' ? 'rgba(66, 133, 244, 0.15) !important' : undefined
         }
       }
     }}>

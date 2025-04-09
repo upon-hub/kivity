@@ -30,6 +30,7 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from './UserAvatar';
+import ThemeToggle from './ThemeToggle';
 import Footer from './Footer';
 import Logo from '../Logo';
 
@@ -349,6 +350,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           {/* Reduced space between tabs and avatar */}
           {!isMobile && <Box sx={{ ml: 1.5 }} />}
           
+          <ThemeToggle />
           <UserAvatar />
         </Toolbar>
       </AppBar>
