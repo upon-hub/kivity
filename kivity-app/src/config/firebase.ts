@@ -20,9 +20,14 @@ import {
   orderBy,
   limit,
   setDoc,
-  serverTimestamp
+  serverTimestamp,
+  Timestamp,
+  arrayUnion as firestoreArrayUnion,
+  arrayRemove as firestoreArrayRemove,
+  writeBatch
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
 // Firebase Configuration
 const firebaseConfig = {
@@ -36,16 +41,19 @@ const firebaseConfig = {
 };
 
 // Initialize the Firebase application
-export const app = initializeApp(firebaseConfig);
+const app = initializeApp(firebaseConfig);
 
 // Initialize Analytics
-export const analytics = getAnalytics(app);
+const analytics = getAnalytics(app);
 
 // Initialize Firebase Authentication
-export const auth = getAuth(app);
+const auth = getAuth(app);
 
 // Initialize Firestore
-export const db = getFirestore(app);
+const db = getFirestore(app);
+
+// Initialize Firebase Functions
+const functions = getFunctions(app);
 
 // Export Firestore functions for v9 modular API
 export {
@@ -74,9 +82,22 @@ export type {
 };
 
 // Export Firebase services for use in application
-export const storage = getStorage(app);
+const storage = getStorage(app);
 
 // Log Firebase connection status
 console.log('Firebase initialized with real authentication');
+
+export { 
+  auth, 
+  db, 
+  storage, 
+  functions,
+  httpsCallable,
+  Timestamp,
+  firestoreArrayUnion as arrayUnion,
+  firestoreArrayRemove as arrayRemove,
+  writeBatch
+};
+export type { Timestamp as TimestampType };
 
 export default app; 

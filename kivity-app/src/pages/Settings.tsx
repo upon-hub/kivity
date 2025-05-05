@@ -11,20 +11,33 @@ import {
   Button,
   Snackbar,
   Alert,
-  useMediaQuery
+  useMediaQuery,
+  Chip,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  IconButton
 } from '@mui/material';
 import { 
   DarkMode as DarkModeIcon, 
   LightMode as LightModeIcon,
   Notifications as NotificationsIcon,
-  CalendarMonth as CalendarIcon
+  CalendarMonth as CalendarIcon,
+  People as PeopleIcon,
+  Star as StarIcon,
+  Close as CloseIcon
 } from '@mui/icons-material';
 import { useThemeContext } from '../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const Settings: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { darkMode, toggleTheme } = useThemeContext();
+  const { user, userProfile } = useAuth();
+  const navigate = useNavigate();
   
   // These would be connected to actual state management in a real implementation
   const [emailNotifications, setEmailNotifications] = React.useState(true);
@@ -52,6 +65,12 @@ const Settings: React.FC = () => {
 
   const handleCloseSnackbar = () => {
     setSnackbarOpen(false);
+  };
+
+  const handleUpgradeToPremium = () => {
+    // This would connect to your payment processing in the real app
+    setSnackbarMessage('Premium upgrade feature coming soon!');
+    setSnackbarOpen(true);
   };
 
   return (
@@ -257,16 +276,131 @@ const Settings: React.FC = () => {
         />
       </Paper>
       
+      <Box sx={{ mb: 5 }} />
+      
+      <Paper 
+        sx={{ 
+          p: 3,
+          transition: 'all 0.3s ease-in-out',
+          boxShadow: theme.shadows[2],
+          '&:hover': {
+            boxShadow: theme.shadows[4]
+          },
+          position: 'relative',
+          overflow: 'hidden',
+          backgroundColor: userProfile?.isPremium 
+            ? alpha(theme.palette.success.main, 0.1)
+            : alpha(theme.palette.secondary.main, 0.05)
+        }}
+      >
+        <Box sx={{ 
+          display: 'flex',
+          alignItems: 'center',
+          mb: 2
+        }}>
+          <StarIcon sx={{ mr: 1, color: userProfile?.isPremium ? theme.palette.success.main : theme.palette.secondary.main }} />
+          <Typography variant="h6">
+            Premium Features
+          </Typography>
+          {userProfile?.isPremium && (
+            <Chip 
+              label="Active" 
+              color="success" 
+              size="small" 
+              sx={{ ml: 2 }}
+            />
+          )}
+        </Box>
+        
+        <Divider sx={{ mb: 2 }} />
+        
+        <Box>
+          <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
+            {userProfile?.isPremium 
+              ? 'Your Premium Account' 
+              : 'Upgrade to Premium'}
+          </Typography>
+          
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+            {userProfile?.isPremium 
+              ? 'Thank you for supporting Kivity! You have access to all premium features.' 
+              : 'Unlock advanced features to make managing your children\'s activities even easier.'}
+          </Typography>
+          
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="subtitle1" gutterBottom>
+              Premium Features Include:
+            </Typography>
+            
+            <List dense>
+              <ListItem disablePadding>
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <PeopleIcon color="secondary" />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Co-Parent Coordination" 
+                  secondary="Share schedules with other caregivers"
+                  sx={{
+                    '& .MuiListItemText-primary': {
+                      fontWeight: 'medium',
+                    }
+                  }}
+                />
+              </ListItem>
+              
+              <ListItem disablePadding>
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <CalendarIcon color="secondary" />
+                </ListItemIcon>
+                <ListItemText 
+                  primary="Calendar Sync" 
+                  secondary="Sync with external calendars"
+                  sx={{
+                    '& .MuiListItemText-primary': {
+                      fontWeight: 'medium',
+                    }
+                  }}
+                />
+              </ListItem>
+            </List>
+          </Box>
+          
+          {!userProfile?.isPremium ? (
+            <Button 
+              variant="contained" 
+              color="secondary"
+              fullWidth
+              startIcon={<StarIcon />}
+              onClick={() => navigate('/premium')}
+              sx={{ mt: 3 }}
+            >
+              Upgrade to Premium
+            </Button>
+          ) : (
+            <Button 
+              variant="outlined" 
+              color="primary"
+              startIcon={<PeopleIcon />}
+              onClick={() => navigate('/children')}
+              sx={{ mt: 3 }}
+            >
+              Manage Co-Parents
+            </Button>
+          )}
+        </Box>
+      </Paper>
+      
       <Snackbar 
         open={snackbarOpen} 
-        autoHideDuration={4000} 
+        autoHideDuration={6000} 
         onClose={handleCloseSnackbar}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert onClose={handleCloseSnackbar} severity="success" sx={{ width: '100%' }}>
-          {snackbarMessage}
-        </Alert>
-      </Snackbar>
+        message={snackbarMessage}
+        action={
+          <IconButton size="small" color="inherit" onClick={handleCloseSnackbar}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        }
+      />
     </Box>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   Container, 
@@ -36,6 +36,7 @@ import {
 
 const Profile: React.FC = () => {
   const { user, userProfile, updateUserProfile, updatePassword } = useAuth();
+  const navigate = useNavigate();
   
   // Profile form state
   const [isEditing, setIsEditing] = useState(false);
@@ -320,15 +321,14 @@ const Profile: React.FC = () => {
               </Typography>
               
               <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="body2" paragraph>
+                <Typography variant="body1">
                   You are currently on the <strong>Free Plan</strong>.
                 </Typography>
-                
                 <Button 
                   variant="contained" 
-                  color="primary"
-                  component={Link}
-                  to="/upgrade"
+                  color="primary" 
+                  sx={{ mt: 2 }}
+                  onClick={() => navigate('/premium')}
                 >
                   Upgrade to Premium
                 </Button>

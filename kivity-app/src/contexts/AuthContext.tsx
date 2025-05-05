@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { 
   User, 
   UserCredential,
@@ -22,6 +22,7 @@ interface AuthContextType {
   user: User | null;
   userProfile: any;
   loading: boolean;
+  isAdmin: boolean;
   login: (email: string, password: string) => Promise<UserCredential>;
   register: (email: string, password: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
@@ -37,6 +38,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   userProfile: null,
   loading: true,
+  isAdmin: false,
   login: async () => { throw new Error('Not implemented'); },
   register: async () => { throw new Error('Not implemented'); },
   logout: async () => { throw new Error('Not implemented'); },
@@ -55,6 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
   // Load user profile when user changes
   useEffect(() => {
@@ -78,20 +81,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadUserProfile();
   }, [user]);
 
+  // Function to check if user is admin
+  const checkIfAdmin = useCallback((email: string | null, profile: any) => {
+    // Check if admin flag is set in user profile
+    if (profile && (profile.isAdmin === true || profile.isSiteAdmin === true)) {
+      return true;
+    }
+    
+    // Fallback to email check for legacy support
+    if (!email) return false;
+    
+    // List of admin emails
+    const adminEmails = ['admin@example.com', 'whm1919@hotmail.com', 'user@example.com']; // Replace with your admin emails
+    return adminEmails.includes(email);
+  }, []);
+
   // Initialize the auth state
   useEffect(() => {
     console.log('AuthProvider: Setting up auth state listener');
     
     // Use real Firebase auth
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setLoading(true);
+      if (currentUser) {
+        setUser(currentUser);
+        
+        // Load user profile
+        try {
+          const profile = await getUserProfile(currentUser.uid);
+          setUserProfile(profile);
+          
+          // Check if admin based on profile and email
+          setIsAdmin(checkIfAdmin(currentUser.email, profile));
+        } catch (error) {
+          console.error("Error loading user profile:", error);
+          
+          // Fallback to email-based admin check if profile loading fails
+          setIsAdmin(checkIfAdmin(currentUser.email, null));
+        }
+      } else {
+        setUser(null);
+        setUserProfile(null);
+        setIsAdmin(false);
+      }
       setLoading(false);
-      console.log('Firebase auth state changed', currentUser?.email);
     });
     
     // Cleanup subscription
     return () => unsubscribe();
-  }, []);
+  }, [checkIfAdmin]);
 
   // Login function
   const login = async (email: string, password: string): Promise<UserCredential> => {
@@ -284,6 +322,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     userProfile,
     loading,
+    isAdmin,
     login,
     register,
     logout,

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { 
   Box, 
   Typography, 
@@ -25,7 +26,8 @@ import {
   useTheme,
   useMediaQuery,
   Fab,
-  CircularProgress
+  CircularProgress,
+  Chip
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -38,12 +40,19 @@ import {
   getChildProfiles, 
   addChild,
   updateChildProfile, 
-  deleteChildProfile 
+  deleteChildProfile,
+  getAllAccessibleChildProfiles 
 } from '../services/childProfileService';
 import { Child } from '../types/child';
 import { deepOrange, deepPurple, blue, pink, green } from '@mui/material/colors';
-import { collection, query, where, getDocs } from '../config/firebase';
+import { collection, query, where, getDocs, doc, getDoc, updateDoc, arrayRemove, arrayUnion } from '../config/firebase';
 import { db } from '../config/firebase';
+import CoParentList from '../components/CoParent/CoParentList';
+import CoParentInvitations from '../components/CoParent/CoParentInvitations';
+import { UserProfile } from '../types/user';
+import { ChildProfile } from '../types/child';
+import { CoParent, CoParentEntry, CoParentInvitation } from '../types/coParent';
+import CoParentRepairTool from '../components/CoParent/CoParentRepairTool';
 
 // Define colors for child profiles
 const colors = [
@@ -69,10 +78,11 @@ const emptyChild: Omit<Child, 'id' | 'parentId' | 'createdAt'> = {
 };
 
 const Children: React.FC = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+  const navigate = useNavigate();
   
   const [children, setChildren] = useState<Child[]>([]);
   const [openAddDialog, setOpenAddDialog] = useState(false);
@@ -134,9 +144,10 @@ const Children: React.FC = () => {
       await new Promise(resolve => setTimeout(resolve, 500));
       
       console.log('Children: Fetching children for user:', user.uid);
-      const childrenData = await getChildProfiles(user.uid);
+      // Use the new function to get both owned and shared children
+      const childrenData = await getAllAccessibleChildProfiles(user.uid);
       console.log('Children: Fetched children data:', childrenData ? 
-        childrenData.map(c => ({ id: c.id, name: c.name })) : 'No data');
+        childrenData.map(c => ({ id: c.id, name: c.name, isShared: c.parentId !== user.uid })) : 'No data');
       
       setChildren(childrenData || []);
     } catch (error) {
@@ -357,178 +368,64 @@ const Children: React.FC = () => {
           children.map((child) => (
             <Grid item xs={12} sm={6} md={4} key={child.id}>
               <Card sx={{ 
-                position: 'relative',
-                borderTop: `4px solid ${child.colorCode}`,
-                boxShadow: 3,
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column'
+                height: '100%', 
+                display: 'flex', 
+                flexDirection: 'column',
+                border: child.parentId !== user?.uid ? `2px solid ${theme.palette.secondary.main}` : 'none'
               }}>
                 <CardContent sx={{ flexGrow: 1 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                    <Avatar 
-                      sx={{ 
-                        bgcolor: child.colorCode,
-                        mr: 2,
-                        width: { xs: 50, sm: 56 },
-                        height: { xs: 50, sm: 56 },
-                        fontSize: { xs: '1.5rem', sm: '1.75rem' }
-                      }}
-                    >
-                      {child.name.charAt(0)}
-                    </Avatar>
-                    <Typography 
-                      variant="h6" 
-                      component="div"
-                      sx={{ 
-                        fontSize: { xs: '1.25rem', sm: '1.4rem' },
-                        fontWeight: 'medium',
-                        wordBreak: 'break-word'
-                      }}
-                    >
-                      {child.name}
-                    </Typography>
-                  </Box>
-                  
-                  <Divider sx={{ my: 1.5 }} />
-                  
-                  <Grid container spacing={2}>
-                    <Grid item xs={6}>
-                      <Typography 
-                        variant="body2" 
-                        color="text.secondary"
-                        sx={{ fontSize: { xs: '0.9rem', sm: '0.95rem' } }}
-                      >
-                        Age
-                      </Typography>
-                      <Typography 
-                        variant="body1"
-                        sx={{ fontSize: { xs: '1rem', sm: '1.1rem' } }}
-                      >
-                        {child.age} years
-                      </Typography>
-                    </Grid>
-                    <Grid item xs={6}>
-                      <Typography 
-                        variant="body2" 
-                        color="text.secondary"
-                        sx={{ fontSize: { xs: '0.9rem', sm: '0.95rem' } }}
-                      >
-                        Gender
-                      </Typography>
-                      <Typography 
-                        variant="body1" 
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <Avatar 
                         sx={{ 
-                          textTransform: 'capitalize',
-                          fontSize: { xs: '1rem', sm: '1.1rem' }
+                          bgcolor: child.colorCode || child.color || blue[500],
+                          mr: 2
                         }}
                       >
-                        {child.gender}
+                        {child.name.charAt(0).toUpperCase()}
+                      </Avatar>
+                      <Typography variant="h6" component="div">
+                        {child.name}
+                        {child.parentId !== user?.uid && (
+                          <Typography variant="caption" component="span" sx={{ ml: 1, color: 'text.secondary' }}>
+                            (Shared)
+                          </Typography>
+                        )}
                       </Typography>
-                    </Grid>
-                    
-                    {child.school && (
-                      <Grid item xs={12}>
-                        <Typography 
-                          variant="body2" 
-                          color="text.secondary" 
-                          sx={{ 
-                            mt: 1,
-                            fontSize: { xs: '0.9rem', sm: '0.95rem' }
-                          }}
-                        >
-                          School
-                        </Typography>
-                        <Typography 
-                          variant="body1"
-                          sx={{ fontSize: { xs: '1rem', sm: '1.1rem' } }}
-                        >
-                          {child.school} {child.grade && `(${child.grade})`}
-                        </Typography>
-                      </Grid>
-                    )}
-                    
-                    {child.interests && child.interests.length > 0 && (
-                      <Grid item xs={12} sx={{ mt: 1 }}>
-                        <Typography 
-                          variant="body2" 
-                          color="text.secondary"
-                          sx={{ fontSize: { xs: '0.9rem', sm: '0.95rem' } }}
-                        >
-                          Interests
-                        </Typography>
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
-                          {child.interests.map((interest, index) => (
-                            <Typography 
-                              key={index} 
-                              component="span" 
-                              variant="body2"
-                              sx={{ 
-                                bgcolor: child.colorCode + '33', // Add transparency 
-                                color: 'text.primary',
-                                px: 1,
-                                py: 0.5,
-                                borderRadius: 1,
-                                fontSize: { xs: '0.9rem', sm: '0.95rem' }
-                              }}
-                            >
-                              {interest}
-                            </Typography>
-                          ))}
-                        </Box>
-                      </Grid>
-                    )}
-                    
-                    {child.notes && (
-                      <Grid item xs={12} sx={{ mt: 1 }}>
-                        <Typography 
-                          variant="body2" 
-                          color="text.secondary"
-                          sx={{ fontSize: { xs: '0.9rem', sm: '0.95rem' } }}
-                        >
-                          Notes
-                        </Typography>
-                        <Typography 
-                          variant="body2"
-                          sx={{ 
-                            fontStyle: 'italic',
-                            mt: 0.5,
-                            fontSize: { xs: '0.9rem', sm: '1rem' }
-                          }}
-                        >
-                          {child.notes}
-                        </Typography>
-                      </Grid>
-                    )}
-                  </Grid>
+                    </Box>
+                    <Box>
+                      {child.parentId === user?.uid ? (
+                        <>
+                          <IconButton
+                            onClick={() => handleEditDialogOpen(child)}
+                            color="primary"
+                            size="small"
+                          >
+                            <EditIcon />
+                          </IconButton>
+                          <IconButton
+                            onClick={() => openDeleteDialog(child.id || '')}
+                            color="error"
+                            size="small"
+                          >
+                            <DeleteIcon />
+                          </IconButton>
+                        </>
+                      ) : (
+                        <Chip size="small" label="Co-Parent" color="secondary" />
+                      )}
+                    </Box>
+                  </Box>
+                  
+                  <Typography variant="body2" color="text.secondary">Age: {child.age}</Typography>
+                  <Typography variant="body2" color="text.secondary">Gender: {child.gender}</Typography>
+                  {child.school && (
+                    <Typography variant="body2" color="text.secondary">School: {child.school}</Typography>
+                  )}
+                  {child.grade && (
+                    <Typography variant="body2" color="text.secondary">Grade: {child.grade}</Typography>
+                  )}
                 </CardContent>
-                <CardActions sx={{ 
-                  justifyContent: 'flex-end',
-                  p: 2,
-                  pt: 1
-                }}>
-                  <Button 
-                    startIcon={<EditIcon />}
-                    onClick={() => handleEditDialogOpen(child)}
-                    color="primary"
-                    size={isMobile ? "medium" : "small"}
-                    sx={{ 
-                      fontSize: { xs: '0.9rem', sm: '0.875rem' },
-                      mr: 1 
-                    }}
-                  >
-                    Edit
-                  </Button>
-                  <Button 
-                    startIcon={<DeleteIcon />}
-                    onClick={() => openDeleteDialog(child.id)}
-                    color="error"
-                    size={isMobile ? "medium" : "small"}
-                    sx={{ fontSize: { xs: '0.9rem', sm: '0.875rem' } }}
-                  >
-                    Delete
-                  </Button>
-                </CardActions>
               </Card>
             </Grid>
           ))
@@ -926,6 +823,28 @@ const Children: React.FC = () => {
           </Box>
         )}
       </Box>
+
+      {/* Co-Parent Management Link */}
+      {userProfile?.isPremium && (
+        <Box sx={{ mt: 4, display: 'flex', justifyContent: 'center' }}>
+          <Paper sx={{ p: 3, textAlign: 'center', maxWidth: 600 }}>
+            <Typography variant="h6" gutterBottom>
+              Co-Parent Management
+            </Typography>
+            <Typography variant="body2" paragraph>
+              Manage co-parent relationships and invitations from the dedicated Co-Parent Management page.
+            </Typography>
+            <Button 
+              variant="contained" 
+              color="primary"
+              component={RouterLink}
+              to="/co-parent-management"
+            >
+              Go to Co-Parent Management
+            </Button>
+          </Paper>
+        </Box>
+      )}
     </Box>
   );
 };

@@ -17,7 +17,7 @@ const ThemeToggle: React.FC = () => {
         sx={{
           transition: 'all 0.3s',
           '&:hover': {
-            backgroundColor: 'rgba(255, 255, 255, 0.15)',
+            backgroundColor: theme.palette.action.hover,
           },
         }}
       >
@@ -25,16 +25,14 @@ const ThemeToggle: React.FC = () => {
           <LightModeIcon 
             sx={{ 
               fontSize: 22,
-              color: 'white',
-              filter: 'drop-shadow(0 0 2px rgba(255,255,255,0.5))'
+              color: theme.palette.primary.main,
             }} 
           />
         ) : (
           <DarkModeIcon 
             sx={{ 
               fontSize: 22,
-              color: 'white',
-              filter: 'drop-shadow(0 0 2px rgba(255,255,255,0.5))'
+              color: theme.palette.primary.main,
             }} 
           />
         )}

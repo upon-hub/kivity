@@ -17,6 +17,9 @@ const Settings = React.lazy(() => import('../pages/Settings'));
 const About = React.lazy(() => import('../pages/About'));
 const Terms = React.lazy(() => import('../pages/Terms'));
 const Privacy = React.lazy(() => import('../pages/Privacy'));
+const PremiumUpgrade = React.lazy(() => import('../pages/PremiumUpgrade'));
+const AcceptInvitation = React.lazy(() => import('../pages/AcceptInvitation'));
+const CoParentManagement = React.lazy(() => import('../pages/CoParentManagement'));
 
 // Add props interface for AppRoutes to accept the debug component
 interface AppRoutesProps {
@@ -167,6 +170,34 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             <ProtectedRoute>
               <AppLayout>
                 <About />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/premium" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <PremiumUpgrade />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/accept-invitation/:token" 
+          element={
+            <React.Suspense fallback={fallback}>
+              <AcceptInvitation />
+            </React.Suspense>
+          } 
+        />
+        <Route 
+          path="/co-parent-management" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <CoParentManagement />
               </AppLayout>
             </ProtectedRoute>
           } 

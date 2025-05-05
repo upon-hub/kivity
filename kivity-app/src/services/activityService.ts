@@ -15,6 +15,8 @@ import {
 } from '../config/firebase';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 import { QueryDocumentSnapshot } from 'firebase/firestore';
+import { getUserProfile } from '../services/userService';
+import { getSharedChildren } from '../services/coParentService';
 
 const COLLECTION_NAME = 'activities';
 
@@ -78,20 +80,20 @@ export const createActivity = async (activityData: CreateActivityData, userId: s
     console.log('Activity created with ID:', activityRef.id);
     
     // Return a properly shaped Activity object with all required fields
-    return {
+    const newActivity: Activity = {
       id: activityRef.id,
-      title: activityData.title || '',
-      description: activityData.description || '',
+      title: activityData.title,
+      description: activityData.description,
       parentId: userId,
       childId: activityData.childId || '',
-      childName: activityData.childName || '',
-      children: activityData.children || [],
+      childName: '',  // This is added in the Activity type but not in CreateActivityData
+      children: Array.isArray(activityData.children) ? activityData.children : [],
       startTime: activityData.startTime || '',
       endTime: activityData.endTime || '',
       date: activityData.date || '',
       status: activityData.status || 'pending',
-      colorCode: activityData.colorCode || '#1976d2',
-      color: activityData.color || activityData.colorCode || '#1976d2',
+      colorCode: activityData.color || '#1976d2', // Use color as colorCode
+      color: activityData.color || '#1976d2',
       location: activityData.location || '',
       notes: activityData.notes || '',
       isRecurring: activityData.isRecurring || false,
@@ -99,6 +101,8 @@ export const createActivity = async (activityData: CreateActivityData, userId: s
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
+
+    return newActivity;
   } catch (error) {
     console.error('Error creating activity:', error);
     throw error;
@@ -130,13 +134,32 @@ export const getActivities = async (userId: string): Promise<Activity[]> => {
  */
 export const getActivitiesByChild = async (childId: string): Promise<Activity[]> => {
   try {
+    console.log('Getting activities for childId:', childId);
     // Use the imported collection function
     const activitiesRef = collection(db, COLLECTION_NAME);
     const q = query(activitiesRef, where("childId", "==", childId));
     const querySnapshot = await getDocs(q);
+    console.log(`Found ${querySnapshot.docs.length} activities for child ${childId}`);
     const activities = querySnapshot.docs.map(docToActivity);
     
-    return activities;
+    // Also check activities that have this child in the children array
+    const qMulti = query(activitiesRef, where("children", "array-contains", childId));
+    const multiSnapshot = await getDocs(qMulti);
+    console.log(`Found ${multiSnapshot.docs.length} activities with child ${childId} in children array`);
+    
+    // Combine the results, avoiding duplicates
+    const multiActivities = multiSnapshot.docs.map(docToActivity);
+    const allActivities = [...activities];
+    
+    // Add activities from multiActivities if they don't already exist in allActivities
+    for (const activity of multiActivities) {
+      if (!allActivities.some(a => a.id === activity.id)) {
+        allActivities.push(activity);
+      }
+    }
+    
+    console.log(`Total activities for child ${childId}: ${allActivities.length}`);
+    return allActivities;
   } catch (error) {
     console.error('Error getting activities by child:', error);
     return [];
@@ -350,4 +373,102 @@ const convertDocToActivity = (doc: QueryDocumentSnapshot): Activity => {
     createdAt: data.createdAt || new Date().toISOString(),
     updatedAt: data.updatedAt || new Date().toISOString()
   };
+};
+
+/**
+ * Get all activities accessible by a user (both owned and from co-parent shared children)
+ */
+export const getAllAccessibleActivities = async (userId: string): Promise<Activity[]> => {
+  try {
+    console.log('Getting all accessible activities for userId:', userId);
+    
+    // 1. Get user's own activities
+    const userActivities = await getActivities(userId);
+    console.log('User own activities:', userActivities.length);
+    
+    // 2. Get user profile to access co-parent relationships
+    const userProfile = await getUserProfile(userId);
+    console.log('User profile retrieved, has profile?', !!userProfile);
+    
+    if (!userProfile) {
+      console.log('No user profile found, returning only own activities');
+      return userActivities;
+    }
+    
+    console.log('User has coParents array?', !!userProfile.coParents);
+    console.log('coParents array length:', userProfile.coParents ? userProfile.coParents.length : 0);
+    
+    if (!userProfile.coParents || userProfile.coParents.length === 0) {
+      // No co-parents, just return own activities
+      console.log('No co-parents found, returning only own activities');
+      return userActivities;
+    }
+    
+    // Log co-parent details
+    console.log('Co-parent details:');
+    userProfile.coParents.forEach((cp: any, index: number) => {
+      console.log(`Co-parent ${index + 1}:`, {
+        email: cp.email,
+        name: cp.name,
+        hasSharedChildren: !!cp.sharedChildren,
+        sharedChildrenCount: cp.sharedChildren ? cp.sharedChildren.length : 0,
+        sharedChildren: cp.sharedChildren || []
+      });
+    });
+    
+    // 3. Process each co-parent to get shared children
+    const sharedChildActivities: Activity[] = [];
+    
+    for (const coParent of userProfile.coParents as Array<{
+      userId: string;
+      email: string;
+      name: string;
+      sharedChildren: string[];
+      since: string;
+    }>) {
+      // Get IDs of children shared with this co-parent
+      const sharedChildIds = coParent.sharedChildren || [];
+      console.log(`Processing co-parent ${coParent.email} with ${sharedChildIds.length} shared children`);
+      console.log('Shared child IDs:', sharedChildIds);
+      
+      if (sharedChildIds.length > 0) {
+        // For each shared child, get their activities
+        for (const childId of sharedChildIds) {
+          console.log(`Fetching activities for shared child ID: ${childId}`);
+          const childActivities = await getActivitiesByChild(childId);
+          console.log(`Found ${childActivities.length} activities for shared child ${childId}`);
+          
+          if (childActivities.length > 0) {
+            console.log('First activity details:', {
+              id: childActivities[0].id,
+              title: childActivities[0].title,
+              childId: childActivities[0].childId,
+              children: childActivities[0].children
+            });
+          }
+          
+          // Add to collection of shared activities
+          sharedChildActivities.push(...childActivities);
+        }
+      }
+    }
+    
+    console.log(`Total shared child activities found: ${sharedChildActivities.length}`);
+    
+    // 4. Combine all activities (removing duplicates by ID)
+    const allActivities = [...userActivities];
+    
+    // Add shared activities, avoiding duplicates
+    for (const activity of sharedChildActivities) {
+      if (!allActivities.some(act => act.id === activity.id)) {
+        allActivities.push(activity);
+      }
+    }
+    
+    console.log('Total accessible activities:', allActivities.length, '(own:', userActivities.length, '+ shared:', sharedChildActivities.length, ')');
+    return allActivities;
+  } catch (error) {
+    console.error('Error getting all accessible activities:', error);
+    return [];
+  }
 }; 

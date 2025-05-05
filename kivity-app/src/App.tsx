@@ -13,9 +13,10 @@ import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import PasswordReset from './pages/PasswordReset';
-import AppLayout from './components/AppLayout';
+import AppLayout from './components/Layout/AppLayout';
 import Dashboard from './pages/Dashboard';
 import RequireAuth from './components/RequireAuth';
+import CoParentInvitations from './components/CoParent/CoParentInvitations';
 
 // Theme-aware app content
 const ThemedApp: React.FC = () => {

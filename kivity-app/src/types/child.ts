@@ -1,18 +1,21 @@
 export interface Child {
-  id: string;
+  id?: string;
   name: string;
-  parentId: string; // Used to associate child with parent/user
   age?: number;
   gender?: string;
-  school?: string;
   grade?: string;
+  school?: string;
   interests?: string[];
   notes?: string;
   colorCode: string;
-  color: string; // Color for UI elements
-  imageUrl?: string | null;
+  color: string;
+  parentId: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ChildProfile extends Omit<Child, 'id'> {
+  id?: string;
 }
 
 export type CreateChildProfileData = Omit<Child, 'id' | 'createdAt' | 'updatedAt'>;

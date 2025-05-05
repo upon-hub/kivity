@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { SvgIcon } from '@mui/material';
-import { ChildCare as ChildCareIcon } from '@mui/icons-material';
+import { ChildCare as ChildCareIcon, Face as FaceIcon } from '@mui/icons-material';
 import { Link } from 'react-router-dom';
 
 interface LogoProps {
@@ -20,7 +20,7 @@ const Logo: React.FC<LogoProps> = ({
       case 'small':
         return { icon: 32, fontSize: '1.5rem' };
       case 'large':
-        return { icon: 64, fontSize: '2.5rem' };
+        return { icon: 48, fontSize: '2.5rem' };
       default:
         return { icon: 40, fontSize: '2rem' };
     }
@@ -39,14 +39,23 @@ const Logo: React.FC<LogoProps> = ({
         color: color === 'primary' ? 'primary.main' : color,
       }}
     >
-      <SvgIcon 
-        component={ChildCareIcon} 
-        sx={{ 
-          fontSize: size.icon,
-          mr: showText ? 1 : 0 
-        }}
-        color={color === 'primary' ? 'primary' : 'inherit'}
-      />
+      <Box sx={{ position: 'relative', mr: showText ? 1.5 : 0 }}>
+        <FaceIcon
+          sx={{
+            fontSize: size.icon * 1.1,
+            color: color === 'primary' ? 'primary.main' : color,
+          }}
+        />
+        <ChildCareIcon
+          sx={{
+            position: 'absolute',
+            top: -5,
+            right: -5,
+            fontSize: size.icon * 0.7,
+            color: color === 'primary' ? 'primary.light' : color,
+          }}
+        />
+      </Box>
       {showText && (
         <Typography 
           variant="h4" 

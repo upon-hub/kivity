@@ -15,7 +15,8 @@ import {
   Settings as SettingsIcon,
   Person as PersonIcon,
   Logout as LogoutIcon,
-  Info as InfoIcon
+  Info as InfoIcon,
+  Star as StarIcon
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -139,6 +140,12 @@ const UserAvatar: React.FC = () => {
             <PersonIcon fontSize="small" color="primary" />
           </ListItemIcon>
           Profile
+        </MenuItem>
+        <MenuItem onClick={() => navigateTo('/premium')} disableRipple>
+          <ListItemIcon>
+            <StarIcon fontSize="small" color="secondary" />
+          </ListItemIcon>
+          Premium
         </MenuItem>
         <MenuItem onClick={() => navigateTo('/settings')} disableRipple>
           <ListItemIcon>
