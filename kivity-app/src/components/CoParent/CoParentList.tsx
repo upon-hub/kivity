@@ -37,13 +37,17 @@ import { UserProfile } from '../../types/user';
 import { ChildProfile } from '../../types/child';
 import { CoParent, CoParentEntry } from '../../types/coParent';
 import { getUserProfile } from '../../services/userService';
-import { doc, updateDoc, arrayRemove, arrayUnion } from '../../config/firebase';
+import { doc, updateDoc, arrayRemove, arrayUnion, runTransaction } from '../../config/firebase';
 import { db } from '../../config/firebase';
 
-export default function CoParentList() {
+interface CoParentListProps {
+  onCoParentUpdate?: () => void;
+}
+
+export default function CoParentList({ onCoParentUpdate }: CoParentListProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const { user } = useAuth();
+  const { user, refreshUserData } = useAuth();
   const [coParents, setCoParents] = useState<CoParent[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [selectedCoParent, setSelectedCoParent] = useState<{
@@ -70,6 +74,7 @@ export default function CoParentList() {
   const fetchCoParents = async () => {
     if (!user) return;
     try {
+      setLoading(true);
       console.log('CoParentList: 正在获取共同父母列表...');
       const coParentsList = await getCoParents(user.uid);
       console.log('CoParentList: 获取到的共同父母列表:', coParentsList);
@@ -82,6 +87,7 @@ export default function CoParentList() {
       
       console.log('CoParentList: 验证后的共同父母列表:', validatedCoParents);
       setCoParents(validatedCoParents || []);
+      setLoading(false);
     } catch (error: any) {
       console.error('CoParentList: 获取共同父母列表时出错:', error);
       setSnackbar({
@@ -89,6 +95,7 @@ export default function CoParentList() {
         message: '无法加载共同父母列表',
         severity: 'error'
       });
+      setLoading(false);
     }
   };
 
@@ -102,14 +109,105 @@ export default function CoParentList() {
     }
   };
 
+  const handleRefresh = async () => {
+    await fetchCoParents();
+    await fetchChildren();
+  };
+
   const handleRemoveCoParent = async () => {
     if (!user || !selectedCoParent) return;
 
     try {
-      await removeCoParent(user.uid, selectedCoParent.userId);
+      setLoading(true);
+      console.log('Removing co-parent relationship with:', selectedCoParent);
+      
+      // 尝试使用事务方式同时移除双方的关系
+      try {
+        // 先获取双方的用户资料
+        const userDocRef = doc(db, 'users', user.uid);
+        const coParentDocRef = doc(db, 'users', selectedCoParent.userId);
+        
+        await runTransaction(db, async (transaction) => {
+          // 读取当前用户资料
+          const userDoc = await transaction.get(userDocRef);
+          if (!userDoc.exists()) {
+            throw new Error('User document not found');
+          }
+          
+          // 读取共同父母资料
+          const coParentDoc = await transaction.get(coParentDocRef);
+          if (!coParentDoc.exists()) {
+            console.log('Co-parent document not found, proceeding with current user update only');
+          }
+          
+          // 获取当前用户的共同父母列表
+          const userData = userDoc.data();
+          const userCoParents = userData.coParents || [];
+          
+          // 查找要移除的共同父母条目
+          const coParentEntry = userCoParents.find((cp: CoParentEntry) => cp.userId === selectedCoParent.userId);
+          if (!coParentEntry) {
+            console.log('Co-parent entry not found in user profile, may have been removed already');
+          } else {
+            // 更新当前用户的共同父母列表
+            const updatedUserCoParents = userCoParents.filter(
+              (cp: CoParentEntry) => cp.userId !== selectedCoParent.userId
+            );
+            transaction.update(userDocRef, { coParents: updatedUserCoParents });
+            console.log('Removed co-parent from user profile');
+          }
+          
+          // 如果找到共同父母的文档，也从他们的列表中移除当前用户
+          if (coParentDoc.exists()) {
+            const coParentData = coParentDoc.data();
+            const coParentCoParents = coParentData.coParents || [];
+            
+            // 查找要移除的用户条目
+            const userEntry = coParentCoParents.find((cp: CoParentEntry) => cp.userId === user.uid);
+            if (userEntry) {
+              // 更新共同父母的共同父母列表
+              const updatedCoParentCoParents = coParentCoParents.filter(
+                (cp: CoParentEntry) => cp.userId !== user.uid
+              );
+              transaction.update(coParentDocRef, { coParents: updatedCoParentCoParents });
+              console.log('Removed user from co-parent profile');
+            }
+          }
+        });
+        
+        console.log('Successfully removed co-parent relationship with transaction');
+      } catch (transactionError) {
+        console.error('Transaction failed, falling back to regular method:', transactionError);
+        // 如果事务失败，使用原来的方法
+        await removeCoParent(user.uid, selectedCoParent.userId);
+      }
+      
+      // Wait a brief moment to ensure Firebase has updated
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Refresh user data in the Auth context
+      if (refreshUserData) {
+        await refreshUserData();
+      }
+      
+      // Fetch the latest co-parents list
       await fetchCoParents();
+      
+      // Force a state update to reflect the changes
+      setCoParents(prev => {
+        const updated = prev.filter(cp => cp.userId !== selectedCoParent.userId);
+        console.log('Updated co-parents list after removal:', updated);
+        return updated;
+      });
+      
+      // Notify parent component about the update
+      if (onCoParentUpdate) {
+        onCoParentUpdate();
+      }
+      
       setOpenDeleteDialog(false);
       setSelectedCoParent(null);
+      setLoading(false);
       setSnackbar({
         open: true,
         message: 'Co-parent removed successfully',
@@ -117,9 +215,10 @@ export default function CoParentList() {
       });
     } catch (error: any) {
       console.error('Error removing co-parent:', error);
+      setLoading(false);
       setSnackbar({
         open: true,
-        message: 'Failed to remove co-parent',
+        message: 'Failed to remove co-parent: ' + error.message,
         severity: 'error'
       });
     }
@@ -319,16 +418,27 @@ export default function CoParentList() {
             Current Co-Parents
           </Typography>
           
-          <Button
-            variant="contained"
-            color="error"
-            startIcon={<RefreshIcon />}
-            onClick={handleFixCoParentRelationship}
-            disabled={loading}
-            sx={{ fontWeight: 'bold' }}
-          >
-            修复共享儿童问题
-          </Button>
+          <Box>
+            <IconButton 
+              color="primary" 
+              onClick={handleRefresh} 
+              disabled={loading} 
+              title="Refresh list"
+              sx={{ mr: 1 }}
+            >
+              <RefreshIcon />
+            </IconButton>
+            <Button
+              variant="contained"
+              color="error"
+              startIcon={<RefreshIcon />}
+              onClick={handleFixCoParentRelationship}
+              disabled={loading}
+              sx={{ fontWeight: 'bold' }}
+            >
+              修复共享儿童问题
+            </Button>
+          </Box>
         </Box>
 
         {coParents && coParents.length > 0 ? (

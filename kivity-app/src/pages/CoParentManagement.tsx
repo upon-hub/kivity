@@ -1,29 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Container,
   Typography,
   Paper,
   Button,
-  Divider,
   Alert,
   useTheme,
   useMediaQuery,
-  Card,
-  CardContent,
-  Grid,
   Tabs,
-  Tab
+  Tab,
+  Grid
 } from '@mui/material';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import CoParentInvitations from '../components/CoParent/CoParentInvitations';
 import CoParentList from '../components/CoParent/CoParentList';
-import CoParentRepairTool from '../components/CoParent/CoParentRepairTool';
-import CoParentDiagnostics from '../components/CoParent/CoParentDiagnostics';
-import DirectCoParentService from '../components/CoParent/DirectCoParentService';
-import UserCoParentRepair from '../components/CoParent/UserCoParentRepair';
-import { LockOutlined, StarOutlined, BugReport } from '@mui/icons-material';
+import AdminCoParentFix from '../components/CoParent/AdminCoParentFix';
+import { LockOutlined, StarOutlined, Info as InfoIcon, PeopleAlt } from '@mui/icons-material';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -43,7 +37,7 @@ function TabPanel(props: TabPanelProps) {
       {...other}
     >
       {value === index && (
-        <Box sx={{ pt: 3 }}>
+        <Box sx={{ pt: 2 }}>
           {children}
         </Box>
       )}
@@ -51,17 +45,15 @@ function TabPanel(props: TabPanelProps) {
   );
 }
 
-const CoParentManagement: React.FC = () => {
+export default function CoParentManagement() {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const { user, userProfile, isAdmin } = useAuth();
-  const navigate = useNavigate();
-  const [showAdminTools, setShowAdminTools] = useState(false);
-  const [activeTab, setActiveTab] = useState(0);
+  const { userProfile, isAdmin } = useAuth();
+  const [tabValue, setTabValue] = useState(0);
+  const [coParentUpdated, setCoParentUpdated] = useState(0);
   const isPremium = userProfile?.isPremium === true;
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
-    setActiveTab(newValue);
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
+    setTabValue(newValue);
   };
 
   // If user is not premium, show upgrade message
@@ -78,13 +70,27 @@ const CoParentManagement: React.FC = () => {
             Premium Feature
           </Typography>
           <Typography variant="body1" paragraph>
-            Co-parent management is a premium feature that allows you to share child activities and schedules with other caregivers.
+            Co-parent management allows you to share child activities and schedules with other caregivers.
+            This helps you coordinate your children's activities with ex-partners, grandparents, or other guardians.
           </Typography>
+          
+          <Box sx={{ mt: 3, mb: 3 }}>
+            <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+              With Premium, you can:
+            </Typography>
+            <Box component="ul" sx={{ textAlign: 'left', display: 'inline-block' }}>
+              <li>Share children's schedules with other caregivers</li>
+              <li>Coordinate activities between households</li>
+              <li>Keep all caregivers updated on schedule changes</li>
+              <li>Ensure consistency for your child across different homes</li>
+            </Box>
+          </Box>
+          
           <Button 
             variant="contained" 
             color="primary"
             component={RouterLink}
-            to="/premium"
+            to="/premium-upgrade"
             size="large"
             sx={{ mt: 2 }}
             startIcon={<StarOutlined />}
@@ -98,9 +104,14 @@ const CoParentManagement: React.FC = () => {
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      <Typography variant="h4" gutterBottom>
-        Co-Parent Management
-      </Typography>
+      <Box sx={{ mb: 4 }}>
+        <Typography variant="h4" gutterBottom>
+          Co-Parent Management
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Coordinate your children's schedules with other caregivers
+        </Typography>
+      </Box>
       
       <Paper
         elevation={0}
@@ -112,90 +123,95 @@ const CoParentManagement: React.FC = () => {
           borderRadius: 2
         }}
       >
-        <Typography variant="h6" gutterBottom>
-          About Co-Parenting
-        </Typography>
-        <Typography variant="body1">
-          Co-parenting allows you to share child activities and schedules with other caregivers.
-          Send invitations to other parents or guardians to establish a co-parenting relationship.
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+          <PeopleAlt sx={{ mt: 1 }} />
+          <Box>
+            <Typography variant="h6" gutterBottom>
+              About Co-Parenting
+            </Typography>
+            <Typography variant="body2">
+              Co-parenting allows you to share your children's activities and schedules with other caregivers.
+              Invite another parent, grandparent, or guardian to establish a co-parenting relationship.
+              Once connected, you'll both see shared children's activities and can coordinate schedules.
+            </Typography>
+          </Box>
+        </Box>
       </Paper>
 
-      <Paper sx={{ p: 3, mb: 3 }}>
-        <Tabs value={activeTab} onChange={handleTabChange} aria-label="co-parent management tabs">
-          <Tab label="Co-Parent Management" />
-          <Tab label="Troubleshooting" />
-          {isAdmin && <Tab label="Admin Tools" />}
-        </Tabs>
+      <Paper sx={{ p: 0, mb: 3, overflow: 'hidden', borderRadius: 2 }}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: theme.palette.background.default }}>
+          <Tabs 
+            value={tabValue} 
+            onChange={handleTabChange} 
+            aria-label="co-parent management tabs"
+            variant="fullWidth"
+          >
+            <Tab label="Invitations" />
+            <Tab label="Current Co-Parents" />
+            {isAdmin && <Tab label="Admin Tools" />}
+          </Tabs>
+        </Box>
         
-        {/* Management Tab */}
-        <TabPanel value={activeTab} index={0}>
-          <Grid container spacing={3}>
-            <Grid item xs={12} md={6}>
-              <Paper sx={{ p: 3, mb: 3 }}>
-                <Typography variant="h5" gutterBottom>
-                  Send Invitations
-                </Typography>
-                <Typography variant="body2" paragraph>
-                  Invite another parent to access and manage your children's activities.
-                </Typography>
-                <CoParentInvitations />
-              </Paper>
-            </Grid>
-            
-            <Grid item xs={12} md={6}>
-              <Paper sx={{ p: 3, mb: 3 }}>
-                <Typography variant="h5" gutterBottom>
-                  Tools
-                </Typography>
-                <Typography variant="body2" paragraph>
-                  Use these tools to manage and fix co-parent relationships.
-                </Typography>
-                <CoParentRepairTool />
-                <UserCoParentRepair />
-              </Paper>
-            </Grid>
-          </Grid>
-
-          <Paper sx={{ p: 3, mt: 2 }}>
-            <Typography variant="h5" gutterBottom>
-              Current Co-Parents
-            </Typography>
-            <CoParentList />
-          </Paper>
+        {/* Invitations Tab */}
+        <TabPanel value={tabValue} index={0}>
+          <Box sx={{ p: 3 }}>
+            <CoParentInvitations onCoParentUpdate={() => setCoParentUpdated(prev => prev + 1)} />
+          </Box>
         </TabPanel>
         
-        {/* Troubleshooting Tab */}
-        <TabPanel value={activeTab} index={1}>
-          <Paper sx={{ p: 3 }}>
-            <Typography variant="h5" gutterBottom sx={{ display: 'flex', alignItems: 'center' }}>
-              <BugReport sx={{ mr: 1 }} />
-              Co-Parent Diagnostics & Repair
-            </Typography>
-            <Typography variant="body2" paragraph>
-              If you're having issues with a co-parent relationship, use this tool to diagnose and fix problems.
-            </Typography>
-            <CoParentDiagnostics />
-          </Paper>
+        {/* Current Co-Parents Tab */}
+        <TabPanel value={tabValue} index={1}>
+          <Box sx={{ p: 3 }}>
+            <CoParentList key={`coparent-list-${coParentUpdated}`} onCoParentUpdate={() => setCoParentUpdated(prev => prev + 1)} />
+          </Box>
         </TabPanel>
         
         {/* Admin Tools Tab - Only visible for admins */}
         {isAdmin && (
-          <TabPanel value={activeTab} index={2}>
-            <Box sx={{ mt: 3 }}>
-              <Typography variant="h6" color="error">
+          <TabPanel value={tabValue} index={2}>
+            <Box sx={{ p: 3 }}>
+              <Typography variant="h6" color="error" gutterBottom>
                 Administrator Tools
               </Typography>
-              <Alert severity="warning" sx={{ my: 2 }}>
+              <Alert severity="warning" sx={{ mb: 3 }}>
                 These tools bypass normal security rules and can potentially break data relationships if used incorrectly.
               </Alert>
-              <DirectCoParentService />
+              <AdminCoParentFix />
             </Box>
           </TabPanel>
         )}
       </Paper>
+      
+      <Box sx={{ mt: 4, mb: 2 }}>
+        <Paper sx={{ p: 3, borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+            <InfoIcon color="info" />
+            <Box>
+              <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
+                Tips for Successful Co-Parenting
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={12} md={6}>
+                  <Typography variant="body2" paragraph>
+                    • Always ensure the email address is correct before sending an invitation
+                  </Typography>
+                  <Typography variant="body2" paragraph>
+                    • If the other parent doesn't see your invitation, ask them to check their account with the email you used
+                  </Typography>
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Typography variant="body2" paragraph>
+                    • You can remove a co-parent relationship at any time
+                  </Typography>
+                  <Typography variant="body2">
+                    • Each child can be shared with multiple co-parents
+                  </Typography>
+                </Grid>
+              </Grid>
+            </Box>
+          </Box>
+        </Paper>
+      </Box>
     </Container>
   );
-};
-
-export default CoParentManagement; 
+} 

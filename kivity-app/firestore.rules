@@ -28,15 +28,12 @@ service cloud.firestore {
       // Get the user's profile to check if they have access to this child through co-parenting
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       
-      // If user has co-parent entries, check if the child ID is in any of them
+      // If user has co-parent entries, check if the child ID is in any of their sharedChildren arrays
       return userDoc != null && 
              userDoc.coParents != null && 
              userDoc.coParents.size() > 0 &&
-             userDoc.coParents.hasAny(function(cp) { 
-               return cp.sharedChildren != null && 
-                     cp.sharedChildren is list && 
-                     cp.sharedChildren.hasAny([childId]);
-             });
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)/coParents) &&
+             childId in userDoc.coParents[0].sharedChildren;
     }
     
     // Check if a user has access to a child (either as parent or co-parent)
@@ -70,14 +67,14 @@ service cloud.firestore {
                         resource.data.coParents is list &&
                         request.resource.data.coParents is list &&
                         
-                        // Check if updating user's entry is removed in the update
-                        resource.data.coParents.hasAny(function(cp) { return cp.userId == request.auth.uid; }) &&
+                        // Check if updating user's entry exists in current array
+                        resource.data.coParents[0].userId == request.auth.uid &&
                         
                         // Count the co-parents before and after to confirm removal
                         resource.data.coParents.size() > request.resource.data.coParents.size() &&
                         
                         // Make sure we're only removing our own entry
-                        !request.resource.data.coParents.hasAny(function(cp) { return cp.userId == request.auth.uid; })
+                        !(request.resource.data.coParents[0].userId == request.auth.uid)
                       )
                     );
     }
@@ -103,7 +100,7 @@ service cloud.firestore {
                    (isAdmin() || 
                     resource.data.parentId == request.auth.uid ||
                     (resource.data.childId != null && hasChildAccess(resource.data.childId)) ||
-                    (resource.data.children != null && resource.data.children.hasAny(cid => hasChildAccess(cid))));
+                    (resource.data.children != null && resource.data.childId in resource.data.children));
       
       // Allow write if user is parent of the child
       allow create: if isLoggedIn() && 

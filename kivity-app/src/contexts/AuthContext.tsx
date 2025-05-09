@@ -31,6 +31,7 @@ interface AuthContextType {
   updateUserDisplayName: (displayName: string) => Promise<void>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   updateUserProfile: (data: {firstName?: string, lastName?: string}) => Promise<void>;
+  refreshUserData: () => Promise<void>;
 }
 
 // Create the Auth context
@@ -47,6 +48,7 @@ const AuthContext = createContext<AuthContextType>({
   updateUserDisplayName: async () => { throw new Error('Not implemented'); },
   updatePassword: async () => { throw new Error('Not implemented'); },
   updateUserProfile: async () => { throw new Error('Not implemented'); },
+  refreshUserData: async () => { throw new Error('Not implemented'); },
 });
 
 // Export a hook to use the Auth context
@@ -318,6 +320,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Function to refresh user data
+  const refreshUserData = async (): Promise<void> => {
+    if (user) {
+      try {
+        console.log('Refreshing user profile data for:', user.uid);
+        const profile = await getUserProfile(user.uid);
+        console.log('Refreshed profile data:', profile);
+        setUserProfile(profile);
+        
+        // Check if admin based on profile and email
+        setIsAdmin(checkIfAdmin(user.email, profile));
+      } catch (error) {
+        console.error('Error refreshing user profile:', error);
+        throw error;
+      }
+    }
+  };
+
   const value = {
     user,
     userProfile,
@@ -331,6 +351,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateUserDisplayName,
     updatePassword,
     updateUserProfile,
+    refreshUserData
   };
 
   return (

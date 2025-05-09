@@ -9,26 +9,20 @@ import {
   DialogActions,
   TextField,
   FormControl,
-  FormControlLabel,
-  Checkbox,
   List,
   ListItem,
   ListItemText,
   ListItemSecondaryAction,
   IconButton,
   Chip,
-  Divider,
   Alert,
   CircularProgress,
-  Paper,
   useTheme,
   Tab,
   Tabs,
-  Grid,
   InputLabel,
   Select,
   MenuItem,
-  SelectChangeEvent,
   Snackbar,
   useMediaQuery
 } from '@mui/material';
@@ -37,8 +31,8 @@ import {
   Delete as DeleteIcon,
   Check as CheckIcon,
   Close as CloseIcon,
-  Email as EmailIcon,
-  AccessTime as TimeIcon
+  AccessTime as TimeIcon,
+  Refresh as RefreshIcon
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import { getChildProfiles } from '../../services/childProfileService';
@@ -56,17 +50,14 @@ import {
   doc, 
   updateDoc, 
   arrayRemove, 
-  arrayUnion, 
   collection, 
   query, 
   where, 
   getDocs, 
-  addDoc, 
   serverTimestamp,
   writeBatch
 } from 'firebase/firestore';
 import { db } from '../../config/firebase';
-import DirectCoParentService from './DirectCoParentService';
 import { Link as RouterLink } from 'react-router-dom';
 
 interface TabPanelProps {
@@ -95,7 +86,12 @@ const TabPanel = (props: TabPanelProps) => {
   );
 };
 
-const CoParentInvitations: React.FC = () => {
+// Add interface for props
+interface CoParentInvitationsProps {
+  onCoParentUpdate?: () => void;
+}
+
+const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpdate }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, userProfile, isAdmin } = useAuth();
@@ -136,6 +132,7 @@ const CoParentInvitations: React.FC = () => {
       if (user) {
         const sent = await getSentInvitations(user.uid);
         const received = await getReceivedInvitations(user.email || '');
+        console.log('Loaded invitations - Sent:', sent, 'Received:', received);
         setSentInvitations(sent);
         setReceivedInvitations(received);
       }
@@ -146,6 +143,12 @@ const CoParentInvitations: React.FC = () => {
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
+  };
+
+  const handleRefreshInvitations = async () => {
+    setLoading(true);
+    await loadInvitations();
+    setLoading(false);
   };
 
   const handleOpenDialog = () => {
@@ -186,6 +189,12 @@ const CoParentInvitations: React.FC = () => {
 
       setSuccess('Invitation sent successfully!');
       loadInvitations();
+      
+      // Notify parent component of the update
+      if (onCoParentUpdate) {
+        onCoParentUpdate();
+      }
+      
       setOpenDialog(false);
       setEmail('');
       setSelectedChild('');
@@ -205,6 +214,11 @@ const CoParentInvitations: React.FC = () => {
       await cancelInvitation(invitationId);
       loadInvitations();
       setSuccess('Invitation cancelled successfully');
+      
+      // Add notification to parent component after successful operation
+      if (onCoParentUpdate) {
+        onCoParentUpdate();
+      }
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -221,6 +235,11 @@ const CoParentInvitations: React.FC = () => {
       await updateInvitationStatus(invitationId, 'accepted');
       loadInvitations();
       setSuccess('Invitation accepted successfully');
+      
+      // Add notification to parent component after successful operation
+      if (onCoParentUpdate) {
+        onCoParentUpdate();
+      }
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -237,6 +256,11 @@ const CoParentInvitations: React.FC = () => {
       await updateInvitationStatus(invitationId, 'rejected');
       loadInvitations();
       setSuccess('Invitation rejected successfully');
+      
+      // Add notification to parent component after successful operation
+      if (onCoParentUpdate) {
+        onCoParentUpdate();
+      }
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -339,88 +363,6 @@ const CoParentInvitations: React.FC = () => {
     }
   };
 
-  // 修复共同父母关系的函数
-  // Function to repair co-parent relationship
-  const handleRepairCoParentRelationship = async () => {
-    if (!user) return;
-    
-    try {
-      setLoading(true);
-      
-      // 1. Get current user profile
-      // 获取当前用户资料
-      const currentUserProfile = await getUserProfile(user.uid);
-      if (!currentUserProfile) {
-        throw new Error('Current user profile not found');
-      }
-      
-      // 2. Get accepted invitations
-      // 获取已接受的邀请
-      const receivedInvitations = await getReceivedInvitations(user.email || '');
-      const acceptedInvitations = receivedInvitations.filter(inv => inv.status === 'accepted');
-      
-      if (acceptedInvitations.length === 0) {
-        setError('No accepted invitations found');
-        return;
-      }
-      
-      // 3. Process each accepted invitation
-      // 处理每个已接受的邀请
-      for (const invitation of acceptedInvitations) {
-        // Get original parent's profile
-        // 获取原始父母的资料
-        const originalParentProfile = await getUserProfile(invitation.senderId);
-        if (!originalParentProfile) continue;
-        
-        // Create co-parent entries
-        // 创建共同父母条目
-        const now = new Date().toISOString();
-        
-        // Entry for original parent's profile
-        // 原始父母资料中的条目
-        const coParentEntry = {
-          userId: user.uid,
-          email: user.email || '',
-          name: `${currentUserProfile.firstName || ''} ${currentUserProfile.lastName || ''}`.trim(),
-          sharedChildren: [invitation.childId],
-          since: now
-        };
-        
-        // Entry for co-parent's profile
-        // 共同父母资料中的条目
-        const originalParentEntry = {
-          userId: invitation.senderId,
-          email: invitation.senderEmail,
-          name: invitation.senderName,
-          sharedChildren: [invitation.childId],
-          since: now
-        };
-        
-        // Update original parent's profile
-        // 更新原始父母的资料
-        const originalParentRef = doc(db, 'users', invitation.senderId);
-        await updateDoc(originalParentRef, {
-          coParents: arrayUnion(coParentEntry)
-        });
-        
-        // Update co-parent's profile
-        // 更新共同父母的资料
-        const coParentRef = doc(db, 'users', user.uid);
-        await updateDoc(coParentRef, {
-          coParents: arrayUnion(originalParentEntry)
-        });
-      }
-      
-      setSuccess('Co-parent relationship repaired successfully! Please refresh the page.');
-      setTimeout(() => window.location.reload(), 2000);
-    } catch (error: any) {
-      console.error('Error repairing co-parent relationship:', error);
-      setError('修复时发生错误: ' + error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <Box sx={{ width: '100%' }}>
       <Box sx={{ borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -428,14 +370,25 @@ const CoParentInvitations: React.FC = () => {
           <Tab label="Sent Invitations" />
           <Tab label="Received Invitations" />
         </Tabs>
-        <Button 
-          variant="contained" 
-          startIcon={<SendIcon />} 
-          onClick={handleOpenDialog}
-          size={isMobile ? "small" : "medium"}
-        >
-          Send Invitation
-        </Button>
+        <Box>
+          <IconButton 
+            color="primary" 
+            onClick={handleRefreshInvitations} 
+            disabled={loading}
+            title="Refresh Invitations"
+            sx={{ mr: 1 }}
+          >
+            <RefreshIcon />
+          </IconButton>
+          <Button 
+            variant="contained" 
+            startIcon={<SendIcon />} 
+            onClick={handleOpenDialog}
+            size={isMobile ? "small" : "medium"}
+          >
+            Send Invitation
+          </Button>
+        </Box>
       </Box>
 
       {error && (
@@ -445,10 +398,6 @@ const CoParentInvitations: React.FC = () => {
       {success && (
         <Alert severity="success" sx={{ mt: 2 }}>{success}</Alert>
       )}
-      
-      <Box sx={{ mt: 2, mb: 2 }}>
-        <DirectCoParentService />
-      </Box>
       
       {isAdmin && (
         <Box sx={{ mt: 2, mb: 2 }}>
@@ -464,9 +413,90 @@ const CoParentInvitations: React.FC = () => {
         </Box>
       )}
 
+      {openDialog && (
+        <Dialog 
+          open={openDialog} 
+          onClose={handleCloseDialog}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle>
+            Invite Co-Parent
+          </DialogTitle>
+          <DialogContent>
+            {error && (
+              <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
+            )}
+            {success && (
+              <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>
+            )}
+            
+            <Box sx={{ mt: 2, mb: 3 }}>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                When you invite someone to be a co-parent:
+              </Typography>
+              <Box component="ul" sx={{ m: 0, pl: 2 }}>
+                <Box component="li" sx={{ mb: 0.5 }}>
+                  <Typography variant="body2">If they already have a Kivity account, they'll see the invitation here</Typography>
+                </Box>
+                <Box component="li">
+                  <Typography variant="body2">If they don't have an account yet, the system will invite them to create one</Typography>
+                </Box>
+              </Box>
+            </Box>
+            
+            <TextField
+              margin="normal"
+              fullWidth
+              label="Co-Parent Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter the email address of the other parent"
+              helperText="This should be the email they use (or will use) for their Kivity account"
+            />
+            
+            <FormControl fullWidth margin="normal">
+              <InputLabel>Child to Share</InputLabel>
+              <Select
+                value={selectedChild}
+                onChange={(e) => setSelectedChild(e.target.value as string)}
+                label="Child to Share"
+              >
+                {children.map((child) => (
+                  <MenuItem key={child.id} value={child.id}>
+                    {child.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={handleCloseDialog}>Cancel</Button>
+            <Button 
+              onClick={handleSendInvitation} 
+              variant="contained" 
+              color="primary"
+              disabled={!email || !selectedChild || loading}
+              startIcon={loading ? <CircularProgress size={20} /> : <SendIcon />}
+            >
+              Send Invitation
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+
       <TabPanel value={tabValue} index={0}>
         {sentInvitations.length === 0 ? (
-          <Typography variant="body1" sx={{ py: 2 }}>No sent invitations.</Typography>
+          <Box sx={{ py: 3, textAlign: 'center' }}>
+            <Typography variant="body1" sx={{ mb: 2 }}>No sent invitations yet.</Typography>
+            <Button 
+              variant="outlined" 
+              startIcon={<SendIcon />}
+              onClick={handleOpenDialog}
+            >
+              Send your first invitation
+            </Button>
+          </Box>
         ) : (
           <List>
             {sentInvitations.map((invitation) => (
@@ -581,124 +611,6 @@ const CoParentInvitations: React.FC = () => {
           </List>
         )}
       </TabPanel>
-      
-      <Box sx={{ mt: 3, mb: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <Typography variant="subtitle1" fontWeight="bold">
-          如果看不到共享儿童，请使用以下按钮修复：
-        </Typography>
-        
-        <Typography variant="body2" sx={{ mb: 1 }}>
-          由于Firebase安全规则限制，只有原始父母可以发送邀请，共同父母无法自动创建关系。您可以尝试修复现有关系或获取详细步骤。如果您看到"No accepted invitations"错误，请确保您使用正确的账户登录。
-          <br />
-          <i>Due to Firebase security rules, only the original parent can send invitations. Co-parents cannot automatically create relationships. If you see a "No accepted invitations" error, please make sure you're logged in with the correct account. The original parent (who owns the children) should send the invitation, and the co-parent should accept it.</i>
-        </Typography>
-        
-        <Button 
-          variant="contained" 
-          color="error" 
-          onClick={handleRepairCoParentRelationship}
-          disabled={loading}
-          sx={{ fontWeight: 'bold' }}
-        >
-          修复共同父母关系 / Repair Co-parent Relationship
-        </Button>
-        
-        <Typography variant="body2" color="text.secondary">
-          如果方法1不起作用，请使用方法2获取邀请步骤：
-        </Typography>
-        
-        <Button 
-          variant="contained" 
-          color="warning" 
-          onClick={async () => {
-            if (!user) return;
-            
-            try {
-              setLoading(true);
-              
-              // Get email from input or use current user's email
-              const parentEmail = prompt("请输入拥有儿童的父母邮箱 (Enter the email of the parent who has the children):");
-              if (!parentEmail) {
-                setError('邮箱是必填的 (Email is required)');
-                setLoading(false);
-                return;
-              }
-              
-              // Instead of trying to create invitations, show instructions
-              setSuccess(`
-                由于安全限制，我们无法代表父母自动创建邀请。请按照以下步骤操作：
-                
-                1. 请联系邮箱为 ${parentEmail} 的父母
-                2. 请他们登录此应用并为您发送邀请
-                3. 他们需要点击"Send Invitation"按钮并输入您的邮箱：${user.email || ''}
-                4. 一旦您收到邀请，请点击"接受"按钮
-                5. 然后使用"方法1"按钮修复关系
-                
-                Due to security restrictions, we cannot automatically create invitations on behalf of the parent. Please follow these steps:
-                
-                1. Contact the parent with email ${parentEmail}
-                2. Ask them to log in to this app and send you an invitation
-                3. They should click the "Send Invitation" button and enter your email: ${user.email || ''}
-                4. Once you receive the invitation, click the "Accept" button
-                5. Then use the "Method 1" button to fix the relationship
-              `);
-              
-              setLoading(false);
-            } catch (error: any) {
-              console.error('Error:', error);
-              setError('错误: ' + error.message);
-              setLoading(false);
-            }
-          }}
-          disabled={loading}
-          sx={{ fontWeight: 'bold' }}
-        >
-          方法2: 显示邀请步骤指引
-        </Button>
-      </Box>
-
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
-        <DialogTitle>Invite Co-Parent</DialogTitle>
-        <DialogContent>
-          {error && (
-            <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
-          )}
-          {success && (
-            <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>
-          )}
-          <TextField
-            margin="normal"
-            fullWidth
-            label="Co-Parent Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <FormControl fullWidth margin="normal">
-            <InputLabel>Child</InputLabel>
-            <Select
-              value={selectedChild}
-              onChange={(e) => setSelectedChild(e.target.value as string)}
-              label="Child"
-            >
-              {children.map((child) => (
-                <MenuItem key={child.id} value={child.id}>
-                  {child.name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
-          <Button 
-            onClick={handleSendInvitation} 
-            variant="contained" 
-            disabled={!email || !selectedChild || loading}
-          >
-            {loading ? <CircularProgress size={24} /> : 'Send Invitation'}
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       <Snackbar
         open={!!error || !!success}

@@ -108,7 +108,24 @@ export const getSentInvitations = async (userId: string): Promise<CoParentInvita
     );
     const querySnapshot = await getDocs(q);
     
-    return querySnapshot.docs.map(docToInvitation);
+    // 过滤掉已移除的邀请
+    const invitations = querySnapshot.docs.map(docToInvitation);
+    
+    // 处理重复邀请 - 按childId和recipientEmail分组，只保留最新的一个
+    const groupedInvitations: { [key: string]: CoParentInvitation } = {};
+    
+    invitations.forEach(inv => {
+      const key = `${inv.childId}-${inv.recipientEmail}`;
+      
+      // 如果是新的键或者是同一组中更新的邀请，则替换
+      if (!groupedInvitations[key] || 
+          (new Date(inv.updatedAt) > new Date(groupedInvitations[key].updatedAt))) {
+        groupedInvitations[key] = inv;
+      }
+    });
+    
+    // 过滤掉状态为removed的邀请
+    return Object.values(groupedInvitations).filter(inv => inv.status !== 'removed');
   } catch (error) {
     console.error('Error getting sent invitations:', error);
     throw error;
@@ -126,7 +143,24 @@ export const getReceivedInvitations = async (userEmail: string): Promise<CoParen
     );
     const querySnapshot = await getDocs(q);
     
-    return querySnapshot.docs.map(docToInvitation);
+    // 获取所有邀请
+    const invitations = querySnapshot.docs.map(docToInvitation);
+    
+    // 处理重复邀请 - 按childId和senderId分组，只保留最新的一个
+    const groupedInvitations: { [key: string]: CoParentInvitation } = {};
+    
+    invitations.forEach(inv => {
+      const key = `${inv.childId}-${inv.senderId}`;
+      
+      // 如果是新的键或者是同一组中更新的邀请，则替换
+      if (!groupedInvitations[key] || 
+          (new Date(inv.updatedAt) > new Date(groupedInvitations[key].updatedAt))) {
+        groupedInvitations[key] = inv;
+      }
+    });
+    
+    // 过滤掉状态为removed的邀请
+    return Object.values(groupedInvitations).filter(inv => inv.status !== 'removed');
   } catch (error) {
     console.error('Error getting received invitations:', error);
     throw error;
@@ -393,9 +427,7 @@ export const updateSharedChildren = async (
 
 /**
  * Remove a co-parent relationship
- * This function only updates the current user's document, which is always permitted.
- * While it doesn't remove the entry from the other user's document (due to permissions),
- * it still effectively breaks the relationship from the current user's perspective.
+ * This function updates the current user's document and attempts to update invitations
  */
 export const removeCoParent = async (userId: string, coParentUserId: string): Promise<boolean> => {
   console.log(`Removing co-parent relationship for current user ${userId} with co-parent ${coParentUserId}`);
@@ -416,6 +448,9 @@ export const removeCoParent = async (userId: string, coParentUserId: string): Pr
       return true; // Already removed, so consider this successful
     }
 
+    // Store the email for invitations update
+    const coParentEmail = coParentEntry.email;
+
     // Remove the co-parent entry from the user's profile
     const userRef = doc(db, 'users', userId);
     await updateDoc(userRef, {
@@ -423,6 +458,79 @@ export const removeCoParent = async (userId: string, coParentUserId: string): Pr
     });
 
     console.log(`Successfully removed co-parent ${coParentUserId} from user ${userId}'s profile`);
+    
+    // Try to remove from the other party as well (this may fail due to security rules, but we try)
+    try {
+      // Get the co-parent profile
+      const coParentProfile = await getUserProfile(coParentUserId);
+      if (coParentProfile && coParentProfile.coParents) {
+        // Find the entry for this user
+        const userEntry = coParentProfile.coParents.find((cp: CoParentEntry) => cp.userId === userId);
+        if (userEntry) {
+          // Remove this user from the co-parent's profile
+          const coParentRef = doc(db, 'users', coParentUserId);
+          await updateDoc(coParentRef, {
+            coParents: arrayRemove(userEntry)
+          });
+          console.log(`Successfully removed user ${userId} from co-parent ${coParentUserId}'s profile`);
+        }
+      }
+    } catch (error) {
+      console.warn('Could not update co-parent document. This is expected due to security rules.');
+      // Continue execution even if this fails
+    }
+    
+    // Update invitations' status to removed
+    try {
+      if (coParentEmail) {
+        console.log(`Updating invitation statuses between ${userId} and ${coParentEmail}`);
+        
+        // Get invitations where current user is the sender
+        const sentQuery = query(
+          collection(db, INVITATIONS_COLLECTION),
+          where('senderId', '==', userId),
+          where('recipientEmail', '==', coParentEmail)
+        );
+        
+        const sentSnapshots = await getDocs(sentQuery);
+        
+        // Get invitations where current user is the recipient
+        const receivedQuery = query(
+          collection(db, INVITATIONS_COLLECTION),
+          where('recipientEmail', '==', userProfile.email),
+          where('senderId', '==', coParentUserId)
+        );
+        
+        const receivedSnapshots = await getDocs(receivedQuery);
+        
+        // Combine all invitations to update
+        const invitationsToUpdate: { id: string }[] = [];
+        
+        sentSnapshots.forEach(doc => {
+          invitationsToUpdate.push({ id: doc.id });
+        });
+        
+        receivedSnapshots.forEach(doc => {
+          invitationsToUpdate.push({ id: doc.id });
+        });
+        
+        console.log(`Found ${invitationsToUpdate.length} invitations to update`);
+        
+        // Update all invitations to 'removed' status
+        for (const invitation of invitationsToUpdate) {
+          const invitationRef = doc(db, INVITATIONS_COLLECTION, invitation.id);
+          await updateDoc(invitationRef, {
+            status: 'removed',
+            updatedAt: new Date().toISOString()
+          });
+          console.log(`Updated invitation ${invitation.id} status to 'removed'`);
+        }
+      }
+    } catch (error) {
+      console.warn('Could not update invitations:', error);
+      // Continue execution even if this fails
+    }
+    
     return true;
   } catch (error) {
     console.error(`Error removing co-parent:`, error);
@@ -456,26 +564,36 @@ export const adminManageCoParent = async (
       coParentId
     });
     
-    // Local fallback implementation - for development without cloud functions
-    // Comment this out when cloud functions are properly deployed
-    if (process.env.NODE_ENV === 'development' || !functions) {
-      console.log('Using local fallback implementation for adminManageCoParent');
-      return await localAdminManageCoParent(action, userId, coParentEmail, childId, coParentId);
+    // Always use cloud functions in production
+    if (process.env.NODE_ENV !== 'development' || functions) {
+      console.log('Using cloud function for adminManageCoParent');
+      try {
+        const manageCoParentRelationship = httpsCallable(functions, 'manageCoParentRelationship');
+        
+        const result = await manageCoParentRelationship({
+          action,
+          userId,
+          coParentEmail,
+          childId,
+          coParentId
+        });
+        
+        console.log('Admin co-parent management result:', result.data);
+        return result.data as { success: boolean; message: string };
+      } catch (error) {
+        console.error('Error calling cloud function:', error);
+        // If cloud function fails, don't fall back to local implementation in production
+        if (process.env.NODE_ENV !== 'development') {
+          throw error;
+        }
+        // Only fall back in development mode
+        console.warn('Falling back to local implementation due to error');
+      }
     }
     
-    // Cloud function implementation
-    const manageCoParentRelationship = httpsCallable(functions, 'manageCoParentRelationship');
-    
-    const result = await manageCoParentRelationship({
-      action,
-      userId,
-      coParentEmail,
-      childId,
-      coParentId
-    });
-    
-    console.log('Admin co-parent management result:', result.data);
-    return result.data as { success: boolean; message: string };
+    // Local fallback implementation for development without cloud functions
+    console.log('Using local fallback implementation for adminManageCoParent');
+    return await localAdminManageCoParent(action, userId, coParentEmail, childId, coParentId);
   } catch (error) {
     console.error('Error in admin co-parent management:', error);
     const message = error instanceof Error ? error.message : 'Unknown error occurred';

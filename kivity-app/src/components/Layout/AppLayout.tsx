@@ -112,17 +112,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   const navigationItems = [
     { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-    { text: 'Calendar', icon: <EventIcon />, path: '/calendar' },
     { text: 'Children', icon: <ChildCareIcon />, path: '/children' },
     { text: 'Activities', icon: <SportsIcon />, path: '/activities' },
+    { text: 'Calendar', icon: <CalendarIcon />, path: '/calendar' },
     { text: 'Co-Parents', icon: <PersonIcon />, path: '/co-parent-management' },
     { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
-    { text: 'About', icon: <InfoIcon />, path: '/about' },
-    { text: 'Profile', icon: <PersonIcon />, path: '/profile' },
-    ...(isAdmin ? [
-      { text: 'Admin Tools', icon: <AdminPanelSettingsIcon />, path: '/admin-tools' },
-      { text: 'Admin Panel', icon: <AdminPanelSettingsIcon />, path: '/admin-panel' }
-    ] : []),
   ];
 
   const drawer = (

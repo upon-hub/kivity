@@ -24,7 +24,8 @@ import {
   Timestamp,
   arrayUnion as firestoreArrayUnion,
   arrayRemove as firestoreArrayRemove,
-  writeBatch
+  writeBatch,
+  runTransaction as firestoreRunTransaction
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
@@ -96,7 +97,8 @@ export {
   Timestamp,
   firestoreArrayUnion as arrayUnion,
   firestoreArrayRemove as arrayRemove,
-  writeBatch
+  writeBatch,
+  firestoreRunTransaction as runTransaction
 };
 export type { Timestamp as TimestampType };
 

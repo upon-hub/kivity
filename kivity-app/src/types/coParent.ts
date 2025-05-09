@@ -6,7 +6,7 @@ export interface CoParentInvitation {
   recipientEmail: string;
   childId: string;
   childName: string;
-  status: 'pending' | 'accepted' | 'rejected';
+  status: 'pending' | 'accepted' | 'rejected' | 'removed' | 'expired';
   createdAt: string;
   updatedAt: string;
 }

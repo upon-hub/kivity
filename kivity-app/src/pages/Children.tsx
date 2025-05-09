@@ -1,497 +1,481 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { 
-  Box, 
-  Typography, 
-  Button, 
-  Paper, 
-  TextField, 
-  Grid, 
-  Card, 
-  CardContent, 
-  CardActions, 
-  Dialog, 
-  DialogTitle, 
-  DialogContent, 
-  DialogActions,
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Button,
+  Typography,
+  Grid,
+  Card,
+  CardContent,
   IconButton,
-  Divider,
-  Avatar,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
   FormControl,
   InputLabel,
   Select,
   MenuItem,
+  Paper,
   Snackbar,
   Alert,
-  useTheme,
-  useMediaQuery,
-  Fab,
-  CircularProgress,
+  AlertColor,
+  Tooltip,
   Chip
 } from '@mui/material';
-import { 
-  Add as AddIcon, 
-  Edit as EditIcon, 
-  Delete as DeleteIcon,
-  Close as CloseIcon
+import {
+  Add as AddIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
-import { 
-  getChildProfiles, 
-  addChild,
-  updateChildProfile, 
-  deleteChildProfile,
-  getAllAccessibleChildProfiles 
-} from '../services/childProfileService';
+import { addChild, updateChild, deleteChild } from '../services/childProfileService';
 import { Child } from '../types/child';
-import { deepOrange, deepPurple, blue, pink, green } from '@mui/material/colors';
-import { collection, query, where, getDocs, doc, getDoc, updateDoc, arrayRemove, arrayUnion } from '../config/firebase';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import CoParentList from '../components/CoParent/CoParentList';
-import CoParentInvitations from '../components/CoParent/CoParentInvitations';
-import { UserProfile } from '../types/user';
-import { ChildProfile } from '../types/child';
-import { CoParent, CoParentEntry, CoParentInvitation } from '../types/coParent';
-import CoParentRepairTool from '../components/CoParent/CoParentRepairTool';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useTheme, useMediaQuery } from '@mui/material';
 
-// Define colors for child profiles
+type SnackbarState = {
+  open: boolean;
+  message: string;
+  severity: AlertColor;
+};
+
 const colors = [
-  { name: 'Blue', value: blue[500] },
-  { name: 'Pink', value: pink[500] },
-  { name: 'Purple', value: deepPurple[500] },
-  { name: 'Orange', value: deepOrange[500] },
-  { name: 'Green', value: green[500] }
+  { name: 'Red', value: '#f44336' },
+  { name: 'Pink', value: '#e91e63' },
+  { name: 'Purple', value: '#9c27b0' },
+  { name: 'Deep Purple', value: '#673ab7' },
+  { name: 'Indigo', value: '#3f51b5' },
+  { name: 'Blue', value: '#2196f3' },
+  { name: 'Light Blue', value: '#03a9f4' },
+  { name: 'Cyan', value: '#00bcd4' },
+  { name: 'Teal', value: '#009688' },
+  { name: 'Green', value: '#4caf50' },
+  { name: 'Light Green', value: '#8bc34a' },
+  { name: 'Lime', value: '#cddc39' },
+  { name: 'Yellow', value: '#ffeb3b' },
+  { name: 'Amber', value: '#ffc107' },
+  { name: 'Orange', value: '#ff9800' },
+  { name: 'Deep Orange', value: '#ff5722' },
+  { name: 'Brown', value: '#795548' },
+  { name: 'Grey', value: '#9e9e9e' },
+  { name: 'Blue Grey', value: '#607d8b' }
 ];
 
-// Empty child template for new entries
-const emptyChild: Omit<Child, 'id' | 'parentId' | 'createdAt'> = {
+const initialChildState: Child = {
   name: '',
   age: 0,
   gender: 'other',
-  school: '',
-  grade: '',
-  interests: [],
-  notes: '',
-  colorCode: blue[500],
-  color: blue[500],
+  colorCode: '#3f51b5',
+  color: '#3f51b5',
+  parentId: '',
+  createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString()
 };
 
 const Children: React.FC = () => {
-  const { user, userProfile } = useAuth();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
-  
-  const [children, setChildren] = useState<Child[]>([]);
-  const [openAddDialog, setOpenAddDialog] = useState(false);
-  const [openEditDialog, setOpenEditDialog] = useState(false);
-  const [currentChild, setCurrentChild] = useState<any>(emptyChild);
-  const [interestsInput, setInterestsInput] = useState('');
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
-  const [loading, setLoading] = useState(true);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [childToDelete, setChildToDelete] = useState<string | null>(null);
-
-  // Debugging section - add this at the end
+  const { user, userProfile } = useAuth();
   const [showDebug, setShowDebug] = useState(false);
+  
   const toggleDebug = () => setShowDebug(!showDebug);
-
-  // Double-check database directly to verify children
+  
+  // Component state
+  const [children, setChildren] = useState<Child[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [directDbChildren, setDirectDbChildren] = useState<any[]>([]);
+  
+  // Child form state
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [currentChild, setCurrentChild] = useState<Child>({...initialChildState});
+  const [deleteId, setDeleteId] = useState('');
+  const [interestsInput, setInterestsInput] = useState('');
+  
+  // Notification state
+  const [snackbar, setSnackbar] = useState<SnackbarState>({
+    open: false,
+    message: '',
+    severity: 'success'
+  });
   
   const checkDatabaseDirectly = async () => {
     if (!user) return;
     
     try {
-      console.log('Checking database directly for children');
+      // Perform a direct Firestore query to get all children for this user
+      const childrenRef = collection(db, 'children');
+      const q = query(childrenRef, where('parentId', '==', user.uid));
+      const querySnapshot = await getDocs(q);
       
-      // Get direct reference to childProfiles collection
-      const childrenRef = collection(db, 'childProfiles');
-      const childrenQuery = query(childrenRef, where("parentId", "==", user.uid));
-      const childrenSnapshot = await getDocs(childrenQuery);
+      const dbChildren: any[] = [];
+      querySnapshot.forEach((doc) => {
+        dbChildren.push({
+          id: doc.id,
+          ...doc.data()
+        });
+      });
       
-      const childrenData = childrenSnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      
-      console.log('Direct DB check - children found:', childrenData.length);
-      setDirectDbChildren(childrenData);
+      setDirectDbChildren(dbChildren);
+      console.log('Direct DB check found:', dbChildren.length, 'children');
     } catch (error) {
       console.error('Error in direct DB check:', error);
     }
   };
-
-  // Fetch children data from Firebase
-  useEffect(() => {
-    fetchChildren();
-  }, [user]);
-
-  // Extract fetchChildren function to be able to call it elsewhere
+  
   const fetchChildren = async () => {
-    if (!user) {
-      console.log('Children: No user found, skipping data fetch');
-      return;
-    }
+    if (!user) return;
     
     try {
-      console.log('Children: Starting to fetch children data');
-      setLoading(true);
+      // Perform a direct Firestore query to get all children for this user
+      const childrenRef = collection(db, 'children');
+      const q = query(childrenRef, where('parentId', '==', user.uid));
+      const querySnapshot = await getDocs(q);
       
-      // Add a small delay to ensure Firestore has time to update
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      console.log('Children: Fetching children for user:', user.uid);
-      // Use the new function to get both owned and shared children
-      const childrenData = await getAllAccessibleChildProfiles(user.uid);
-      console.log('Children: Fetched children data:', childrenData ? 
-        childrenData.map(c => ({ id: c.id, name: c.name, isShared: c.parentId !== user.uid })) : 'No data');
-      
-      setChildren(childrenData || []);
-    } catch (error) {
-      console.error('Children: Error fetching children:', error);
-      setSnackbar({ 
-        open: true, 
-        message: 'Failed to load children profiles. Please try again.', 
-        severity: 'error' 
+      const dbChildren: Child[] = [];
+      querySnapshot.forEach((doc) => {
+        dbChildren.push({
+          id: doc.id,
+          ...doc.data() as Omit<Child, 'id'>
+        });
       });
-    } finally {
-      setLoading(false);
+      
+      setChildren(dbChildren);
+      console.log('Fetched children:', dbChildren.length);
+    } catch (error) {
+      console.error('Error fetching children:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error loading children profiles',
+        severity: 'error'
+      });
     }
   };
+  
+  useEffect(() => {
+    if (user) {
+      fetchChildren();
+    }
+  }, []);
 
   const handleAddDialogOpen = () => {
-    console.log('Children: Opening Add Dialog');
-    setCurrentChild(emptyChild);
+    setCurrentChild({...initialChildState});
     setInterestsInput('');
-    setOpenAddDialog(true);
+    setAddDialogOpen(true);
   };
 
   const handleEditDialogOpen = (child: Child) => {
-    setCurrentChild(child);
+    setCurrentChild({...child});
     setInterestsInput(child.interests?.join(', ') || '');
-    setOpenEditDialog(true);
+    setEditDialogOpen(true);
   };
 
   const handleDialogClose = () => {
-    console.log('Children: Closing Dialog');
-    setOpenAddDialog(false);
-    setOpenEditDialog(false);
+    setAddDialogOpen(false);
+    setEditDialogOpen(false);
+    setCurrentChild({...initialChildState});
+    setInterestsInput('');
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    if (name === 'age') {
-      setCurrentChild({ ...currentChild, [name]: parseInt(value) || 0 });
-    } else if (name === 'interests') {
+    
+    if (name === 'interests') {
       setInterestsInput(value);
     } else {
-      setCurrentChild({ ...currentChild, [name]: value });
+      setCurrentChild(prev => ({
+        ...prev,
+        [name]: name === 'age' ? Number(value) || 0 : value
+      }));
     }
   };
 
   const handleSelectChange = (e: any) => {
     const { name, value } = e.target;
-    if (name === 'colorCode') {
-      // When colorCode changes, also update color to keep them in sync
-      setCurrentChild({ ...currentChild, colorCode: value, color: value });
-    } else {
-      setCurrentChild({ ...currentChild, [name]: value });
-    }
+    
+    setCurrentChild(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
   const handleAddChild = async () => {
-    if (!user) {
-      console.log('Children: No user found, cannot add child');
-      return;
-    }
-
+    if (!user) return;
+    
     try {
-      console.log('Children: Starting add child process');
-      setLoading(true);
+      const interests = interestsInput
+        .split(',')
+        .map(item => item.trim())
+        .filter(item => item !== '');
       
-      // Process the interests input string into an array
-      let interests: string[] = [];
-      if (interestsInput) {
-        interests = interestsInput.split(',').map(interest => interest.trim()).filter(Boolean);
-      }
-      
-      const childData = {
+      // Create child object with interests
+      const childData: Omit<Child, 'id'> = {
         ...currentChild,
-        interests,
-        parentId: user.uid
+        interests: interests.length > 0 ? interests : undefined,
+        parentId: user.uid,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
       
-      console.log('Children: Adding child with data:', JSON.stringify(childData));
-
-      // Close the dialog immediately before the async operation
+      // Send to Firebase
+      await addChild(childData, user.uid);
+      
+      // Update local state
+      fetchChildren();
+      
+      // Close dialog
       handleDialogClose();
       
-      // Show a temporary loading indicator if needed
-      const addedChild = await addChild(childData, user.uid);
-      console.log('Children: Child added successfully with ID:', addedChild.id);
-      
-      // Instead of just adding to local state, refresh the entire list
-      console.log('Children: Refreshing child list after adding new child');
-      await fetchChildren();
-      
-      setSnackbar({ open: true, message: 'Child added successfully!', severity: 'success' });
-    } catch (error) {
-      console.error('Children: Error adding child:', error);
-      setSnackbar({ 
-        open: true, 
-        message: `Failed to add child: ${error instanceof Error ? error.message : 'Unknown error'}`, 
-        severity: 'error' 
+      // Show success notification
+      setSnackbar({
+        open: true,
+        message: 'Child profile created successfully',
+        severity: 'success'
       });
-    } finally {
-      setLoading(false);
+    } catch (error) {
+      console.error('Error adding child:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to create child profile',
+        severity: 'error'
+      });
     }
   };
 
   const handleUpdateChild = async () => {
-    if (!user) return;
-
+    if (!user || !currentChild.id) return;
+    
     try {
-      setLoading(true);
+      const interests = interestsInput
+        .split(',')
+        .map(item => item.trim())
+        .filter(item => item !== '');
       
-      // Process the interests input string into an array
-      let interests: string[] = [];
-      if (interestsInput) {
-        interests = interestsInput.split(',').map(interest => interest.trim()).filter(Boolean);
-      }
-      
-      const updatedData = {
+      // Create update object
+      const updateData: Partial<Child> = {
         ...currentChild,
-        interests,
-        parentId: user.uid
+        interests: interests.length > 0 ? interests : undefined,
+        updatedAt: new Date().toISOString()
       };
-
-      await updateChildProfile(currentChild.id, updatedData);
       
-      // Refresh the entire list instead of updating just one item
+      // Send to Firebase
+      await updateChild(currentChild.id, updateData);
+      
+      // Update local state
       fetchChildren();
       
-      setSnackbar({ open: true, message: 'Child updated successfully!', severity: 'success' });
+      // Close dialog
+      handleDialogClose();
+      
+      // Show success notification
+      setSnackbar({
+        open: true,
+        message: 'Child profile updated successfully',
+        severity: 'success'
+      });
     } catch (error) {
       console.error('Error updating child:', error);
-      setSnackbar({ 
-        open: true, 
-        message: `Failed to update child: ${error instanceof Error ? error.message : 'Unknown error'}`, 
-        severity: 'error' 
+      setSnackbar({
+        open: true,
+        message: 'Failed to update child profile',
+        severity: 'error'
       });
-    } finally {
-      setLoading(false);
-      handleDialogClose();
     }
   };
 
   const openDeleteDialog = (id: string) => {
-    setChildToDelete(id);
+    setDeleteId(id);
     setDeleteDialogOpen(true);
   };
 
   const handleDeleteChild = async () => {
-    if (!user || !childToDelete) return;
+    if (!deleteId) return;
     
     try {
-      setLoading(true);
-      await deleteChildProfile(childToDelete);
+      // Delete from Firebase
+      await deleteChild(deleteId);
       
-      // Refresh the entire list instead of filtering locally
-      fetchChildren();
+      // Update local state
+      setChildren(prev => prev.filter(child => child.id !== deleteId));
       
-      setSnackbar({ open: true, message: 'Child removed successfully!', severity: 'success' });
+      // Close dialog
+      setDeleteDialogOpen(false);
+      
+      // Show success notification
+      setSnackbar({
+        open: true,
+        message: 'Child profile deleted successfully',
+        severity: 'success'
+      });
     } catch (error) {
       console.error('Error deleting child:', error);
-      setSnackbar({ open: true, message: 'Failed to delete child. Please try again.', severity: 'error' });
-    } finally {
-      setLoading(false);
-      setDeleteDialogOpen(false);
-      setChildToDelete(null);
+      setSnackbar({
+        open: true,
+        message: 'Failed to delete child profile',
+        severity: 'error'
+      });
     }
   };
 
   const handleCloseSnackbar = () => {
-    setSnackbar({ ...snackbar, open: false });
+    setSnackbar(prev => ({
+      ...prev,
+      open: false
+    }));
   };
 
   return (
-    <Box sx={{ p: isMobile ? 2 : 3 }}>
-      <Box sx={{ 
-        display: 'flex', 
-        flexDirection: isMobile ? 'column' : 'row',
-        justifyContent: 'space-between', 
-        alignItems: isMobile ? 'flex-start' : 'center', 
-        mb: 3,
-        gap: isMobile ? 2 : 0
-      }}>
-        <Typography 
-          variant="h4" 
-          component="h1"
-          sx={{ 
-            fontSize: { xs: '1.75rem', sm: '2.125rem' },
-            fontWeight: 'bold' 
-          }}
-        >
-          Children Management
+    <Box sx={{ width: '100%', mb: 4 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4" component="h1">
+          Children
         </Typography>
-        {!isMobile && (
-          <Button 
-            variant="contained" 
-            startIcon={<AddIcon />}
-            onClick={handleAddDialogOpen}
-            size={isMobile ? "medium" : "large"}
-            sx={{ minWidth: '140px' }}
-          >
-            Add Child
-          </Button>
-        )}
+        <Button
+          variant="contained"
+          color="primary"
+          startIcon={<AddIcon />}
+          onClick={handleAddDialogOpen}
+        >
+          Add Child
+        </Button>
       </Box>
 
-      {/* Children List */}
-      <Grid container spacing={isMobile ? 2 : 3}>
-        {children.length === 0 ? (
-          <Grid item xs={12}>
-            <Paper sx={{ p: 3, textAlign: 'center' }}>
-              <Typography 
-                variant="body1" 
-                color="text.secondary"
-                sx={{ fontSize: { xs: '1rem', sm: '1.1rem' } }}
-              >
-                No children added yet. Click "Add Child" to get started.
-              </Typography>
-            </Paper>
-          </Grid>
-        ) : (
-          children.map((child) => (
+      {children.length === 0 ? (
+        <Paper sx={{ p: 4, textAlign: 'center' }}>
+          <Typography variant="body1" paragraph>
+            You haven't added any children yet.
+          </Typography>
+          <Button
+            variant="outlined"
+            color="primary"
+            startIcon={<AddIcon />}
+            onClick={handleAddDialogOpen}
+          >
+            Add Your First Child
+          </Button>
+        </Paper>
+      ) : (
+        <Grid container spacing={3}>
+          {children.map((child) => (
             <Grid item xs={12} sm={6} md={4} key={child.id}>
-              <Card sx={{ 
-                height: '100%', 
-                display: 'flex', 
-                flexDirection: 'column',
-                border: child.parentId !== user?.uid ? `2px solid ${theme.palette.secondary.main}` : 'none'
-              }}>
-                <CardContent sx={{ flexGrow: 1 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Avatar 
-                        sx={{ 
-                          bgcolor: child.colorCode || child.color || blue[500],
-                          mr: 2
-                        }}
-                      >
-                        {child.name.charAt(0).toUpperCase()}
-                      </Avatar>
-                      <Typography variant="h6" component="div">
-                        {child.name}
-                        {child.parentId !== user?.uid && (
-                          <Typography variant="caption" component="span" sx={{ ml: 1, color: 'text.secondary' }}>
-                            (Shared)
-                          </Typography>
-                        )}
-                      </Typography>
-                    </Box>
+              <Card 
+                sx={{ 
+                  height: '100%',
+                  borderTop: '4px solid',
+                  borderColor: child.colorCode || '#3f51b5'
+                }}
+              >
+                <CardContent>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <Typography variant="h5" component="h2">
+                      {child.name}
+                    </Typography>
                     <Box>
-                      {child.parentId === user?.uid ? (
-                        <>
-                          <IconButton
-                            onClick={() => handleEditDialogOpen(child)}
-                            color="primary"
-                            size="small"
-                          >
-                            <EditIcon />
-                          </IconButton>
-                          <IconButton
-                            onClick={() => openDeleteDialog(child.id || '')}
-                            color="error"
-                            size="small"
-                          >
-                            <DeleteIcon />
-                          </IconButton>
-                        </>
-                      ) : (
-                        <Chip size="small" label="Co-Parent" color="secondary" />
-                      )}
+                      <Tooltip title="Edit">
+                        <IconButton 
+                          size="small" 
+                          onClick={() => handleEditDialogOpen(child)}
+                          aria-label="edit"
+                        >
+                          <EditIcon />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete">
+                        <IconButton 
+                          size="small"
+                          onClick={() => openDeleteDialog(child.id!)}
+                          aria-label="delete"
+                          color="error"
+                        >
+                          <DeleteIcon />
+                        </IconButton>
+                      </Tooltip>
                     </Box>
                   </Box>
                   
-                  <Typography variant="body2" color="text.secondary">Age: {child.age}</Typography>
-                  <Typography variant="body2" color="text.secondary">Gender: {child.gender}</Typography>
+                  <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
+                    Age: {child.age}
+                  </Typography>
+                  
+                  <Typography variant="body1" color="text.secondary">
+                    Gender: {child.gender}
+                  </Typography>
+                  
                   {child.school && (
-                    <Typography variant="body2" color="text.secondary">School: {child.school}</Typography>
+                    <Typography variant="body1" color="text.secondary">
+                      School: {child.school}
+                    </Typography>
                   )}
+                  
                   {child.grade && (
-                    <Typography variant="body2" color="text.secondary">Grade: {child.grade}</Typography>
+                    <Typography variant="body1" color="text.secondary">
+                      Grade: {child.grade}
+                    </Typography>
+                  )}
+                  
+                  {child.interests && child.interests.length > 0 && (
+                    <>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 2, fontWeight: 'bold' }}>
+                        Interests:
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
+                        {child.interests.map((interest, index) => (
+                          <Chip 
+                            key={index} 
+                            label={interest} 
+                            size="small" 
+                            sx={{ bgcolor: `${child.colorCode}20` }}
+                          />
+                        ))}
+                      </Box>
+                    </>
+                  )}
+                  
+                  {child.notes && (
+                    <>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 2, fontWeight: 'bold' }}>
+                        Notes:
+                      </Typography>
+                      <Typography variant="body2" paragraph>
+                        {child.notes}
+                      </Typography>
+                    </>
                   )}
                 </CardContent>
               </Card>
             </Grid>
-          ))
-        )}
-      </Grid>
-      
-      {/* Mobile Floating Action Button */}
-      {isMobile && (
-        <Fab 
-          color="primary" 
-          aria-label="add child"
-          onClick={handleAddDialogOpen}
-          sx={{ 
-            position: 'fixed', 
-            bottom: 16, 
-            right: 16,
-            zIndex: 1000
-          }}
-        >
-          <AddIcon />
-        </Fab>
+          ))}
+        </Grid>
       )}
 
       {/* Add Child Dialog */}
-      <Dialog 
-        open={openAddDialog} 
-        onClose={handleDialogClose}
-        fullWidth
-        maxWidth="md"
-      >
-        <DialogTitle>
-          Add New Child
-          <IconButton
-            aria-label="close"
-            onClick={handleDialogClose}
-            sx={{
-              position: 'absolute',
-              right: 8,
-              top: 8,
-            }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers>
-          <Grid container spacing={2}>
+      <Dialog open={addDialogOpen} onClose={handleDialogClose} maxWidth="sm" fullWidth>
+        <DialogTitle>Add Child</DialogTitle>
+        <DialogContent>
+          <Grid container spacing={2} sx={{ mt: 0.5 }}>
             <Grid item xs={12}>
               <TextField
-                required
                 fullWidth
+                required
                 label="Name"
                 name="name"
                 value={currentChild.name}
                 onChange={handleInputChange}
-                autoFocus
               />
             </Grid>
-            
             <Grid item xs={12} sm={6}>
               <TextField
-                required
                 fullWidth
+                required
                 label="Age"
                 name="age"
                 type="number"
-                value={currentChild.age || ''}
+                value={currentChild.age}
                 onChange={handleInputChange}
                 inputProps={{ min: 0 }}
               />
@@ -591,7 +575,7 @@ const Children: React.FC = () => {
           <Button 
             onClick={handleAddChild} 
             variant="contained"
-            disabled={!currentChild.name || currentChild.age <= 0 || !currentChild.gender}
+            disabled={!currentChild.name || (currentChild.age !== undefined && currentChild.age < 0) || !currentChild.gender}
           >
             Add Child
           </Button>
@@ -599,48 +583,28 @@ const Children: React.FC = () => {
       </Dialog>
 
       {/* Edit Child Dialog */}
-      <Dialog 
-        open={openEditDialog} 
-        onClose={handleDialogClose}
-        fullWidth
-        maxWidth="md"
-      >
-        <DialogTitle>
-          Edit Child
-          <IconButton
-            aria-label="close"
-            onClick={handleDialogClose}
-            sx={{
-              position: 'absolute',
-              right: 8,
-              top: 8,
-            }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent dividers>
-          <Grid container spacing={2}>
+      <Dialog open={editDialogOpen} onClose={handleDialogClose} maxWidth="sm" fullWidth>
+        <DialogTitle>Edit Child</DialogTitle>
+        <DialogContent>
+          <Grid container spacing={2} sx={{ mt: 0.5 }}>
             <Grid item xs={12}>
               <TextField
-                required
                 fullWidth
+                required
                 label="Name"
                 name="name"
                 value={currentChild.name}
                 onChange={handleInputChange}
-                autoFocus
               />
             </Grid>
-            
             <Grid item xs={12} sm={6}>
               <TextField
-                required
                 fullWidth
+                required
                 label="Age"
                 name="age"
                 type="number"
-                value={currentChild.age || ''}
+                value={currentChild.age}
                 onChange={handleInputChange}
                 inputProps={{ min: 0 }}
               />
@@ -740,7 +704,7 @@ const Children: React.FC = () => {
           <Button 
             onClick={handleUpdateChild} 
             variant="contained"
-            disabled={!currentChild.name || currentChild.age <= 0 || !currentChild.gender}
+            disabled={!currentChild.name || (currentChild.age !== undefined && currentChild.age <= 0) || !currentChild.gender}
           >
             Update Child
           </Button>
