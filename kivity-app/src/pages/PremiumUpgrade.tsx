@@ -243,7 +243,7 @@ const PremiumUpgrade: React.FC = () => {
                 $4.99
               </Typography>
               <Typography variant="subtitle1" color="text.secondary">
-                / month
+                one-time fee
               </Typography>
             </Box>
             
@@ -287,7 +287,7 @@ const PremiumUpgrade: React.FC = () => {
             </Button>
             
             <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary' }}>
-              Secure payment • Cancel anytime • 7-day free trial
+              Secure payment • Lifetime access • No recurring fees
             </Typography>
           </Grid>
         </Grid>

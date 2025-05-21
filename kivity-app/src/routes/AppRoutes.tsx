@@ -20,6 +20,10 @@ const Privacy = React.lazy(() => import('../pages/Privacy'));
 const PremiumUpgrade = React.lazy(() => import('../pages/PremiumUpgrade'));
 const AcceptInvitation = React.lazy(() => import('../pages/AcceptInvitation'));
 const CoParentManagement = React.lazy(() => import('../pages/CoParentManagement'));
+const DatabaseDebug = React.lazy(() => import('../pages/DatabaseDebug'));
+const DataRecoveryTool = React.lazy(() => import('../debug/DataRecoveryTool'));
+const DatabaseDebugTool = React.lazy(() => import('../debug/DatabaseDebugTool'));
+const SystemAdmin = React.lazy(() => import('../pages/SystemAdmin'));
 
 // Add props interface for AppRoutes to accept the debug component
 interface AppRoutesProps {
@@ -28,7 +32,23 @@ interface AppRoutesProps {
 
 // Protected Route wrapper
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  const fallback = (
+    <div style={{ 
+      display: 'flex', 
+      justifyContent: 'center', 
+      alignItems: 'center', 
+      height: '100vh', 
+      fontSize: '1.5rem' 
+    }}>
+      Authenticating...
+    </div>
+  );
+
+  if (loading) {
+    return fallback;
+  }
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -175,7 +195,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           } 
         />
         <Route 
-          path="/premium" 
+          path="/premium-upgrade" 
           element={
             <ProtectedRoute>
               <AppLayout>
@@ -198,6 +218,54 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             <ProtectedRoute>
               <AppLayout>
                 <CoParentManagement />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Add Database Debug Route */}
+        <Route 
+          path="/debug-database" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <DatabaseDebug />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Add Data Recovery Tool Route */}
+        <Route 
+          path="/data-recovery" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <DataRecoveryTool />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Add Database Debug Tool Route */}
+        <Route 
+          path="/debug-database-tool" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <DatabaseDebugTool />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* System Admin Route - Should be protected by admin role in a real app */}
+        <Route 
+          path="/system-admin" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <SystemAdmin />
               </AppLayout>
             </ProtectedRoute>
           } 

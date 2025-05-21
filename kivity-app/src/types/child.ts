@@ -1,15 +1,15 @@
 export interface Child {
   id?: string;
   name: string;
-  age?: number;
-  gender?: string;
-  grade?: string;
+  parentId: string;
+  age: number;
+  gender: 'male' | 'female' | 'other';
   school?: string;
+  grade?: string;
   interests?: string[];
   notes?: string;
   colorCode: string;
   color: string;
-  parentId: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -18,5 +18,18 @@ export interface ChildProfile extends Omit<Child, 'id'> {
   id?: string;
 }
 
-export type CreateChildProfileData = Omit<Child, 'id' | 'createdAt' | 'updatedAt'>;
-export type UpdateChildProfileData = Partial<CreateChildProfileData>; 
+export interface CreateChildProfileData extends Omit<Child, 'id'> {}
+
+export interface UpdateChildProfileData extends Partial<Omit<Child, 'id' | 'parentId' | 'createdAt'>> {}
+
+// Helper types for child-related operations
+export interface ChildFormData {
+  name: string;
+  age: number;
+  gender: 'male' | 'female' | 'other';
+  school?: string;
+  grade?: string;
+  interests?: string[];
+  notes?: string;
+  colorCode: string;
+} 

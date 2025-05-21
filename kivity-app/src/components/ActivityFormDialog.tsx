@@ -20,10 +20,21 @@ import {
   Button,
   Grid,
   ListItemText,
-  SelectChangeEvent
+  SelectChangeEvent,
+  Typography,
+  Alert,
+  Divider
 } from '@mui/material';
 import { Child } from '../types/child';
 import { Activity } from '../types/activity';
+import {
+  CalendarMonth as CalendarIcon,
+  Schedule as ScheduleIcon,
+  LocationOn as LocationIcon,
+  Person as PersonIcon,
+  Notes as NotesIcon
+} from '@mui/icons-material';
+import { useAuth } from '../contexts/AuthContext';
 
 // Current date in YYYY-MM-DD format
 const getCurrentDate = (): string => {
@@ -128,12 +139,16 @@ const normalizeDate = (dateStr: string): string => {
 interface ActivityFormDialogProps {
   open: boolean;
   onClose: () => void;
-  activity: any;
+  activity: Activity;
   onSubmit: () => void;
   title: string;
   handleInputChange: (name: string, value: string) => void;
   handleSelectChange: (name: string, value: any) => void;
   children: Child[];
+  onRecurrencePatternChange: (pattern: 'daily' | 'weekly' | 'monthly') => void;
+  onToggleDay: (day: string) => void;
+  weekdays: {name: string, value: string}[];
+  isAdd?: boolean;
 }
 
 const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({ 
@@ -144,11 +159,26 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   title,
   handleInputChange,
   handleSelectChange,
-  children
+  children,
+  onRecurrencePatternChange,
+  onToggleDay,
+  weekdays,
+  isAdd = false
 }): JSX.Element => {
-  // Add local state to track selected days
+  const { user } = useAuth();
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
+  // Show an error message if no children are available
+  useEffect(() => {
+    if (open && (!children || children.length === 0)) {
+      setErrorMessage("No children found. Please add a child from the Children page first.");
+    } else {
+      setErrorMessage(null);
+    }
+  }, [open, children]);
+
   // Update local state when activity changes
   useEffect(() => {
     console.log("Activity changed in form:", JSON.stringify(activity, null, 2));
@@ -185,6 +215,21 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
       }
     }
   }, [activity]);
+
+  // Load children and activity data when the dialog is opened
+  useEffect(() => {
+    if (user) {
+      // If the activity has a child ID but no child name, try to find the child's name
+      if (activity) {
+        if (activity.childId && (!activity.childName || activity.childName === 'Child')) {
+          const childProfile = children.find(child => child.id === activity.childId);
+          if (childProfile && childProfile.name) {
+            handleInputChange('childName', childProfile.name);
+          }
+        }
+      }
+    }
+  }, [user, activity, open]);
 
   // Handle day selection (with local state first)
   const handleDayToggle = (day: string) => {
@@ -258,21 +303,26 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   console.log("RENDER FORM: Activity recurrence days:", activity.recurrence?.days);
   console.log("RENDER FORM: Recurrence pattern:", activity.recurrence?.pattern);
 
-  // All weekdays for selection
-  const weekdays = [
-    { value: 'Monday' },
-    { value: 'Tuesday' },
-    { value: 'Wednesday' },
-    { value: 'Thursday' },
-    { value: 'Friday' },
-    { value: 'Saturday' },
-    { value: 'Sunday' }
-  ];
+  // Function to handle selecting a child
+  const handleSelectChild = (childId: string) => {
+    const selectedChild = children.find(child => child.id === childId);
+    
+    handleInputChange('childId', childId);
+    handleInputChange('childName', selectedChild?.name || 'Child');
+    handleInputChange('color', selectedChild?.colorCode || '#2196f3');
+    handleInputChange('colorCode', selectedChild?.colorCode || '#2196f3');
+  };
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
+        {errorMessage && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {errorMessage}
+          </Alert>
+        )}
+        
         <Box component="form" sx={{ mt: 2 }}>
           <TextField
             required
@@ -305,7 +355,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                     return (
                       <Chip
                         key={childId}
-                        label={child?.name || 'Unknown'}
+                        label={child?.name || 'Child'}
                         sx={{
                           bgcolor: child?.colorCode || '#2196f3',
                           color: 'white'
@@ -325,8 +375,8 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               }}
             >
               {children.map((child) => (
-                <MenuItem key={child.id} value={child.id}>
-                  <Checkbox checked={activity.children?.includes(child.id)} />
+                <MenuItem key={child.id || ''} value={child.id || ''}>
+                  <Checkbox checked={child.id ? (activity.children?.includes(child.id) || false) : false} />
                   <ListItemText 
                     primary={child.name}
                     sx={{
@@ -343,11 +393,10 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
           <FormControlLabel
             control={
               <Checkbox
-                checked={activity.isRecurring || activity.recurring || false}
+                checked={activity.isRecurring || false}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   const isChecked = e.target.checked;
                   handleInputChange('isRecurring', isChecked.toString());
-                  handleInputChange('recurring', isChecked.toString());
                   
                   if (isChecked) {
                     // Initialize with proper recurrence object
@@ -372,7 +421,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             sx={{ mb: 2, display: 'block' }}
           />
 
-          {(activity.isRecurring || activity.recurring) && (
+          {activity.isRecurring && (
             <Box sx={{ mb: 2 }}>
               <FormControl component="fieldset">
                 <FormLabel component="legend">Recurrence Pattern</FormLabel>
@@ -389,7 +438,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 </RadioGroup>
               </FormControl>
 
-              {(activity.isRecurring || activity.recurring) && 
+              {activity.isRecurring && 
                (activity.recurrence?.pattern === 'weekly') && (
                 <FormGroup sx={{ mt: 2 }}>
                   <FormLabel component="legend">Select Days</FormLabel>
@@ -410,7 +459,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                               name={day.value}
                             />
                           }
-                          label={day.value}
+                          label={day.name}
                         />
                       );
                     })}
@@ -467,7 +516,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
           </Grid>
 
           {/* End date field for recurring activities - moved after start date */}
-          {(activity.isRecurring || activity.recurring) && (
+          {activity.isRecurring && (
             <TextField
               fullWidth
               type="date"

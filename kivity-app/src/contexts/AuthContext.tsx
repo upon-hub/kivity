@@ -16,11 +16,13 @@ import {
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import { createUserProfile, updateLastLogin, getUserProfile, updateUserProfile as updateUserData } from '../services/userService';
+import { UserProfile } from '../types/user';
+import { db, doc, getDoc, setDoc } from '../config/firebase';
 
 // Define the Auth context types
 interface AuthContextType {
   user: User | null;
-  userProfile: any;
+  userProfile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<UserCredential>;
@@ -32,6 +34,8 @@ interface AuthContextType {
   updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   updateUserProfile: (data: {firstName?: string, lastName?: string}) => Promise<void>;
   refreshUserData: () => Promise<void>;
+  signup: (email: string, password: string, displayName: string) => Promise<any>;
+  isAuthenticated: boolean;
 }
 
 // Create the Auth context
@@ -49,6 +53,8 @@ const AuthContext = createContext<AuthContextType>({
   updatePassword: async () => { throw new Error('Not implemented'); },
   updateUserProfile: async () => { throw new Error('Not implemented'); },
   refreshUserData: async () => { throw new Error('Not implemented'); },
+  signup: async () => { throw new Error('Not implemented'); },
+  isAuthenticated: false,
 });
 
 // Export a hook to use the Auth context
@@ -57,7 +63,7 @@ export const useAuth = () => useContext(AuthContext);
 // Auth Provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<any>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
@@ -67,13 +73,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (user) {
         try {
           console.log('Loading user profile for:', user.uid);
-          const profile = await getUserProfile(user.uid);
-          setUserProfile(profile);
+          const userDocRef = doc(db, 'users', user.uid);
+          const userDoc = await getDoc(userDocRef);
           
-          // Update last login for returning users
-          await updateLastLogin(user.uid);
+          if (userDoc.exists()) {
+            console.log('User profile exists');
+            const userData = userDoc.data() as UserProfile;
+            // Log the raw isPremium value from Firestore
+            console.log('Raw isPremium from Firestore for user ' + user.uid + ':', userData.isPremium);
+            setUserProfile(userData);
+            console.log('User profile loaded:', {
+              displayName: userData.displayName || `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
+              isPremium: userData.isPremium || false,
+              email: userData.email || 'No email',
+              coParentsCount: userData.coParents?.length || 0
+            });
+          } else {
+            console.log('No user profile found');
+            setUserProfile(null);
+          }
         } catch (error) {
-          console.error('Error loading user profile:', error);
+          console.error('Error fetching user profile:', error);
+          setUserProfile(null);
         }
       } else {
         setUserProfile(null);
@@ -100,42 +121,54 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Initialize the auth state
   useEffect(() => {
-    console.log('AuthProvider: Setting up auth state listener');
-    
-    // Use real Firebase auth
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setLoading(true);
+    console.log('🔐 AuthContext: Setting up authentication listener');
+    const unsubscribe = auth.onAuthStateChanged(async (currentUser) => {
+      console.log('🔐 AuthContext: Auth state changed:', currentUser ? `User ${currentUser.uid} (${currentUser.email})` : 'No user');
+      
+      setUser(currentUser);
+      
       if (currentUser) {
-        setUser(currentUser);
-        
-        // Load user profile
         try {
-          const profile = await getUserProfile(currentUser.uid);
-          setUserProfile(profile);
+          console.log('🔐 AuthContext: Fetching user profile for', currentUser.uid);
+          const userDocRef = doc(db, 'users', currentUser.uid);
+          const userDoc = await getDoc(userDocRef);
           
-          // Check if admin based on profile and email
-          setIsAdmin(checkIfAdmin(currentUser.email, profile));
+          if (userDoc.exists()) {
+            console.log('🔐 AuthContext: User profile exists');
+            const userData = userDoc.data() as UserProfile;
+            // Log the raw isPremium value from Firestore
+            console.log('🔐 AuthContext: Raw isPremium from Firestore for user ' + currentUser.uid + ':', userData.isPremium);
+            setUserProfile(userData);
+            console.log('🔐 AuthContext: User profile loaded:', {
+              displayName: userData.displayName || `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
+              isPremium: userData.isPremium || false,
+              email: userData.email || 'No email',
+              coParentsCount: userData.coParents?.length || 0
+            });
+          } else {
+            console.log('🔐 AuthContext: No user profile found');
+            setUserProfile(null);
+          }
         } catch (error) {
-          console.error("Error loading user profile:", error);
-          
-          // Fallback to email-based admin check if profile loading fails
-          setIsAdmin(checkIfAdmin(currentUser.email, null));
+          console.error('🔐 AuthContext: Error fetching user profile:', error);
+          setUserProfile(null);
         }
       } else {
         setUser(null);
         setUserProfile(null);
         setIsAdmin(false);
       }
+      
       setLoading(false);
     });
     
     // Cleanup subscription
     return () => unsubscribe();
-  }, [checkIfAdmin]);
+  }, []);
 
   // Login function
   const login = async (email: string, password: string): Promise<UserCredential> => {
-    console.log(`Attempting to log in: ${email}`);
+    console.log('🔐 AuthContext: Attempting login for', email);
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
       console.log('Login successful:', result.user.email);
@@ -155,7 +188,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Register function
   const register = async (email: string, password: string): Promise<UserCredential> => {
-    console.log(`Attempting to register: ${email}`);
+    console.log('🔐 AuthContext: Creating account for', email);
     try {
       const result = await createUserWithEmailAndPassword(auth, email, password);
       console.log('Registration successful:', result.user.email);
@@ -173,44 +206,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Google Sign-in function
   const signInWithGoogle = async (): Promise<UserCredential> => {
-    console.log('Attempting to sign in with Google');
+    console.log('🔐 AuthContext: Attempting Google login');
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      console.log('Google sign-in successful:', result.user.email);
-      setUser(result.user);
+      // Add additional scopes if needed
+      provider.addScope('email');
+      provider.addScope('profile');
       
-      // Check if this is a first-time sign-in
-      const profile = await getUserProfile(result.user.uid);
+      console.log('🔐 AuthContext: Google provider configured, attempting popup');
       
-      if (!profile) {
-        // Create a user profile for first-time Google sign-ins
-        const nameParts = result.user.displayName?.split(' ') || ['', ''];
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-        
-        await createUserProfile(result.user.uid, {
-          firstName,
-          lastName,
-          email: result.user.email || '',
-          photoURL: result.user.photoURL || '',
-          createdAt: new Date().toISOString(),
+      try {
+        const result = await signInWithPopup(auth, provider);
+        console.log('🔐 Google sign-in successful:', {
+          email: result.user.email,
+          displayName: result.user.displayName,
+          uid: result.user.uid,
+          photoURL: result.user.photoURL,
+          providerId: result.providerId
         });
-      } else {
-        // Update last login for returning users
-        await updateLastLogin(result.user.uid);
+        
+        setUser(result.user);
+        
+        // Create/update user profile after Google sign in
+        if (result.user) {
+          const userRef = doc(db, 'users', result.user.uid);
+          console.log('🔐 AuthContext: Checking if user profile exists');
+          const userSnap = await getDoc(userRef);
+          
+          if (!userSnap.exists()) {
+            console.log('🔐 AuthContext: Creating new user profile after Google sign-in');
+            await setDoc(userRef, {
+              email: result.user.email,
+              displayName: result.user.displayName,
+              photoURL: result.user.photoURL,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              isPremium: false
+            });
+            console.log('🔐 AuthContext: User profile created successfully');
+          } else {
+            console.log('🔐 AuthContext: User profile already exists, updating last login');
+            await updateLastLogin(result.user.uid);
+          }
+        }
+        
+        return result;
+      } catch (popupError: any) {
+        console.error('🔐 AuthContext: Popup error during Google sign-in:', popupError.code, popupError.message);
+        if (popupError.code === 'auth/popup-blocked') {
+          console.log('🔐 AuthContext: Popup was blocked by browser, try using redirect method instead');
+        }
+        throw popupError;
       }
-      
-      return result;
     } catch (error: any) {
-      console.error('Google sign-in error:', error.code, error.message);
+      console.error('🔐 Google sign-in error:', error.code, error.message);
       throw error;
     }
   };
 
   // Logout function
   const logout = async () => {
-    console.log('Attempting to log out');
+    console.log('🔐 AuthContext: Logging out');
     try {
       await signOut(auth);
       setUser(null);
@@ -224,6 +280,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Reset password function
   const resetPassword = async (email: string) => {
+    console.log('🔐 AuthContext: Sending password reset for', email);
     try {
       await sendPasswordResetEmail(auth, email);
       console.log('Password reset email sent to:', email);
@@ -338,6 +395,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // Signup function
+  const signup = async (email: string, password: string, displayName: string): Promise<any> => {
+    console.log('🔐 AuthContext: Creating account for', email);
+    try {
+      const result = await createUserWithEmailAndPassword(auth, email, password);
+      console.log('Registration successful:', result.user.email);
+      setUser(result.user);
+      
+      // Create user profile for new signup
+      if (result.user) {
+        console.log('🔐 AuthContext: Creating user profile after signup');
+        const userRef = doc(db, 'users', result.user.uid);
+        await setDoc(userRef, {
+          email: email,
+          displayName: displayName,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          isPremium: false
+        });
+      }
+      
+      return result;
+    } catch (error: any) {
+      console.error('Registration error:', error.code, error.message);
+      throw error;
+    }
+  };
+
   const value = {
     user,
     userProfile,
@@ -351,7 +436,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateUserDisplayName,
     updatePassword,
     updateUserProfile,
-    refreshUserData
+    refreshUserData,
+    signup,
+    isAuthenticated: !!user,
   };
 
   return (

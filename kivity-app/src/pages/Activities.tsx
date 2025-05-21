@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Box, 
   Typography, 
@@ -48,10 +48,10 @@ import {
   LocationOn as LocationIcon,
   Notes as NotesIcon,
   FilterList as FilterIcon,
-  CheckCircle as CheckCircleIcon
+  CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
-import { getChildProfiles } from '../services/childProfileService';
+import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { 
   createActivity, 
   getActivities, 
@@ -67,8 +67,9 @@ import dayjs from 'dayjs';
 import { format, parse } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 import ActivityFormDialog from '../components/ActivityFormDialog';
-import { doc, getDoc } from '../config/firebase';
+import { doc, getDoc, updateDoc, deleteDoc } from '../config/firebase';
 import { db } from '../config/firebase';
+import { collection, query, where, getDocs } from 'firebase/firestore';
 
 interface ActivityState extends Activity {
   recurring?: boolean;
@@ -216,7 +217,11 @@ const Activities: React.FC = () => {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   });
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
+  const [snackbar, setSnackbar] = useState({ 
+    open: false, 
+    message: '', 
+    severity: 'success' as 'success' | 'error' | 'warning' | 'info' 
+  });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [loading, setLoading] = useState(false); // Set to false initially to avoid premature loading screens
@@ -242,63 +247,42 @@ const Activities: React.FC = () => {
     location: ''
   });
 
-  // Load children and activities
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!user) {
-        console.log('Activities: No user found, skipping data fetch');
-        return;
-      }
+  const fetchData = async () => {
+    if (!user) {
+      setSnackbar({ open: true, message: 'User not logged in.', severity: 'error' });
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const [fetchedActivities, fetchedChildren] = await Promise.all([
+        getAllAccessibleActivities(user.uid),
+        getAllAccessibleChildProfiles(user.uid)
+      ]);
       
-      try {
-        setLoading(true);
-        console.log('Activities: Starting to fetch data for user:', user.uid);
-        
-        // Load children first
-        console.log('Activities: Fetching child profiles...');
-        const childrenData = await getChildProfiles(user.uid);
-        console.log('Activities: Child profiles fetched:', childrenData ? childrenData.length : 0, 'children');
-        
-        if (childrenData && childrenData.length > 0) {
-          console.log('Activities: Child data details:', 
-            childrenData.map(child => ({ id: child.id, name: child.name }))
-          );
-          setChildren(childrenData);
-          
-          // If we have at least one child, pre-select it for new activities
-          if (childrenData.length > 0 && childrenData[0].id) {
-            setNewActivity(prev => ({
-              ...prev,
-              childId: childrenData[0].id || '',
-              color: childrenData[0].colorCode || '#2196f3'
-            }));
-          } else {
-            console.log('Activities: No children found for this user or first child has no ID');
-          }
-        } else {
-          console.log('Activities: No children found for this user');
-          setChildren([]);
-        }
-        
-        // Then load activities for this user, including shared activities from co-parents
-        console.log('Activities: Fetching activities...');
-        const userActivities = await getAllAccessibleActivities(user.uid);
-        console.log('Activities: Activities fetched:', userActivities ? userActivities.length : 0, 'activities');
-        setActivities(userActivities || []); 
-        
-        console.log('Activities: Data fetch complete');
-        setLoading(false);
-      } catch (error) {
-        console.error('Activities: Error loading data:', error);
-        setSnackbar({ open: true, message: 'Failed to load data. Please try again.', severity: 'error' });
-        setLoading(false);
-        // Initialize with empty arrays on error
-        setChildren([]);
-        setActivities([]);
+      setActivities(fetchedActivities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || (b.startTime || '').localeCompare(a.startTime || '')));
+      setChildren(fetchedChildren);
+
+      if (fetchedActivities.length === 0) {
+        setSnackbar({ open: true, message: 'No activities found. Add an activity to get started!', severity: 'info' });
       }
-    };
-    
-    console.log('Activities: Initial data fetch triggered');
+      if (fetchedChildren.length === 0 && fetchedActivities.length > 0) {
+        // This case implies activities exist but no children are accessible to link them to,
+        // which might happen for a co-parent if no children are shared yet or if primary parent has no children.
+        // Or, if activities were created for children that are now deleted/inaccessible.
+        console.warn("Activities loaded, but no children profiles are accessible to the current user.");
+        // Consider if a specific snackbar message is needed here for the user.
+      }
+
+    } catch (error: any) {
+      console.error('Error fetching data:', error);
+      setSnackbar({ open: true, message: `Error fetching data: ${error.message}`, severity: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchData();
   }, [user]);
 
@@ -312,7 +296,9 @@ const Activities: React.FC = () => {
 
   const handleFilterSelect = (childId: string | undefined) => {
     if (!childId) return;
+    console.log('[ActivitiesPage] Filter selected:', childId);
     setSelectedFilter(childId);
+    handleFilterClose(); // Close the menu after selection
   };
 
   const handleAddDialogOpen = () => {
@@ -450,14 +436,23 @@ const Activities: React.FC = () => {
     }
 
     try {
-      console.log('Activities: Adding new activity:', JSON.stringify(currentActivity));
+      console.log('Activities: Adding new activity. Current state before processing:', JSON.stringify(currentActivity, null, 2)); // Log initial currentActivity
       setLoading(true);
       
+      // #### START DEBUG LOGGING for childId and children assignment ####
+      console.log(`[handleAddActivity DEBUG] currentActivity.childId before assignment: ${currentActivity.childId}`);
+      console.log(`[handleAddActivity DEBUG] currentActivity.children before assignment: ${JSON.stringify(currentActivity.children)}`);
+      // #### END DEBUG LOGGING for childId and children assignment ####
+
       const childId = currentActivity.childId || 
         (Array.isArray(currentActivity.children) && currentActivity.children.length > 0 
           ? currentActivity.children[0] 
           : '');
       
+      // #### START DEBUG LOGGING for childId and children assignment ####
+      console.log(`[handleAddActivity DEBUG] Assigned childId variable: ${childId}`);
+      // #### END DEBUG LOGGING for childId and children assignment ####
+
       // Ensure proper date format
       const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
       console.log('Formatted date:', formattedDate);
@@ -488,7 +483,7 @@ const Activities: React.FC = () => {
         endTime: currentActivity.endTime || getCurrentTime(),
         location: currentActivity.location || '',
         notes: currentActivity.notes || '',
-        childId: childId,
+        childId: childId, // Uses the derived childId
         children: Array.isArray(currentActivity.children) ? currentActivity.children : [],
         color: currentActivity.color || '#2196f3',
         isRecurring: Boolean(currentActivity.isRecurring),
@@ -636,7 +631,7 @@ const Activities: React.FC = () => {
     if (!activity) return [];
     
     // Check if activity.children exists and is an array
-    if (!activity.children || !Array.isArray(activity.children)) {
+    if (!activity.children || !Array.isArray(activity.children) || activity.children.length === 0) {
       // Fallback to using childId if children array is not available
       if (activity.childId) {
         const child = children.find(c => c.id === activity.childId);
@@ -645,18 +640,48 @@ const Activities: React.FC = () => {
       return [];
     }
     
-    if (!children || !Array.isArray(children)) return [];
+    if (!children || !Array.isArray(children) || children.length === 0) return [];
     
     // Filter children based on the activity.children array
-    return children.filter(child => 
+    const matchedChildren = children.filter(child => 
       child.id && activity.children && activity.children.includes(child.id)
     );
+    
+    // If no matches were found but we have child IDs, something is wrong
+    // Instead of returning empty array, return placeholder objects for unknown children
+    if (matchedChildren.length === 0 && activity.children.length > 0) {
+      return activity.children.map(childId => ({
+        id: childId,
+        name: 'Child', // Changed from 'Unknown Child' to just 'Child'
+        parentId: activity.parentId,
+        age: 0,
+        gender: 'other',
+        colorCode: activity.color || '#1976d2',
+        color: activity.color || '#1976d2',
+        createdAt: '',
+        updatedAt: ''
+      }));
+    }
+    
+    return matchedChildren;
   };
 
   // Filter activities by child if needed
-  const filteredActivities = selectedFilter === 'all' 
-    ? activities 
-    : activities.filter(activity => activity.childId === selectedFilter);
+  const filteredActivities = useMemo(() => {
+    console.log('[ActivitiesPage] Recalculating filteredActivities. SelectedFilter:', selectedFilter, 'Total activities:', activities.length);
+    if (selectedFilter === 'all') {
+      console.log("[ActivitiesPage] Filter is 'all', returning all activities.");
+      return activities;
+    }
+    const filtered = activities.filter(activity => {
+      const matchesChildId = activity.childId === selectedFilter;
+      const matchesChildrenArray = Array.isArray(activity.children) && activity.children.includes(selectedFilter);
+
+      return matchesChildId || matchesChildrenArray;
+    });
+    console.log('[ActivitiesPage] Filtered down to:', filtered.length, 'activities.');
+    return filtered;
+  }, [activities, selectedFilter]);
 
   // Filter day handler with type
   const handleToggleDay = (dayToToggle: string) => {
@@ -698,125 +723,77 @@ const Activities: React.FC = () => {
     );
   };
 
+  if (loading && activities.length === 0) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
   return (
-    <Box sx={{ p: isMobile ? 2 : 3 }}>
-      {/* Mobile-optimized header */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" component="h1" sx={{ mb: 2, fontSize: { xs: '1.5rem', sm: '2rem' } }}>
-          Activities Management
-        </Typography>
-        
-        {/* Controls - adaptive for mobile/desktop */}
-        <Box sx={{ 
-          display: 'flex', 
-          flexDirection: isMobile ? 'column' : 'row',
-          gap: 2,
-          justifyContent: 'space-between', 
-          alignItems: isMobile ? 'stretch' : 'center',
-          width: '100%'
-        }}>
-          {/* Desktop filter */}
-          {!isMobile && (
-            <FormControl variant="outlined" size="small" sx={{ minWidth: 200 }}>
-              <InputLabel id="filter-label">Filter by Child</InputLabel>
-              <Select
-                labelId="filter-label"
-                id="filter"
-                value={selectedFilter}
-                onChange={(e) => setSelectedFilter(e.target.value as string)}
-                label="Filter by Child"
-              >
-                <MenuItem value="all">All Children</MenuItem>
-                {children.map(child => (
-                  <MenuItem
-                    key={child.id || ''}
-                    onClick={() => child.id && handleFilterSelect(child.id)}
-                    selected={selectedFilter === child.id}
-                    sx={{ fontSize: '1rem' }}
-                  >
-                    {child.name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          )}
-          
-          {/* Mobile filter button and add button */}
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: isMobile ? 'space-between' : 'flex-end',
-            width: '100%', 
-            gap: 1 
-          }}>
-            {isMobile && (
-              <>
-                <Button
-                  variant="outlined"
-                  startIcon={<FilterIcon />}
-                  onClick={handleFilterClick}
-                  sx={{ flexGrow: 1 }}
-                >
-                  {selectedFilter === 'all' ? 'All Children' : children.find(c => c.id === selectedFilter)?.name || 'Filter'}
-                </Button>
-                <Menu
-                  anchorEl={anchorEl}
-                  open={Boolean(anchorEl)}
-                  onClose={handleFilterClose}
-                  PaperProps={{
-                    style: {
-                      width: '200px',
-                    },
-                  }}
-                >
-                  <MenuItem
-                    selected={selectedFilter === 'all'}
-                    onClick={() => handleFilterSelect('all')}
-                    sx={{ fontSize: '1rem' }}
-                  >
-                    All Children
-                  </MenuItem>
-                  <Divider />
-                  {children.map(child => (
-                    <MenuItem
-                      key={child.id || ''}
-                      onClick={() => child.id && handleFilterSelect(child.id)}
-                      selected={selectedFilter === child.id}
-                      sx={{ fontSize: '1rem' }}
-                    >
-                      {child.name}
-                    </MenuItem>
-                  ))}
-                </Menu>
-              </>
-            )}
-            
-            <Button 
-              variant="contained" 
+    <Box sx={{ p: isMobile ? 1 : 2 }}>
+      <Paper sx={{ p: isMobile ? 1.5 : 2.5, mb: 2 }}>
+        <Stack direction={isMobile ? "column" : "row"} justifyContent="space-between" alignItems="center" spacing={isMobile ? 2 : 0}>
+          <Typography variant={isMobile ? "h5" : "h4"} gutterBottom={!isMobile} sx={{mb: isMobile ? 1: 0}}>
+            Activities Management
+          </Typography>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="contained"
               startIcon={<AddIcon />}
               onClick={handleAddDialogOpen}
-              sx={{ 
-                whiteSpace: 'nowrap',
-                flexGrow: isMobile ? 1 : 0
-              }}
+              size={isMobile ? "small" : "medium"}
             >
               Add Activity
             </Button>
-          </Box>
-        </Box>
-      </Box>
+            <IconButton onClick={handleFilterClick} size={isMobile ? "small" : "medium"}>
+              <FilterIcon />
+            </IconButton>
+          </Stack>
+        </Stack>
+        <Menu
+          anchorEl={anchorEl}
+          open={Boolean(anchorEl)}
+          onClose={handleFilterClose}
+          PaperProps={{
+            style: {
+              width: '200px',
+            },
+          }}
+        >
+          <MenuItem
+            selected={selectedFilter === 'all'}
+            onClick={() => handleFilterSelect('all')}
+            sx={{ fontSize: '1rem' }}
+          >
+            All Children
+          </MenuItem>
+          <Divider />
+          {children.map(child => (
+            <MenuItem
+              key={child.id || ''}
+              onClick={() => child.id && handleFilterSelect(child.id)}
+              selected={selectedFilter === child.id}
+              sx={{ fontSize: '1rem' }}
+            >
+              {child.name}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Paper>
 
-      {/* Activities List */}
-      <Grid container spacing={isMobile ? 2 : 3}>
-        {filteredActivities.length === 0 ? (
-          <Grid item xs={12}>
-            <Paper sx={{ p: 3, textAlign: 'center' }}>
-              <Typography variant="body1" color="text.secondary" sx={{ fontSize: { xs: '1rem', sm: '1.1rem' } }}>
-                No activities added yet. Click "Add Activity" to get started.
-              </Typography>
-            </Paper>
-          </Grid>
-        ) : (
-          filteredActivities.map((activity) => (
+      {filteredActivities.length === 0 && !loading && (
+        <Paper sx={{ p: 3, textAlign: 'center' }}>
+          <Typography variant="body1" color="text.secondary" sx={{ fontSize: { xs: '1rem', sm: '1.1rem' } }}>
+            No activities added yet. Click "Add Activity" to get started.
+          </Typography>
+        </Paper>
+      )}
+
+      {filteredActivities.length > 0 && (
+        <Grid container spacing={isMobile ? 2 : 3}>
+          {filteredActivities.map((activity) => (
             <Grid item xs={12} sm={6} lg={4} key={activity.id}>
               <Card sx={{ 
                 position: 'relative',
@@ -846,34 +823,55 @@ const Activities: React.FC = () => {
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
                     {/* Show all children assigned to the activity */}
                     {Array.isArray(activity.children) && activity.children.length > 0 ? (
-                      // Display all children from the array
-                      activity.children.map(childId => {
-                        const child = children.find(c => c.id === childId);
-                        return (
+                      activity.children
+                        .map(childId => {
+                          const child = children.find(c => c.id === childId);
+                          // If only one child is assigned, always display its name, even if it's 'Child'
+                          // Otherwise, only display if child exists and has a valid name (not 'Child' if there are multiple)
+                          if (activity.children && activity.children.length === 1 && child && child.name) {
+                            return {
+                              id: childId,
+                              name: child.name,
+                              colorCode: child.colorCode || activity.color || '#2196f3'
+                            };
+                          }
+                          return child && child.name && child.name !== 'Child' ? {
+                            id: childId,
+                            name: child.name,
+                            colorCode: child.colorCode || activity.color || '#2196f3'
+                          } : null;
+                        })
+                        .filter(child => child !== null) // Filter out null entries
+                        .map(child => (
                           <Chip 
-                            key={childId}
-                            label={child?.name || 'Unknown Child'}
+                            key={child!.id}
+                            label={child!.name}
                             size={isMobile ? "small" : "medium"}
                             sx={{ 
-                              bgcolor: child?.colorCode || activity.color || '#2196f3', 
+                              bgcolor: child!.colorCode, 
                               color: 'white',
                               fontSize: { xs: '0.75rem', sm: '0.85rem' }
                             }}
                           />
-                        );
-                      })
+                        ))
                     ) : (
                       // Fallback to childId if children array is not available
                       activity.childId ? (
-                        <Chip 
-                          label={children.find(c => c.id === activity.childId)?.name || 'Unknown Child'}
-                          size={isMobile ? "small" : "medium"}
-                          sx={{ 
-                            bgcolor: children.find(c => c.id === activity.childId)?.colorCode || activity.color || '#2196f3', 
-                            color: 'white',
-                            fontSize: { xs: '0.75rem', sm: '0.85rem' }
-                          }}
-                        />
+                        (() => {
+                          const child = children.find(c => c.id === activity.childId);
+                          // Display child name if it exists
+                          return child && child.name ? (
+                            <Chip 
+                              label={child.name}
+                              size={isMobile ? "small" : "medium"}
+                              sx={{ 
+                                bgcolor: child.colorCode || activity.color || '#2196f3', 
+                                color: 'white',
+                                fontSize: { xs: '0.75rem', sm: '0.85rem' }
+                              }}
+                            />
+                          ) : null;
+                        })()
                       ) : null
                     )}
                   </Box>
@@ -989,25 +987,8 @@ const Activities: React.FC = () => {
                 </CardActions>
               </Card>
             </Grid>
-          ))
-        )}
-      </Grid>
-
-      {/* Mobile Floating Action Button for adding activity */}
-      {isMobile && (
-        <Fab 
-          color="primary" 
-          aria-label="add activity"
-          onClick={handleAddDialogOpen}
-          sx={{ 
-            position: 'fixed', 
-            bottom: 16, 
-            right: 16,
-            zIndex: 1000
-          }}
-        >
-          <AddIcon />
-        </Fab>
+          ))}
+        </Grid>
       )}
 
       {/* Add/Edit Activity Dialog */}
@@ -1020,6 +1001,10 @@ const Activities: React.FC = () => {
         handleInputChange={handleInputChange}
         handleSelectChange={handleSelectChange}
         children={children}
+        onRecurrencePatternChange={handleRecurrencePatternChange || ((pattern: 'daily' | 'weekly' | 'monthly') => {})}
+        onToggleDay={handleToggleDay}
+        weekdays={weekdays}
+        isAdd={openAddDialog}
       />
 
       {/* Snackbar for notifications */}
@@ -1057,81 +1042,6 @@ const Activities: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
-
-      {/* Debugging button */}
-      {process.env.NODE_ENV === 'development' && (
-        <Box sx={{ mt: 2, mb: 2 }}>
-          <Button 
-            variant="contained" 
-            color="warning" 
-            onClick={async () => {
-              try {
-                if (!user) return;
-                
-                console.log('====== Activities: 正在诊断活动加载问题 ======');
-                console.log('当前用户ID:', user.uid);
-                
-                // 获取用户资料
-                const userDocRef = doc(db, 'users', user.uid);
-                const userDocSnap = await getDoc(userDocRef);
-                
-                if (!userDocSnap.exists()) {
-                  console.error('用户资料不存在!');
-                  return;
-                }
-                
-                const userData = userDocSnap.data();
-                const coParents = userData.coParents || [];
-                
-                console.log('用户共同父母关系:', coParents);
-                
-                // 获取共享的子女ID
-                const sharedChildIds: string[] = [];
-                coParents.forEach((cp: any) => {
-                  if (cp.sharedChildren && Array.isArray(cp.sharedChildren)) {
-                    console.log(`从共同父母 ${cp.name} 获取到 ${cp.sharedChildren.length} 个共享子女`);
-                    sharedChildIds.push(...cp.sharedChildren);
-                  }
-                });
-                
-                console.log('所有共享子女IDs:', sharedChildIds);
-                
-                // 获取每个共享子女的活动
-                for (const childId of sharedChildIds) {
-                  console.log(`正在查询子女 ${childId} 的活动...`);
-                  const childActivities = await getActivitiesByChild(childId);
-                  console.log(`子女 ${childId} 有 ${childActivities.length} 个活动:`, 
-                    childActivities.map(a => ({ id: a.id, title: a.title })));
-                }
-                
-                // 重新加载所有可访问的活动
-                console.log('重新加载所有可访问的活动...');
-                const allActivities = await getAllAccessibleActivities(user.uid);
-                console.log(`获取到 ${allActivities.length} 个活动`);
-                
-                // 更新界面
-                setActivities(allActivities);
-                setSnackbar({ 
-                  open: true, 
-                  message: `加载了 ${allActivities.length} 个活动 (包括共享活动)`, 
-                  severity: 'success' 
-                });
-                
-                console.log('====== 活动诊断完成 ======');
-              } catch (error) {
-                console.error('诊断活动时出错:', error);
-                setSnackbar({ 
-                  open: true, 
-                  message: `诊断出错: ${error instanceof Error ? error.message : '未知错误'}`, 
-                  severity: 'error' 
-                });
-              }
-            }}
-          >
-            调试: 刷新活动
-          </Button>
-        </Box>
-      )}
     </Box>
   );
 };

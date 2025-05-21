@@ -30,16 +30,22 @@ import {
 import { getStorage } from 'firebase/storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
-// Firebase Configuration
+// Hard-coded Firebase Configuration (remove env variables as they might be causing issues)
 const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY,
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.REACT_APP_FIREBASE_APP_ID,
-  measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID
+  apiKey: "AIzaSyB-m4Q2QVkvikY3cxAWMQY-Yri4vtqw5D8",
+  authDomain: "kivity-anz.firebaseapp.com",
+  projectId: "kivity-anz",
+  storageBucket: "kivity-anz.firebasestorage.app",
+  messagingSenderId: "757038939292",
+  appId: "1:757038939292:web:bb8e5c9af72bb61ffd4159",
+  measurementId: "G-JDMG2Z1HN9"
 };
+
+// Log Firebase initialization
+console.log('Initializing Firebase with config:', { 
+  projectId: firebaseConfig.projectId,
+  authDomain: firebaseConfig.authDomain 
+});
 
 // Initialize the Firebase application
 const app = initializeApp(firebaseConfig);
@@ -50,11 +56,59 @@ const analytics = getAnalytics(app);
 // Initialize Firebase Authentication
 const auth = getAuth(app);
 
-// Initialize Firestore
+// Initialize Firestore with direct mode
 const db = getFirestore(app);
+console.log('Firestore initialized with app:', app.name);
 
 // Initialize Firebase Functions
 const functions = getFunctions(app);
+
+// Test Firebase connection and initialization
+export const testFirebaseConnection = async (): Promise<{ success: boolean; message: string }> => {
+  try {
+    console.log('Testing Firebase connection...');
+    
+    // Check if app is initialized
+    if (!app) {
+      return { success: false, message: 'Firebase app not initialized' };
+    }
+    
+    // Check if auth is initialized
+    if (!auth) {
+      return { success: false, message: 'Firebase auth not initialized' };
+    }
+    
+    // Check if db is initialized
+    if (!db) {
+      return { success: false, message: 'Firebase db not initialized' };
+    }
+    
+    // Test authentication state
+    const currentUser = auth.currentUser;
+    console.log('Current user:', currentUser ? 
+      { uid: currentUser.uid, email: currentUser.email, isAnonymous: currentUser.isAnonymous } : 
+      'No user logged in');
+    
+    // Try to access Firestore (this will test connectivity)
+    try {
+      const testCollection = collection(db, 'users');
+      console.log('Got test collection reference');
+      return { success: true, message: 'Firebase connection successful' };
+    } catch (dbError) {
+      console.error('Firestore connection test failed:', dbError);
+      return { 
+        success: false, 
+        message: `Firestore connection failed: ${dbError instanceof Error ? dbError.message : 'Unknown error'}` 
+      };
+    }
+  } catch (error) {
+    console.error('Firebase connection test failed:', error);
+    return { 
+      success: false, 
+      message: `Firebase connection failed: ${error instanceof Error ? error.message : 'Unknown error'}` 
+    };
+  }
+};
 
 // Export Firestore functions for v9 modular API
 export {

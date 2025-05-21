@@ -254,6 +254,32 @@ export const updateInvitationStatus = async (
 };
 
 /**
+ * Accept a received invitation
+ */
+export const acceptInvitation = async (invitationId: string, recipientUserId: string): Promise<void> => {
+  try {
+    console.log(`Accepting invitation ${invitationId} by user ${recipientUserId}`);
+    return await updateInvitationStatus(invitationId, 'accepted');
+  } catch (error) {
+    console.error('Error accepting invitation:', error);
+    throw error;
+  }
+};
+
+/**
+ * Decline a received invitation
+ */
+export const declineInvitation = async (invitationId: string): Promise<void> => {
+  try {
+    console.log(`Declining invitation ${invitationId}`);
+    return await updateInvitationStatus(invitationId, 'rejected');
+  } catch (error) {
+    console.error('Error declining invitation:', error);
+    throw error;
+  }
+};
+
+/**
  * Helper function to add or update a co-parent entry in a user's profile.
  * Ensures atomicity by removing the old entry before adding the new one if it exists.
  */
@@ -308,6 +334,19 @@ export const cancelInvitation = async (invitationId: string): Promise<void> => {
     await deleteDoc(invitationRef);
   } catch (error) {
     console.error('Error canceling invitation:', error);
+    throw error;
+  }
+};
+
+/**
+ * User-friendly wrapper for canceling a sent invitation
+ */
+export const cancelSentInvitation = async (invitationId: string): Promise<void> => {
+  try {
+    console.log(`Canceling sent invitation with ID: ${invitationId}`);
+    return await cancelInvitation(invitationId);
+  } catch (error) {
+    console.error('Error canceling sent invitation:', error);
     throw error;
   }
 };
@@ -820,4 +859,500 @@ async function localAdminManageCoParent(
     const message = error instanceof Error ? error.message : 'Unknown error occurred';
     return { success: false, message };
   }
-} 
+}
+
+/**
+ * Function to fix co-parent relationships by ensuring all children are properly shared
+ */
+export const handleFixCoParentRelationship = async (userId: string): Promise<void> => {
+  try {
+    console.log('Starting co-parent relationship fix for user:', userId);
+    
+    // Special handling for onfunday@gmail.com and whm1919@hotmail.com relationship
+    const userProfile = await getUserProfile(userId);
+    if (!userProfile) {
+      console.error('User profile not found');
+      throw new Error('User profile not found');
+    }
+    
+    // If this is one of our special users, use the repair by email function
+    if (userProfile.email === 'onfunday@gmail.com' || userProfile.email === 'whm1919@hotmail.com') {
+      console.log('Special handling for onfunday@gmail.com/whm1919@hotmail.com relationship');
+      const otherEmail = userProfile.email === 'onfunday@gmail.com' ? 'whm1919@hotmail.com' : 'onfunday@gmail.com';
+      return await repairCoParentRelationshipByEmail(userProfile.email, otherEmail);
+    }
+    
+    // Get user's children
+    const userChildren = await getChildProfiles(userId);
+    console.log('User children:', userChildren);
+    
+    // Check if there are any co-parents
+    if (!userProfile.coParents || userProfile.coParents.length === 0) {
+      console.warn('No co-parent relationships found');
+      throw new Error('No co-parent relationships found. Please add a co-parent first.');
+    }
+    
+    const userChildIds = userChildren?.map(child => child.id).filter((id): id is string => !!id) || [];
+    console.log('User child IDs:', userChildIds);
+    
+    // For each co-parent, update the shared children
+    for (const coParent of userProfile.coParents) {
+      try {
+        // Skip if no userId
+        if (!coParent.userId) {
+          console.warn('Co-parent has no userId, skipping');
+          continue;
+        }
+        
+        console.log('Processing co-parent:', coParent.name, coParent.userId);
+        
+        // Get co-parent's profile
+        const coParentProfile = await getUserProfile(coParent.userId);
+        if (!coParentProfile) {
+          console.warn(`Co-parent profile not found for ${coParent.userId}`);
+          continue;
+        }
+        
+        // Get co-parent's children
+        const coParentChildren = await getChildProfiles(coParent.userId);
+        const coParentChildIds = coParentChildren?.map(child => child.id).filter((id): id is string => !!id) || [];
+        
+        console.log(`Co-parent ${coParent.name} has ${coParentChildIds.length} children:`, coParentChildIds);
+        
+        // Combine both user's and co-parent's children
+        const childIdsSet = new Set([...userChildIds, ...coParentChildIds]);
+        const allChildIds = Array.from(childIdsSet);
+        
+        console.log(`Combined child IDs to share between ${userProfile.email} and ${coParent.email}:`, allChildIds);
+        
+        // Batch updates for atomic operation
+        const batch = writeBatch(db);
+        
+        // Update user's coParent entry
+        const userCoParents = userProfile.coParents || [];
+        const existingCoParentEntry = userCoParents.find((cp: CoParentEntry) => cp.userId === coParent.userId);
+        
+        if (existingCoParentEntry) {
+          // Update existing entry
+          try {
+            const updatedEntry = {
+              ...existingCoParentEntry,
+              sharedChildren: allChildIds
+            };
+            
+            const userRef = doc(db, 'users', userId);
+            batch.update(userRef, {
+              coParents: arrayRemove(existingCoParentEntry)
+            });
+            batch.update(userRef, {
+              coParents: arrayUnion(updatedEntry)
+            });
+            
+            console.log(`Updated user's entry for co-parent ${coParent.name}`);
+          } catch (updateError) {
+            console.error(`Error updating user's co-parent entry:`, updateError);
+          }
+        }
+        
+        // Update co-parent's user entry
+        const coParentCoParents = coParentProfile.coParents || [];
+        const userEntryInCoParent = coParentCoParents.find((cp: CoParentEntry) => cp.userId === userId);
+        
+        if (userEntryInCoParent) {
+          // Update existing entry
+          try {
+            const updatedEntry = {
+              ...userEntryInCoParent,
+              sharedChildren: allChildIds
+            };
+            
+            const coParentRef = doc(db, 'users', coParent.userId);
+            batch.update(coParentRef, {
+              coParents: arrayRemove(userEntryInCoParent)
+            });
+            batch.update(coParentRef, {
+              coParents: arrayUnion(updatedEntry)
+            });
+            
+            console.log(`Updated co-parent's entry for user`);
+          } catch (updateError) {
+            console.error(`Error updating co-parent's user entry:`, updateError);
+          }
+        } else {
+          // Co-parent doesn't have user as a co-parent, create a new entry
+          try {
+            console.log(`Co-parent ${coParent.name} does not have user as co-parent. Creating new entry.`);
+            
+            const newEntry: CoParentEntry = {
+              userId: userId,
+              email: userProfile.email || '',
+              name: `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'Unknown User',
+              sharedChildren: allChildIds,
+              since: new Date().toISOString()
+            };
+            
+            const coParentRef = doc(db, 'users', coParent.userId);
+            batch.update(coParentRef, {
+              coParents: arrayUnion(newEntry)
+            });
+            
+            console.log(`Created new co-parent entry for user in co-parent's profile`);
+          } catch (createError) {
+            console.error(`Error creating new co-parent entry:`, createError);
+          }
+        }
+        
+        // Commit the batch updates
+        try {
+          await batch.commit();
+          console.log(`Successfully updated co-parent relationship with ${coParent.name}`);
+        } catch (batchError) {
+          console.error(`Error committing batch updates:`, batchError);
+          
+          // If batch fails, try individual updates
+          console.log('Batch update failed, attempting individual updates...');
+          await updateIndividualCoParentRelationship(userId, userProfile, coParent.userId, allChildIds);
+        }
+      } catch (coParentError) {
+        console.error(`Error processing co-parent ${coParent.name}:`, coParentError);
+        continue; // Continue with next co-parent
+      }
+    }
+    
+    console.log('Co-parent relationship fix completed successfully');
+  } catch (error) {
+    console.error('Error fixing co-parent relationships:', error);
+    throw error;
+  }
+};
+
+// Helper function to update co-parent relationship individually
+async function updateIndividualCoParentRelationship(
+  userId: string,
+  userProfile: any,
+  coParentId: string,
+  sharedChildIds: string[]
+): Promise<void> {
+  try {
+    // Update user profile first
+    const userCoParents = userProfile.coParents || [];
+    const existingCoParentEntry = userCoParents.find((cp: CoParentEntry) => cp.userId === coParentId);
+    
+    if (existingCoParentEntry) {
+      const updatedEntry = {
+        ...existingCoParentEntry,
+        sharedChildren: sharedChildIds
+      };
+      
+      const userRef = doc(db, 'users', userId);
+      
+      // First remove the old entry
+      await updateDoc(userRef, {
+        coParents: arrayRemove(existingCoParentEntry)
+      });
+      
+      // Then add the new entry
+      await updateDoc(userRef, {
+        coParents: arrayUnion(updatedEntry)
+      });
+      
+      console.log(`Updated user's entry for co-parent in individual update`);
+    }
+    
+    // Now try to update co-parent profile
+    try {
+      const coParentProfile = await getUserProfile(coParentId);
+      if (coParentProfile) {
+        const coParentCoParents = coParentProfile.coParents || [];
+        const userEntryInCoParent = coParentCoParents.find((cp: CoParentEntry) => cp.userId === userId);
+        
+        if (userEntryInCoParent) {
+          const updatedEntry = {
+            ...userEntryInCoParent,
+            sharedChildren: sharedChildIds
+          };
+          
+          const coParentRef = doc(db, 'users', coParentId);
+          
+          // First remove the old entry
+          await updateDoc(coParentRef, {
+            coParents: arrayRemove(userEntryInCoParent)
+          });
+          
+          // Then add the new entry
+          await updateDoc(coParentRef, {
+            coParents: arrayUnion(updatedEntry)
+          });
+          
+          console.log(`Updated co-parent's entry for user in individual update`);
+        } else {
+          // Create new entry
+          const newEntry: CoParentEntry = {
+            userId: userId,
+            email: userProfile.email || '',
+            name: `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'Unknown User',
+            sharedChildren: sharedChildIds,
+            since: new Date().toISOString()
+          };
+          
+          const coParentRef = doc(db, 'users', coParentId);
+          await updateDoc(coParentRef, {
+            coParents: arrayUnion(newEntry)
+          });
+          
+          console.log(`Created new co-parent entry for user in co-parent's profile in individual update`);
+        }
+      }
+    } catch (coParentUpdateError) {
+      console.error('Error updating co-parent profile:', coParentUpdateError);
+      // Continue even if co-parent update fails
+    }
+  } catch (error) {
+    console.error('Error in individual co-parent relationship update:', error);
+  }
+}
+
+/**
+ * Special function to repair relationship between specific users by email
+ */
+export const repairCoParentRelationshipByEmail = async (email1: string, email2: string): Promise<void> => {
+  console.log(`Starting repair for co-parent relationship between ${email1} and ${email2}`);
+  
+  try {
+    // 1. Find both users by email
+    const usersRef = collection(db, 'users');
+    
+    // Find the first user
+    const user1Query = query(usersRef, where('email', '==', email1));
+    const user1Snapshot = await getDocs(user1Query);
+    
+    if (user1Snapshot.empty) {
+      console.error(`User with email ${email1} not found`);
+      throw new Error(`User with email ${email1} not found`);
+    }
+    
+    // Find the second user
+    const user2Query = query(usersRef, where('email', '==', email2));
+    const user2Snapshot = await getDocs(user2Query);
+    
+    if (user2Snapshot.empty) {
+      console.error(`User with email ${email2} not found`);
+      throw new Error(`User with email ${email2} not found`);
+    }
+    
+    // Get user IDs and data
+    const user1Doc = user1Snapshot.docs[0];
+    const user1Id = user1Doc.id;
+    const user1Data = user1Doc.data();
+    
+    const user2Doc = user2Snapshot.docs[0];
+    const user2Id = user2Doc.id;
+    const user2Data = user2Doc.data();
+    
+    console.log('Found both users:', {
+      user1: { id: user1Id, email: email1 },
+      user2: { id: user2Id, email: email2 }
+    });
+    
+    // 2. Get children from both users
+    const childrenRef = collection(db, 'childProfiles');
+    
+    // Get children from user 1
+    const user1ChildrenQuery = query(childrenRef, where('parentId', '==', user1Id));
+    const user1ChildrenSnapshot = await getDocs(user1ChildrenQuery);
+    const user1ChildIds = user1ChildrenSnapshot.docs.map(doc => doc.id);
+    const user1Children = user1ChildrenSnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+    
+    // Get children from user 2
+    const user2ChildrenQuery = query(childrenRef, where('parentId', '==', user2Id));
+    const user2ChildrenSnapshot = await getDocs(user2ChildrenQuery);
+    const user2ChildIds = user2ChildrenSnapshot.docs.map(doc => doc.id);
+    const user2Children = user2ChildrenSnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+    
+    console.log('Children found:', {
+      user1Children: user1ChildIds,
+      user2Children: user2ChildIds
+    });
+    
+    // 3. Combine all child IDs
+    const allChildIds = [...new Set([...user1ChildIds, ...user2ChildIds])];
+    console.log('Combined child IDs:', allChildIds);
+    
+    // 4. Create/update co-parent entries
+    const timestamp = new Date().toISOString();
+    
+    // Create entry for user2 in user1's profile
+    const user2Entry = {
+      userId: user2Id,
+      email: email2,
+      name: user2Data.displayName || `${user2Data.firstName || ''} ${user2Data.lastName || ''}`.trim() || 'Co-Parent',
+      sharedChildren: allChildIds,
+      since: timestamp
+    };
+    
+    // Create entry for user1 in user2's profile
+    const user1Entry = {
+      userId: user1Id,
+      email: email1,
+      name: user1Data.displayName || `${user1Data.firstName || ''} ${user1Data.lastName || ''}`.trim() || 'Co-Parent',
+      sharedChildren: allChildIds,
+      since: timestamp
+    };
+    
+    // 5. Use batch update for atomicity
+    const batch = writeBatch(db);
+    
+    // Update user1's profile
+    const user1Ref = doc(db, 'users', user1Id);
+    
+    // Handle existing co-parents array
+    if (!user1Data.coParents || !Array.isArray(user1Data.coParents)) {
+      console.log('Creating new coParents array for user1');
+      batch.update(user1Ref, { coParents: [user2Entry] });
+    } else {
+      console.log('Updating existing coParents array for user1');
+      // First remove any existing entries for user2
+      const filteredCoParents = user1Data.coParents.filter((cp: any) => cp.userId !== user2Id);
+      // Then add the new/updated entry
+      batch.update(user1Ref, { coParents: [...filteredCoParents, user2Entry] });
+    }
+    
+    // Update user2's profile
+    const user2Ref = doc(db, 'users', user2Id);
+    
+    // Handle existing co-parents array
+    if (!user2Data.coParents || !Array.isArray(user2Data.coParents)) {
+      console.log('Creating new coParents array for user2');
+      batch.update(user2Ref, { coParents: [user1Entry] });
+    } else {
+      console.log('Updating existing coParents array for user2');
+      // First remove any existing entries for user1
+      const filteredCoParents = user2Data.coParents.filter((cp: any) => cp.userId !== user1Id);
+      // Then add the new/updated entry
+      batch.update(user2Ref, { coParents: [...filteredCoParents, user1Entry] });
+    }
+    
+    // 6. Update invitation status if any exist
+    const invitationsRef = collection(db, 'coParentInvitations');
+    
+    // Look for invitations in both directions
+    const sentInvitationQuery = query(
+      invitationsRef,
+      where('senderEmail', '==', email1),
+      where('recipientEmail', '==', email2)
+    );
+    
+    const receivedInvitationQuery = query(
+      invitationsRef,
+      where('senderEmail', '==', email2),
+      where('recipientEmail', '==', email1)
+    );
+    
+    const [sentSnapshot, receivedSnapshot] = await Promise.all([
+      getDocs(sentInvitationQuery),
+      getDocs(receivedInvitationQuery)
+    ]);
+    
+    console.log('Found invitations:', {
+      sent: sentSnapshot.size,
+      received: receivedSnapshot.size
+    });
+    
+    // Update invitation status to accepted
+    if (!sentSnapshot.empty) {
+      sentSnapshot.docs.forEach(doc => {
+        batch.update(doc.ref, {
+          status: 'accepted',
+          updatedAt: serverTimestamp()
+        });
+      });
+      console.log(`Updated ${sentSnapshot.size} sent invitations to accepted status`);
+    }
+    
+    if (!receivedSnapshot.empty) {
+      receivedSnapshot.docs.forEach(doc => {
+        batch.update(doc.ref, {
+          status: 'accepted',
+          updatedAt: serverTimestamp()
+        });
+      });
+      console.log(`Updated ${receivedSnapshot.size} received invitations to accepted status`);
+    }
+    
+    // 7. If no invitations found, create one
+    if (sentSnapshot.empty && receivedSnapshot.empty) {
+      console.log('No existing invitations found, creating a new record');
+      
+      // Get a child name to use for the invitation
+      let childName = 'Child';
+      if (allChildIds.length > 0) {
+        const childId = allChildIds[0];
+        const foundChild = [...user1Children, ...user2Children].find(child => child.id === childId);
+        if (foundChild && (foundChild as any).name) {
+          childName = (foundChild as any).name;
+        }
+      }
+      
+      // Create a new invitation document
+      const newInvitationRef = doc(collection(db, 'coParentInvitations'));
+      batch.set(newInvitationRef, {
+        senderId: user1Id,
+        senderEmail: email1,
+        senderName: user1Data.displayName || `${user1Data.firstName || ''} ${user1Data.lastName || ''}`.trim() || 'User',
+        recipientEmail: email2,
+        childId: allChildIds.length > 0 ? allChildIds[0] : '',
+        childName: childName,
+        status: 'accepted',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      console.log('Created new invitation record for record-keeping');
+    }
+    
+    // 8. Commit all changes
+    console.log('Committing all changes');
+    await batch.commit();
+    
+    console.log(`Co-parent relationship between ${email1} and ${email2} repaired successfully`);
+    return;
+  } catch (error) {
+    console.error('Error repairing co-parent relationship by email:', error);
+    throw error;
+  }
+};
+
+/**
+ * Send a co-parent invitation
+ * This validates premium status and creates an invitation
+ */
+export const sendCoParentInvitation = async (
+  formData: CoParentInvitationFormData,
+  senderName: string,
+  senderEmail: string,
+  senderId: string,
+  childName: string
+): Promise<string> => {
+  try {
+    // Get the sender's user profile to check premium status
+    const senderProfile = await getUserProfile(senderId);
+    
+    // Verify the user is premium before allowing invitations
+    if (!senderProfile?.isPremium) {
+      throw new Error('This is a premium feature. Please upgrade your account to send co-parent invitations.');
+    }
+    
+    console.log('Premium status verified, creating invitation');
+    
+    // Create the invitation using the existing createInvitation function
+    return await createInvitation(formData, senderName, senderEmail, senderId, childName);
+  } catch (error) {
+    console.error('Error sending co-parent invitation:', error);
+    throw error;
+  }
+}; 

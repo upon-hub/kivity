@@ -321,17 +321,30 @@ const Profile: React.FC = () => {
               </Typography>
               
               <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="body1">
-                  You are currently on the <strong>Free Plan</strong>.
-                </Typography>
-                <Button 
-                  variant="contained" 
-                  color="primary" 
-                  sx={{ mt: 2 }}
-                  onClick={() => navigate('/premium')}
-                >
-                  Upgrade to Premium
-                </Button>
+                {userProfile?.isPremium ? (
+                  <Box>
+                    <Typography variant="body1" sx={{ mb: 1 }}>
+                      You are currently on the <strong>Premium Plan</strong>!
+                    </Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      Enjoy all premium features, including co-parent coordination and unlimited child profiles.
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Box>
+                    <Typography variant="body1">
+                      You are currently on the <strong>Free Plan</strong>.
+                    </Typography>
+                    <Button 
+                      variant="contained" 
+                      color="primary" 
+                      sx={{ mt: 2 }}
+                      onClick={() => navigate('/premium-upgrade')}
+                    >
+                      Upgrade to Premium
+                    </Button>
+                  </Box>
+                )}
               </Paper>
             </Box>
           </Grid>

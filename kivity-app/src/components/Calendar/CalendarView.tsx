@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Box, Paper, Typography, Grid, List, ListItem, ListItemText, ListItemIcon, useMediaQuery, useTheme } from '@mui/material';
 import { Event as EventIcon } from '@mui/icons-material';
 import { CalendarActivity } from '../../pages/Calendar';
 import { format, startOfWeek, endOfWeek, addDays, isWithinInterval, parseISO, addWeeks } from 'date-fns';
 import { Activity } from '../../types/activity';
+import { Child } from '../../types/child';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -212,7 +213,9 @@ const SimpleCalendar: React.FC<{
 
 interface CalendarViewProps {
   activities: Activity[];
+  children: Child[];
   onEventClick?: (event: any) => void;
+  currentViewType: 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay' | 'listWeek';
 }
 
 // Helper function to safely parse a date string in multiple formats
@@ -252,363 +255,109 @@ const parseDateSafely = (dateStr: string | undefined | null): Date | null => {
   }
 };
 
-const CalendarView: React.FC<CalendarViewProps> = ({ activities, onEventClick }) => {
-  const calendarRef = useRef<FullCalendar>(null);
+const CalendarView: React.FC<CalendarViewProps> = ({ activities, children, onEventClick, currentViewType }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const calendarRef = useRef<FullCalendar>(null);
 
-  const processActivities = (activities: Activity[]): CalendarEvent[] => {
-    const events: CalendarEvent[] = [];
-    const now = new Date();
-    const startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1); // Start from one month ago
-    
-    console.log('Processing activities for calendar:', activities.length);
-    
-    activities.forEach(activity => {
-      console.log('Processing activity:', activity.title, 'date:', activity.date, 'isRecurring:', activity.isRecurring);
-      const activityColor = activity.colorCode || activity.color || '#2196f3';
-      
-      const recurrence = activity.recurrence;
-      if (activity.isRecurring && recurrence?.pattern) {
-        console.log('Recurring activity:', activity.title, 'pattern:', recurrence.pattern, 'days:', recurrence.days, 'endDate:', recurrence.endDate);
-        
-        // Helper function to check if a date is before or on the end date
-        const isBeforeOrOnEndDate = (date: Date, endDate: Date | null): boolean => {
-          if (!endDate) return true; // If no end date, always include
-          
-          // Set the end date to end of day for better comparison
-          const endOfDay = new Date(endDate);
-          endOfDay.setHours(23, 59, 59, 999);
-          
-          return date <= endOfDay;
-        };
-        
-        // Check if there's an end date and convert it to a Date object if so
-        const hasEndDate = recurrence.endDate && recurrence.endDate.trim() !== '';
-        const endDate = hasEndDate ? parseDateSafely(recurrence.endDate) : null;
-        
-        // Log important debugging information
-        console.log('Processing recurring activity:', {
-          title: activity.title,
-          pattern: recurrence.pattern,
-          days: recurrence.days,
-          hasEndDate,
-          endDate: endDate ? endDate.toISOString() : null,
-          endDateOriginal: recurrence.endDate
-        });
-        
-        if (recurrence.pattern === 'daily') {
-          // Generate daily events for the next 183 days (to ensure coverage)
-          for (let i = -30; i < 183; i++) { // Extended from 120 to 183 days
-            const eventDate = addDays(now, i);
-            
-            // Skip if this event is after the end date
-            if (!isBeforeOrOnEndDate(eventDate, endDate)) continue;
-            
-            const formattedDate = format(eventDate, 'yyyy-MM-dd');
-            
-            events.push({
-              id: `${activity.id}-daily-${i}`,
-              title: activity.title,
-              start: `${formattedDate}T${activity.startTime}`,
-              end: `${formattedDate}T${activity.endTime}`,
-              backgroundColor: activityColor,
-              borderColor: activityColor,
-              textColor: '#ffffff',
-              extendedProps: {
-                childId: activity.childId,
-                location: activity.location,
-                notes: activity.notes,
-                childName: activity.childName,
-                isRecurring: true,
-                recurrence: {
-                  pattern: 'daily',
-                  interval: recurrence.interval || 1,
-                  endDate: recurrence.endDate
-                }
-              }
-            });
-          }
-        }
-        else if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
-          // Generate events for each selected day of the week
-          const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-          
-          console.log('Weekly activity days:', recurrence.days);
-          
-          // Start from 4 weeks ago and generate for 40 weeks (to ensure full coverage)
-          const startWeek = addDays(startDate, -28); 
-          
-          // For each day in the week
-          weekdays.forEach((weekday, dayIndex) => {
-            // Check if this weekday is in the recurrence days (case insensitive)
-            const isDaySelected = recurrence.days.some(day => 
-              day.toLowerCase() === weekday
-            );
-            
-            console.log(`Checking ${weekday}: selected=${isDaySelected}`);
-            
-            if (isDaySelected) {
-              // Create events for the next 40 weeks (extended from 24)
-              for (let i = 0; i < 40; i++) {
-                const weekStartDate = addWeeks(startWeek, i);
-                // Sunday is 0 in JS Date, so we need to adjust our index
-                const adjustedDayIndex = dayIndex;
-                const eventDate = addDays(weekStartDate, adjustedDayIndex);
-                
-                // Additional debug logging
-                const willBeIncluded = !endDate || isBeforeOrOnEndDate(eventDate, endDate);
-                if (i % 4 === 0) { // Log every 4th week to avoid excessive logging
-                  console.log(`Weekly event check: ${format(eventDate, 'yyyy-MM-dd')} for ${activity.title}, endDate: ${endDate ? format(endDate, 'yyyy-MM-dd') : 'none'}, included: ${willBeIncluded}`);
-                }
-                
-                // Skip if this event is after the end date
-                if (!isBeforeOrOnEndDate(eventDate, endDate)) continue;
-                
-                const formattedDate = format(eventDate, 'yyyy-MM-dd');
-                
-                console.log(`Creating weekly event for ${activity.title} on ${formattedDate} (${weekday})`);
-                
-                events.push({
-                  id: `${activity.id}-weekly-${i}-${weekday}`,
-                  title: activity.title,
-                  start: `${formattedDate}T${activity.startTime}`,
-                  end: `${formattedDate}T${activity.endTime}`,
-                  backgroundColor: activityColor,
-                  borderColor: activityColor,
-                  textColor: '#ffffff',
-                  extendedProps: {
-                    childId: activity.childId,
-                    location: activity.location,
-                    notes: activity.notes,
-                    childName: activity.childName,
-                    isRecurring: true,
-                    recurrence: {
-                      pattern: 'weekly',
-                      days: recurrence.days,
-                      interval: recurrence.interval || 1,
-                      endDate: recurrence.endDate
-                    }
-                  }
-                });
-              }
-            }
-          });
-        }
-        else if (recurrence.pattern === 'monthly') {
-          // Generate monthly events for the next 6 months
-          const activityDate = parseISO(activity.date);
-          const dayOfMonth = activityDate.getDate();
-          
-          // Extend range to include more months (from -3 to 12 instead of -3 to 8)
-          for (let i = -3; i < 12; i++) {
-            // Create a new date for each month
-            const eventDate = new Date(now.getFullYear(), now.getMonth() + i, dayOfMonth);
-            
-            // Add debug logging for monthly events
-            const willBeIncluded = !endDate || isBeforeOrOnEndDate(eventDate, endDate);
-            console.log(`Monthly event check: ${format(eventDate, 'yyyy-MM-dd')} for ${activity.title}, endDate: ${endDate ? format(endDate, 'yyyy-MM-dd') : 'none'}, included: ${willBeIncluded}`);
-            
-            // Skip if this event is after the end date
-            if (!isBeforeOrOnEndDate(eventDate, endDate)) continue;
-            
-            const formattedDate = format(eventDate, 'yyyy-MM-dd');
-            
-            // Check if the date is valid (e.g., Feb 30 would become Mar 2)
-            if (eventDate.getDate() !== dayOfMonth) {
-              // Skip invalid dates
-              continue;
-            }
-            
-            console.log(`Creating monthly event for ${activity.title} on ${formattedDate}`);
-            
-            events.push({
-              id: `${activity.id}-monthly-${i}`,
-              title: activity.title,
-              start: `${formattedDate}T${activity.startTime}`,
-              end: `${formattedDate}T${activity.endTime}`,
-              backgroundColor: activityColor,
-              borderColor: activityColor,
-              textColor: '#ffffff',
-              extendedProps: {
-                childId: activity.childId,
-                location: activity.location,
-                notes: activity.notes,
-                childName: activity.childName,
-                isRecurring: true,
-                recurrence: {
-                  pattern: 'monthly',
-                  interval: recurrence.interval || 1,
-                  endDate: recurrence.endDate
-                }
-              }
-            });
-          }
-        }
-      } else {
-        // For non-recurring events, just add them directly
-        console.log(`Adding non-recurring event ${activity.title} on ${activity.date}`);
-        
-        events.push({
-          id: activity.id,
-          title: activity.title,
-          start: `${activity.date}T${activity.startTime}`,
-          end: `${activity.date}T${activity.endTime}`,
-          backgroundColor: activityColor,
-          borderColor: activityColor,
-          textColor: '#ffffff',
-          extendedProps: {
-            childId: activity.childId,
-            location: activity.location,
-            notes: activity.notes,
-            childName: activity.childName,
-            isRecurring: false
-          }
-        });
+  const processActivities = (activities: Activity[], childProfiles: Child[]): CalendarEvent[] => {
+    return activities.map(activity => {
+      const startDate = parseDateSafely(activity.date as unknown as string);
+      if (!startDate) {
+        // Handle invalid date if necessary, perhaps skip this event or log an error
+        console.error("Invalid date for activity:", activity.title, activity.date);
+        // Fallback to a clearly invalid date or skip
+        return null; 
       }
-    });
 
-    console.log('Total events generated for calendar:', events.length);
-    return events;
+      const startDateTime = `${format(startDate, 'yyyy-MM-dd')}T${activity.startTime || '00:00:00'}`;
+      const endDateTime = `${format(startDate, 'yyyy-MM-dd')}T${activity.endTime || '23:59:59'}`;
+      
+      let eventColor = theme.palette.primary.main; // Default color
+      let eventBorderColor = theme.palette.primary.dark; // Default border color
+
+      // Prioritize activity.childId if available (single child for the activity)
+      if (activity.childId) {
+        const child = childProfiles.find(c => c.id === activity.childId);
+        if (child && child.colorCode) {
+          eventColor = child.colorCode;
+          eventBorderColor = child.colorCode; // Or a darker shade if preferred
+        }
+      } 
+      // Fallback to activity.children array if childId is not present
+      else if (activity.children && activity.children.length > 0) {
+        // For multiple children, let's use the color of the first child for now
+        // or a default/mixed color strategy can be implemented later
+        const firstChildId = activity.children[0];
+        const child = childProfiles.find(c => c.id === firstChildId);
+        if (child && child.colorCode) {
+          eventColor = child.colorCode;
+          eventBorderColor = child.colorCode;
+        }
+      } else if (activity.color) { // Fallback to activity.color if no child association
+        eventColor = activity.color;
+        eventBorderColor = activity.color;
+      }
+
+      return {
+        id: activity.id,
+        title: activity.title,
+        start: startDateTime,
+        end: endDateTime,
+        backgroundColor: eventColor,
+        borderColor: eventBorderColor,
+        textColor: theme.palette.getContrastText(eventColor),
+        extendedProps: {
+          childId: activity.childId,
+          location: activity.location,
+          notes: activity.notes,
+          childName: activity.childName, // This might need to be derived from childProfiles if not directly on activity
+          isRecurring: activity.isRecurring,
+          recurrence: activity.recurrence,
+        },
+      };
+    }).filter(event => event !== null) as CalendarEvent[]; // Filter out nulls from invalid dates
   };
+
+  const calendarEvents = useMemo(() => processActivities(activities, children), [activities, children]);
 
   const calendarOptions: CalendarOptions = {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
-    initialView: 'timeGridWeek',
-    headerToolbar: {
+    initialView: currentViewType, // Set by parent
+    headerToolbar: currentViewType === 'dayGridMonth' ? {
       left: 'prev,next today',
       center: 'title',
-      right: 'dayGridMonth,timeGridWeek,timeGridDay'
+      right: '' // Remove the month button for month view
+    } : {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' // Standard buttons otherwise
     },
-    slotMinTime: '06:00:00',
-    slotMaxTime: '22:00:00',
-    expandRows: true,
-    height: 'auto',
-    allDaySlot: false,
-    weekends: true,
-    editable: false,
+    events: calendarEvents,
+    editable: true,
     selectable: true,
-    selectMirror: true,
-    dayMaxEvents: true,
-    weekNumbers: false,
-    nowIndicator: true,
-    events: processActivities(activities),
-    dateClick: (info) => {
-      console.log('Date clicked:', info.dateStr);
-    },
-    eventClick: (info) => {
-      console.log('Event clicked:', info.event);
-      onEventClick && onEventClick(info.event);
-    },
-    eventContent: (info) => {
-      const event = info.event;
-      const isRecurring = event.extendedProps.isRecurring;
-      const recurrence = event.extendedProps.recurrence;
-      const hasEndDate = recurrence?.endDate && recurrence.endDate.trim() !== '';
-      
-      // Format the end date in DD/MM/YYYY format for display
-      let endDateText = '';
-      if (hasEndDate) {
-        try {
-          const endDate = parseDateSafely(recurrence!.endDate);
-          if (endDate) {
-            // Format as DD/MM/YYYY for display
-            const day = endDate.getDate().toString().padStart(2, '0');
-            const month = (endDate.getMonth() + 1).toString().padStart(2, '0');
-            const year = endDate.getFullYear();
-            endDateText = `End: ${day}/${month}/${year}`;
-          }
-        } catch (e) {
-          console.error('Error formatting end date for display:', e);
-          endDateText = `End: ${recurrence!.endDate}`;
-        }
-      }
-      
-      let recurrenceText = '';
-      if (isRecurring) {
-        if (recurrence?.pattern === 'daily') recurrenceText = 'Daily';
-        else if (recurrence?.pattern === 'weekly') recurrenceText = 'Weekly';
-        else if (recurrence?.pattern === 'monthly') recurrenceText = 'Monthly';
-      }
-      
-      return (
-        <div className="fc-event-main-content" style={{ overflow: 'hidden' }}>
-          <div style={{ fontWeight: 'bold', marginBottom: '2px' }}>{event.title}</div>
-          {isRecurring && (
-            <div style={{ 
-              fontSize: '0.8em',
-              backgroundColor: 'rgba(0,0,0,0.3)',
-              display: 'inline-block',
-              padding: '0px 4px',
-              borderRadius: '3px',
-              marginBottom: '2px'
-            }}>
-              {recurrenceText}
-            </div>
-          )}
-          {event.extendedProps.childName && (
-            <div style={{ fontSize: '0.8em' }}>
-              Child: {event.extendedProps.childName}
-            </div>
-          )}
-          {event.extendedProps.location && (
-            <div style={{ fontSize: '0.8em' }}>
-              Location: {event.extendedProps.location}
-            </div>
-          )}
-          {hasEndDate && (
-            <div style={{ 
-              fontSize: '0.8em',
-              fontStyle: 'italic',
-              color: 'rgba(255,255,255,0.9)'
-            }}>
-              {endDateText}
-            </div>
-          )}
-        </div>
-      );
-    },
-    firstDay: 0,  // Start week on Sunday (0) or Monday (1)
-    dayHeaderFormat: { weekday: 'short', day: 'numeric' }, // Format like "Mon 5"
-    views: {
-      dayGridMonth: {
-        dayMaxEvents: 3,
-        showNonCurrentDates: true,
-      },
-      timeGridWeek: {
-        slotEventOverlap: false
-      }
-    },
+    eventClick: onEventClick,
+    height: 'auto', // Adjust height to fit content or set a specific value
+    // aspectRatio: 1.8, // Adjust as needed, or use height
+    eventDisplay: 'block', // Ensures events are rendered as blocks
+    displayEventTime: currentViewType !== 'dayGridMonth', // Hide time for month view
+    // eventOverlap: false, // Prevent events from overlapping, might need custom logic for your desired stacked view
+    // eventOrder: ['start', '-duration', 'allDay', 'title'], // Example event order
+
+    // To handle concurrent activities better in week view, we might need eventContent or specific slot rendering.
+    // For now, FullCalendar's default stacking in timeGridWeek should provide some separation.
+    // We can refine this later if needed.
   };
+  
+  // Effect to change view when currentViewType prop changes
+  useEffect(() => {
+    if (calendarRef.current) {
+      calendarRef.current.getApi().changeView(currentViewType);
+    }
+  }, [currentViewType]);
 
   return (
-    <Box sx={{ 
-      height: 'calc(100vh - 120px)', // Adjust height to account for header and padding
-      display: 'flex',
-      flexDirection: 'column',
-      '& .fc': { 
-        flexGrow: 1,
-        '& .fc-view-harness': {
-          height: '100% !important'
-        },
-        '& .fc-theme-standard .fc-list-day-cushion': {
-          background: theme => theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.8)' : undefined
-        },
-        '& .fc-theme-standard td, & .fc-theme-standard th': {
-          borderColor: theme => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
-        },
-        '& .fc-theme-standard .fc-scrollgrid': {
-          borderColor: theme => theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
-        },
-        '& .fc-col-header-cell': {
-          background: theme => theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined
-        },
-        '& .fc-day-today': {
-          background: theme => theme.palette.mode === 'dark' ? 'rgba(66, 133, 244, 0.15) !important' : undefined
-        }
-      }
-    }}>
-      <FullCalendar {...calendarOptions} ref={calendarRef} />
+    <Box sx={{ position: 'relative' }}>
+      <FullCalendar ref={calendarRef} {...calendarOptions} />
     </Box>
   );
 };

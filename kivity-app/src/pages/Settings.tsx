@@ -371,7 +371,7 @@ const Settings: React.FC = () => {
               color="secondary"
               fullWidth
               startIcon={<StarIcon />}
-              onClick={() => navigate('/premium')}
+              onClick={() => navigate('/premium-upgrade')}
               sx={{ mt: 3 }}
             >
               Upgrade to Premium

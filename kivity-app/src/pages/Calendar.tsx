@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   Box, 
   Typography, 
@@ -42,9 +42,9 @@ import {
 import CalendarView from '../components/Calendar/CalendarView';
 import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
-import { getChildProfiles } from '../services/childProfileService';
-import { getActivities } from '../services/activityService';
-import { Activity } from '../types/activity';
+import { getAllAccessibleChildProfiles } from '../services/childProfileService';
+import { getAllAccessibleActivities } from '../services/activityService';
+import { Activity, UpdateActivityData } from '../types/activity';
 import { Child } from '../types/child';
 import { format, addDays } from 'date-fns';
 import { generatePDF } from '../components/Calendar/CalendarPDF';
@@ -53,7 +53,7 @@ import { updateActivity } from '../services/activityService';
 
 // Time periods for filtering
 const timePeriods = [
-  { label: "All Day (8AM-9PM)", value: "all", startHour: 8, endHour: 21 },
+  { label: "All Day", value: "all", startHour: 0, endHour: 24 },
   { label: "Morning (8AM-12PM)", value: "morning", startHour: 8, endHour: 12 },
   { label: "Afternoon (12PM-5PM)", value: "afternoon", startHour: 12, endHour: 17 },
   { label: "Evening (5PM-9PM)", value: "evening", startHour: 17, endHour: 21 }
@@ -110,10 +110,35 @@ const generateDynamicTimeSlots = (selectedPeriod: string, increment = 30): TimeS
 
 // 更新 groupActivitiesByDate 函数参数和返回类型
 const groupActivitiesByDate = (activities: Activity[]): Record<string, Activity[]> => {
+  console.log('Call to groupActivitiesByDate with activities:', activities.length);
+  if (activities.length > 0) {
+    console.log('First few activities:', activities.slice(0, 3).map(a => ({
+      id: a.id,
+      title: a.title,
+      date: a.date,
+      isRecurring: a.isRecurring
+    })));
+  }
+  
   const grouped: Record<string, Activity[]> = {};
   
   activities.forEach(activity => {
-    const dateKey = activity.date;
+    // Ensure activity.date is a string in 'yyyy-MM-dd' format
+    let dateKey = activity.date;
+    if (typeof dateKey !== 'string') {
+      console.error('Non-string date found in activity:', activity.id, activity.title, dateKey);
+      try {
+        // Try to convert to string format
+        dateKey = format(new Date(dateKey), 'yyyy-MM-dd');
+      } catch (error) {
+        console.error('Error formatting date:', error);
+        // Fall back to current date if invalid
+        dateKey = format(new Date(), 'yyyy-MM-dd');
+      }
+    }
+    
+    console.log(`Activity "${activity.title}" with date ${dateKey}`);
+    
     if (!grouped[dateKey]) {
       grouped[dateKey] = [];
     }
@@ -125,6 +150,7 @@ const groupActivitiesByDate = (activities: Activity[]): Record<string, Activity[
     grouped[date].sort((a, b) => a.startTime.localeCompare(b.startTime));
   });
   
+  console.log('Grouped results have these dates:', Object.keys(grouped));
   return grouped;
 };
 
@@ -300,15 +326,20 @@ const formatDate = (date: Date, options = {}): string => {
   
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const yesterday = new Date(today); // Add yesterday
+  yesterday.setDate(today.getDate() - 1);
   
   const activityDate = new Date(date);
   activityDate.setHours(0, 0, 0, 0);
   
-  // Check if date is today or tomorrow
+  // Check if date is today, tomorrow or yesterday
   if (activityDate.getTime() === today.getTime()) {
     return 'Today';
   } else if (activityDate.getTime() === tomorrow.getTime()) {
     return 'Tomorrow';
+  } else if (activityDate.getTime() === yesterday.getTime()) { // Add yesterday condition
+    return 'Yesterday';
   } else {
     // Default formatting
     return activityDate.toLocaleDateString('en-US', { 
@@ -371,6 +402,17 @@ const handlePDFDownload = async (
   }
 };
 
+// Define weekdays array at the file level
+const weekdays = [
+  { name: 'Monday', value: 'monday' },
+  { name: 'Tuesday', value: 'tuesday' },
+  { name: 'Wednesday', value: 'wednesday' },
+  { name: 'Thursday', value: 'thursday' },
+  { name: 'Friday', value: 'friday' },
+  { name: 'Saturday', value: 'saturday' },
+  { name: 'Sunday', value: 'sunday' }
+];
+
 const Calendar: React.FC = (): React.ReactElement => {
   const { user } = useAuth();
   const theme = useTheme();
@@ -380,6 +422,7 @@ const Calendar: React.FC = (): React.ReactElement => {
   const [timePeriod, setTimePeriod] = useState("all");
   const [collapseEmpty, setCollapseEmpty] = useState(true);
   const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
+  const [currentDayOffset, setCurrentDayOffset] = useState(0);
   const [showPDF, setShowPDF] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -393,6 +436,21 @@ const Calendar: React.FC = (): React.ReactElement => {
   const [error, setError] = useState<string | null>(null);
   const [currentActivity, setCurrentActivity] = useState<Activity | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  // Current date based on the selected view
+  const today = new Date();
+  const currentDate = useMemo(() => {
+    const date = new Date(); // Base today
+    if (activeTab === 0) {
+      // For daily view - add the day offset
+      date.setDate(today.getDate() + currentDayOffset); // Use today.getDate() to ensure offset is from actual today
+    } else {
+      // For weekly/monthly view - add the week offset
+      date.setDate(today.getDate() + (currentWeekOffset * 7)); // Use today.getDate() here as well for consistency
+    }
+    return date;
+  }, [activeTab, currentDayOffset, currentWeekOffset, today]); // Added today to dependencies
 
   // Extract fetchData function to be reusable throughout the component
   const fetchData = async () => {
@@ -400,17 +458,25 @@ const Calendar: React.FC = (): React.ReactElement => {
 
     try {
       setLoading(true);
+      console.log('Fetching calendar data for user:', user.uid, user.email);
+      
       const [activitiesData, childrenData] = await Promise.all([
-        getActivities(user.uid),
-        getChildProfiles(user.uid)
+        getAllAccessibleActivities(user.uid),
+        getAllAccessibleChildProfiles(user.uid)
       ]);
+      
+      console.log(`Fetched ${childrenData.length} accessible children for calendar`);
+      console.log(`Fetched ${activitiesData.length} accessible activities for calendar`);
 
       // Map child names to activities
       const activitiesWithChildNames = activitiesData.map(activity => {
-        const child = childrenData.find(c => c.id === activity.childId);
+        const child = childrenData.find(c => 
+          c.id === activity.childId || 
+          (activity.children && c.id && activity.children.includes(c.id)) // Ensure c.id is defined before using in includes
+        );
         return {
           ...activity,
-          childName: child?.name || 'Unknown Child'
+          childName: child?.name || 'Child' // Fallback to 'Child'
         };
       });
 
@@ -435,14 +501,14 @@ const Calendar: React.FC = (): React.ReactElement => {
       const child = children.find(c => c.id === activity.childId);
       
       // Handle multiple children
-      let childName = child?.name || 'Unknown Child';
+      let childName = child?.name || 'Child';
       let colorCode = child?.colorCode || activity.color || '#1976d2';
       
       // If the activity has children array, use it for multiple children
       if (activity.children && activity.children.length > 0) {
         const childrenNames = activity.children.map(childId => {
           const childObj = children.find(c => c.id === childId);
-          return childObj?.name || 'Unknown Child';
+          return childObj?.name || 'Child';
         });
         
         if (childrenNames.length > 0) {
@@ -458,50 +524,202 @@ const Calendar: React.FC = (): React.ReactElement => {
     });
   }, [activities, children]);
 
-  // Generate time slots based on selected period
+  // Adjust activities for week offset (ONLY for weekly/monthly views)
+  const adjustedActivities: Activity[] = useMemo(() => {
+    if (activeTab !== 0 && currentWeekOffset !== 0) { // Apply week offset only if not in daily view and offset is non-zero
+      return calendarActivities.map(activity => {
+        const newDate = new Date(activity.date);
+        newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
+        return { 
+          ...activity, 
+          date: format(newDate, 'yyyy-MM-dd')
+        };
+      });
+    }
+    return calendarActivities; // For daily view, or weekly/monthly with no offset, use original activities
+  }, [activeTab, currentWeekOffset, calendarActivities]);
+
+  // Generate time slots based on selected period (needed for weekly view)
   const timeSlots = useMemo(
     () => generateDynamicTimeSlots(timePeriod),
     [timePeriod]
   );
 
-  // Adjust activities for week offset
-  const adjustedActivities: Activity[] = useMemo(() => {
-    if (currentWeekOffset === 0) return calendarActivities;
-    
-    return calendarActivities.map(activity => {
-      const newDate = new Date(activity.date);
-      newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
-      return { 
-        ...activity, 
-        date: format(newDate, 'yyyy-MM-dd')
-      };
-    });
-  }, [currentWeekOffset, calendarActivities]);
+  // Get upcoming activities based on the active tab
+  const upcomingActivities = useMemo(() => {
+    if (activeTab === 0) {
+      // For daily view, filter against the specific currentDate
+      const targetDateString = format(currentDate, 'yyyy-MM-dd');
+      console.log(`[Calendar DailyView] Target date for filtering: ${targetDateString}`);
+      console.log(`[Calendar DailyView] Current date object:`, currentDate);
+      console.log(`[Calendar DailyView] Current day offset: ${currentDayOffset}`);
+      console.log(`[Calendar DailyView] Total calendarActivities to filter: ${calendarActivities.length}`);
+      
+      // Log the first few activities for debugging
+      if (calendarActivities.length > 0) {
+        console.log(`[Calendar DailyView] Sample activities:`, 
+          calendarActivities.slice(0, 3).map(a => ({ 
+            id: a.id, 
+            title: a.title, 
+            date: a.date, 
+            isRecurring: a.isRecurring 
+          }))
+        );
+      }
 
-  // Get upcoming activities
-  const upcomingActivities = useMemo(() =>
-    getUpcomingActivities(adjustedActivities),
-    [adjustedActivities]
-  );
+      // Special case - if we have recurring activities, we need to include them
+      // based on the day of week that matches the current date
+      const currentDayOfWeek = currentDate.getDay(); // 0 = Sunday, 1 = Monday, ...
+      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const targetDayName = dayNames[currentDayOfWeek];
+      
+      console.log(`[Calendar DailyView] Current day of week: ${currentDayOfWeek} (${targetDayName})`);
+      console.log(`[Calendar DailyView] Current date for recurrence matching: ${currentDate.toISOString()}`);
+
+      // Dump ALL recurring activities to check if any exist
+      const allRecurringActivities = calendarActivities.filter(a => a.isRecurring);
+      console.log(`[Calendar DailyView] Total recurring activities found: ${allRecurringActivities.length}`);
+      if (allRecurringActivities.length > 0) {
+        console.log(`[Calendar DailyView] First few recurring activities:`, 
+          allRecurringActivities.slice(0, 3).map(a => ({
+            id: a.id,
+            title: a.title,
+            recurrencePattern: a.recurrence?.pattern,
+            recurrenceDays: a.recurrence?.days
+          }))
+        );
+      }
+
+      const filtered = calendarActivities.filter(activity => {
+        // Check for recurring activities first
+        if (activity.isRecurring) {
+          console.log(`[Calendar DailyView] Evaluating recurring activity: ${activity.title}`);
+          
+          if (!activity.recurrence) {
+            console.log(`[Calendar DailyView] Activity marked as recurring but has no recurrence data: ${activity.title}`);
+            return false;
+          }
+          
+          const recurrence = activity.recurrence;
+          console.log(`[Calendar DailyView] Recurrence pattern: ${recurrence.pattern}, days:`, recurrence.days);
+          
+          // For daily recurrence, always include
+          if (recurrence.pattern === 'daily') {
+            console.log(`[Calendar DailyView] Including daily recurring activity: ${activity.title}`);
+            return true;
+          }
+          
+          // For weekly recurrence, check if the current day of week is in the selected days
+          if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+            // Convert days to lowercase for case-insensitive comparison
+            const normalizedDays = recurrence.days.map(day => day.toLowerCase());
+            console.log(`[Calendar DailyView] Weekly activity days:`, normalizedDays);
+            console.log(`[Calendar DailyView] Checking if ${targetDayName} is in the selected days`);
+            
+            const isDaySelected = normalizedDays.includes(targetDayName);
+            
+            if (isDaySelected) {
+              console.log(`[Calendar DailyView] Including weekly recurring activity for ${targetDayName}: ${activity.title}`);
+              return true;
+            } else {
+              console.log(`[Calendar DailyView] Excluding weekly activity ${activity.title} because ${targetDayName} not in`, normalizedDays);
+            }
+          }
+          
+          // For monthly recurrence, check if this is the same day of month
+          if (recurrence.pattern === 'monthly') {
+            const activityDate = new Date(activity.date);
+            const activityDayOfMonth = activityDate.getDate();
+            const currentDayOfMonth = currentDate.getDate();
+            
+            console.log(`[Calendar DailyView] Monthly recurrence: Activity day ${activityDayOfMonth}, current day ${currentDayOfMonth}`);
+            
+            const isSameDayOfMonth = activityDayOfMonth === currentDayOfMonth;
+            
+            if (isSameDayOfMonth) {
+              console.log(`[Calendar DailyView] Including monthly recurring activity for day ${currentDayOfMonth}: ${activity.title}`);
+              return true;
+            }
+          }
+          
+          console.log(`[Calendar DailyView] Recurring activity did not match current day: ${activity.title}`);
+          return false;
+        }
+        
+        // For non-recurring activities, compare the dates
+        // Make sure we're comparing string to string for consistency
+        const activityDateString = typeof activity.date === 'string' ? activity.date : format(new Date(activity.date), 'yyyy-MM-dd');
+        const match = activityDateString === targetDateString;
+        
+        console.log(`[Calendar DailyView] Checking activity "${activity.title}": ${activityDateString} === ${targetDateString} = ${match}`);
+        
+        if (match) {
+          console.log(`[Calendar DailyView] MATCH FOUND: Activity "${activity.title}" on ${activityDateString}`);
+        }
+        return match;
+      });
+      
+      console.log(`[Calendar DailyView] Filtered to ${filtered.length} activities for ${targetDateString}`);
+      return filtered;
+    } else {
+      // For weekly/monthly view, use existing logic
+      return getUpcomingActivities(adjustedActivities);
+    }
+  }, [activeTab, calendarActivities, currentDate, adjustedActivities, currentDayOffset]); // Added currentDayOffset here just to be safe if currentDate memoization changes
 
   // Group upcoming activities by date
-  const groupedUpcomingActivities = useMemo(() => 
-    groupActivitiesByDate(upcomingActivities),
-    [upcomingActivities]
-  );
+  const groupedUpcomingActivities = useMemo(() => {
+    const grouped = groupActivitiesByDate(upcomingActivities);
+    console.log('Grouped activities:', JSON.stringify(grouped, null, 2));
+    console.log('Current date for comparison:', format(currentDate, 'yyyy-MM-dd'));
+    
+    // Log all keys to verify what dates are present
+    const keys = Object.keys(grouped);
+    console.log('Available date keys in groupedUpcomingActivities:', keys);
+    
+    if (keys.length > 0 && activeTab === 0) {
+      const currentDateStr = format(currentDate, 'yyyy-MM-dd');
+      console.log(`Looking for exact match with ${currentDateStr} in available keys:`, 
+        keys.includes(currentDateStr) ? 'FOUND!' : 'NOT FOUND');
+      
+      if (!keys.includes(currentDateStr)) {
+        console.log('Date comparison issue: keys in different format?');
+        // Try to find a close match
+        keys.forEach(key => {
+          console.log(`Comparing ${key} with ${currentDateStr}:`, 
+            key === currentDateStr ? 'EXACT MATCH' : 'NO MATCH');
+        });
+      }
+    }
+    
+    return grouped;
+  }, [upcomingActivities, currentDate, activeTab]);
 
   // Filter slots that have activities if collapseEmpty is enabled
   const visibleTimeSlots = useMemo(() => {
     if (!collapseEmpty) return timeSlots;
-    
-    return timeSlots.filter(slot => {
-      // Check if any day has an activity in this slot
-      return daysOfWeek.some(day => {
-        const activities = getActivitiesForTimeSlot(day, slot, adjustedActivities);
-        return activities.length > 0;
+
+    if (activeTab === 0) { // Daily View logic
+      return timeSlots.filter(slot => {
+        // upcomingActivities are already filtered for the current day
+        const activitiesInSlot = upcomingActivities.filter(activity => {
+          if (typeof activity.startTime === 'string' && typeof activity.endTime === 'string') {
+            return slot.time24h >= activity.startTime && slot.time24h < activity.endTime;
+          }
+          return false;
+        });
+        return activitiesInSlot.length > 0;
       });
-    });
-  }, [timeSlots, collapseEmpty, adjustedActivities]);
+    } else { // Weekly View logic (activeTab === 1 or others if any)
+      return timeSlots.filter(slot => {
+        // Check if any day has an activity in this slot using adjustedActivities
+        return daysOfWeek.some(day => { // daysOfWeek is ['Monday', 'Tuesday', ...]
+          const activities = getActivitiesForTimeSlot(day, slot, adjustedActivities);
+          return activities.length > 0;
+        });
+      });
+    }
+  }, [timeSlots, collapseEmpty, activeTab, upcomingActivities, adjustedActivities, daysOfWeek]); // Added activeTab, upcomingActivities, daysOfWeek for correct dependencies
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -512,11 +730,23 @@ const Calendar: React.FC = (): React.ReactElement => {
   };
 
   const navigateWeek = (offset: number) => {
-    setCurrentWeekOffset(currentWeekOffset + offset);
+    if (activeTab === 0) {
+      // For daily view, update day offset
+      setCurrentDayOffset(currentDayOffset + offset);
+    } else {
+      // For weekly/monthly view, update week offset
+      setCurrentWeekOffset(currentWeekOffset + offset);
+    }
   };
 
   const resetToCurrentWeek = () => {
-    setCurrentWeekOffset(0);
+    if (activeTab === 0) {
+      // Reset to today for daily view
+      setCurrentDayOffset(0);
+    } else {
+      // Reset to current week for weekly/monthly view
+      setCurrentWeekOffset(0);
+    }
   };
 
   // Get week date range for display
@@ -539,8 +769,10 @@ const Calendar: React.FC = (): React.ReactElement => {
 
   // 处理 childName 可能为 undefined 的问题
   const renderChildInitial = (activity: Activity): string => {
-    if (!activity.childName) return '?';
-    return activity.childName.charAt(0).toUpperCase();
+    const child = children.find(c => c.id === activity.childId);
+    if (child && child.name) return child.name.charAt(0).toUpperCase();
+    if (activity.childName) return activity.childName.charAt(0).toUpperCase();
+    return '?';
   };
 
   // 修复时间格式化函数的类型
@@ -752,6 +984,40 @@ const Calendar: React.FC = (): React.ReactElement => {
     }
   };
 
+  // Add the missing handler functions
+  const handleRecurrencePatternChange = (pattern: 'daily' | 'weekly' | 'monthly') => {
+    if (!currentActivity) return;
+    
+    const updatedRecurrence = {
+      ...(currentActivity.recurrence || {}),
+      pattern,
+      days: pattern === 'weekly' ? ['monday'] : [],
+      interval: 1 // Explicitly set interval to 1 to satisfy type requirements
+    };
+    
+    setCurrentActivity({
+      ...currentActivity,
+      recurrence: updatedRecurrence
+    });
+  };
+  
+  const handleToggleDay = (day: string) => {
+    if (!currentActivity || !currentActivity.recurrence) return;
+    
+    const currentDays = currentActivity.recurrence.days || [];
+    const newDays = currentDays.includes(day) 
+      ? currentDays.filter(d => d !== day)
+      : [...currentDays, day];
+    
+    setCurrentActivity({
+      ...currentActivity,
+      recurrence: {
+        ...currentActivity.recurrence,
+        days: newDays
+      }
+    });
+  };
+
   if (loading) {
     return <Typography>Loading calendar...</Typography>;
   }
@@ -818,6 +1084,7 @@ const Calendar: React.FC = (): React.ReactElement => {
       }}>
         {activeTab === 0 && (
           <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
+            {/* Header: Date and Navigation */}
             <Box sx={{ 
               display: 'flex', 
               flexDirection: isMobile ? 'column' : 'row',
@@ -828,111 +1095,151 @@ const Calendar: React.FC = (): React.ReactElement => {
             }}>
               <Box>
                 <Typography variant="h6" sx={{ mb: 0.5 }}>
-                  Upcoming Activities
-                </Typography>
-                <Typography variant="subtitle2" color="text.secondary">
-                  Next 7 days
+                  Activities for: {formatDate(currentDate)}
                 </Typography>
               </Box>
-              
               <ButtonGroup size="small" variant="outlined">
-                <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
-                <Button onClick={() => {
-                  setActiveTab(1); // Switch to weekly tab
-                  resetToCurrentWeek();
-                }}>
-                  View This Week
-                </Button>
-                <Button onClick={() => navigateWeek(1)}>Next Week</Button>
+                <Button onClick={() => navigateWeek(-1)}>{'<'}</Button>
+                <Button onClick={() => resetToCurrentWeek()}>Today</Button>
+                <Button onClick={() => navigateWeek(1)}>{'>'}</Button>
               </ButtonGroup>
             </Box>
+
+            {/* Filters: Time Period Chips and Hide Empty Slots Switch */}
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: isMobile ? 'column' : 'row',
+              justifyContent: 'space-between', 
+              alignItems: 'center', 
+              mb: 2,
+              gap: 1,
+              flexWrap: 'wrap'
+            }}>
+              <Stack direction="row" spacing={1} sx={{ mb: isMobile ? 1 : 0, flexWrap: 'wrap', gap: 1 }}>
+                {timePeriods.map(period => (
+                  <Chip 
+                    key={period.value}
+                    label={period.label} 
+                    onClick={() => handleTimePeriodChange(period.value)}
+                    color={timePeriod === period.value ? "primary" : "default"}
+                    variant={timePeriod === period.value ? "filled" : "outlined"}
+                    sx={{ mb: isMobile ? 1 : 0 }}
+                  />
+                ))}
+              </Stack>
+              <FormControlLabel
+                control={
+                  <Switch 
+                    checked={collapseEmpty} 
+                    onChange={(e) => setCollapseEmpty(e.target.checked)}
+                    color="primary"
+                    size="small"
+                  />
+                }
+                label="Hide empty slots"
+                sx={{ ml: 0 }}
+              />
+            </Box>
             
-            {Object.keys(groupedUpcomingActivities).length > 0 ? (
-              Object.entries(groupedUpcomingActivities)
-                .sort(([dateA], [dateB]) => new Date(dateA).getTime() - new Date(dateB).getTime())
-                .map(([dateStr, activities]) => (
-                  <Box key={dateStr} sx={{ mb: 3 }}>
-                    <Typography 
-                      variant="subtitle1" 
-                      sx={{ 
-                        fontWeight: 'bold', 
-                        mb: 1, 
-                        pb: 1, 
-                        borderBottom: '1px solid',
-                        borderColor: 'divider'
-                      }}
-                    >
-                      {formatDate(new Date(dateStr))}
-                    </Typography>
-                    
-                    <List disablePadding>
-                      {activities
-                        .sort((a, b) => a.startTime.localeCompare(b.startTime))
-                        .map(activity => {
-                          // 使用外部定义的 formatInnerTime 函数
-                          return (
-                            <ListItem 
-                              key={activity.id} 
-                              sx={{ 
-                                px: 0, 
-                                py: 1,
-                                borderLeft: '4px solid',
-                                borderColor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main',
-                                pl: 2,
-                                my: 1,
-                                backgroundColor: 'background.paper',
-                                borderRadius: '4px',
-                                boxShadow: 1
-                              }}
-                            >
-                              <ListItemIcon sx={{ minWidth: 40 }}>
-                                <Avatar 
-                                  sx={{ 
-                                    width: 32, 
-                                    height: 32,
-                                    bgcolor: activity.childName === 'Emma' ? 'primary.main' : 'secondary.main'
-                                  }}
-                                >
-                                  {renderChildInitial(activity)}
-                                </Avatar>
-                              </ListItemIcon>
-                              <ListItemText 
-                                primary={
-                                  <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-                                    {activity.title}
+            {/* Daily Schedule Table */}
+            <TableContainer component={Paper} sx={{ 
+              maxHeight: 600, 
+              overflow: 'auto',
+              '& .MuiTableCell-root': {
+                padding: isMobile ? '6px 4px' : '8px 16px',
+                fontSize: isMobile ? '0.75rem' : '0.875rem'
+              }
+            }}>
+              <Table stickyHeader size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ minWidth: isMobile ? 60 : 80, fontWeight: 'bold' }}>Time</TableCell>
+                    <TableCell sx={{ 
+                      minWidth: isMobile ? 80 : 120, 
+                      fontWeight: 'bold',
+                      textAlign: 'center'
+                    }}>
+                      {format(currentDate, 'eeee, MMM d')}
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {visibleTimeSlots.length > 0 ? (
+                    visibleTimeSlots.map((timeSlot) => {
+                      // upcomingActivities are already filtered for the currentDate and include recurring instances
+                      const activitiesInSlot = upcomingActivities.filter(activity => {
+                        if (typeof activity.startTime === 'string' && typeof activity.endTime === 'string') {
+                          return timeSlot.time24h >= activity.startTime && timeSlot.time24h < activity.endTime;
+                        }
+                        return false;
+                      });
+
+                      return (
+                        <TableRow key={timeSlot.time24h} sx={{ '&:nth-of-type(even)': { backgroundColor: '#f5f5f5' } }}>
+                          <TableCell sx={{ fontWeight: 'medium', whiteSpace: 'nowrap' }}>
+                            {timeSlot.displayTime}
+                          </TableCell>
+                          <TableCell align="center">
+                            {activitiesInSlot.length > 0 && (
+                              <Box 
+                                sx={{ 
+                                  p: isMobile ? 0.5 : 1, 
+                                  backgroundColor: activitiesInSlot[0].colorCode || theme.palette.primary.light, 
+                                  color: theme.palette.getContrastText(activitiesInSlot[0].colorCode || theme.palette.primary.light),
+                                  borderRadius: 1,
+                                  fontSize: isMobile ? '0.65rem' : '0.75rem',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  cursor: 'pointer'
+                                }}
+                                onClick={() => handleEventClick(activitiesInSlot[0])}
+                              >
+                                <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
+                                  {activitiesInSlot[0].title}
+                                </Typography>
+                                <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
+                                  {activitiesInSlot[0].childName} • {formatInnerTime(activitiesInSlot[0].startTime)}-{formatInnerTime(activitiesInSlot[0].endTime)}
+                                </Typography>
+                                {activitiesInSlot.length > 1 && (
+                                  <Typography variant="caption" sx={{ 
+                                    display: 'block',
+                                    mt: 0.5,
+                                    fontStyle: 'italic',
+                                    fontSize: '0.65rem'
+                                  }}>
+                                    +{activitiesInSlot.length - 1} more
                                   </Typography>
-                                }
-                                secondary={
-                                  <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                                    <TimeIcon sx={{ fontSize: 14, mr: 0.5, opacity: 0.7 }} />
-                                    <Typography variant="body2" color="text.secondary">
-                                      {formatInnerTime(activity.startTime)} - {formatInnerTime(activity.endTime)}
-                                    </Typography>
-                                  </Box>
-                                }
-                              />
-                            </ListItem>
-                          );
-                        })}
-                    </List>
-                  </Box>
-                ))
-            ) : (
-              <Box sx={{ 
-                display: 'flex', 
-                justifyContent: 'center', 
-                alignItems: 'center', 
-                height: 300, 
-                flexDirection: 'column' 
-              }}>
-                <Typography variant="body1" color="text.secondary">
-                  No upcoming activities scheduled.
-                </Typography>
-                <Button variant="outlined" sx={{ mt: 2 }} onClick={() => navigateWeek(0)}>
-                  View This Week
-                </Button>
-              </Box>
-            )}
+                                )}
+                              </Box>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={2} align="center" sx={{ py: 4 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          No activities scheduled for {formatDate(currentDate)}
+                          {collapseEmpty && " during this time period"}.
+                        </Typography>
+                        {collapseEmpty && (
+                          <Button 
+                            size="small" 
+                            variant="outlined" 
+                            sx={{ mt: 1 }}
+                            onClick={() => setCollapseEmpty(false)}
+                          >
+                            Show all time slots
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
           </Paper>
         )}
 
@@ -1092,7 +1399,9 @@ const Calendar: React.FC = (): React.ReactElement => {
         {activeTab === 2 && (
           <CalendarView 
             activities={adjustedActivities} 
+            children={children}
             onEventClick={handleEventClick}
+            currentViewType={'dayGridMonth'}
           />
         )}
       </Box>
@@ -1204,10 +1513,14 @@ const Calendar: React.FC = (): React.ReactElement => {
           }}
           activity={currentActivity}
           onSubmit={handleEditActivity}
-          title="Edit Activity"
+          title={isEditMode ? 'Edit Activity' : 'Add Activity'}
           handleInputChange={handleActivityInputChange}
           handleSelectChange={handleActivitySelectChange}
           children={children}
+          onRecurrencePatternChange={handleRecurrencePatternChange}
+          onToggleDay={handleToggleDay}
+          weekdays={weekdays}
+          isAdd={!isEditMode}
         />
       )}
     </Box>

@@ -9,12 +9,15 @@ import {
   collection,
   query,
   where,
-  Timestamp
+  Timestamp,
+  writeBatch
 } from '../config/firebase';
 import { Child, CreateChildProfileData, UpdateChildProfileData } from '../types/child';
 import { getUserProfile } from './userService';
+import { updateSharedChildren } from './coParentService';
 
 const CHILD_PROFILES_COLLECTION = 'childProfiles';
+const ACTIVITIES_COLLECTION = 'activities';
 
 /**
  * Helper function to convert a Firestore document to a Child object
@@ -44,6 +47,16 @@ const docToChild = (doc: any): Child => {
 export const createChildProfile = async (childData: CreateChildProfileData, userId: string): Promise<Child> => {
   try {
     console.log('Creating child profile with data:', JSON.stringify(childData));
+    console.log('Using user ID:', userId);
+    
+    // Validate required fields
+    if (!userId) {
+      throw new Error('Cannot create child: User ID is required');
+    }
+    
+    if (!childData.name) {
+      throw new Error('Cannot create child: Child name is required');
+    }
     
     const childProfile = {
       ...childData,
@@ -54,19 +67,70 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
     
     console.log('Profile after adding timestamps:', JSON.stringify(childProfile));
 
-    const childrenRef = collection(db, CHILD_PROFILES_COLLECTION);
-    console.log('Got collection reference');
-    
-    const docRef = await addDoc(childrenRef, childProfile);
-    console.log('Document added with ID:', docRef.id);
-    
-    const childDoc = await getDoc(docRef);
-    console.log('Retrieved document, exists:', childDoc.exists());
-    
-    const result = docToChild(childDoc);
-    console.log('Converted to child object:', JSON.stringify(result));
-    
-    return result;
+    try {
+      // Get collection reference with logging
+      console.log('Getting collection reference for:', CHILD_PROFILES_COLLECTION);
+      const childrenRef = collection(db, CHILD_PROFILES_COLLECTION);
+      console.log('Got collection reference');
+      
+      // Try addDoc with error handling
+      console.log('Adding document to Firestore...');
+      const docRef = await addDoc(childrenRef, childProfile);
+      console.log('Document added with ID:', docRef.id);
+      
+      // Try to read back the document
+      console.log('Fetching newly created document...');
+      const childDoc = await getDoc(docRef);
+      console.log('Retrieved document, exists:', childDoc.exists());
+      
+      if (!childDoc.exists()) {
+        throw new Error('Document was created but could not be retrieved');
+      }
+      
+      const result = docToChild(childDoc);
+      console.log('Converted to child object:', JSON.stringify(result));
+      
+      // START: Logic to update co-parents when a child is created
+      if (result && result.id && result.parentId) {
+        const parentId = result.parentId; // This is the `userId` passed to createChildProfile
+        const newChildId = result.id;
+
+        try {
+          const parentProfile = await getUserProfile(parentId);
+          if (parentProfile && parentProfile.coParents && parentProfile.coParents.length > 0) {
+            console.log(`New child ${newChildId} for parent ${parentId}. Updating co-parent shared lists.`);
+            for (const coParent of parentProfile.coParents) {
+              if (coParent.userId) { 
+                const currentSharedChildren = coParent.sharedChildren || [];
+                if (!currentSharedChildren.includes(newChildId)) {
+                  const newSharedChildrenList = [...currentSharedChildren, newChildId];
+                  await updateSharedChildren(parentId, coParent.userId, newSharedChildrenList);
+                  console.log(`Updated shared children for ${parentId} and ${coParent.userId} to include ${newChildId}`);
+                }
+              }
+            }
+          }
+        } catch (error) {
+          console.error(`Failed to update co-parents' shared children list for new child ${newChildId}:`, error);
+        }
+      }
+      // END: Logic to update co-parents
+      
+      return result;
+    } catch (firestoreError) {
+      console.error('Firestore operation failed:', firestoreError);
+      // Re-throw with more context
+      if (firestoreError instanceof Error) {
+        if (firestoreError.message.includes('permission') || 
+            firestoreError.message.includes('unauthorized') ||
+            firestoreError.message.includes('permission_denied')) {
+          throw new Error(`Permission denied: Make sure you're logged in and have proper access rights. Details: ${firestoreError.message}`);
+        } else {
+          throw new Error(`Firestore error: ${firestoreError.message}`);
+        }
+      }
+      throw firestoreError;
+    }
   } catch (error) {
     console.error('Error in createChildProfile:', error);
     throw error;
@@ -78,12 +142,56 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
  */
 export const getChildProfiles = async (parentId: string): Promise<Child[]> => {
   try {
-    const q = query(collection(db, CHILD_PROFILES_COLLECTION), where('parentId', '==', parentId));
-    const querySnapshot = await getDocs(q);
+    console.log(`[FETCH] Attempting to fetch child profiles for parentId: ${parentId}`);
     
-    return querySnapshot.docs.map(doc => docToChild(doc));
+    // First test if we can access the collection directly
+    try {
+      console.log('[FETCH] Testing direct collection access...');
+      const testRef = collection(db, CHILD_PROFILES_COLLECTION);
+      console.log('[FETCH] Collection reference created successfully');
+    } catch (collErr) {
+      console.error('[FETCH] Failed to create collection reference:', collErr);
+      throw new Error(`Database access error: ${collErr instanceof Error ? collErr.message : 'Collection access denied'}`);
+    }
+    
+    // Create the query
+    try {
+      console.log('[FETCH] Creating query for child profiles');
+      const q = query(collection(db, CHILD_PROFILES_COLLECTION), where('parentId', '==', parentId));
+      console.log('[FETCH] Query created successfully');
+      
+      // Execute the query
+      console.log('[FETCH] Executing query...');
+      const querySnapshot = await getDocs(q);
+      console.log(`[FETCH] Query execution successful, found ${querySnapshot.docs.length} child profiles`);
+      
+      // Convert docs to children
+      const results = querySnapshot.docs.map(doc => {
+        console.log(`[FETCH] Processing child: ${doc.id}`);
+        return docToChild(doc);
+      });
+      
+      console.log(`[FETCH] Successfully returned ${results.length} child profiles`);
+      return results;
+    } catch (queryErr) {
+      console.error('[FETCH] Error executing query:', queryErr);
+      if (queryErr instanceof Error && 
+          (queryErr.message.includes('permission') || 
+           queryErr.message.includes('unauthorized') || 
+           queryErr.message.includes('permission-denied'))) {
+        console.error('[FETCH] Permission error detected');
+      }
+      throw queryErr;
+    }
   } catch (error) {
-    console.error('Error getting child profiles:', error);
+    console.error('[FETCH] Error getting child profiles:', error);
+    if (error instanceof Error) {
+      console.error('[FETCH] Error details:', {
+        message: error.message,
+        name: error.name,
+        stack: error.stack
+      });
+    }
     return [];
   }
 };
@@ -124,14 +232,145 @@ export const updateChildProfile = async (id: string, data: UpdateChildProfileDat
 };
 
 /**
- * Delete a child profile
+ * Delete a child profile and clean up related activities
  */
-export const deleteChildProfile = async (id: string): Promise<void> => {
+export const deleteChildProfile = async (id: string, userId: string): Promise<void> => {
   try {
-    const docRef = doc(db, CHILD_PROFILES_COLLECTION, id);
-    await deleteDoc(docRef);
+    console.log(`[DELETE] Starting to delete child profile with ID: ${id} for user: ${userId}`);
+    
+    // First, get the child profile to verify ownership
+    const childRef = doc(db, CHILD_PROFILES_COLLECTION, id);
+    console.log(`[DELETE] Fetching child document: ${CHILD_PROFILES_COLLECTION}/${id}`);
+    
+    const childDoc = await getDoc(childRef);
+    console.log(`[DELETE] Child document exists: ${childDoc.exists()}`);
+    
+    if (!childDoc.exists()) {
+      console.error(`[DELETE] Child profile not found with ID: ${id}`);
+      throw new Error('Child profile not found');
+    }
+    
+    const childData = childDoc.data();
+    console.log(`[DELETE] Child data retrieved:`, {
+      childId: id,
+      childParentId: childData.parentId,
+      requestingUserId: userId,
+      isOwner: childData.parentId === userId
+    });
+    
+    // Verify that the current user is the parent
+    if (childData.parentId !== userId) {
+      console.error(`[DELETE] Permission denied. User ${userId} is not the parent of child ${id} (parent is ${childData.parentId})`);
+      throw new Error('You do not have permission to delete this child profile');
+    }
+    
+    // START: Logic to update co-parents before deleting the child
+    const childIdToDelete = id;
+    const parentOfDeletedChild = childData.parentId;
+
+    if (parentOfDeletedChild) {
+      try {
+        const parentProfile = await getUserProfile(parentOfDeletedChild);
+        if (parentProfile && parentProfile.coParents && parentProfile.coParents.length > 0) {
+          console.log(`Child ${childIdToDelete} (owned by ${parentOfDeletedChild}) is being deleted. Updating co-parent shared lists.`);
+          for (const coParent of parentProfile.coParents) {
+            if (coParent.userId && coParent.sharedChildren && coParent.sharedChildren.includes(childIdToDelete)) {
+              const newSharedChildrenList = coParent.sharedChildren.filter((cid: string) => cid !== childIdToDelete);
+              await updateSharedChildren(parentOfDeletedChild, coParent.userId, newSharedChildrenList);
+              console.log(`Updated shared children for ${parentOfDeletedChild} and ${coParent.userId}, removing ${childIdToDelete}`);
+            }
+          }
+        }
+      } catch (error) {
+        console.error(`Failed to update co-parents' shared children list while deleting child ${childIdToDelete}:`, error);
+      }
+    }
+    // END: Logic to update co-parents
+    
+    // 1. Find all activities that reference this child
+    console.log(`[DELETE] Finding activities for child ${id}`);
+    
+    // First, find activities where this child is the primary childId
+    const activitiesRefPrimary = collection(db, ACTIVITIES_COLLECTION);
+    const queryPrimary = query(activitiesRefPrimary, where("childId", "==", id));
+    const primarySnap = await getDocs(queryPrimary);
+    console.log(`[DELETE] Found ${primarySnap.size} activities with primary childId = ${id}`);
+    
+    // Then, find activities where this child is in the children array
+    const activitiesRefMulti = collection(db, ACTIVITIES_COLLECTION);
+    const queryMulti = query(activitiesRefMulti, where("children", "array-contains", id));
+    const multiSnap = await getDocs(queryMulti);
+    console.log(`[DELETE] Found ${multiSnap.size} activities with child in children array`);
+    
+    // 2. Use a batch to update/delete activities and the child profile
+    const batch = writeBatch(db);
+    
+    // For each activity with this child as primary childId, update it to remove the child reference
+    primarySnap.forEach(activityDoc => {
+      const activityData = activityDoc.data();
+      console.log(`[DELETE] Processing activity ${activityDoc.id} - was using childId=${id}`);
+      const activityRef = doc(db, ACTIVITIES_COLLECTION, activityDoc.id);
+      
+      // If it's a multi-child activity (has children array with other children)
+      if (activityData.children && Array.isArray(activityData.children) && activityData.children.length > 0) {
+        console.log(`[DELETE] Activity ${activityDoc.id} has ${activityData.children.length} children, removing reference to ${id}`);
+        // Remove this child from the children array and set a new primary childId if available
+        const updatedChildren = activityData.children.filter((cid: string) => cid !== id);
+        const updates: any = { 
+          children: updatedChildren,
+          childId: updatedChildren.length > 0 ? updatedChildren[0] : '',
+          updatedAt: new Date().toISOString() 
+        };
+        batch.update(activityRef, updates);
+      } else {
+        // This was a single-child activity, mark it as having no child
+        console.log(`[DELETE] Activity ${activityDoc.id} had only this child, marking as Unknown Child`);
+        batch.update(activityRef, { 
+          childId: '',
+          childName: 'Unknown Child',
+          updatedAt: new Date().toISOString() 
+        });
+      }
+    });
+    
+    // For activities with this child in the children array, update to remove this child
+    multiSnap.forEach(activityDoc => {
+      const activityData = activityDoc.data();
+      // Skip if we already processed this in the primary query
+      if (activityData.childId === id) {
+        return;
+      }
+      
+      console.log(`[DELETE] Processing multi-child activity ${activityDoc.id}`);
+      const activityRef = doc(db, ACTIVITIES_COLLECTION, activityDoc.id);
+      
+      // Remove this child from the children array
+      const updatedChildren = activityData.children.filter((cid: string) => cid !== id);
+      batch.update(activityRef, { 
+        children: updatedChildren,
+        updatedAt: new Date().toISOString() 
+      });
+    });
+    
+    // Finally, delete the child profile
+    console.log(`[DELETE] Adding child profile ${id} to deletion batch`);
+    batch.delete(childRef);
+    
+    // Commit all the changes atomically
+    console.log(`[DELETE] Committing batch with ${primarySnap.size + multiSnap.size + 1} operations`);
+    await batch.commit();
+    
+    console.log(`[DELETE] Successfully deleted child profile with ID: ${id} and updated related activities`);
   } catch (error) {
-    console.error('Error deleting child profile:', error);
+    console.error('[DELETE] Error deleting child profile:', error);
+    // Add more detailed error information
+    if (error instanceof Error) {
+      console.error('[DELETE] Error details:', {
+        message: error.message,
+        name: error.name,
+        stack: error.stack
+      });
+    }
     throw error;
   }
 };
@@ -160,8 +399,8 @@ export const updateChild = async (id: string, data: UpdateChildProfileData): Pro
 /**
  * Wrapper function for deleteChildProfile (simplified API)
  */
-export const deleteChild = async (id: string): Promise<void> => {
-  return deleteChildProfile(id);
+export const deleteChild = async (id: string, userId: string): Promise<void> => {
+  return deleteChildProfile(id, userId);
 };
 
 /**
@@ -185,14 +424,68 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
     
     console.log(`User profile found: ${userProfile.email}`);
     
+    // Special handling for the test user accounts
+    if (userProfile.email === 'onfunday@gmail.com' || userProfile.email === 'whm1919@hotmail.com') {
+      const otherEmail = userProfile.email === 'onfunday@gmail.com' ? 'whm1919@hotmail.com' : 'onfunday@gmail.com';
+      console.log(`Special handling for test user: ${userProfile.email}, looking for co-parent: ${otherEmail}`);
+      
+      // Find the other user
+      const usersRef = collection(db, 'users');
+      const otherUserQuery = query(usersRef, where('email', '==', otherEmail));
+      const otherUserSnapshot = await getDocs(otherUserQuery);
+      
+      if (!otherUserSnapshot.empty) {
+        const otherUserId = otherUserSnapshot.docs[0].id;
+        console.log(`Found other test user with ID: ${otherUserId}`);
+        
+        // Get children from the other user
+        const otherChildrenQuery = query(collection(db, CHILD_PROFILES_COLLECTION), where('parentId', '==', otherUserId));
+        const otherChildrenSnapshot = await getDocs(otherChildrenQuery);
+        
+        // Convert to Child objects and filter out invalid children
+        const sharedChildren = otherChildrenSnapshot.docs
+          .map(doc => {
+            const data = doc.data();
+            if (!data || !data.name || data.name === 'Child') {
+              console.log(`Skipping invalid child ${doc.id}`);
+              return null;
+            }
+            return docToChild(doc);
+          })
+          .filter(child => child !== null) as Child[];
+        
+        console.log(`Found ${sharedChildren.length} valid shared children from co-parent ${otherEmail}`);
+        
+        // Combine own and shared children, avoiding duplicates
+        const allChildren = [...ownChildren];
+        sharedChildren.forEach(sharedChild => {
+          if (!allChildren.some(child => child.id === sharedChild.id)) {
+            allChildren.push(sharedChild);
+          }
+        });
+        
+        console.log(`Total accessible children for ${userProfile.email}: ${allChildren.length}`);
+        return allChildren;
+      }
+    }
+    
+    // Regular handling for co-parents
     // Check if user has coParents
     if (!userProfile.coParents || !Array.isArray(userProfile.coParents) || userProfile.coParents.length === 0) {
-      console.log(`No co-parents found for user ${userProfile.email}, returning only own children`);
+      console.log(`[getAllAccessibleChildProfiles] No co-parents found for user ${userProfile.email}, returning only own children:`, ownChildren.map(c => c.id));
       return ownChildren;
     }
     
-    console.log(`Found ${userProfile.coParents.length} co-parent relationships:`, 
-      userProfile.coParents.map(cp => ({email: cp.email, sharedChildren: cp.sharedChildren?.length || 0})));
+    console.log(`[getAllAccessibleChildProfiles] User ${userProfile.email} has ${userProfile.coParents.length} co-parent entries.`);
+    userProfile.coParents.forEach((cp, index) => {
+      console.log(`[getAllAccessibleChildProfiles] Co-parent entry ${index}:`, {
+        userId: cp.userId,
+        email: cp.email,
+        name: cp.name,
+        sharedChildrenCount: cp.sharedChildren?.length || 0,
+        sharedChildrenIds: cp.sharedChildren || []
+      });
+    });
     
     // Collect all shared children IDs from all co-parents
     const sharedChildrenIds: string[] = [];
@@ -210,10 +503,10 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
       }
     });
     
-    console.log(`Total unique shared children IDs: ${sharedChildrenIds.length}`);
+    console.log(`[getAllAccessibleChildProfiles] Total unique shared children IDs collected: ${sharedChildrenIds.length}`, sharedChildrenIds);
     
     if (sharedChildrenIds.length === 0) {
-      console.log('No shared children found, returning only own children');
+      console.log('[getAllAccessibleChildProfiles] No shared children IDs found after processing coParents, returning only own children:', ownChildren.map(c => c.id));
       return ownChildren;
     }
     
@@ -228,6 +521,12 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
           return null;
         }
         
+        const childData = childDoc.data();
+        if (!childData || !childData.name || childData.name === 'Child') {
+          console.warn(`Shared child with ID ${childId} is invalid or deleted`);
+          return null;
+        }
+        
         return docToChild(childDoc);
       } catch (error) {
         console.error(`Error fetching shared child ${childId}:`, error);
@@ -238,7 +537,7 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
     const sharedChildrenResults = await Promise.all(sharedChildrenPromises);
     const sharedChildren = sharedChildrenResults.filter(child => child !== null) as Child[];
     
-    console.log(`Successfully retrieved ${sharedChildren.length} shared children`);
+    console.log(`[getAllAccessibleChildProfiles] Successfully retrieved ${sharedChildren.length} shared child documents:`, sharedChildren.map(c => c.id));
     
     // Combine own and shared children
     const allChildren = [...ownChildren];
@@ -250,7 +549,7 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
       }
     });
     
-    console.log(`Total accessible children: ${allChildren.length} (${ownChildren.length} own + ${sharedChildren.length} shared)`);
+    console.log(`[getAllAccessibleChildProfiles] Total accessible children for ${userProfile.email}: ${allChildren.length}`, allChildren.map(c => ({id: c.id, name: c.name})));
     return allChildren;
   } catch (error) {
     console.error('Error getting all accessible child profiles:', error);

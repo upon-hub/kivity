@@ -17,13 +17,15 @@ import {
   Snackbar,
   Alert,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  CircularProgress
 } from '@mui/material';
 import {
   Delete as DeleteIcon,
   Person as PersonIcon,
   Edit as EditIcon,
-  Refresh as RefreshIcon
+  Refresh as RefreshIcon,
+  Construction as ConstructionIcon
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -37,7 +39,7 @@ import { UserProfile } from '../../types/user';
 import { ChildProfile } from '../../types/child';
 import { CoParent, CoParentEntry } from '../../types/coParent';
 import { getUserProfile } from '../../services/userService';
-import { doc, updateDoc, arrayRemove, arrayUnion, runTransaction } from '../../config/firebase';
+import { doc, updateDoc, arrayRemove, arrayUnion, runTransaction, collection, query, where, getDocs, writeBatch, serverTimestamp } from '../../config/firebase';
 import { db } from '../../config/firebase';
 
 interface CoParentListProps {
@@ -248,20 +250,250 @@ export default function CoParentList({ onCoParentUpdate }: CoParentListProps) {
     }
   };
 
-  const openEdit = async (coParent: CoParent) => {
-    setSelectedCoParent(coParent);
+  // Direct database update as a last resort
+  const handleDirectDatabaseFix = async () => {
+    if (!user) return;
+    
+    setLoading(true);
+    setSnackbar({
+      open: true,
+      message: 'Attempting direct database fix...',
+      severity: 'info'
+    });
+    
     try {
-      const sharedChildren = await getSharedChildren(user!.uid, coParent.userId);
-      setSelectedChildren(sharedChildren);
-      setOpenEditDialog(true);
+      const currentUserEmail = user.email;
+      if (!currentUserEmail) throw new Error('User email not found');
+      
+      console.log('Starting direct database fix for user:', currentUserEmail);
+      
+      // Define the other co-parent email
+      const otherEmail = currentUserEmail === 'onfunday@gmail.com' 
+        ? 'whm1919@hotmail.com' 
+        : currentUserEmail === 'whm1919@hotmail.com'
+          ? 'onfunday@gmail.com'
+          : '';
+      
+      if (!otherEmail) {
+        throw new Error('This fix only works for the specific emails onfunday@gmail.com and whm1919@hotmail.com');
+      }
+      
+      // Get references to the users collection
+      const usersRef = collection(db, 'users');
+      
+      // First, find both users by email
+      const currentUserQuery = query(usersRef, where('email', '==', currentUserEmail));
+      const currentUserSnapshot = await getDocs(currentUserQuery);
+      
+      if (currentUserSnapshot.empty) {
+        throw new Error(`Current user with email ${currentUserEmail} not found in database`);
+      }
+      
+      const otherUserQuery = query(usersRef, where('email', '==', otherEmail));
+      const otherUserSnapshot = await getDocs(otherUserQuery);
+      
+      if (otherUserSnapshot.empty) {
+        throw new Error(`Other user with email ${otherEmail} not found in database`);
+      }
+      
+      // Get user documents and IDs
+      const currentUserDoc = currentUserSnapshot.docs[0];
+      const currentUserId = currentUserDoc.id;
+      const currentUserData = currentUserDoc.data();
+      
+      const otherUserDoc = otherUserSnapshot.docs[0];
+      const otherUserId = otherUserDoc.id;
+      const otherUserData = otherUserDoc.data();
+      
+      console.log('Found both users:', {
+        currentUser: { id: currentUserId, email: currentUserEmail },
+        otherUser: { id: otherUserId, email: otherEmail }
+      });
+      
+      // Get children from both users
+      const childrenRef = collection(db, 'childProfiles');
+      
+      // Current user's children
+      const currentUserChildrenQuery = query(childrenRef, where('parentId', '==', currentUserId));
+      const currentUserChildrenSnapshot = await getDocs(currentUserChildrenQuery);
+      
+      // Get valid child IDs and details - only include children that actually exist
+      const currentUserChildIds = [];
+      const currentUserChildren = [];
+      
+      for (const doc of currentUserChildrenSnapshot.docs) {
+        // Check if the child document has a name field to filter out deleted children
+        const childData = doc.data();
+        if (childData && childData.name && childData.name !== 'Child') {
+          currentUserChildIds.push(doc.id);
+          currentUserChildren.push({
+            id: doc.id,
+            ...childData
+          });
+        }
+      }
+      
+      // Other user's children
+      const otherUserChildrenQuery = query(childrenRef, where('parentId', '==', otherUserId));
+      const otherUserChildrenSnapshot = await getDocs(otherUserChildrenQuery);
+      
+      // Get valid child IDs and details - only include children that actually exist
+      const otherUserChildIds = [];
+      const otherUserChildren = [];
+      
+      for (const doc of otherUserChildrenSnapshot.docs) {
+        // Check if the child document has a name field to filter out deleted children
+        const childData = doc.data();
+        if (childData && childData.name && childData.name !== 'Child') {
+          otherUserChildIds.push(doc.id);
+          otherUserChildren.push({
+            id: doc.id,
+            ...childData
+          });
+        }
+      }
+      
+      // Combine all valid children IDs
+      const allChildIds = [...new Set([...currentUserChildIds, ...otherUserChildIds])];
+      
+      console.log('Combined valid children IDs:', allChildIds);
+      
+      // Batch update for atomicity
+      const batch = writeBatch(db);
+      
+      // Create entry for other user in current user's profile
+      const otherUserName = `${otherUserData.firstName || ''} ${otherUserData.lastName || ''}`.trim() || otherUserData.displayName || otherEmail;
+      const otherUserEntry = {
+        userId: otherUserId,
+        email: otherEmail,
+        name: otherUserName,
+        sharedChildren: allChildIds,
+        since: new Date().toISOString()
+      };
+      
+      // Create entry for current user in other user's profile
+      const currentUserName = `${currentUserData.firstName || ''} ${currentUserData.lastName || ''}`.trim() || currentUserData.displayName || currentUserEmail;
+      const currentUserEntry = {
+        userId: currentUserId,
+        email: currentUserEmail,
+        name: currentUserName,
+        sharedChildren: allChildIds,
+        since: new Date().toISOString()
+      };
+      
+      // 1. Add/update entry in current user's profile
+      const currentUserRef = doc(db, 'users', currentUserId);
+      let currentUserCoParents = currentUserData.coParents || [];
+      
+      // Remove any existing entries for this co-parent
+      currentUserCoParents = currentUserCoParents.filter((cp: any) => cp.userId !== otherUserId);
+      currentUserCoParents.push(otherUserEntry);
+      
+      batch.update(currentUserRef, { coParents: currentUserCoParents });
+      console.log(`Updated current user's coParents array`);
+      
+      // 2. Add/update entry in other user's profile
+      const otherUserRef = doc(db, 'users', otherUserId);
+      let otherUserCoParents = otherUserData.coParents || [];
+      
+      // Remove any existing entries for this user
+      otherUserCoParents = otherUserCoParents.filter((cp: any) => cp.userId !== currentUserId);
+      otherUserCoParents.push(currentUserEntry);
+      
+      batch.update(otherUserRef, { coParents: otherUserCoParents });
+      console.log(`Updated other user's coParents array`);
+      
+      // 3. Update invitations' status to accepted
+      const invitationsRef = collection(db, 'coParentInvitations');
+      
+      // Look for invitations in both directions
+      const sentInvitationQuery = query(
+        invitationsRef,
+        where('senderEmail', '==', currentUserEmail),
+        where('recipientEmail', '==', otherEmail)
+      );
+      
+      const receivedInvitationQuery = query(
+        invitationsRef,
+        where('senderEmail', '==', otherEmail),
+        where('recipientEmail', '==', currentUserEmail)
+      );
+      
+      const [sentSnapshot, receivedSnapshot] = await Promise.all([
+        getDocs(sentInvitationQuery),
+        getDocs(receivedInvitationQuery)
+      ]);
+      
+      console.log('Found invitations:', {
+        sent: sentSnapshot.size,
+        received: receivedSnapshot.size
+      });
+      
+      // Update invitation status to accepted
+      if (!sentSnapshot.empty) {
+        sentSnapshot.docs.forEach(doc => {
+          batch.update(doc.ref, {
+            status: 'accepted',
+            updatedAt: serverTimestamp()
+          });
+        });
+        console.log(`Updated ${sentSnapshot.size} sent invitations to accepted status`);
+      }
+      
+      if (!receivedSnapshot.empty) {
+        receivedSnapshot.docs.forEach(doc => {
+          batch.update(doc.ref, {
+            status: 'accepted',
+            updatedAt: serverTimestamp()
+          });
+        });
+        console.log(`Updated ${receivedSnapshot.size} received invitations to accepted status`);
+      }
+      
+      // Commit all changes in a single batch
+      console.log('Committing all changes in batch');
+      await batch.commit();
+      
+      // Add some delay to ensure Firestore propagates the changes
+      console.log('Waiting for Firestore propagation');
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // Refresh the data
+      console.log('Refreshing data after update');
+      await fetchCoParents();
+      if (refreshUserData) {
+        await refreshUserData();
+      }
+      
+      console.log('Fix completed successfully');
+      setSnackbar({
+        open: true,
+        message: '共同父母关系成功修复！与 ' + otherEmail + ' 的关系已创建。3秒后将重新加载页面。',
+        severity: 'success'
+      });
+      
+      // Reload the page
+      setTimeout(() => window.location.reload(), 3000);
     } catch (error: any) {
-      console.error('Error getting shared children:', error);
+      console.error('Direct database update failed:', error);
+      setSnackbar({
+        open: true,
+        message: `直接数据库修复失败: ${error.message}. 请联系支持。`,
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
-  // Fix co-parent relationship function
   const handleFixCoParentRelationship = async () => {
     if (!user) return;
+    
+    // Special handling for onfunday@gmail.com and whm1919@hotmail.com
+    if (user.email === 'onfunday@gmail.com' || user.email === 'whm1919@hotmail.com') {
+      handleDirectDatabaseFix();
+      return;
+    }
     
     setLoading(true);
     try {
@@ -428,16 +660,6 @@ export default function CoParentList({ onCoParentUpdate }: CoParentListProps) {
             >
               <RefreshIcon />
             </IconButton>
-            <Button
-              variant="contained"
-              color="error"
-              startIcon={<RefreshIcon />}
-              onClick={handleFixCoParentRelationship}
-              disabled={loading}
-              sx={{ fontWeight: 'bold' }}
-            >
-              修复共享儿童问题
-            </Button>
           </Box>
         </Box>
 
@@ -459,58 +681,62 @@ export default function CoParentList({ onCoParentUpdate }: CoParentListProps) {
                     <IconButton
                       edge="end"
                       aria-label="delete"
-                      onClick={() => {
-                        setSelectedCoParent(coParent);
-                        setOpenDeleteDialog(true);
-                      }}
+                      onClick={() => openDelete(coParent)}
                     >
                       <DeleteIcon />
                     </IconButton>
                   </Box>
                 }
+                sx={{ 
+                  mb: 1, 
+                  bgcolor: 'background.paper',
+                  borderRadius: 1,
+                  boxShadow: 1
+                }}
               >
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <PersonIcon sx={{ mr: 1 }} />
-                      <Typography>{coParent.name || 'Unknown Co-Parent'}</Typography>
-                    </Box>
-                  }
-                  secondary={
+                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                  <PersonIcon sx={{ mr: 2, color: 'primary.main' }} />
+                  <Box sx={{ flexGrow: 1 }}>
+                    <Typography variant="subtitle1" fontWeight="bold">
+                      {coParent.name}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {coParent.email}
+                    </Typography>
                     <Box sx={{ mt: 1 }}>
-                      <Typography variant="body2" color="textSecondary">
-                        {coParent.email || 'No email provided'}
-                      </Typography>
-                      <Box sx={{ mt: 0.5 }}>
-                        {Array.isArray(coParent.sharedChildren) && coParent.sharedChildren.length > 0 ? (
-                          coParent.sharedChildren.map((childId) => {
-                            const child = children.find((c) => c.id === childId);
-                            return child ? (
+                      {coParent.sharedChildren && coParent.sharedChildren.length > 0 ? (
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                          {coParent.sharedChildren
+                            .map(childId => {
+                              const child = children.find(c => c.id === childId);
+                              return child && child.name && child.name !== 'Child' ? {
+                                id: childId,
+                                name: child.name,
+                                colorCode: child.colorCode
+                              } : null;
+                            })
+                            .filter(child => child !== null) // Filter out null entries (deleted children)
+                            .map(child => (
                               <Chip
-                                key={childId}
-                                label={child.name}
+                                key={child!.id}
+                                label={child!.name}
                                 size="small"
-                                sx={{ mr: 0.5, mb: 0.5 }}
+                                sx={{ 
+                                  bgcolor: child!.colorCode || '#1976d2',
+                                  color: 'white'
+                                }}
                               />
-                            ) : (
-                              <Chip
-                                key={childId}
-                                label={`Child ID: ${childId.substring(0, 6)}...`}
-                                size="small"
-                                color="default"
-                                sx={{ mr: 0.5, mb: 0.5 }}
-                              />
-                            );
-                          })
-                        ) : (
-                          <Typography variant="body2" color="error">
-                            No shared children
-                          </Typography>
-                        )}
-                      </Box>
+                            ))
+                          }
+                        </Box>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">
+                          No shared children
+                        </Typography>
+                      )}
                     </Box>
-                  }
-                />
+                  </Box>
+                </Box>
               </ListItem>
             ))}
           </List>
@@ -519,70 +745,90 @@ export default function CoParentList({ onCoParentUpdate }: CoParentListProps) {
         )}
       </Paper>
 
+      {/* Edit Dialog */}
+      <Dialog open={openEditDialog} onClose={handleCloseEdit}>
+        <DialogTitle>Edit Shared Children</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Select which children to share with {selectedCoParent?.name}:
+          </DialogContentText>
+          <Box sx={{ mt: 2 }}>
+            {children.length > 0 ? (
+              children.map((child) => (
+                <Box
+                  key={child.id}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    mb: 1,
+                  }}
+                >
+                  <Chip
+                    label={child.name}
+                    onClick={() => handleToggleChild(child.id || '')}
+                    sx={{
+                      bgcolor: selectedChildren.includes(child.id || '')
+                        ? child.colorCode || '#2196f3'
+                        : 'grey.300',
+                      color: selectedChildren.includes(child.id || '')
+                        ? 'white'
+                        : 'text.primary',
+                      cursor: 'pointer',
+                      '&:hover': {
+                        opacity: 0.8,
+                      },
+                    }}
+                  />
+                </Box>
+              ))
+            ) : (
+              <Typography>No children available to share</Typography>
+            )}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCloseEdit}>Cancel</Button>
+          <Button
+            onClick={handleEditSharedChildren}
+            color="primary"
+            variant="contained"
+            disabled={loading}
+          >
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       {/* Delete Confirmation Dialog */}
-      <Dialog
-        open={openDeleteDialog}
-        onClose={() => setOpenDeleteDialog(false)}
-      >
+      <Dialog open={openDeleteDialog} onClose={handleCloseDelete}>
         <DialogTitle>Remove Co-Parent</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Are you sure you want to remove {selectedCoParent?.name || 'this co-parent'} as a co-parent?
-            This action cannot be undone.
+            Are you sure you want to remove {selectedCoParent?.name} as a co-parent? 
+            They will no longer have access to any shared children's activities.
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenDeleteDialog(false)}>Cancel</Button>
-          <Button onClick={handleRemoveCoParent} color="error" variant="contained">
+          <Button onClick={handleCloseDelete}>Cancel</Button>
+          <Button
+            onClick={handleRemoveCoParent}
+            color="error"
+            variant="contained"
+            disabled={loading}
+          >
             Remove
           </Button>
         </DialogActions>
       </Dialog>
 
-      {/* Edit Shared Children Dialog */}
-      <Dialog
-        open={openEditDialog}
-        onClose={() => setOpenEditDialog(false)}
-      >
-        <DialogTitle>Edit Shared Children</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Select the children you want to share with {selectedCoParent?.name}
-          </DialogContentText>
-          <Box sx={{ mt: 2 }}>
-            {children.map((child) => (
-              <Chip
-                key={child.id}
-                label={child.name}
-                onClick={() => {
-                  setSelectedChildren((prev) =>
-                    prev.includes(child.id!)
-                      ? prev.filter((id) => id !== child.id)
-                      : [...prev, child.id!]
-                  );
-                }}
-                color={selectedChildren.includes(child.id!) ? 'primary' : 'default'}
-                sx={{ mr: 0.5, mb: 0.5 }}
-              />
-            ))}
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenEditDialog(false)}>Cancel</Button>
-          <Button onClick={handleEditSharedChildren} color="primary" variant="contained">
-            Save Changes
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Snackbar for notifications */}
       <Snackbar
         open={snackbar.open}
         autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
         <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          onClose={handleCloseSnackbar}
           severity={snackbar.severity}
           sx={{ width: '100%' }}
         >
@@ -591,4 +837,50 @@ export default function CoParentList({ onCoParentUpdate }: CoParentListProps) {
       </Snackbar>
     </Box>
   );
+  
+  // Helper functions
+  function openEdit(coParent: CoParent) {
+    setSelectedCoParent({
+      userId: coParent.userId,
+      name: coParent.name
+    });
+    
+    // Pre-select currently shared children
+    setSelectedChildren(coParent.sharedChildren || []);
+    setOpenEditDialog(true);
+  }
+  
+  function openDelete(coParent: CoParent) {
+    setSelectedCoParent({
+      userId: coParent.userId,
+      name: coParent.name
+    });
+    setOpenDeleteDialog(true);
+  }
+  
+  function handleCloseEdit() {
+    setOpenEditDialog(false);
+    setSelectedCoParent(null);
+    setSelectedChildren([]);
+  }
+  
+  function handleCloseDelete() {
+    setOpenDeleteDialog(false);
+    setSelectedCoParent(null);
+  }
+  
+  function handleCloseSnackbar(event?: React.SyntheticEvent | Event, reason?: string) {
+    if (reason === 'clickaway') {
+      return;
+    }
+    setSnackbar({ ...snackbar, open: false });
+  }
+  
+  function handleToggleChild(childId: string) {
+    if (selectedChildren.includes(childId)) {
+      setSelectedChildren(selectedChildren.filter(id => id !== childId));
+    } else {
+      setSelectedChildren([...selectedChildren, childId]);
+    }
+  }
 } 

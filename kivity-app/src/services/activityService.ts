@@ -134,34 +134,34 @@ export const getActivities = async (userId: string): Promise<Activity[]> => {
  */
 export const getActivitiesByChild = async (childId: string): Promise<Activity[]> => {
   try {
-    console.log('Getting activities for childId:', childId);
-    // Use the imported collection function
+    console.log(`[getActivitiesByChild] Getting activities for childId: ${childId}`);
     const activitiesRef = collection(db, COLLECTION_NAME);
-    const q = query(activitiesRef, where("childId", "==", childId));
-    const querySnapshot = await getDocs(q);
-    console.log(`Found ${querySnapshot.docs.length} activities for child ${childId}`);
-    const activities = querySnapshot.docs.map(docToActivity);
     
-    // Also check activities that have this child in the children array
+    // Query for activities where childId is the direct ID
+    const qDirect = query(activitiesRef, where("childId", "==", childId));
+    const directSnapshot = await getDocs(qDirect);
+    console.log(`[getActivitiesByChild] Found ${directSnapshot.docs.length} activities where childId is direct for ${childId}`);
+    const directActivities = directSnapshot.docs.map(docToActivity);
+    
+    // Query for activities where childId is in the 'children' array
     const qMulti = query(activitiesRef, where("children", "array-contains", childId));
     const multiSnapshot = await getDocs(qMulti);
-    console.log(`Found ${multiSnapshot.docs.length} activities with child ${childId} in children array`);
-    
-    // Combine the results, avoiding duplicates
+    console.log(`[getActivitiesByChild] Found ${multiSnapshot.docs.length} activities where ${childId} is in children array`);
     const multiActivities = multiSnapshot.docs.map(docToActivity);
-    const allActivities = [...activities];
     
-    // Add activities from multiActivities if they don't already exist in allActivities
-    for (const activity of multiActivities) {
-      if (!allActivities.some(a => a.id === activity.id)) {
-        allActivities.push(activity);
+    const allActivitiesMap = new Map<string, Activity>();
+    directActivities.forEach(act => allActivitiesMap.set(act.id, act));
+    multiActivities.forEach(act => {
+      if (!allActivitiesMap.has(act.id)) {
+        allActivitiesMap.set(act.id, act);
       }
-    }
+    });
     
-    console.log(`Total activities for child ${childId}: ${allActivities.length}`);
-    return allActivities;
+    const combinedActivities = Array.from(allActivitiesMap.values());
+    console.log(`[getActivitiesByChild] Total unique activities for child ${childId}: ${combinedActivities.length}. Activities:`, JSON.stringify(combinedActivities.map(a => ({id: a.id, title: a.title, parentId: a.parentId, childId: a.childId, children: a.children})), null, 2));
+    return combinedActivities;
   } catch (error) {
-    console.error('Error getting activities by child:', error);
+    console.error(`[getActivitiesByChild] Error getting activities by child ${childId}:`, error);
     return [];
   }
 };
@@ -380,95 +380,53 @@ const convertDocToActivity = (doc: QueryDocumentSnapshot): Activity => {
  */
 export const getAllAccessibleActivities = async (userId: string): Promise<Activity[]> => {
   try {
-    console.log('Getting all accessible activities for userId:', userId);
+    console.log(`[getAllAccessibleActivities] Getting all accessible activities for userId: ${userId}`);
     
-    // 1. Get user's own activities
-    const userActivities = await getActivities(userId);
-    console.log('User own activities:', userActivities.length);
+    // 1. Get user's own activities (where parentId is userId)
+    const userActivities = await getActivities(userId); // getActivities already logs sufficiently
+    console.log(`[getAllAccessibleActivities] User's own activities (parentId === ${userId}): ${userActivities.length}`, JSON.stringify(userActivities.map(a=> ({id: a.id, title: a.title})), null, 2));
     
-    // 2. Get user profile to access co-parent relationships
     const userProfile = await getUserProfile(userId);
-    console.log('User profile retrieved, has profile?', !!userProfile);
-    
     if (!userProfile) {
-      console.log('No user profile found, returning only own activities');
+      console.log(`[getAllAccessibleActivities] No user profile found for ${userId}, returning only own activities.`);
       return userActivities;
     }
-    
-    console.log('User has coParents array?', !!userProfile.coParents);
-    console.log('coParents array length:', userProfile.coParents ? userProfile.coParents.length : 0);
-    
+    console.log(`[getAllAccessibleActivities] User profile for ${userId}:`, JSON.stringify(userProfile, null, 2));
+
+    // General co-parent logic
     if (!userProfile.coParents || userProfile.coParents.length === 0) {
-      // No co-parents, just return own activities
-      console.log('No co-parents found, returning only own activities');
+      console.log(`[getAllAccessibleActivities] No coParents found for ${userProfile.email}. Returning only own activities.`);
       return userActivities;
     }
-    
-    // Log co-parent details
-    console.log('Co-parent details:');
-    userProfile.coParents.forEach((cp: any, index: number) => {
-      console.log(`Co-parent ${index + 1}:`, {
-        email: cp.email,
-        name: cp.name,
-        hasSharedChildren: !!cp.sharedChildren,
-        sharedChildrenCount: cp.sharedChildren ? cp.sharedChildren.length : 0,
-        sharedChildren: cp.sharedChildren || []
-      });
-    });
-    
-    // 3. Process each co-parent to get shared children
-    const sharedChildActivities: Activity[] = [];
-    
-    for (const coParent of userProfile.coParents as Array<{
-      userId: string;
-      email: string;
-      name: string;
-      sharedChildren: string[];
-      since: string;
-    }>) {
-      // Get IDs of children shared with this co-parent
-      const sharedChildIds = coParent.sharedChildren || [];
-      console.log(`Processing co-parent ${coParent.email} with ${sharedChildIds.length} shared children`);
-      console.log('Shared child IDs:', sharedChildIds);
-      
-      if (sharedChildIds.length > 0) {
-        // For each shared child, get their activities
-        for (const childId of sharedChildIds) {
-          console.log(`Fetching activities for shared child ID: ${childId}`);
+    console.log(`[getAllAccessibleActivities] Processing ${userProfile.coParents.length} coParent entries for ${userProfile.email}.`);
+
+    let allSharedActivities: Activity[] = [];
+    for (const coParent of userProfile.coParents) {
+      if (coParent.sharedChildren && coParent.sharedChildren.length > 0) {
+        console.log(`[getAllAccessibleActivities] CoParent ${coParent.email} shares children:`, coParent.sharedChildren);
+        for (const childId of coParent.sharedChildren) {
+          console.log(`[getAllAccessibleActivities] Fetching activities for shared child ID: ${childId} (shared via ${coParent.email})`);
           const childActivities = await getActivitiesByChild(childId);
-          console.log(`Found ${childActivities.length} activities for shared child ${childId}`);
-          
-          if (childActivities.length > 0) {
-            console.log('First activity details:', {
-              id: childActivities[0].id,
-              title: childActivities[0].title,
-              childId: childActivities[0].childId,
-              children: childActivities[0].children
-            });
-          }
-          
-          // Add to collection of shared activities
-          sharedChildActivities.push(...childActivities);
+          allSharedActivities = allSharedActivities.concat(childActivities);
         }
+      } else {
+        console.log(`[getAllAccessibleActivities] CoParent ${coParent.email} has no shared children listed.`);
       }
     }
-    
-    console.log(`Total shared child activities found: ${sharedChildActivities.length}`);
-    
-    // 4. Combine all activities (removing duplicates by ID)
-    const allActivities = [...userActivities];
-    
-    // Add shared activities, avoiding duplicates
-    for (const activity of sharedChildActivities) {
-      if (!allActivities.some(act => act.id === activity.id)) {
-        allActivities.push(activity);
+    console.log(`[getAllAccessibleActivities] Total activities fetched from all shared children: ${allSharedActivities.length}`);
+
+    const finalActivities = [...userActivities];
+    allSharedActivities.forEach(sharedAct => {
+      if (!finalActivities.some(act => act.id === sharedAct.id)) {
+        finalActivities.push(sharedAct);
       }
-    }
-    
-    console.log('Total accessible activities:', allActivities.length, '(own:', userActivities.length, '+ shared:', sharedChildActivities.length, ')');
-    return allActivities;
+    });
+
+    console.log(`[getAllAccessibleActivities] Total accessible activities for ${userProfile.email}: ${finalActivities.length} (Own: ${userActivities.length}, Shared: ${allSharedActivities.length - userActivities.filter(ua => allSharedActivities.some(sa => sa.id === ua.id)).length} unique shared). Returning.`);
+    console.log(`[getAllAccessibleActivities] Final list for ${userProfile.email}:`, JSON.stringify(finalActivities.map(a => ({id: a.id, title: a.title, parentId: a.parentId})), null, 2));
+    return finalActivities;
   } catch (error) {
-    console.error('Error getting all accessible activities:', error);
+    console.error('[getAllAccessibleActivities] Error:', error);
     return [];
   }
 }; 

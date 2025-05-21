@@ -27,7 +27,7 @@ import {
   Notifications as NotifyIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
-import { getChildProfiles } from '../services/childProfileService';
+import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { getActivities } from '../services/activityService';
 import { Activity as FirestoreActivity } from '../types/activity';
 import { Child } from '../types/child';
@@ -36,46 +36,64 @@ import { Child } from '../types/child';
 const getTodayActivities = (activities: Activity[]) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const todayDateString = today.toISOString().split('T')[0];
+  console.log(`[getTodayActivities] Filtering for date: ${todayDateString}`);
   
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
   
   return activities.filter((activity: Activity) => {
-    // For non-recurring activities, check exact date match
     const activityDate = new Date(activity.date);
     activityDate.setHours(0, 0, 0, 0);
+    const activityDateString = activityDate.toISOString().split('T')[0];
     
-    // Direct date match for non-recurring activities
-    if (activityDate.getTime() === today.getTime() && !activity.isRecurring) {
-      return true;
-    }
-    
-    // Handle recurring activities
-    if (activity.isRecurring && activity.recurrence) {
+    let matchesToday = false;
+    if (!activity.isRecurring) {
+      matchesToday = activityDate.getTime() === today.getTime();
+      // console.log(`[getTodayActivities] Non-recurring: "${activity.title}" on ${activityDateString}. Matches today (${todayDateString}): ${matchesToday}`);
+    } else if (activity.isRecurring && activity.recurrence) {
       const recurrence = activity.recurrence;
-      
-      // Daily recurrence - always include
       if (recurrence.pattern === 'daily') {
-        return true;
-      }
-      
-      // Weekly recurrence - check if today's day of week is in the selected days
-      if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+        matchesToday = true;
+      } else if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
         const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-        const todayDayIndex = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
+        const todayDayIndex = today.getDay();
         const todayDayName = daysOfWeek[todayDayIndex].toLowerCase();
-        
-        return recurrence.days.some((day: string) => day.toLowerCase() === todayDayName);
+        matchesToday = recurrence.days.some((day: string) => day.toLowerCase() === todayDayName);
+      } else if (recurrence.pattern === 'monthly') {
+        // For monthly, check if the original start day of month matches today's day of month
+        const originalActivityStartDate = new Date(activity.recurrence.startDate || activity.date); // Use recurrence.startDate if available
+        matchesToday = originalActivityStartDate.getDate() === today.getDate();
       }
-      
-      // Monthly recurrence - check if it's the same day of month
-      if (recurrence.pattern === 'monthly') {
-        return activityDate.getDate() === today.getDate();
-      }
+      // console.log(`[getTodayActivities] Recurring: "${activity.title}" pattern ${recurrence.pattern}. Matches today (${todayDateString}): ${matchesToday}`);
     }
-    
-    return false;
+    if (matchesToday) console.log(`[getTodayActivities] MATCH: "${activity.title}" for date ${activityDateString} (Today is ${todayDateString})`);
+    return matchesToday;
   });
+};
+
+// Get upcoming activities (from today onwards)
+const getUpcomingActivities = (activities: Activity[]) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  console.log(`[getUpcomingActivities] Filtering for activities on or after ${today.toISOString().split('T')[0]}`);
+
+  return activities.filter((activity: Activity) => {
+    const activityDate = new Date(activity.date);
+    activityDate.setHours(0, 0, 0, 0);
+    let isUpcoming = false;
+
+    if (!activity.isRecurring) {
+      isUpcoming = activityDate.getTime() >= today.getTime();
+    } else if (activity.isRecurring && activity.recurrence) {
+      // Basic check: if it's recurring, consider it potentially upcoming.
+      // A more sophisticated check would calculate next actual occurrence.
+      // For now, this matches the previous simple logic.
+      isUpcoming = true; // This will be refined later.
+    }
+    // console.log(`[getUpcomingActivities] Activity: "${activity.title}" on ${activityDate.toISOString().split('T')[0]}. Is Upcoming: ${isUpcoming}`);
+    return isUpcoming;
+  }).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime() || a.startTime.localeCompare(b.startTime));
 };
 
 // Group activities by child
@@ -122,12 +140,24 @@ interface ActivityStatus {
 // 修复函数参数类型
 const isActivityCompleted = (activity: Activity): boolean => {
   const now = new Date();
-  const [hours, minutes] = activity.endTime.split(':').map(Number);
+  const activityDate = new Date(activity.date); // Ensure this is just the date part for comparison with today
+  activityDate.setHours(0,0,0,0);
   
-  const endTime = new Date(now);
-  endTime.setHours(hours, minutes, 0, 0);
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  // Only consider activities of today for completed status based on time
+  if (activityDate.getTime() !== today.getTime()) {
+    return false; // Not today, so not completed today by time
+  }
+
+  const [endHours, endMinutes] = activity.endTime.split(':').map(Number);
+  const endTimeToday = new Date(); // Use current date, then set hours/minutes
+  endTimeToday.setHours(endHours, endMinutes, 0, 0);
   
-  return now > endTime;
+  const completed = now > endTimeToday;
+  // console.log(`[isActivityCompleted] Activity: "${activity.title}" (Date: ${activityDate.toISOString().split('T')[0]}, End: ${activity.endTime}). Now: ${now.toISOString()}. EndTimeToday: ${endTimeToday.toISOString()}. Completed: ${completed}`);
+  return completed;
 };
 
 const isActivityUpcoming = (activity: Activity): boolean => {
@@ -222,19 +252,19 @@ const Dashboard: React.FC = () => {
       }
       
       try {
-        console.log('Dashboard: Starting to fetch data for user:', user.uid);
+        console.log('Dashboard: Starting to fetch data for user:', user.uid, user.email);
         setLoading(true);
         
         // Load children first
-        console.log('Dashboard: Fetching child profiles...');
-        const childrenData = await getChildProfiles(user.uid);
-        console.log('Dashboard: Child profiles fetched:', childrenData ? childrenData.length : 0, 'children');
+        console.log('Dashboard: Fetching child profiles for user:', user.uid);
+        const childrenData = await getAllAccessibleChildProfiles(user.uid);
+        console.log('Dashboard: All accessible child profiles fetched for user:', user.uid, JSON.stringify(childrenData, null, 2));
         setChildren(childrenData || []);
         
         // Then load activities for this user
         console.log('Dashboard: Fetching activities...');
         const userActivities = await getActivities(user.uid);
-        console.log('Dashboard: Activities fetched:', userActivities ? userActivities.length : 0, 'activities');
+        console.log('Dashboard: Firestore activities fetched:', JSON.stringify(userActivities, null, 2)); // Log raw activities
         setFirestoreActivities(userActivities || []);
         
         console.log('Dashboard: Data fetch complete');
@@ -256,54 +286,101 @@ const Dashboard: React.FC = () => {
 
   // Transform Firestore activities to the format needed by the dashboard
   const dashboardActivities: Activity[] = useMemo(() => {
-    return firestoreActivities.map(activity => {
-      // Find the child for this activity
-      const child = children.find(c => c.id === activity.childId);
+    console.log('[Dashboard] Transforming Firestore activities to dashboard format. Count:', firestoreActivities.length, 'User:', user?.email);
+    const transformed = firestoreActivities.map(activity => {
+      // Find the child for this activity based on childId
+      const singleChild = children.find(c => c.id === activity.childId);
       
-      // Handle activities with multiple children
-      let childName = child?.name || 'Unknown Child';
-      
-      // If the activity has children array, handle multiple children
+      let childName = singleChild?.name || 'Child (default single)';
+      let childColor = singleChild?.colorCode || activity.color || '#1976d2';
+
+      // If the activity has a children array (for multi-child activities)
       if (activity.children && activity.children.length > 0) {
-        const childrenNames = activity.children.map(childId => {
-          const childObj = children.find(c => c.id === childId);
-          return childObj?.name || 'Unknown Child';
+        const multipleChildrenNames: string[] = [];
+        const currentActivityChildren = activity.children; // Assign to a new variable
+
+        currentActivityChildren.forEach(actChildId => {
+          const childObj = children.find(c => c.id === actChildId);
+          if (childObj?.name) {
+            multipleChildrenNames.push(childObj.name);
+          } else {
+            // multipleChildrenNames.push('Child (unknown in array)'); 
+          }
         });
         
-        if (childrenNames.length > 0) {
-          childName = childrenNames.join(', ');
+        if (multipleChildrenNames.length > 0) {
+          childName = multipleChildrenNames.join(', ');
+          // Use the new variable here as well
+          const firstMatchedChildInArray = children.find(c => c.id === currentActivityChildren[0]);
+          childColor = firstMatchedChildInArray?.colorCode || activity.color || '#1976d2';
+        } else if (!singleChild) { 
+           childName = 'Child (default multi)';
         }
       }
       
-      // Parse the date string into a Date object
+      if (activity.title === 'NZQA') { // Specific log for NZQA
+        console.log(`[Dashboard] NZQA Activity Transformation: Initial singleChildId: ${activity.childId}, singleChild found: ${!!singleChild}, activity.children: ${JSON.stringify(activity.children)}`);
+        console.log(`[Dashboard] NZQA Resolved childName: ${childName}`);
+        console.log(`[Dashboard] NZQA Children state for user ${user?.email}: ${JSON.stringify(children, null, 2)}`);
+      }
+
       const dateObj = activity.date ? new Date(activity.date) : new Date();
-      
       return {
         id: activity.id,
         title: activity.title,
-        date: dateObj,
+        date: dateObj, // This is now a Date object
         startTime: activity.startTime,
         endTime: activity.endTime,
         childName: childName,
         location: activity.location || 'No location specified',
         notes: activity.notes,
-        colorCode: child?.colorCode || activity.color || '#1976d2',
+        colorCode: childColor,
         isRecurring: activity.isRecurring || false,
         recurrence: activity.recurrence
       };
     });
-  }, [firestoreActivities, children]);
+    console.log('[Dashboard] Transformed dashboardActivities:', JSON.stringify(transformed.slice(0,5), null, 2)); // Log first 5
+    return transformed;
+  }, [firestoreActivities, children, user?.email]);
   
   // Get today's activities grouped by child
-  const todayActivities = useMemo(() => getTodayActivities(dashboardActivities), [dashboardActivities]);
-  const activitiesByChild = useMemo(() => groupActivitiesByChild(todayActivities), [todayActivities]);
+  const todayActivities = useMemo(() => {
+    console.log('[Dashboard] Calculating todayActivities. Input count:', dashboardActivities.length);
+    const result = getTodayActivities(dashboardActivities);
+    console.log('[Dashboard] Calculated todayActivities. Output count:', result.length, JSON.stringify(result.slice(0,5), null, 2));
+    return result;
+  }, [dashboardActivities]);
+
+  const upcomingActivitiesOverall = useMemo(() => {
+    console.log('[Dashboard] Calculating upcomingActivitiesOverall. Input count:', dashboardActivities.length);
+    const result = getUpcomingActivities(dashboardActivities);
+    console.log('[Dashboard] Calculated upcomingActivitiesOverall. Output count:', result.length, JSON.stringify(result.slice(0,5), null, 2));
+    return result;
+  }, [dashboardActivities]);
+
+  const activitiesToDisplay = useMemo(() => {
+    console.log(`[Dashboard] Determining activitiesToDisplay. todayActivities count: ${todayActivities.length}, upcomingActivitiesOverall count: ${upcomingActivitiesOverall.length}`);
+    if (todayActivities.length > 0) {
+      console.log('[Dashboard] Using todayActivities for display.');
+      return todayActivities;
+    }
+    console.log('[Dashboard] Using upcomingActivitiesOverall for display.');
+    return upcomingActivitiesOverall;
+  }, [todayActivities, upcomingActivitiesOverall]);
+
+  const activitiesByChild = useMemo(() => groupActivitiesByChild(activitiesToDisplay), [activitiesToDisplay]);
   
   // Count completed and upcoming activities
   const stats = useMemo(() => {
-    const completed = todayActivities.filter(isActivityCompleted).length;
-    const upcoming = todayActivities.filter(activity => !isActivityCompleted(activity)).length;
+    const completed = todayActivities.filter(isActivityCompleted).length; 
+    // Correctly use isActivityUpcoming and isActivityInProgress for the upcoming count for today
+    const upcoming = todayActivities.filter(activity => 
+      !isActivityCompleted(activity) && 
+      (isActivityUpcoming(activity) || isActivityInProgress(activity))
+    ).length; 
+    console.log(`[Dashboard] Stats calculation: Today Total: ${todayActivities.length}, Completed: ${completed}, Upcoming (includes in-progress): ${upcoming}`);
     return { completed, upcoming, total: todayActivities.length };
-  }, [todayActivities]);
+  }, [todayActivities]); // Removed isActivityUpcomingOrInProgress from dependencies as it's not used
 
   if (loading) {
     return (
@@ -364,9 +441,13 @@ const Dashboard: React.FC = () => {
         </Grid>
       </Paper>
 
-      {/* Children's Activities for Today */}
+      {/* Children's Activities Section */}
       <Typography variant="h5" gutterBottom>
-        Today's Activities
+        {todayActivities.length > 0 
+          ? "Today's Activities" 
+          : upcomingActivitiesOverall.length > 0 
+            ? "Upcoming Activities" 
+            : "No Upcoming Activities"}
       </Typography>
       
       {Object.keys(activitiesByChild).length > 0 ? (
