@@ -30,9 +30,9 @@ import {
 import { getStorage } from 'firebase/storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
-// Hard-coded Firebase Configuration (remove env variables as they might be causing issues)
+// Firebase Configuration using environment variables for sensitive data
 const firebaseConfig = {
-  apiKey: "API_KEY_REMOVED",
+  apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "API_KEY_PLACEHOLDER",
   authDomain: "kivity-anz.firebaseapp.com",
   projectId: "kivity-anz",
   storageBucket: "kivity-anz.firebasestorage.app",
@@ -40,6 +40,11 @@ const firebaseConfig = {
   appId: "1:757038939292:web:bb8e5c9af72bb61ffd4159",
   measurementId: "G-JDMG2Z1HN9"
 };
+
+// Add a warning if API key is not found
+if (!process.env.REACT_APP_FIREBASE_API_KEY) {
+  console.warn('Firebase API key not found in environment variables. Using placeholder value.');
+}
 
 // Log Firebase initialization
 console.log('Initializing Firebase with config:', { 

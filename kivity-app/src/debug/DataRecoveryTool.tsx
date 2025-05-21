@@ -22,7 +22,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 // Previous Firebase configuration
 const previousFirebaseConfig = {
-  apiKey: "API_KEY_REMOVED",
+  apiKey: process.env.REACT_APP_PREVIOUS_FIREBASE_API_KEY || "API_KEY_PLACEHOLDER",
   authDomain: "kivity-anz.firebaseapp.com",
   projectId: "kivity-anz",
   storageBucket: "kivity-anz.appspot.com",
@@ -32,7 +32,7 @@ const previousFirebaseConfig = {
 
 // Current Firebase configuration
 const currentFirebaseConfig = {
-  apiKey: "API_KEY_REMOVED",
+  apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "API_KEY_PLACEHOLDER",
   authDomain: "kivity-anz.firebaseapp.com",
   projectId: "kivity-anz",
   storageBucket: "kivity-anz.firebasestorage.app",
