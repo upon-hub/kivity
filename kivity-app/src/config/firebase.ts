@@ -32,7 +32,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 
 // Hard-coded Firebase Configuration (remove env variables as they might be causing issues)
 const firebaseConfig = {
-  apiKey: "AIzaSyB-m4Q2QVkvikY3cxAWMQY-Yri4vtqw5D8",
+  apiKey: "API_KEY_REMOVED",
   authDomain: "kivity-anz.firebaseapp.com",
   projectId: "kivity-anz",
   storageBucket: "kivity-anz.firebasestorage.app",
