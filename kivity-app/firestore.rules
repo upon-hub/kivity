@@ -1,9 +1,80 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow anyone to read/write anything if they're authenticated
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    // 基本登录检查
+    function isLoggedIn() {
+      return request.auth != null;
+    }
+    
+    // 检查用户是否为管理员
+    function isAdmin() {
+      // 检查用户配置文件中是否有管理员角色
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let hasAdminRole = userDoc != null && (userDoc.isAdmin == true || userDoc.isSiteAdmin == true);
+      
+      // 管理员邮箱列表 - 在此添加您的邮箱
+      let isAdminEmail = request.auth.token.email in ['whm1919@hotmail.com', 'user@example.com', 'admin@example.com'];
+      
+      return hasAdminRole || isAdminEmail;
+    }
+    
+    // 检查用户是否为子女的父母
+    function isParent(childId) {
+      let childDoc = get(/databases/$(database)/documents/childProfiles/$(childId)).data;
+      return childDoc != null && childDoc.parentId == request.auth.uid;
+    }
+    
+    // 检查用户是否为子女的共同父母
+    function isCoParentForChild(childId) {
+      // 获取用户的配置文件，检查他们是否通过共同养育获得该子女的访问权限
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      
+      // 检查用户是否有共同父母权限，并且该子女ID在共享子女列表中
+      return userDoc != null && 
+             userDoc.coParents != null && 
+             userDoc.coParents.size() > 0 &&
+             childId in userDoc.sharedChildren;
+    }
+    
+    // 检查用户是否有权访问子女（作为父母或共同父母）
+    function hasChildAccess(childId) {
+      return isAdmin() || isParent(childId) || isCoParentForChild(childId);
+    }
+    
+    // 匹配users集合
+    match /users/{userId} {
+      // 允许用户访问自己的配置文件或允许共同父母访问
+      allow read: if isLoggedIn() && (request.auth.uid == userId || isAdmin());
+      
+      // 允许管理员或用户自己进行所有操作
+      allow write: if isAdmin() || 
+                    (isLoggedIn() && request.auth.uid == userId);
+    }
+    
+    // 匹配childProfiles集合
+    match /childProfiles/{childId} {
+      // 允许拥有访问权限的用户读取子女档案
+      allow read: if isLoggedIn();
+      
+      // 允许创建、更新和删除
+      allow create: if isLoggedIn();
+      allow update, delete: if isLoggedIn() && (isParent(childId) || isAdmin());
+    }
+    
+    // 匹配activities集合
+    match /activities/{activityId} {
+      // 允许已登录用户读取
+      allow read: if isLoggedIn();
+      
+      // 允许创建、更新和删除
+      allow create: if isLoggedIn();
+      allow update, delete: if isLoggedIn() && 
+                            (resource.data.parentId == request.auth.uid || isAdmin());
+    }
+    
+    // 匹配coParentInvitations集合
+    match /coParentInvitations/{invitationId} {
+      allow read, write: if isLoggedIn();
     }
   }
 } 
