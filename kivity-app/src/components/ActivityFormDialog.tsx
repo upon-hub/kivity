@@ -23,7 +23,10 @@ import {
   SelectChangeEvent,
   Typography,
   Alert,
-  Divider
+  Divider,
+  alpha,
+  useTheme,
+  useMediaQuery
 } from '@mui/material';
 import { Child } from '../types/child';
 import { Activity } from '../types/activity';
@@ -36,16 +39,15 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 
-// Current date in YYYY-MM-DD format
+// Date formatting utilities
 const getCurrentDate = (): string => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 };
 
-// Current time in HH:MM format
 const getCurrentTime = (): string => {
   const now = new Date();
   const hours = String(now.getHours()).padStart(2, '0');
@@ -53,86 +55,81 @@ const getCurrentTime = (): string => {
   return `${hours}:${minutes}`;
 };
 
-// Format date for input field (from any format to YYYY-MM-DD)
 const formatDateForInput = (dateStr: string): string => {
-  if (!dateStr || dateStr.trim() === '') return getCurrentDate();
+  if (!dateStr) return '';
+  
   try {
-    // If date contains slashes, assume it's DD/MM/YYYY
+    // Handle different date formats
+    let date: Date;
+    
     if (dateStr.includes('/')) {
+      // Format: MM/DD/YYYY or DD/MM/YYYY
       const parts = dateStr.split('/');
-      if (parts.length !== 3) return getCurrentDate();
-      
-      const [day, month, year] = parts;
-      // Validate parts are numbers
-      if (isNaN(Number(day)) || isNaN(Number(month)) || isNaN(Number(year))) {
-        return getCurrentDate();
+      if (parts.length === 3) {
+        // Assume MM/DD/YYYY format
+        date = new Date(parseInt(parts[2]), parseInt(parts[0]) - 1, parseInt(parts[1]));
+      } else {
+        date = new Date(dateStr);
       }
-      
-      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    } else if (dateStr.includes('-')) {
+      // Format: YYYY-MM-DD
+      date = new Date(dateStr);
+    } else {
+      date = new Date(dateStr);
     }
-    // If date is already in YYYY-MM-DD format, validate it
-    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const date = new Date(dateStr);
-      if (!isNaN(date.getTime())) {
-        return dateStr;
-      }
+    
+    if (isNaN(date.getTime())) {
+      return getCurrentDate();
     }
-    return getCurrentDate();
-  } catch (e) {
-    console.error('Error formatting date:', e);
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Date formatting error:', error);
     return getCurrentDate();
   }
 };
 
-// Format date from YYYY-MM-DD to display format (DD/MM/YYYY)
 const formatDateForDisplay = (dateStr: string): string => {
-  if (!dateStr || dateStr.trim() === '') return '';
+  if (!dateStr) return '';
   
   try {
-    // If already in DD/MM/YYYY format, return as is
-    if (dateStr.includes('/')) {
-      const parts = dateStr.split('/');
-      if (parts.length === 3) {
-        return dateStr; // Already in correct format
-      }
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) {
+      return dateStr;
     }
     
-    // If in YYYY-MM-DD format, convert to DD/MM/YYYY
-    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const [year, month, day] = dateStr.split('-');
-      return `${day}/${month}/${year}`;
-    }
-    
-    return dateStr; // Return original if we can't parse it
-  } catch (e) {
-    console.error('Error formatting date for display:', e);
+    return date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  } catch (error) {
+    console.error('Date display formatting error:', error);
     return dateStr;
   }
 };
 
-// Helper function to ensure dates are properly formatted when saved
 const normalizeDate = (dateStr: string): string => {
-  if (!dateStr || dateStr.trim() === '') return '';
+  if (!dateStr) return '';
   
-  // Always convert to YYYY-MM-DD format internally
   try {
-    if (dateStr.includes('/')) {
-      const [day, month, year] = dateStr.split('/');
-      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) {
+      return dateStr;
     }
     
-    // If already in YYYY-MM-DD format, validate and return
-    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const date = new Date(dateStr);
-      if (!isNaN(date.getTime())) {
-        return dateStr;
-      }
-    }
-    
-    return '';
-  } catch (e) {
-    console.error('Error normalizing date:', e);
-    return '';
+    // Return in YYYY-MM-DD format
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  } catch (error) {
+    console.error('Date normalization error:', error);
+    return dateStr;
   }
 };
 
@@ -165,160 +162,125 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   weekdays,
   isAdd = false
 }): JSX.Element => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user } = useAuth();
-  const [selectedDays, setSelectedDays] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
-  // Show an error message if no children are available
-  useEffect(() => {
-    if (open && (!children || children.length === 0)) {
-      setErrorMessage("No children found. Please add a child from the Children page first.");
-    } else {
-      setErrorMessage(null);
-    }
-  }, [open, children]);
+  const [selectedDays, setSelectedDays] = useState<string[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string>('');
 
-  // Update local state when activity changes
   useEffect(() => {
-    console.log("Activity changed in form:", JSON.stringify(activity, null, 2));
-    console.log("Activity recurrence:", activity.recurrence);
-    
-    if (activity.recurrence && Array.isArray(activity.recurrence.days)) {
-      // Normalize day names to capitalize first letter
-      const normalizedDays = activity.recurrence.days.map((day: string) => 
-        day.charAt(0).toUpperCase() + day.slice(1).toLowerCase()
-      );
-      console.log("Setting selected days from activity:", normalizedDays);
-      setSelectedDays(normalizedDays);
+    if (children.length === 0) {
+      setErrorMessage('No children found. Please add a child from the Children page first.');
     } else {
-      setSelectedDays([]);
+      setErrorMessage('');
     }
-    
-    // Debug logging for date handling
-    if (activity.recurrence?.endDate) {
-      console.log("**** End date debugging ****");
-      console.log("End date raw value:", activity.recurrence.endDate);
-      console.log("End date format:", activity.recurrence.endDate.includes('/') ? 'DD/MM/YYYY' : 'YYYY-MM-DD');
-      console.log("Normalized date:", normalizeDate(activity.recurrence.endDate));
-      
+  }, [children]);
+
+  useEffect(() => {
+    if (activity.recurrence) {
       try {
-        // Try parsing as date to see if it's valid
-        const testDate = new Date(
-          activity.recurrence.endDate.includes('/') ? 
-            normalizeDate(activity.recurrence.endDate) : 
-            activity.recurrence.endDate
-        );
-        console.log("Parsed as Date object:", testDate.toISOString());
-      } catch (e) {
-        console.error("Failed to parse as date:", e);
-      }
-    }
-  }, [activity]);
-
-  // Load children and activity data when the dialog is opened
-  useEffect(() => {
-    if (user) {
-      // If the activity has a child ID but no child name, try to find the child's name
-      if (activity) {
-        if (activity.childId && (!activity.childName || activity.childName === 'Child')) {
-          const childProfile = children.find(child => child.id === activity.childId);
-          if (childProfile && childProfile.name) {
-            handleInputChange('childName', childProfile.name);
-          }
+        const recurrence = typeof activity.recurrence === 'string' 
+          ? JSON.parse(activity.recurrence) 
+          : activity.recurrence;
+        
+        if (recurrence && recurrence.days) {
+          setSelectedDays(recurrence.days);
         }
+      } catch (error) {
+        console.error('Error parsing recurrence:', error);
       }
     }
-  }, [user, activity, open]);
+  }, [activity.recurrence]);
 
-  // Handle day selection (with local state first)
   const handleDayToggle = (day: string) => {
-    console.log(`Toggling day ${day}, current days:`, selectedDays);
-    let newDays: string[];
+    const newSelectedDays = selectedDays.includes(day)
+      ? selectedDays.filter(d => d !== day)
+      : [...selectedDays, day];
     
-    // Normalize the day being toggled to match format in selectedDays
-    const normalizedDay = day.charAt(0).toUpperCase() + day.slice(1).toLowerCase();
+    setSelectedDays(newSelectedDays);
     
-    if (selectedDays.includes(normalizedDay)) {
-      newDays = selectedDays.filter((d) => d !== normalizedDay);
-    } else {
-      newDays = [...selectedDays, normalizedDay];
+    try {
+      const currentRecurrence = activity.recurrence 
+        ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
+        : { pattern: 'weekly', days: [], interval: 1, endDate: '' };
+      
+      const updatedRecurrence = {
+        ...currentRecurrence,
+        days: newSelectedDays
+      };
+      
+      handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
+      onToggleDay(day);
+    } catch (error) {
+      console.error('Error updating recurrence days:', error);
     }
-    
-    console.log("New selected days:", newDays);
-    setSelectedDays(newDays);
-    
-    // Get the current end date - preserve it exactly as is
-    const currentEndDate = activity.recurrence?.endDate || '';
-    console.log("Current end date when toggling day:", currentEndDate);
-    
-    // Update the parent component with properly structured recurrence data
-    // Use lowercase for storage to match backend expectations
-    const updatedRecurrence = {
-      pattern: activity.recurrence?.pattern || 'weekly',
-      days: newDays.map((d: string) => d.toLowerCase()),
-      interval: activity.recurrence?.interval || 1,
-      endDate: currentEndDate // Preserve the exact end date string
-    };
-    
-    console.log("Updated recurrence object with preserved end date:", updatedRecurrence);
-    handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
   };
 
-  // Handle recurrence pattern change directly
   const handleRecurrencePatternChange = (pattern: string) => {
-    console.log(`Changing recurrence pattern to: ${pattern}`);
-    
-    const typedPattern = pattern as 'daily' | 'weekly' | 'monthly';
-    let days = selectedDays;
-    
-    // If changing to weekly and no days selected, default to Monday
-    if (typedPattern === 'weekly' && (!selectedDays || selectedDays.length === 0)) {
-      days = ['Monday'];
-      setSelectedDays(days);
+    try {
+      const currentRecurrence = activity.recurrence 
+        ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
+        : { pattern: 'weekly', days: [], interval: 1, endDate: '' };
+      
+      const updatedRecurrence = {
+        ...currentRecurrence,
+        pattern: pattern as 'daily' | 'weekly' | 'monthly'
+      };
+      
+      handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
+      onRecurrencePatternChange(pattern as 'daily' | 'weekly' | 'monthly');
+    } catch (error) {
+      console.error('Error updating recurrence pattern:', error);
     }
-    
-    // For non-weekly patterns, clear days
-    if (typedPattern !== 'weekly') {
-      days = [];
-      setSelectedDays(days);
-    }
-    
-    // Preserve the exact current end date without changing its format
-    const currentEndDate = activity.recurrence?.endDate || '';
-    console.log("Current end date when changing pattern:", currentEndDate);
-    
-    const recurrence = {
-      pattern: typedPattern,
-      days: days.map(day => day.toLowerCase()),
-      interval: activity.recurrence?.interval || 1,
-      endDate: currentEndDate
-    };
-    
-    console.log("New recurrence object with preserved end date:", recurrence);
-    handleInputChange('recurrence', JSON.stringify(recurrence));
   };
 
-  console.log("RENDER FORM: Selected days:", selectedDays);
-  console.log("RENDER FORM: Activity recurrence days:", activity.recurrence?.days);
-  console.log("RENDER FORM: Recurrence pattern:", activity.recurrence?.pattern);
-
-  // Function to handle selecting a child
   const handleSelectChild = (childId: string) => {
-    const selectedChild = children.find(child => child.id === childId);
+    const currentChildren = Array.isArray(activity.children) ? activity.children : [];
+    const newChildren = currentChildren.includes(childId)
+      ? currentChildren.filter(id => id !== childId)
+      : [...currentChildren, childId];
     
-    handleInputChange('childId', childId);
-    handleInputChange('childName', selectedChild?.name || 'Child');
-    handleInputChange('color', selectedChild?.colorCode || '#2196f3');
-    handleInputChange('colorCode', selectedChild?.colorCode || '#2196f3');
+    handleSelectChange('children', newChildren);
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle>{title}</DialogTitle>
+    <Dialog 
+      open={open} 
+      onClose={onClose} 
+      maxWidth="md" 
+      fullWidth
+      PaperProps={{
+        sx: {
+          backgroundColor: theme.palette.background.paper,
+          borderRadius: '16px',
+          boxShadow: theme.shadows[8],
+          border: `1px solid ${theme.palette.divider}`,
+        }
+      }}
+    >
+      <DialogTitle sx={{ 
+        color: theme.palette.text.primary,
+        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+        fontWeight: 600,
+        fontSize: { xs: '1.25rem', sm: '1.5rem' }
+      }}>
+        {title}
+      </DialogTitle>
       <DialogContent>
         {errorMessage && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
+          <Alert 
+            severity="warning" 
+            sx={{ 
+              mb: 2, 
+              backgroundColor: alpha(theme.palette.warning.main, 0.1),
+              color: theme.palette.warning.dark,
+              border: `1px solid ${alpha(theme.palette.warning.main, 0.2)}`,
+              '& .MuiAlert-icon': {
+                color: theme.palette.warning.main
+              }
+            }}
+          >
             {errorMessage}
           </Alert>
         )}
@@ -330,7 +292,31 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             label="Activity Name"
             value={activity.title || ''}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('title', e.target.value)}
-            sx={{ mb: 2 }}
+            sx={{ 
+              mb: 2,
+              '& .MuiOutlinedInput-root': {
+                '& fieldset': {
+                  borderColor: theme.palette.divider,
+                },
+                '&:hover fieldset': {
+                  borderColor: theme.palette.text.primary,
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: theme.palette.primary.main,
+                },
+                color: theme.palette.text.primary,
+                borderRadius: '12px',
+              },
+              '& .MuiInputLabel-root': {
+                color: theme.palette.text.secondary,
+                '&.Mui-focused': {
+                  color: theme.palette.primary.main,
+                },
+              },
+              '& .MuiInputBase-input': {
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              }
+            }}
           />
           
           <TextField
@@ -338,12 +324,45 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             label="Location"
             value={activity.location || ''}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('location', e.target.value)}
-            sx={{ mb: 2 }}
+            sx={{ 
+              mb: 2,
+              '& .MuiOutlinedInput-root': {
+                '& fieldset': {
+                  borderColor: theme.palette.divider,
+                },
+                '&:hover fieldset': {
+                  borderColor: theme.palette.text.primary,
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: theme.palette.primary.main,
+                },
+                color: theme.palette.text.primary,
+                borderRadius: '12px',
+              },
+              '& .MuiInputLabel-root': {
+                color: theme.palette.text.secondary,
+                '&.Mui-focused': {
+                  color: theme.palette.primary.main,
+                },
+              },
+              '& .MuiFormHelperText-root': {
+                color: theme.palette.text.secondary,
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              },
+              '& .MuiInputBase-input': {
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              }
+            }}
             helperText="Address will be clickable to open in maps"
           />
           
           <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Assign Children *</InputLabel>
+            <InputLabel sx={{ 
+              color: theme.palette.text.secondary,
+              '&.Mui-focused': {
+                color: theme.palette.primary.main,
+              },
+            }}>Assign Children *</InputLabel>
             <Select
               multiple
               value={Array.isArray(activity.children) ? activity.children : []}
@@ -357,8 +376,12 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                         key={childId}
                         label={child?.name || 'Child'}
                         sx={{
-                          bgcolor: child?.colorCode || '#2196f3',
-                          color: 'white'
+                          bgcolor: alpha(child?.colorCode || theme.palette.primary.main, 0.2),
+                          border: `1px solid ${alpha(child?.colorCode || theme.palette.primary.main, 0.5)}`,
+                          color: theme.palette.text.primary,
+                          fontWeight: 500,
+                          borderRadius: '8px',
+                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                         }}
                       />
                     );
@@ -367,21 +390,58 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               )}
               MenuProps={{
                 PaperProps: {
-                  style: {
+                  sx: {
                     maxHeight: 224,
-                    width: 250
+                    width: 250,
+                    backgroundColor: theme.palette.background.paper,
+                    color: theme.palette.text.primary,
+                    borderRadius: '12px',
+                    border: `1px solid ${theme.palette.divider}`,
                   }
                 }
               }}
+              sx={{
+                '& .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.divider,
+                },
+                '&:hover .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.text.primary,
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main,
+                },
+                color: theme.palette.text.primary,
+                borderRadius: '12px',
+                '.MuiSvgIcon-root': {
+                  color: theme.palette.text.secondary,
+                },
+              }}
             >
               {children.map((child) => (
-                <MenuItem key={child.id || ''} value={child.id || ''}>
-                  <Checkbox checked={child.id ? (activity.children?.includes(child.id) || false) : false} />
+                <MenuItem key={child.id || ''} value={child.id || ''} sx={{
+                  color: theme.palette.text.primary,
+                  '&.Mui-selected': {
+                    backgroundColor: alpha(theme.palette.primary.main, 0.15),
+                  },
+                  '&:hover': {
+                    backgroundColor: alpha(theme.palette.primary.main, 0.05),
+                  }
+                }}>
+                  <Checkbox 
+                    checked={child.id ? (activity.children?.includes(child.id) || false) : false} 
+                    sx={{
+                      color: theme.palette.text.secondary,
+                      '&.Mui-checked': {
+                        color: theme.palette.primary.main,
+                      }
+                    }}
+                  />
                   <ListItemText 
                     primary={child.name}
                     sx={{
                       '& .MuiTypography-root': {
-                        color: child.colorCode || '#2196f3'
+                        color: child.colorCode || theme.palette.primary.main,
+                        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                       }
                     }}
                   />
@@ -399,182 +459,249 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                   handleInputChange('isRecurring', isChecked.toString());
                   
                   if (isChecked) {
-                    // Initialize with proper recurrence object
                     const recurrence = {
                       pattern: 'weekly',
                       days: ['monday'],
                       interval: 1,
-                      endDate: '' // Initialize with empty end date
+                      endDate: ''
                     };
                     handleInputChange('recurrence', JSON.stringify(recurrence));
-                    // Initialize selected days with Monday to ensure UI consistency
-                    setSelectedDays(['Monday']);
+                    setSelectedDays(['monday']);
                   } else {
-                    // Reset recurrence when unchecked
-                    handleInputChange('recurrence', 'null');
+                    handleInputChange('recurrence', '');
                     setSelectedDays([]);
+                  }
+                }}
+                sx={{
+                  color: theme.palette.text.secondary,
+                  '&.Mui-checked': {
+                    color: theme.palette.primary.main,
                   }
                 }}
               />
             }
-            label="Recurring Activity"
-            sx={{ mb: 2, display: 'block' }}
+            label={
+              <Typography sx={{ 
+                color: theme.palette.text.primary,
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                fontWeight: 500
+              }}>
+                Recurring Activity
+              </Typography>
+            }
+            sx={{ mb: 2 }}
           />
 
           {activity.isRecurring && (
-            <Box sx={{ mb: 2 }}>
-              <FormControl component="fieldset">
-                <FormLabel component="legend">Recurrence Pattern</FormLabel>
+            <Box sx={{ 
+              mb: 2, 
+              p: 2, 
+              border: `1px solid ${theme.palette.divider}`,
+              borderRadius: '12px',
+              backgroundColor: alpha(theme.palette.primary.main, 0.02)
+            }}>
+              <FormControl component="fieldset" sx={{ mb: 2 }}>
+                <FormLabel component="legend" sx={{ 
+                  color: theme.palette.text.primary,
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  fontWeight: 500,
+                  mb: 1
+                }}>
+                  Recurrence Pattern
+                </FormLabel>
                 <RadioGroup
-                  value={(activity.recurrence && activity.recurrence.pattern) || 'weekly'}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    handleRecurrencePatternChange(e.target.value);
-                  }}
                   row
+                  value={(() => {
+                    try {
+                      const recurrence = activity.recurrence 
+                        ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
+                        : null;
+                      return recurrence?.pattern || 'weekly';
+                    } catch {
+                      return 'weekly';
+                    }
+                  })()}
+                  onChange={(e) => handleRecurrencePatternChange(e.target.value)}
                 >
-                  <FormControlLabel value="daily" control={<Radio />} label="Daily" />
-                  <FormControlLabel value="weekly" control={<Radio />} label="Weekly" />
-                  <FormControlLabel value="monthly" control={<Radio />} label="Monthly" />
+                  <FormControlLabel 
+                    value="daily" 
+                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />} 
+                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>Daily</Typography>}
+                  />
+                  <FormControlLabel 
+                    value="weekly" 
+                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />} 
+                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>Weekly</Typography>}
+                  />
+                  <FormControlLabel 
+                    value="monthly" 
+                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />} 
+                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>Monthly</Typography>}
+                  />
                 </RadioGroup>
               </FormControl>
 
-              {activity.isRecurring && 
-               (activity.recurrence?.pattern === 'weekly') && (
-                <FormGroup sx={{ mt: 2 }}>
-                  <FormLabel component="legend">Select Days</FormLabel>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
-                    {weekdays.map((day) => {
-                      // Ensure we're using the proper casing for comparison
-                      const isChecked = selectedDays.some(
-                        d => d.toLowerCase() === day.value.toLowerCase()
-                      );
-                      
-                      return (
-                        <FormControlLabel
-                          key={day.value}
-                          control={
-                            <Checkbox
-                              checked={isChecked}
-                              onChange={() => handleDayToggle(day.value)}
-                              name={day.value}
-                            />
-                          }
-                          label={day.name}
-                        />
-                      );
-                    })}
-                  </Box>
-                </FormGroup>
+              {(() => {
+                try {
+                  const recurrence = activity.recurrence 
+                    ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
+                    : null;
+                  return recurrence?.pattern === 'weekly';
+                } catch {
+                  return true;
+                }
+              })() && (
+                <FormControl component="fieldset">
+                  <FormLabel component="legend" sx={{ 
+                    color: theme.palette.text.primary,
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    fontWeight: 500,
+                    mb: 1
+                  }}>
+                    Select Days
+                  </FormLabel>
+                  <FormGroup row>
+                    {weekdays.map((day) => (
+                      <FormControlLabel
+                        key={day.value}
+                        control={
+                          <Checkbox
+                            checked={selectedDays.includes(day.value)}
+                            onChange={() => handleDayToggle(day.value)}
+                            sx={{
+                              color: theme.palette.text.secondary,
+                              '&.Mui-checked': {
+                                color: theme.palette.primary.main,
+                              }
+                            }}
+                          />
+                        }
+                        label={
+                          <Typography sx={{ 
+                            color: theme.palette.text.primary,
+                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            fontSize: '0.875rem'
+                          }}>
+                            {day.name}
+                          </Typography>
+                        }
+                      />
+                    ))}
+                  </FormGroup>
+                </FormControl>
               )}
             </Box>
           )}
 
           <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                required
-                fullWidth
-                type="date"
-                label="Start Date"
-                value={formatDateForInput(activity.date || getCurrentDate())}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  console.log(`Date changed to: ${e.target.value}`);
-                  handleInputChange('date', e.target.value);
-                }}
+            <Grid item xs={12} sm={4}>
+                              <TextField
+                  required
+                  fullWidth
+                  type="date"
+                  label="Start Date"
+                  value={formatDateForInput(activity.date || '')}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    const normalizedDate = normalizeDate(e.target.value);
+                    handleInputChange('date', normalizedDate);
+                  }}
                 InputLabelProps={{ shrink: true }}
-                InputProps={{
-                  onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(), // Select all text on focus
-                  inputProps: {
-                    // Force browser to use native date picker with YYYY-MM-DD format
-                    pattern: "\\d{4}-\\d{2}-\\d{2}"
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    '& fieldset': {
+                      borderColor: theme.palette.divider,
+                    },
+                    '&:hover fieldset': {
+                      borderColor: theme.palette.text.primary,
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: theme.palette.primary.main,
+                    },
+                    color: theme.palette.text.primary,
+                    borderRadius: '12px',
+                  },
+                  '& .MuiInputLabel-root': {
+                    color: theme.palette.text.secondary,
+                    '&.Mui-focused': {
+                      color: theme.palette.primary.main,
+                    },
+                  },
+                  '& .MuiInputBase-input': {
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                   }
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={4}>
               <TextField
                 required
                 fullWidth
                 type="time"
                 label="Start Time"
-                value={activity.startTime || getCurrentTime()}
+                value={activity.startTime || ''}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('startTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    '& fieldset': {
+                      borderColor: theme.palette.divider,
+                    },
+                    '&:hover fieldset': {
+                      borderColor: theme.palette.text.primary,
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: theme.palette.primary.main,
+                    },
+                    color: theme.palette.text.primary,
+                    borderRadius: '12px',
+                  },
+                  '& .MuiInputLabel-root': {
+                    color: theme.palette.text.secondary,
+                    '&.Mui-focused': {
+                      color: theme.palette.primary.main,
+                    },
+                  },
+                  '& .MuiInputBase-input': {
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  }
+                }}
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={4}>
               <TextField
-                required
                 fullWidth
                 type="time"
                 label="End Time"
-                value={activity.endTime || getCurrentTime()}
+                value={activity.endTime || ''}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('endTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    '& fieldset': {
+                      borderColor: theme.palette.divider,
+                    },
+                    '&:hover fieldset': {
+                      borderColor: theme.palette.text.primary,
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: theme.palette.primary.main,
+                    },
+                    color: theme.palette.text.primary,
+                    borderRadius: '12px',
+                  },
+                  '& .MuiInputLabel-root': {
+                    color: theme.palette.text.secondary,
+                    '&.Mui-focused': {
+                      color: theme.palette.primary.main,
+                    },
+                  },
+                  '& .MuiInputBase-input': {
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  }
+                }}
               />
             </Grid>
           </Grid>
-
-          {/* End date field for recurring activities - moved after start date */}
-          {activity.isRecurring && (
-            <TextField
-              fullWidth
-              type="date"
-              label="End Date (optional)"
-              value={activity.recurrence?.endDate || ''}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                const newDateValue = e.target.value;
-                console.log(`End date changed directly to: ${newDateValue}`);
-                
-                // Get the current recurrence object or create a new one
-                const currentRecurrence = activity.recurrence || {
-                  pattern: 'weekly',
-                  days: ['monday'],
-                  interval: 1,
-                  endDate: ''
-                };
-                
-                if (typeof currentRecurrence === 'string') {
-                  try {
-                    // If it's a string (JSON), parse it
-                    const parsedRecurrence = JSON.parse(currentRecurrence);
-                    parsedRecurrence.endDate = newDateValue;
-                    console.log('Updated recurrence with parsed object:', parsedRecurrence);
-                    handleInputChange('recurrence', JSON.stringify(parsedRecurrence));
-                  } catch (e) {
-                    console.error('Error parsing recurrence JSON:', e);
-                    // Create a new object with the end date
-                    const newRecurrence = {
-                      pattern: 'weekly',
-                      days: ['monday'],
-                      interval: 1,
-                      endDate: newDateValue
-                    };
-                    console.log('Created new recurrence object:', newRecurrence);
-                    handleInputChange('recurrence', JSON.stringify(newRecurrence));
-                  }
-                } else {
-                  // It's already an object, update the endDate
-                  const updatedRecurrence = {
-                    ...currentRecurrence,
-                    endDate: newDateValue
-                  };
-                  console.log('Updated recurrence with object:', updatedRecurrence);
-                  handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
-                }
-              }}
-              InputLabelProps={{ shrink: true }}
-              InputProps={{
-                onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select(), // Select all text on focus
-                inputProps: {
-                  // Force browser to use native date picker with YYYY-MM-DD format
-                  pattern: "\\d{4}-\\d{2}-\\d{2}"
-                }
-              }}
-              sx={{ mb: 2 }}
-              helperText="Leave empty for indefinite recurrence"
-            />
-          )}
 
           <TextField
             fullWidth
@@ -583,14 +710,77 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             label="Notes"
             value={activity.notes || ''}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('notes', e.target.value)}
-            sx={{ mb: 2 }}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                '& fieldset': {
+                  borderColor: theme.palette.divider,
+                },
+                '&:hover fieldset': {
+                  borderColor: theme.palette.text.primary,
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: theme.palette.primary.main,
+                },
+                color: theme.palette.text.primary,
+                borderRadius: '12px',
+              },
+              '& .MuiInputLabel-root': {
+                color: theme.palette.text.secondary,
+                '&.Mui-focused': {
+                  color: theme.palette.primary.main,
+                },
+              },
+              '& .MuiInputBase-input': {
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              }
+            }}
           />
         </Box>
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button onClick={onSubmit} variant="contained">
-          {title === 'Add Activity' ? 'Add Activity' : 'Update Activity'}
+      <DialogActions sx={{ p: 3, gap: 2 }}>
+        <Button 
+          onClick={onClose}
+          sx={{
+            color: theme.palette.text.secondary,
+            borderColor: theme.palette.divider,
+            '&:hover': {
+              borderColor: theme.palette.text.primary,
+              backgroundColor: alpha(theme.palette.text.primary, 0.04),
+            },
+            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+            fontWeight: 500,
+            borderRadius: '12px',
+            textTransform: 'none',
+            px: 3,
+            py: 1
+          }}
+          variant="outlined"
+        >
+          Cancel
+        </Button>
+        <Button 
+          onClick={onSubmit}
+          disabled={!activity.title || !activity.date || !activity.startTime || (Array.isArray(activity.children) ? activity.children.length === 0 : true)}
+          sx={{
+            backgroundColor: theme.palette.primary.main,
+            color: theme.palette.primary.contrastText,
+            '&:hover': {
+              backgroundColor: theme.palette.primary.dark,
+            },
+            '&:disabled': {
+              backgroundColor: theme.palette.action.disabledBackground,
+              color: theme.palette.action.disabled,
+            },
+            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+            fontWeight: 600,
+            borderRadius: '12px',
+            textTransform: 'none',
+            px: 3,
+            py: 1
+          }}
+          variant="contained"
+        >
+          {isAdd ? 'Add Activity' : 'Update Activity'}
         </Button>
       </DialogActions>
     </Dialog>

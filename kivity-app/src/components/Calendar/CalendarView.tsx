@@ -340,6 +340,32 @@ const CalendarView: React.FC<CalendarViewProps> = ({ activities, children, onEve
     // aspectRatio: 1.8, // Adjust as needed, or use height
     eventDisplay: 'block', // Ensures events are rendered as blocks
     displayEventTime: currentViewType !== 'dayGridMonth', // Hide time for month view
+    
+    // Time slot configuration for normal business hours
+    slotMinTime: '06:00:00', // Start at 6 AM
+    slotMaxTime: '22:00:00', // End at 10 PM
+    slotDuration: '00:30:00', // 30-minute slots
+    slotLabelInterval: '01:00:00', // Show time labels every hour
+    slotLabelFormat: {
+      hour: 'numeric',
+      minute: '2-digit',
+      meridiem: 'short' // Use AM/PM format
+    },
+    
+    // Business hours highlighting (optional)
+    businessHours: {
+      daysOfWeek: [1, 2, 3, 4, 5, 6, 0], // Monday through Sunday
+      startTime: '07:00',
+      endTime: '20:00'
+    },
+    
+    // Scroll time to start the view at a reasonable hour
+    scrollTime: '08:00:00',
+    
+    // Enable all-day slot for activities without specific times
+    allDaySlot: true,
+    allDayText: 'All Day',
+    
     // eventOverlap: false, // Prevent events from overlapping, might need custom logic for your desired stacked view
     // eventOrder: ['start', '-duration', 'allDay', 'title'], // Example event order
 

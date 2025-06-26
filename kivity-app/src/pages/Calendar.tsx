@@ -54,9 +54,8 @@ import { updateActivity } from '../services/activityService';
 // Time periods for filtering
 const timePeriods = [
   { label: "All Day", value: "all", startHour: 0, endHour: 24 },
-  { label: "Morning (8AM-12PM)", value: "morning", startHour: 8, endHour: 12 },
-  { label: "Afternoon (12PM-5PM)", value: "afternoon", startHour: 12, endHour: 17 },
-  { label: "Evening (5PM-9PM)", value: "evening", startHour: 17, endHour: 21 }
+  { label: "AM (12AM-12PM)", value: "am", startHour: 0, endHour: 12 },
+  { label: "PM (12PM-12AM)", value: "pm", startHour: 12, endHour: 24 }
 ];
 
 // 修复接口冲突问题，更新 Activity 接口，改名为 CalendarActivity 避免冲突
@@ -1028,11 +1027,13 @@ const Calendar: React.FC = (): React.ReactElement => {
 
   return (
     <Box sx={{ 
-      height: '100%', 
+      p: isMobile ? 1 : 2, 
+      backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#f5f5f5', 
+      minHeight: '100vh',
+      color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
       display: 'flex', 
-      flexDirection: 'column',
-      p: 3,
-      overflow: 'hidden'
+      flexDirection: 'column', 
+      height: '100vh'
     }}>
       <Typography variant="h5" gutterBottom>Calendar</Typography>
       
@@ -1048,6 +1049,17 @@ const Calendar: React.FC = (): React.ReactElement => {
           exclusive
           onChange={handleTabChange}
           aria-label="calendar view"
+          sx={{
+            backgroundColor: theme.palette.mode === 'dark' ? '#121212' : undefined,
+            '& .MuiToggleButton-root': {
+              color: theme.palette.mode === 'dark' ? '#EAEAEA' : undefined,
+              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined,
+              '&.Mui-selected': {
+                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(144, 202, 249, 0.16)' : undefined,
+                color: theme.palette.mode === 'dark' ? '#90CAF9' : undefined
+              }
+            }
+          }}
         >
           <ToggleButton value={0} aria-label="daily view">
             DAILY
@@ -1083,7 +1095,14 @@ const Calendar: React.FC = (): React.ReactElement => {
         }
       }}>
         {activeTab === 0 && (
-          <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
+          <Paper sx={{ 
+            p: isMobile ? 1 : 2, 
+            minHeight: '400px',
+            backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff',
+            boxShadow: theme.palette.mode === 'dark' 
+              ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+              : '0 4px 20px rgba(0, 0, 0, 0.05)'
+          }}>
             {/* Header: Date and Navigation */}
             <Box sx={{ 
               display: 'flex', 
@@ -1148,16 +1167,22 @@ const Calendar: React.FC = (): React.ReactElement => {
               '& .MuiTableCell-root': {
                 padding: isMobile ? '6px 4px' : '8px 16px',
                 fontSize: isMobile ? '0.75rem' : '0.875rem'
-              }
+              },
+              backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
             }}>
               <Table stickyHeader size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ minWidth: isMobile ? 60 : 80, fontWeight: 'bold' }}>Time</TableCell>
+                    <TableCell sx={{ 
+                      minWidth: isMobile ? 60 : 80, 
+                      fontWeight: 'bold',
+                      backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
+                    }}>Time</TableCell>
                     <TableCell sx={{ 
                       minWidth: isMobile ? 80 : 120, 
                       fontWeight: 'bold',
-                      textAlign: 'center'
+                      textAlign: 'center',
+                      backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
                     }}>
                       {format(currentDate, 'eeee, MMM d')}
                     </TableCell>
@@ -1166,7 +1191,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                 <TableBody>
                   {visibleTimeSlots.length > 0 ? (
                     visibleTimeSlots.map((timeSlot) => {
-                      // upcomingActivities are already filtered for the currentDate and include recurring instances
+                      // upcomingActivities are already filtered for the current day
                       const activitiesInSlot = upcomingActivities.filter(activity => {
                         if (typeof activity.startTime === 'string' && typeof activity.endTime === 'string') {
                           return timeSlot.time24h >= activity.startTime && timeSlot.time24h < activity.endTime;
@@ -1175,11 +1200,20 @@ const Calendar: React.FC = (): React.ReactElement => {
                       });
 
                       return (
-                        <TableRow key={timeSlot.time24h} sx={{ '&:nth-of-type(even)': { backgroundColor: '#f5f5f5' } }}>
-                          <TableCell sx={{ fontWeight: 'medium', whiteSpace: 'nowrap' }}>
+                        <TableRow key={timeSlot.time24h} sx={{ 
+                          '&:nth-of-type(even)': { 
+                            backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : '#f5f5f5' 
+                          },
+                          backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
+                        }}>
+                          <TableCell sx={{ 
+                            fontWeight: 'medium', 
+                            whiteSpace: 'nowrap',
+                            backgroundColor: 'transparent'
+                          }}>
                             {timeSlot.displayTime}
                           </TableCell>
-                          <TableCell align="center">
+                          <TableCell align="center" sx={{ backgroundColor: 'transparent' }}>
                             {activitiesInSlot.length > 0 && (
                               <Box 
                                 sx={{ 
@@ -1244,7 +1278,14 @@ const Calendar: React.FC = (): React.ReactElement => {
         )}
 
         {activeTab === 1 && (
-          <Paper sx={{ p: isMobile ? 1 : 2, minHeight: '400px' }}>
+          <Paper sx={{ 
+            p: isMobile ? 1 : 2, 
+            minHeight: '400px',
+            backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff',
+            boxShadow: theme.palette.mode === 'dark' 
+              ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+              : '0 4px 20px rgba(0, 0, 0, 0.05)'
+          }}>
             <Box sx={{ 
               display: 'flex', 
               flexDirection: isMobile ? 'column' : 'row',
@@ -1311,17 +1352,23 @@ const Calendar: React.FC = (): React.ReactElement => {
               '& .MuiTableCell-root': {
                 padding: isMobile ? '6px 4px' : '8px 16px',
                 fontSize: isMobile ? '0.75rem' : '0.875rem'
-              }
+              },
+              backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
             }}>
               <Table stickyHeader size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ minWidth: isMobile ? 60 : 80, fontWeight: 'bold' }}>Time</TableCell>
+                    <TableCell sx={{ 
+                      minWidth: isMobile ? 60 : 80, 
+                      fontWeight: 'bold',
+                      backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
+                    }}>Time</TableCell>
                     {(isMobile ? shortDaysOfWeek : daysOfWeek).map((day) => (
                       <TableCell key={day} sx={{ 
                         minWidth: isMobile ? 80 : 120, 
                         fontWeight: 'bold',
-                        textAlign: 'center'
+                        textAlign: 'center',
+                        backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
                       }}>
                         {day}
                       </TableCell>
@@ -1331,14 +1378,26 @@ const Calendar: React.FC = (): React.ReactElement => {
                 <TableBody>
                   {visibleTimeSlots.length > 0 ? (
                     visibleTimeSlots.map((timeSlot) => (
-                      <TableRow key={timeSlot.time24h} sx={{ '&:nth-of-type(even)': { backgroundColor: '#f5f5f5' } }}>
-                        <TableCell sx={{ fontWeight: 'medium', whiteSpace: 'nowrap' }}>
+                      <TableRow key={timeSlot.time24h} sx={{ 
+                        '&:nth-of-type(even)': { 
+                          backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : '#f5f5f5' 
+                        },
+                        backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
+                      }}>
+                        <TableCell sx={{ 
+                          fontWeight: 'medium', 
+                          whiteSpace: 'nowrap',
+                          backgroundColor: 'transparent'
+                        }}>
                           {timeSlot.displayTime}
                         </TableCell>
                         {daysOfWeek.map((day) => {
                           const activities = getActivitiesForTimeSlot(day, timeSlot, adjustedActivities);
                           return (
-                            <TableCell key={`${day}-${timeSlot.time24h}`} align="center">
+                            <TableCell key={`${day}-${timeSlot.time24h}`} 
+                              align="center"
+                              sx={{ backgroundColor: 'transparent' }}
+                            >
                               {activities.length > 0 && (
                                 <Box sx={{ 
                                   p: isMobile ? 0.5 : 1, 
@@ -1397,12 +1456,30 @@ const Calendar: React.FC = (): React.ReactElement => {
         )}
 
         {activeTab === 2 && (
-          <CalendarView 
-            activities={adjustedActivities} 
-            children={children}
-            onEventClick={handleEventClick}
-            currentViewType={'dayGridMonth'}
-          />
+          <Paper sx={{
+            p: isMobile ? 1 : 2,
+            minHeight: '400px',
+            backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff',
+            boxShadow: theme.palette.mode === 'dark' 
+              ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+              : '0 4px 20px rgba(0, 0, 0, 0.05)',
+            '& .fc-theme-standard .fc-scrollgrid, & .fc-theme-standard td, & .fc-theme-standard th': {
+              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
+            },
+            '& .fc-day': {
+              backgroundColor: theme.palette.mode === 'dark' ? '#121212' : undefined
+            },
+            '& .fc-day-other': {
+              backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : undefined
+            }
+          }}>
+            <CalendarView 
+              activities={adjustedActivities} 
+              children={children}
+              onEventClick={handleEventClick}
+              currentViewType={'dayGridMonth'}
+            />
+          </Paper>
         )}
       </Box>
 

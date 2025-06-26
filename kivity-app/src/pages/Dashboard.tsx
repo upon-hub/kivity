@@ -17,20 +17,55 @@ import {
   ListItemAvatar,
   useTheme,
   useMediaQuery,
-  CircularProgress
+  CircularProgress,
+  Button,
+  Alert,
+  AlertTitle,
+  Badge,
+  IconButton,
+  Tooltip
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { 
   AccessTime as TimeIcon, 
   LocationOn as LocationIcon,
   ArrowForward as ArrowIcon,
   CheckCircle as CheckIcon,
-  Notifications as NotifyIcon
+  Notifications as NotifyIcon,
+  Dashboard as DashboardIcon,
+  Add as AddIcon,
+  Warning as WarningIcon,
+  WifiOff as OfflineIcon,
+  Wifi as OnlineIcon,
+  Sync as SyncIcon,
+  Close as CloseIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
-import { getActivities } from '../services/activityService';
+import { getAllAccessibleActivities } from '../services/activityService';
 import { Activity as FirestoreActivity } from '../types/activity';
 import { Child } from '../types/child';
+import { 
+  getPendingReminders, 
+  getUnresolvedConflicts, 
+  detectSchedulingConflicts,
+  requestNotificationPermission,
+  scheduleActivityReminder,
+  markReminderAsSent,
+  resolveConflict,
+  type SmartReminder,
+  type ConflictDetection
+} from '../services/notificationService';
+import { 
+  isOnline, 
+  getCachedActivities, 
+  getCachedChildren, 
+  cacheActivities, 
+  cacheChildren,
+  setupOfflineListeners,
+  syncPendingChanges,
+  isDataStale
+} from '../services/offlineService';
 
 // Get only today's activities
 const getTodayActivities = (activities: Activity[]) => {
@@ -125,15 +160,15 @@ interface Activity {
   childName: string;
   startTime: string;
   endTime: string;
-  location: string;
-  notes?: string;
+  location: string | undefined;
+  notes?: string | undefined;
   [key: string]: any;
 }
 
 interface ActivityStatus {
   label: string;
   color: "default" | "primary" | "secondary" | "error" | "info" | "success" | "warning";
-  icon: React.ReactNode | null;
+  icon: React.ReactElement | undefined;
   variant: "filled" | "outlined";
 }
 
@@ -210,7 +245,7 @@ const getActivityStatus = (activity: Activity): ActivityStatus => {
     return { 
       label: 'In Progress', 
       color: "primary",
-      icon: null,
+      icon: undefined,
       variant: "filled"
     };
   }
@@ -227,7 +262,7 @@ const getActivityStatus = (activity: Activity): ActivityStatus => {
   return { 
     label: 'Planned', 
     color: "default",
-    icon: null,
+    icon: undefined,
     variant: "outlined"
   };
 };
@@ -236,12 +271,111 @@ const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isDarkMode = theme.palette.mode === 'dark';
   
   // Add state for real data
   const [children, setChildren] = useState<Child[]>([]);
   const [firestoreActivities, setFirestoreActivities] = useState<FirestoreActivity[]>([]);
   const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
+
+  // New state for notifications and offline functionality
+  const [pendingReminders, setPendingReminders] = useState<SmartReminder[]>([]);
+  const [conflicts, setConflicts] = useState<ConflictDetection[]>([]);
+  const [isOffline, setIsOffline] = useState(!isOnline());
+  const [notificationPermission, setNotificationPermission] = useState(Notification.permission);
+  const [dismissedConflicts, setDismissedConflicts] = useState<string[]>([]);
+
+  // Setup offline listeners
+  useEffect(() => {
+    const cleanup = setupOfflineListeners(
+      () => {
+        setIsOffline(false);
+        console.log('App is back online');
+        // Sync pending changes when back online
+        syncPendingChanges(async (changes) => {
+          console.log('Syncing pending changes:', changes);
+          // Here you would implement the actual sync logic
+        }).catch(console.error);
+      },
+      () => {
+        setIsOffline(true);
+        console.log('App is offline');
+      }
+    );
+
+    return cleanup;
+  }, []);
+
+  // Load notifications and conflicts
+  useEffect(() => {
+    const loadNotifications = async () => {
+      if (!user) return;
+      
+      try {
+        const [reminders, conflictData] = await Promise.all([
+          getPendingReminders(user.uid),
+          getUnresolvedConflicts(user.uid)
+        ]);
+        
+        setPendingReminders(reminders);
+        setConflicts(conflictData.filter(c => !dismissedConflicts.includes(c.id || '')));
+      } catch (error) {
+        console.error('Error loading notifications:', error);
+      }
+    };
+
+    loadNotifications();
+  }, [user, dismissedConflicts]);
+
+  // Request notification permission on mount
+  useEffect(() => {
+    const setupNotifications = async () => {
+      const hasPermission = await requestNotificationPermission();
+      setNotificationPermission(hasPermission ? 'granted' : 'denied');
+    };
+
+    setupNotifications();
+  }, []);
+
+  // Detect conflicts when activities change
+  useEffect(() => {
+    const checkConflicts = async () => {
+      if (!user || firestoreActivities.length === 0) return;
+      
+      try {
+        const detectedConflicts = await detectSchedulingConflicts(user.uid, firestoreActivities);
+        if (detectedConflicts.length > 0) {
+          setConflicts(prev => [...prev, ...detectedConflicts]);
+        }
+      } catch (error) {
+        console.error('Error detecting conflicts:', error);
+      }
+    };
+
+    checkConflicts();
+  }, [user, firestoreActivities]);
+
+  // Handle dismissing conflicts
+  const handleDismissConflict = async (conflictId: string) => {
+    try {
+      await resolveConflict(conflictId, 'Dismissed by user');
+      setDismissedConflicts(prev => [...prev, conflictId]);
+      setConflicts(prev => prev.filter(c => c.id !== conflictId));
+    } catch (error) {
+      console.error('Error dismissing conflict:', error);
+    }
+  };
+
+  // Handle dismissing reminders
+  const handleDismissReminder = async (reminderId: string) => {
+    try {
+      await markReminderAsSent(reminderId);
+      setPendingReminders(prev => prev.filter(r => r.id !== reminderId));
+    } catch (error) {
+      console.error('Error dismissing reminder:', error);
+    }
+  };
 
   // Fetch real data from Firestore
   useEffect(() => {
@@ -255,100 +389,160 @@ const Dashboard: React.FC = () => {
         console.log('Dashboard: Starting to fetch data for user:', user.uid, user.email);
         setLoading(true);
         
-        // Load children first
+        // Check if offline and use cached data
+        if (isOffline) {
+          console.log('Dashboard: Offline mode - loading cached data');
+          const cachedChildrenData = getCachedChildren();
+          const cachedActivitiesData = getCachedActivities();
+          
+          if (cachedChildrenData.length > 0 || cachedActivitiesData.length > 0) {
+            setChildren(cachedChildrenData);
+            setFirestoreActivities(cachedActivitiesData);
+            setSnackbar({ 
+              open: true, 
+              message: 'Showing cached data (offline mode)', 
+              severity: 'success' 
+            });
+          } else {
+            setSnackbar({ 
+              open: true, 
+              message: 'No cached data available offline', 
+              severity: 'error' 
+            });
+          }
+          setLoading(false);
+          return;
+        }
+        
+        // Online mode - fetch fresh data
         console.log('Dashboard: Fetching child profiles for user:', user.uid);
         const childrenData = await getAllAccessibleChildProfiles(user.uid);
         console.log('Dashboard: All accessible child profiles fetched for user:', user.uid, JSON.stringify(childrenData, null, 2));
         setChildren(childrenData || []);
         
+        // Cache children data for offline use
+        if (childrenData && childrenData.length > 0) {
+          cacheChildren(childrenData);
+        }
+        
         // Then load activities for this user
         console.log('Dashboard: Fetching activities...');
-        const userActivities = await getActivities(user.uid);
-        console.log('Dashboard: Firestore activities fetched:', JSON.stringify(userActivities, null, 2)); // Log raw activities
+        const userActivities = await getAllAccessibleActivities(user.uid);
+        console.log('Dashboard: Firestore activities fetched:', JSON.stringify(userActivities, null, 2));
         setFirestoreActivities(userActivities || []);
+        
+        // Cache activities data for offline use
+        if (userActivities && userActivities.length > 0) {
+          cacheActivities(userActivities);
+        }
         
         console.log('Dashboard: Data fetch complete');
         setLoading(false);
       } catch (error) {
         console.error('Error loading dashboard data:', error);
-        setSnackbar({ 
-          open: true, 
-          message: 'Failed to load dashboard data. Please try again.', 
-          severity: 'error' 
-        });
+        
+        // Fallback to cached data on error
+        console.log('Dashboard: Error occurred - trying cached data');
+        const cachedChildrenData = getCachedChildren();
+        const cachedActivitiesData = getCachedActivities();
+        
+        if (cachedChildrenData.length > 0 || cachedActivitiesData.length > 0) {
+          setChildren(cachedChildrenData);
+          setFirestoreActivities(cachedActivitiesData);
+          setSnackbar({ 
+            open: true, 
+            message: 'Using cached data due to connection error', 
+            severity: 'success' 
+          });
+        } else {
+          setSnackbar({ 
+            open: true, 
+            message: 'Failed to load dashboard data. Please try again.', 
+            severity: 'error' 
+          });
+        }
         setLoading(false);
       }
     };
     
     console.log('Dashboard: Initial data fetch triggered');
     fetchData();
-  }, [user]);
+  }, [user, isOffline]);
 
-  // Transform Firestore activities to the format needed by the dashboard
+  // Map Firestore activities to include child names for display
   const dashboardActivities: Activity[] = useMemo(() => {
-    console.log('[Dashboard] Transforming Firestore activities to dashboard format. Count:', firestoreActivities.length, 'User:', user?.email);
-    const transformed = firestoreActivities.map(activity => {
-      // Find the child for this activity based on childId
-      const singleChild = children.find(c => c.id === activity.childId);
-      
-      let childName = singleChild?.name || 'Child (default single)';
-      let childColor = singleChild?.colorCode || activity.color || '#1976d2';
+    console.log(`[Dashboard] Mapping dashboardActivities. firestoreActivities count: ${firestoreActivities.length}, children count: ${children.length}`);
+    return firestoreActivities.map(activity => {
+      let childName = 'Unknown Child';
+      let childColor = theme.palette.grey[500]; // Default color
 
-      // If the activity has a children array (for multi-child activities)
-      if (activity.children && activity.children.length > 0) {
-        const multipleChildrenNames: string[] = [];
-        const currentActivityChildren = activity.children; // Assign to a new variable
-
-        currentActivityChildren.forEach(actChildId => {
-          const childObj = children.find(c => c.id === actChildId);
-          if (childObj?.name) {
-            multipleChildrenNames.push(childObj.name);
-          } else {
-            // multipleChildrenNames.push('Child (unknown in array)'); 
-          }
-        });
-        
-        if (multipleChildrenNames.length > 0) {
-          childName = multipleChildrenNames.join(', ');
-          // Use the new variable here as well
-          const firstMatchedChildInArray = children.find(c => c.id === currentActivityChildren[0]);
-          childColor = firstMatchedChildInArray?.colorCode || activity.color || '#1976d2';
-        } else if (!singleChild) { 
-           childName = 'Child (default multi)';
+      // Try to find child name using activity.childId
+      if (activity.childId) {
+        const child = children.find(c => c.id === activity.childId);
+        if (child) {
+          childName = child.name;
+          childColor = child.colorCode || child.color || childColor;
         }
       }
-      
-      if (activity.title === 'NZQA') { // Specific log for NZQA
-        console.log(`[Dashboard] NZQA Activity Transformation: Initial singleChildId: ${activity.childId}, singleChild found: ${!!singleChild}, activity.children: ${JSON.stringify(activity.children)}`);
-        console.log(`[Dashboard] NZQA Resolved childName: ${childName}`);
-        console.log(`[Dashboard] NZQA Children state for user ${user?.email}: ${JSON.stringify(children, null, 2)}`);
+      // If not found and activity.children array exists and has items, try the first child from the array
+      if (childName === 'Unknown Child' && activity.children && activity.children.length > 0) {
+        const firstChildId = activity.children[0];
+        const child = children.find(c => c.id === firstChildId);
+        if (child) {
+          childName = child.name;
+          childColor = child.colorCode || child.color || childColor;
+        }
       }
 
-      const dateObj = activity.date ? new Date(activity.date) : new Date();
       return {
         id: activity.id,
         title: activity.title,
-        date: dateObj, // This is now a Date object
+        date: new Date(activity.date), // Ensure date is a Date object
+        childName: childName,
+        childColor: childColor, // Add childColor to the mapped activity
         startTime: activity.startTime,
         endTime: activity.endTime,
-        childName: childName,
-        location: activity.location || 'No location specified',
+        location: activity.location,
         notes: activity.notes,
-        colorCode: childColor,
-        isRecurring: activity.isRecurring || false,
-        recurrence: activity.recurrence
+        isRecurring: activity.isRecurring,
+        recurrence: activity.recurrence,
+        status: activity.status, // Include status
+        parentId: activity.parentId, // Include parentId
+        children: activity.children, // Include children array
+        childId: activity.childId // Include original childId
       };
     });
-    console.log('[Dashboard] Transformed dashboardActivities:', JSON.stringify(transformed.slice(0,5), null, 2)); // Log first 5
-    return transformed;
-  }, [firestoreActivities, children, user?.email]);
+  }, [firestoreActivities, children, theme.palette.grey]); // Added children and theme.palette.grey
   
   // Get today's activities grouped by child
   const todayActivities = useMemo(() => {
     console.log('[Dashboard] Calculating todayActivities. Input count:', dashboardActivities.length);
     const result = getTodayActivities(dashboardActivities);
     console.log('[Dashboard] Calculated todayActivities. Output count:', result.length, JSON.stringify(result.slice(0,5), null, 2));
-    return result;
+    
+    // Sort activities: Ongoing > Upcoming > Completed
+    type ActivityStatusLabel = 'In Progress' | 'Coming Up' | 'Planned' | 'Completed';
+
+    const sortedResult = result.sort((a, b) => {
+      const statusA = getActivityStatus(a).label as ActivityStatusLabel;
+      const statusB = getActivityStatus(b).label as ActivityStatusLabel;
+
+      const order: Record<ActivityStatusLabel, number> = {
+        'In Progress': 1,
+        'Coming Up': 2,
+        'Planned': 3, // Planned activities that are not yet upcoming or in progress
+        'Completed': 4,
+      };
+
+      if (order[statusA] !== order[statusB]) {
+        return order[statusA] - order[statusB];
+      }
+      // If statuses are the same, sort by start time
+      return a.startTime.localeCompare(b.startTime);
+    });
+    
+    console.log('[Dashboard] Sorted todayActivities. Output count:', sortedResult.length, JSON.stringify(sortedResult.slice(0,5), null, 2));
+    return sortedResult;
   }, [dashboardActivities]);
 
   const upcomingActivitiesOverall = useMemo(() => {
@@ -384,358 +578,602 @@ const Dashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-        <CircularProgress />
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '50vh' 
+      }}>
+        <CircularProgress sx={{ color: '#06B6D4' }} />
       </Box>
     );
   }
 
   return (
-    <Box sx={{ p: isMobile ? 2 : 3 }}>
-      <Typography variant="h4" gutterBottom>
-        Welcome, {user?.displayName || 'User'}!
-      </Typography>
-      
-      {/* Today's Overview Card */}
-      <Paper 
-        elevation={2} 
-        sx={{ 
-          p: 2, 
-          mb: 3, 
-          background: theme.palette.mode === 'dark' 
-            ? 'linear-gradient(to right, rgba(0, 137, 123, 0.2), rgba(46, 125, 50, 0.2))' 
-            : 'linear-gradient(to right, #e0f7fa, #f1f8e9)', 
-          borderRadius: 2 
-        }}
-      >
-        <Grid container spacing={2} alignItems="center">
-          <Grid item xs={12} sm={7}>
-            <Typography variant="h5">Today's Overview</Typography>
-            <Typography variant="body1" sx={{ mt: 1 }}>
-              {stats.total > 0 ? (
-                <>
-                  You have {stats.upcoming} upcoming {stats.upcoming === 1 ? 'activity' : 'activities'} today
-                  {stats.completed > 0 && ` and ${stats.completed} completed`}.
-                </>
-              ) : (
-                <>No activities scheduled for today.</>
-              )}
-            </Typography>
-          </Grid>
-          <Grid item xs={12} sm={5}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }}>
-              <Chip 
-                icon={<CheckIcon />} 
-                label={`${stats.completed} Completed`} 
-                variant="outlined" 
-                color="success"
-              />
-              <Chip 
-                icon={<NotifyIcon />} 
-                label={`${stats.upcoming} Upcoming`} 
-                variant="outlined" 
-                color="primary"
-              />
-            </Box>
-          </Grid>
-        </Grid>
-      </Paper>
+    <Box sx={{ 
+      p: isMobile ? 1 : 2, 
+      backgroundColor: isDarkMode ? '#121212' : '#f5f5f5', 
+      minHeight: '100vh',
+      color: isDarkMode ? '#EAEAEA' : '#333333' 
+    }}>
+      {/* Offline Status Indicator */}
+      {isOffline && (
+        <Alert 
+          severity="warning" 
+          sx={{ 
+            mb: 2, 
+            borderRadius: '12px',
+            backgroundColor: isDarkMode ? alpha('#FF9800', 0.2) : alpha('#FF9800', 0.1),
+            color: isDarkMode ? '#FFFFFF' : '#333333',
+            border: `1px solid ${isDarkMode ? 'rgba(255, 152, 0, 0.4)' : 'rgba(255, 152, 0, 0.2)'}`,
+          }}
+          icon={<OfflineIcon />}
+          action={
+            <Tooltip title="Sync when back online">
+              <IconButton size="small" sx={{ color: isDarkMode ? '#FFFFFF' : '#333333' }}>
+                <SyncIcon />
+              </IconButton>
+            </Tooltip>
+          }
+        >
+          <AlertTitle>You're offline</AlertTitle>
+          Showing cached data. Changes will sync when you're back online.
+        </Alert>
+      )}
 
-      {/* Children's Activities Section */}
-      <Typography variant="h5" gutterBottom>
-        {todayActivities.length > 0 
-          ? "Today's Activities" 
-          : upcomingActivitiesOverall.length > 0 
-            ? "Upcoming Activities" 
-            : "No Upcoming Activities"}
-      </Typography>
-      
-      {Object.keys(activitiesByChild).length > 0 ? (
+      {/* Notification Permission Alert */}
+      {notificationPermission !== 'granted' && (
+        <Alert 
+          severity="info" 
+          sx={{ 
+            mb: 2, 
+            borderRadius: '12px',
+            backgroundColor: isDarkMode ? alpha('#2196F3', 0.2) : alpha('#2196F3', 0.1),
+            color: isDarkMode ? '#FFFFFF' : '#333333',
+            border: `1px solid ${isDarkMode ? 'rgba(33, 150, 243, 0.4)' : 'rgba(33, 150, 243, 0.2)'}`,
+          }}
+          icon={<NotifyIcon />}
+          action={
+            <Button 
+              size="small" 
+              onClick={async () => {
+                const hasPermission = await requestNotificationPermission();
+                setNotificationPermission(hasPermission ? 'granted' : 'denied');
+              }}
+              sx={{ color: isDarkMode ? '#FFFFFF' : '#333333' }}
+            >
+              Enable
+            </Button>
+          }
+        >
+          <AlertTitle>Enable Notifications</AlertTitle>
+          Get reminders for upcoming activities and schedule alerts.
+        </Alert>
+      )}
+
+      {/* Conflict Alerts */}
+      {conflicts.map((conflict) => (
+        <Alert 
+          key={conflict.id}
+          severity="error" 
+          sx={{ 
+            mb: 2, 
+            borderRadius: '12px',
+            backgroundColor: isDarkMode ? alpha('#F44336', 0.2) : alpha('#F44336', 0.1),
+            color: isDarkMode ? '#FFFFFF' : '#333333',
+            border: `1px solid ${isDarkMode ? 'rgba(244, 67, 54, 0.4)' : 'rgba(244, 67, 54, 0.2)'}`,
+          }}
+          icon={<WarningIcon />}
+          action={
+            <IconButton 
+              size="small" 
+              onClick={() => handleDismissConflict(conflict.id || '')}
+              sx={{ color: isDarkMode ? '#FFFFFF' : '#333333' }}
+            >
+              <CloseIcon />
+            </IconButton>
+          }
+        >
+          <AlertTitle>Scheduling Conflict Detected</AlertTitle>
+          {conflict.conflictingActivities.map((activity, index) => (
+            <Typography key={index} variant="body2" sx={{ mt: 0.5 }}>
+              • {activity.title} for {activity.childName} at {formatTime(activity.startTime)}
+            </Typography>
+          ))}
+        </Alert>
+      ))}
+
+      {/* Pending Reminders */}
+      {pendingReminders.slice(0, 3).map((reminder) => (
+        <Alert 
+          key={reminder.id}
+          severity="info" 
+          sx={{ 
+            mb: 2, 
+            borderRadius: '12px',
+            backgroundColor: isDarkMode ? alpha('#06B6D4', 0.2) : alpha('#06B6D4', 0.1),
+            color: isDarkMode ? '#FFFFFF' : '#333333',
+            border: `1px solid ${isDarkMode ? 'rgba(6, 182, 212, 0.4)' : 'rgba(6, 182, 212, 0.2)'}`,
+          }}
+          icon={<NotifyIcon />}
+          action={
+            <IconButton 
+              size="small" 
+              onClick={() => handleDismissReminder(reminder.id || '')}
+              sx={{ color: isDarkMode ? '#FFFFFF' : '#333333' }}
+            >
+              <CloseIcon />
+            </IconButton>
+          }
+        >
+          <AlertTitle>Upcoming Activity</AlertTitle>
+          {reminder.message}
+        </Alert>
+      ))}
+
+      {/* Status Bar with Online/Offline and Notification Count */}
+      <Box sx={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center', 
+        mb: 3,
+        p: 2,
+        borderRadius: '12px',
+        backgroundColor: isDarkMode ? alpha('#121212', 0.8) : alpha('#FFFFFF', 0.8),
+        border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+      }}>
+        <Typography 
+          variant="h4" 
+          sx={{ 
+            fontWeight: 600,
+            color: isDarkMode ? '#FFFFFF' : '#333333',
+            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+          }}
+        >
+          Dashboard
+        </Typography>
+        
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          {/* Notification Badge */}
+          <Badge 
+            badgeContent={pendingReminders.length + conflicts.length} 
+            color="error"
+            sx={{
+              '& .MuiBadge-badge': {
+                backgroundColor: '#F472B6',
+                color: '#FFFFFF'
+              }
+            }}
+          >
+            <NotifyIcon sx={{ color: isDarkMode ? '#9CA3AF' : '#666666' }} />
+          </Badge>
+          
+          {/* Online/Offline Status */}
+          <Tooltip title={isOffline ? 'Offline' : 'Online'}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {isOffline ? (
+                <OfflineIcon sx={{ color: '#FF9800' }} />
+              ) : (
+                <OnlineIcon sx={{ color: '#4CAF50' }} />
+              )}
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  color: isOffline ? '#FF9800' : '#4CAF50',
+                  fontWeight: 500,
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                }}
+              >
+                {isOffline ? 'Offline' : 'Online'}
+              </Typography>
+            </Box>
+          </Tooltip>
+        </Box>
+      </Box>
+
+      {/* Removed Dashboard Header Paper component */}
+
+      {loading ? (
+        <Box sx={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          height: '50vh' 
+        }}>
+          <CircularProgress sx={{ color: '#06B6D4' }} />
+        </Box>
+      ) : (
         <Grid container spacing={3}>
-          {Object.entries(activitiesByChild).map(([childName, activities]) => {
-            // Find child's color from children array
-            const childColor = children.find(c => c.name === childName)?.colorCode || '#1976d2';
-            
-            return (
-              <Grid item xs={12} md={6} key={childName}>
-                <Card 
-                  elevation={3} 
+          {/* Today's Overview Card */}
+          <Grid item xs={12} md={4}>
+            <Paper sx={{ 
+              p: 3, 
+              borderRadius: '16px',
+              background: isDarkMode 
+                ? 'linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)'
+                : 'linear-gradient(135deg, rgba(6, 182, 212, 0.05) 0%, rgba(59, 130, 246, 0.05) 100%)',
+              backdropFilter: 'blur(10px)',
+              border: isDarkMode 
+                ? '1px solid rgba(6, 182, 212, 0.3)'
+                : '1px solid rgba(6, 182, 212, 0.1)',
+              boxShadow: isDarkMode
+                ? '0 4px 20px rgba(0, 0, 0, 0.2), 0 0 10px rgba(6, 182, 212, 0.2) inset'
+                : '0 4px 20px rgba(0, 0, 0, 0.05), 0 0 10px rgba(6, 182, 212, 0.05) inset',
+              backgroundColor: isDarkMode ? '#121212' : '#ffffff',
+              height: '100%'
+            }}>
+              <Typography 
+                variant="h5" 
+                sx={{ 
+                  mb: 2, 
+                  fontWeight: 600,
+                  color: isDarkMode ? '#FFFFFF' : '#333333',
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                }}
+              >
+                Today's Overview
+              </Typography>
+              
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
+                <Chip 
+                  icon={<CheckIcon style={{ color: isDarkMode ? '#FFFFFF' : '#06B6D4' }} />} 
+                  label={`${stats.completed} Completed`}
                   sx={{ 
-                    height: '100%',
-                    borderTop: '4px solid',
-                    borderColor: childColor,
+                    backgroundColor: isDarkMode ? alpha('#06B6D4', 0.2) : alpha('#06B6D4', 0.1),
+                    color: isDarkMode ? '#FFFFFF' : '#06B6D4',
+                    fontWeight: 600,
+                    borderRadius: '10px',
+                    border: `1px solid ${isDarkMode ? 'rgba(6, 182, 212, 0.4)' : 'rgba(6, 182, 212, 0.2)'}`,
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    '& .MuiChip-icon': { color: '#06B6D4' }
+                  }}
+                />
+                <Chip 
+                  icon={<NotifyIcon style={{ color: isDarkMode ? '#FFFFFF' : '#F472B6' }} />} 
+                  label={`${stats.upcoming} Upcoming`}
+                  sx={{ 
+                    backgroundColor: isDarkMode ? alpha('#F472B6', 0.2) : alpha('#F472B6', 0.1),
+                    color: isDarkMode ? '#FFFFFF' : '#F472B6',
+                    fontWeight: 600,
+                    borderRadius: '10px',
+                    border: `1px solid ${isDarkMode ? 'rgba(244, 114, 182, 0.4)' : 'rgba(244, 114, 182, 0.2)'}`,
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    '& .MuiChip-icon': { color: '#F472B6' }
+                  }}
+                />
+              </Box>
+              
+              <Divider sx={{ my: 2, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+              
+              <Typography 
+                variant="body1" 
+                sx={{ 
+                  mb: 2, 
+                  color: isDarkMode ? '#9CA3AF' : '#666666',
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                }}
+              >
+                {todayActivities.length === 0 
+                  ? "No activities scheduled for today." 
+                  : `You have ${todayActivities.length} ${todayActivities.length === 1 ? 'activity' : 'activities'} today.`}
+              </Typography>
+              
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                component={Link}
+                to="/activities"
+                sx={{
+                  mt: 2,
+                  background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
+                  borderRadius: '12px',
+                  fontWeight: 500,
+                  textTransform: 'none',
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
+                  '&:hover': {
+                    boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
+                  }
+                }}
+              >
+                Add Activity
+              </Button>
+            </Paper>
+          </Grid>
+
+          {/* Children Overview Card */}
+          <Grid item xs={12} md={8}>
+            <Paper sx={{ 
+              p: 3, 
+              borderRadius: '16px',
+              background: isDarkMode 
+                ? 'linear-gradient(135deg, rgba(244, 114, 182, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%)'
+                : 'linear-gradient(135deg, rgba(244, 114, 182, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%)',
+              backdropFilter: 'blur(10px)',
+              border: isDarkMode 
+                ? '1px solid rgba(244, 114, 182, 0.3)'
+                : '1px solid rgba(244, 114, 182, 0.1)',
+              boxShadow: isDarkMode
+                ? '0 4px 20px rgba(0, 0, 0, 0.2), 0 0 10px rgba(244, 114, 182, 0.2) inset'
+                : '0 4px 20px rgba(0, 0, 0, 0.05), 0 0 10px rgba(244, 114, 182, 0.05) inset',
+              backgroundColor: isDarkMode ? '#121212' : '#ffffff'
+            }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                <Typography 
+                  variant="h5" 
+                  sx={{ 
+                    fontWeight: 600,
+                    color: isDarkMode ? '#FFFFFF' : '#333333',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                   }}
                 >
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                      <Avatar 
-                        sx={{ 
-                          bgcolor: childColor,
-                          width: 40,
-                          height: 40,
-                          mr: 2
-                        }}
-                      >
-                        {childName[0]}
-                      </Avatar>
-                      <Typography variant="h6">{childName}'s Schedule</Typography>
-                    </Box>
-                    
-                    <Divider sx={{ mb: 2 }} />
-                    
-                    <List disablePadding>
-                      {activities.map((activity) => {
-                        const status = getActivityStatus(activity);
-                        
-                        return (
-                          <ListItem 
-                            key={activity.id}
-                            alignItems="flex-start"
-                            sx={{ 
-                              px: 1, 
-                              py: 1.5,
-                              borderLeft: '3px solid',
-                              borderColor: isActivityInProgress(activity) 
-                                ? 'primary.main' 
-                                : isActivityCompleted(activity) 
-                                  ? 'success.main' 
-                                  : isActivityUpcoming(activity)
-                                    ? 'warning.main'
-                                    : theme.palette.mode === 'dark' ? 'grey.600' : 'grey.300',
-                              mb: 1,
-                              bgcolor: isActivityInProgress(activity) 
-                                ? (theme.palette.mode === 'dark' 
-                                  ? 'rgba(33, 150, 243, 0.15)' 
-                                  : 'rgba(33, 150, 243, 0.08)') 
-                                : 'transparent',
-                              borderRadius: 1
-                            }}
-                          >
-                            <ListItemAvatar sx={{ mt: 0 }}>
-                              <Avatar 
-                                variant="rounded"
+                  Children
+                </Typography>
+                <Button
+                  variant="outlined"
+                  component={Link}
+                  to="/children"
+                  endIcon={<ArrowIcon />}
+                  sx={{
+                    borderRadius: '10px',
+                    textTransform: 'none',
+                    borderColor: isDarkMode ? 'rgba(244, 114, 182, 0.5)' : 'rgba(244, 114, 182, 0.3)',
+                    color: isDarkMode ? '#F472B6' : '#F472B6',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    '&:hover': {
+                      borderColor: '#F472B6',
+                      backgroundColor: isDarkMode ? 'rgba(244, 114, 182, 0.1)' : 'rgba(244, 114, 182, 0.05)',
+                    }
+                  }}
+                >
+                  View All
+                </Button>
+              </Box>
+              
+              {children.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 3 }}>
+                  <Typography 
+                    sx={{ 
+                      color: isDarkMode ? '#9CA3AF' : '#666666',
+                      mb: 2,
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    }}
+                  >
+                    No children added yet.
+                  </Typography>
+                  <Button
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    component={Link}
+                    to="/children"
+                    sx={{
+                      background: 'linear-gradient(45deg, #F472B6 30%, #A855F7 90%)',
+                      borderRadius: '12px',
+                      fontWeight: 500,
+                      textTransform: 'none',
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      boxShadow: '0 4px 12px rgba(244, 114, 182, 0.3)',
+                      '&:hover': {
+                        boxShadow: '0 6px 16px rgba(244, 114, 182, 0.45)',
+                      }
+                    }}
+                  >
+                    Add Child
+                  </Button>
+                </Box>
+              ) : (
+                <Grid container spacing={2}>
+                  {children.slice(0, 4).map((child) => (
+                    <Grid item xs={12} sm={6} key={child.id}>
+                      <Card sx={{ 
+                        borderRadius: '12px',
+                        background: isDarkMode 
+                          ? 'linear-gradient(to bottom, #121212, #121212)'
+                          : 'linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(248, 249, 250, 0.6))',
+                        boxShadow: isDarkMode
+                          ? `0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.2)}`
+                          : `0 4px 12px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.02), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.1)}`,
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.2s ease',
+                        '&:hover': {
+                          transform: 'translateY(-2px)',
+                          boxShadow: isDarkMode
+                            ? `0 6px 16px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.25)}`
+                            : `0 6px 16px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.03), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.15)}`,
+                        }
+                      }}>
+                        <CardContent sx={{ p: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <Avatar 
+                              sx={{ 
+                                bgcolor: child.colorCode || '#F472B6',
+                                width: 42,
+                                height: 42,
+                                fontSize: '1.2rem',
+                                fontWeight: 'bold',
+                              }}
+                            >
+                              {child.name.charAt(0).toUpperCase()}
+                            </Avatar>
+                            <Box>
+                              <Typography 
+                                variant="subtitle1" 
                                 sx={{ 
-                                  bgcolor: isActivityCompleted(activity)
-                                    ? theme.palette.mode === 'dark' ? 'success.dark' : 'success.light'
-                                    : isActivityInProgress(activity)
-                                      ? theme.palette.mode === 'dark' ? 'primary.dark' : 'primary.light'
-                                      : isActivityUpcoming(activity)
-                                        ? theme.palette.mode === 'dark' ? 'warning.dark' : 'warning.light'
-                                        : theme.palette.mode === 'dark' ? 'grey.800' : 'grey.200'
+                                  fontWeight: 'bold',
+                                  color: isDarkMode ? '#FFFFFF' : '#333333',
+                                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                                 }}
                               >
-                                <TimeIcon />
-                              </Avatar>
-                            </ListItemAvatar>
-                            
-                            <ListItemText
-                              primary={
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <Typography variant="subtitle1" sx={{ fontWeight: 'medium' }}>
-                                    {activity.title}
+                                {child.name}
+                              </Typography>
+                              <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                  color: isDarkMode ? '#9CA3AF' : '#666666',
+                                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                                }}
+                              >
+                                {child.gender && child.age ? `${child.gender.charAt(0).toUpperCase() + child.gender.slice(1)}, ${child.age} years` : ''}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  ))}
+                </Grid>
+              )}
+            </Paper>
+          </Grid>
+
+          {/* Today's Activities Card */}
+          {todayActivities.length > 0 && (
+            <Grid item xs={12}>
+              <Paper sx={{ 
+                p: 3, 
+                borderRadius: '16px',
+                background: isDarkMode 
+                  ? 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)'
+                  : 'linear-gradient(135deg, rgba(168, 85, 247, 0.05) 0%, rgba(59, 130, 246, 0.05) 100%)',
+                backdropFilter: 'blur(10px)',
+                border: isDarkMode 
+                  ? '1px solid rgba(168, 85, 247, 0.3)'
+                  : '1px solid rgba(168, 85, 247, 0.1)',
+                boxShadow: isDarkMode
+                  ? '0 4px 20px rgba(0, 0, 0, 0.2), 0 0 10px rgba(168, 85, 247, 0.2) inset'
+                  : '0 4px 20px rgba(0, 0, 0, 0.05), 0 0 10px rgba(168, 85, 247, 0.05) inset',
+                backgroundColor: isDarkMode ? '#121212' : '#ffffff'
+              }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                  <Typography 
+                    variant="h5" 
+                    sx={{ 
+                      fontWeight: 600,
+                      color: isDarkMode ? '#FFFFFF' : '#333333',
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    }}
+                  >
+                    Today's Activities
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    component={Link}
+                    to="/activities"
+                    endIcon={<ArrowIcon />}
+                    sx={{
+                      borderRadius: '10px',
+                      textTransform: 'none',
+                      borderColor: isDarkMode ? 'rgba(168, 85, 247, 0.5)' : 'rgba(168, 85, 247, 0.3)',
+                      color: isDarkMode ? '#A855F7' : '#A855F7',
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      '&:hover': {
+                        borderColor: '#A855F7',
+                        backgroundColor: isDarkMode ? 'rgba(168, 85, 247, 0.1)' : 'rgba(168, 85, 247, 0.05)',
+                      }
+                    }}
+                  >
+                    View All
+                  </Button>
+                </Box>
+                
+                <List sx={{ p: 0 }}>
+                  {todayActivities.map((activity) => {
+                    const status = getActivityStatus(activity);
+                    return (
+                      <ListItem 
+                        key={activity.id}
+                        sx={{ 
+                          mb: 1.5, 
+                          p: 2,
+                          borderRadius: '12px',
+                          backgroundColor: isDarkMode 
+                            ? alpha('#121212', 0.6) 
+                            : alpha('#FFFFFF', 0.6),
+                          border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)'}`,
+                          backdropFilter: 'blur(5px)',
+                          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.05)',
+                          '&:hover': {
+                            backgroundColor: isDarkMode 
+                              ? alpha('#121212', 0.8) 
+                              : alpha('#FFFFFF', 0.8),
+                          }
+                        }}
+                      >
+                        <ListItemAvatar>
+                          <Avatar sx={{ 
+                            bgcolor: alpha('#A855F7', isDarkMode ? 0.2 : 0.1),
+                            color: '#A855F7',
+                            border: `1px solid ${isDarkMode ? 'rgba(168, 85, 247, 0.4)' : 'rgba(168, 85, 247, 0.2)'}`,
+                          }}>
+                            {activity.childName ? activity.childName.charAt(0).toUpperCase() : 'A'}
+                          </Avatar>
+                        </ListItemAvatar>
+                        <ListItemText
+                          primary={
+                            <Typography 
+                              variant="subtitle1" 
+                              sx={{ 
+                                fontWeight: 600,
+                                color: isDarkMode ? '#FFFFFF' : '#333333',
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                              }}
+                            >
+                              {activity.title}
+                            </Typography>
+                          }
+                          secondary={
+                            <Box sx={{ mt: 0.5 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                <TimeIcon sx={{ fontSize: '0.9rem', color: isDarkMode ? '#9CA3AF' : '#666666' }} />
+                                <Typography 
+                                  variant="body2" 
+                                  sx={{ 
+                                    color: isDarkMode ? '#9CA3AF' : '#666666',
+                                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                                  }}
+                                >
+                                  {formatTime(activity.startTime)} - {formatTime(activity.endTime)}
+                                </Typography>
+                              </Box>
+                              {activity.location && (
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <LocationIcon sx={{ fontSize: '0.9rem', color: isDarkMode ? '#9CA3AF' : '#666666' }} />
+                                  <Typography 
+                                    variant="body2" 
+                                    sx={{ 
+                                      color: isDarkMode ? '#9CA3AF' : '#666666',
+                                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                                    }}
+                                  >
+                                    {activity.location}
                                   </Typography>
-                                  <Chip 
-                                    size="small" 
-                                    label={status.label}
-                                    color={status.color}
-                                    icon={status.icon as React.ReactElement || undefined}
-                                    variant={status.variant}
-                                    sx={{ ml: 1 }}
-                                  />
                                 </Box>
-                              }
-                              secondary={
-                                <>
-                                  <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                                    <TimeIcon sx={{ fontSize: 14, mr: 0.5, opacity: 0.7 }} />
-                                    <Typography variant="body2" color="text.secondary">
-                                      {formatTime(activity.startTime)} - {formatTime(activity.endTime)}
-                                    </Typography>
-                                  </Box>
-                                  
-                                  <Box sx={{ display: 'flex', alignItems: 'center', mt: 0.5 }}>
-                                    <LocationIcon sx={{ fontSize: 14, mr: 0.5, opacity: 0.7 }} />
-                                    <Typography variant="body2" color="text.secondary">
-                                      {activity.location}
-                                    </Typography>
-                                  </Box>
-                                  
-                                  {activity.notes && (
-                                    <Typography 
-                                      variant="body2" 
-                                      color="text.secondary"
-                                      sx={{ 
-                                        mt: 0.5, 
-                                        fontStyle: 'italic',
-                                        opacity: 0.8
-                                      }}
-                                    >
-                                      {activity.notes}
-                                    </Typography>
-                                  )}
-                                </>
-                              }
-                            />
-                          </ListItem>
-                        );
-                      })}
-                    </List>
-                  </CardContent>
-                </Card>
-              </Grid>
-            );
-          })}
+                              )}
+                            </Box>
+                          }
+                        />
+                        <Chip
+                          label={status.label}
+                          icon={status.icon ? status.icon : undefined}
+                          color={status.color}
+                          variant={status.variant}
+                          size="small"
+                          sx={{ 
+                            ml: 1,
+                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            fontWeight: 500,
+                            borderRadius: '6px',
+                          }}
+                        />
+                      </ListItem>
+                    );
+                  })}
+                </List>
+              </Paper>
+            </Grid>
+          )}
         </Grid>
-      ) : (
-        <Paper sx={{ 
-          p: 3, 
-          textAlign: 'center', 
-          mb: 3,
-          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined
-        }}>
-          <Typography variant="body1" color="text.secondary">
-            No activities scheduled for today.
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            <Link to="/activities" style={{ textDecoration: 'none', color: theme.palette.primary.main }}>
-              Add some activities
-            </Link>
-            {' '}to get started!
-          </Typography>
-        </Paper>
       )}
-      
-      {/* Quick Links and Stats */}
-      <Box sx={{ mt: 4 }}>
-        <Typography variant="h5" gutterBottom>
-          Quick Links
-        </Typography>
-        <Grid container spacing={2}>
-          <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              component={Link} 
-              to="/activities"
-              sx={{ 
-                textDecoration: 'none',
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
-                '&:hover': {
-                  transform: 'translateY(-5px)',
-                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
-                }
-              }}
-            >
-              <CardContent sx={{ flexGrow: 1 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Typography variant="h6" component="div" gutterBottom>
-                    Activities
-                  </Typography>
-                  <ArrowIcon sx={{ color: 'primary.main' }} />
-                </Box>
-                <Typography variant="body2" color="text.secondary">
-                  Manage your children's activities
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          
-          <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              component={Link} 
-              to="/children"
-              sx={{ 
-                textDecoration: 'none',
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
-                '&:hover': {
-                  transform: 'translateY(-5px)',
-                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
-                }
-              }}
-            >
-              <CardContent sx={{ flexGrow: 1 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Typography variant="h6" component="div" gutterBottom>
-                    Children
-                  </Typography>
-                  <ArrowIcon sx={{ color: 'primary.main' }} />
-                </Box>
-                <Typography variant="body2" color="text.secondary">
-                  Manage your children's profiles
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          
-          <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              component={Link} 
-              to="/calendar"
-              sx={{ 
-                textDecoration: 'none',
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
-                '&:hover': {
-                  transform: 'translateY(-5px)',
-                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
-                }
-              }}
-            >
-              <CardContent sx={{ flexGrow: 1 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Typography variant="h6" component="div" gutterBottom>
-                    Calendar
-                  </Typography>
-                  <ArrowIcon sx={{ color: 'primary.main' }} />
-                </Box>
-                <Typography variant="body2" color="text.secondary">
-                  View schedule in calendar format
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          
-          <Grid item xs={12} sm={6} md={3}>
-            <Card 
-              component={Link} 
-              to="/settings"
-              sx={{ 
-                textDecoration: 'none',
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%',
-                transition: 'transform 0.2s, box-shadow 0.2s',
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(66, 66, 66, 0.5)' : undefined,
-                '&:hover': {
-                  transform: 'translateY(-5px)',
-                  boxShadow: theme.palette.mode === 'dark' ? '0 8px 16px rgba(0,0,0,0.4)' : 4
-                }
-              }}
-            >
-              <CardContent sx={{ flexGrow: 1 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <Typography variant="h6" component="div" gutterBottom>
-                    Settings
-                  </Typography>
-                  <ArrowIcon sx={{ color: 'primary.main' }} />
-                </Box>
-                <Typography variant="body2" color="text.secondary">
-                  Configure your account settings
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      </Box>
     </Box>
   );
 };

@@ -1,7 +1,5 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
-import { SvgIcon } from '@mui/material';
-import { ChildCare as ChildCareIcon, Face as FaceIcon } from '@mui/icons-material';
 import { Link } from 'react-router-dom';
 
 interface LogoProps {
@@ -15,18 +13,18 @@ const Logo: React.FC<LogoProps> = ({
   showText = true, 
   color = 'primary' 
 }) => {
-  const getSize = () => {
+  const getSizeStyles = () => {
     switch (variant) {
       case 'small':
-        return { icon: 32, fontSize: '1.5rem' };
+        return { imgSize: 32, fontSize: '1.5rem', boxMr: 0.75 };
       case 'large':
-        return { icon: 48, fontSize: '2.5rem' };
+        return { imgSize: 48, fontSize: '2.5rem', boxMr: 1.5 };
       default:
-        return { icon: 40, fontSize: '2rem' };
+        return { imgSize: 40, fontSize: '2rem', boxMr: 1 };
     }
   };
   
-  const size = getSize();
+  const styles = getSizeStyles();
 
   return (
     <Box 
@@ -36,34 +34,30 @@ const Logo: React.FC<LogoProps> = ({
         display: 'flex',
         alignItems: 'center',
         textDecoration: 'none',
-        color: color === 'primary' ? 'primary.main' : color,
+        color: 'inherit',
       }}
     >
-      <Box sx={{ position: 'relative', mr: showText ? 1.5 : 0 }}>
-        <FaceIcon
-          sx={{
-            fontSize: size.icon * 1.1,
-            color: color === 'primary' ? 'primary.main' : color,
-          }}
-        />
-        <ChildCareIcon
-          sx={{
-            position: 'absolute',
-            top: -5,
-            right: -5,
-            fontSize: size.icon * 0.7,
-            color: color === 'primary' ? 'primary.light' : color,
-          }}
-        />
-      </Box>
+      <Box 
+        component="img"
+        src="/logo.png"
+        alt="Kivity Logo"
+        sx={{
+          width: styles.imgSize,
+          height: styles.imgSize,
+          mr: showText ? styles.boxMr : 0,
+          borderRadius: '50%',
+          objectFit: 'cover',
+        }}
+      />
       {showText && (
         <Typography 
-          variant="h4" 
+          variant="h4"
           component="span"
           sx={{ 
             fontWeight: 'bold',
-            fontSize: size.fontSize,
+            fontSize: styles.fontSize,
             letterSpacing: 1,
+            color: 'primary.main',
           }}
         >
           Kivity

@@ -33,7 +33,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 // Firebase Configuration using environment variables for sensitive data
 const firebaseConfig = {
   apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "API_KEY_PLACEHOLDER",
-  authDomain: "kivity-anz.firebaseapp.com",
+  authDomain: "kivity.app",
   projectId: "kivity-anz",
   storageBucket: "kivity-anz.firebasestorage.app",
   messagingSenderId: "757038939292",

@@ -23,6 +23,10 @@ export interface Activity {
   } | null;
   createdAt: string;
   updatedAt: string;
+  // Co-parent sharing fields
+  isShared?: boolean;
+  sharedBy?: string; // Email of the co-parent who shared this activity
+  originalParentId?: string; // Original parent who created the activity
 }
 
 export interface CreateActivityData {
@@ -41,6 +45,10 @@ export interface CreateActivityData {
   isCompleted: boolean;
   notes: string;
   location: string;
+  // Co-parent sharing fields
+  isShared?: boolean;
+  sharedBy?: string;
+  originalParentId?: string;
 }
 
 export interface UpdateActivityData {
@@ -66,6 +74,10 @@ export interface UpdateActivityData {
     endDate?: string;
   } | null;
   parentId?: string;
+  // Co-parent sharing fields
+  isShared?: boolean;
+  sharedBy?: string;
+  originalParentId?: string;
 }
 
 export interface RecurrenceData {

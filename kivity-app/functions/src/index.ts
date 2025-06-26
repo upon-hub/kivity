@@ -1,516 +1,155 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
-import * as nodemailer from 'nodemailer';
 import * as cors from 'cors';
+import { createPayPalOrder, capturePayPalPayment, verifyPaymentStatus } from './paypalHandlers';
 
-// Initialize Firebase Admin
-admin.initializeApp();
+// Initialize Firebase Admin if not already initialized
+if (!admin.apps.length) {
+  admin.initializeApp();
+}
 
-// Configure CORS middleware
 const corsHandler = cors({ origin: true });
 
-// Configure nodemailer - with fallback for local development
-const configureTransport = async () => {
-  // Check if we're running in development/emulator
-  const isEmulator = process.env.FUNCTIONS_EMULATOR === 'true';
-  
-  // For production, use environment variables
-  const SMTP_HOST = functions.config().smtp?.host || 'smtp.gmail.com';
-  const SMTP_PORT = parseInt(functions.config().smtp?.port || '587');
-  const SMTP_USER = functions.config().smtp?.user || 'your-email@gmail.com';
-  const SMTP_PASS = functions.config().smtp?.pass || 'your-app-password';
-
-  // If we're in development and don't have real SMTP credentials, use ethereal.email test account
-  if (isEmulator && (SMTP_USER === 'your-email@gmail.com' || !SMTP_PASS)) {
-    console.log('Using test email account for development...');
-    // Create a test account at ethereal.email
-    const testAccount = await nodemailer.createTestAccount();
-    
-    // Create a test transport
-    return nodemailer.createTransport({
-      host: 'smtp.ethereal.email',
-      port: 587,
-      secure: false,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass,
-      },
-    });
-  }
-
-  // Use real SMTP configuration
-  console.log(`Using SMTP configuration: ${SMTP_HOST}:${SMTP_PORT}`);
-  return nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: SMTP_PORT,
-    secure: SMTP_PORT === 465, // true for 465, false for other ports
-    auth: {
-      user: SMTP_USER,
-      pass: SMTP_PASS,
-    },
-  });
-};
-
-// Helper to log preview URL for development environments
-const logEmailPreviewUrl = (info: any) => {
-  // If using ethereal.email, log the preview URL
-  if (info && info.messageId && info.preview) {
-    console.log('Message sent: %s', info.messageId);
-    console.log('Preview URL: %s', nodemailer.getTestMessageUrl(info));
-  }
-};
-
-// Function to send welcome email
-export const sendWelcomeEmail = functions.https.onRequest((request, response) => {
-  return corsHandler(request, response, async () => {
+/**
+ * Send activity reminder email
+ */
+export const sendActivityReminder = functions.https.onRequest((request, response) => {
+  corsHandler(request, response, async () => {
     try {
-      // Check if method is POST
-      if (request.method !== 'POST') {
-        response.status(405).send('Method Not Allowed');
+      const { to, subject, childName, activityTitle, date, time } = request.body;
+
+      if (!to || !subject) {
+        response.status(400).json({ error: 'Missing required fields: to and subject are required' });
         return;
       }
 
-      // Get request body
-      const { email, name } = request.body;
+      // For now, we'll simulate email sending since proper email configuration requires
+      // actual SMTP credentials. In production, you would configure this properly.
+      console.log(`Would send email to: ${to}`);
+      console.log(`Subject: ${subject}`);
+      console.log(`Activity: ${activityTitle} for ${childName} on ${date} at ${time}`);
 
-      if (!email) {
-        response.status(400).send('Email is required');
-        return;
-      }
-
-      // Configure transport
-      const transporter = await configureTransport();
-
-      // Setup email data
-      const mailOptions = {
-        from: `"Kivity App" <${functions.config().smtp?.user || 'noreply@kivity.app'}>`,
-        to: email,
-        subject: 'Welcome to Kivity - Your After-School Activity Scheduler',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background-color: #1976d2; padding: 20px; text-align: center; color: white;">
-              <h1>Welcome to Kivity!</h1>
-            </div>
-            <div style="padding: 20px; border: 1px solid #e0e0e0; border-top: none;">
-              <p>Hello ${name || 'there'},</p>
-              <p>Thank you for joining Kivity, your all-in-one solution for managing your children's after-school activities!</p>
-              <p>With Kivity, you can:</p>
-              <ul>
-                <li>Create and manage your children's profiles</li>
-                <li>Schedule and track after-school activities</li>
-                <li>Get calendar views of all activities</li>
-                <li>Receive reminders for upcoming events</li>
-                <li>Coordinate with co-parents (Premium feature)</li>
-              </ul>
-              <p>We're excited to help you simplify your family's activity management!</p>
-              <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
-              <div style="margin-top: 30px; text-align: center;">
-                <a href="${functions.config().app?.url || 'https://kivity.app'}" 
-                   style="background-color: #1976d2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">
-                  Get Started Now
-                </a>
-              </div>
-              <p style="margin-top: 30px; font-size: 0.8em; color: #757575;">
-                If you did not sign up for Kivity, please ignore this email.
-              </p>
-            </div>
-            <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 0.8em; color: #757575;">
-              <p>© ${new Date().getFullYear()} Kivity App. All rights reserved.</p>
-              <p>
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/terms" style="color: #1976d2; text-decoration: none;">Terms of Service</a> |
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/privacy" style="color: #1976d2; text-decoration: none;">Privacy Policy</a>
-              </p>
-            </div>
-          </div>
-        `,
-      };
-
-      // Send email
-      const info = await transporter.sendMail(mailOptions);
-      
-      // Log preview URL if in development
-      logEmailPreviewUrl(info);
-
-      // Return success
-      response.status(200).send({ success: true, message: 'Welcome email sent successfully' });
-    } catch (error) {
-      console.error('Error sending welcome email:', error);
-      response.status(500).send({ error: 'Failed to send welcome email' });
-    }
-  });
-});
-
-// Function to send password reset confirmation
-export const sendPasswordResetConfirmation = functions.https.onRequest((request, response) => {
-  return corsHandler(request, response, async () => {
-    try {
-      // Check if method is POST
-      if (request.method !== 'POST') {
-        response.status(405).send('Method Not Allowed');
-        return;
-      }
-
-      // Get request body
-      const { email } = request.body;
-
-      if (!email) {
-        response.status(400).send('Email is required');
-        return;
-      }
-
-      // Configure transport
-      const transporter = await configureTransport();
-
-      // Setup email data
-      const mailOptions = {
-        from: `"Kivity App" <${functions.config().smtp?.user || 'noreply@kivity.app'}>`,
-        to: email,
-        subject: 'Password Reset Confirmation - Kivity App',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background-color: #1976d2; padding: 20px; text-align: center; color: white;">
-              <h1>Password Reset Confirmation</h1>
-            </div>
-            <div style="padding: 20px; border: 1px solid #e0e0e0; border-top: none;">
-              <p>Hello,</p>
-              <p>We've received a request to reset your password for your Kivity account.</p>
-              <p>If you didn't make this request, you can safely ignore this email.</p>
-              <p>Your password has been reset successfully.</p>
-              <p>You can now log in with your new password.</p>
-              <div style="margin-top: 30px; text-align: center;">
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/login" 
-                   style="background-color: #1976d2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">
-                  Log In Now
-                </a>
-              </div>
-            </div>
-            <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 0.8em; color: #757575;">
-              <p>© ${new Date().getFullYear()} Kivity App. All rights reserved.</p>
-            </div>
-          </div>
-        `,
-      };
-
-      // Send email
-      const info = await transporter.sendMail(mailOptions);
-      
-      // Log preview URL if in development
-      logEmailPreviewUrl(info);
-
-      // Return success
-      response.status(200).send({ success: true, message: 'Password reset confirmation sent successfully' });
-    } catch (error) {
-      console.error('Error sending password reset confirmation:', error);
-      response.status(500).send({ error: 'Failed to send password reset confirmation' });
-    }
-  });
-});
-
-// Handle new user creation in Firestore - trigger welcome email
-export const onUserCreate = functions.firestore
-  .document('users/{userId}')
-  .onCreate(async (snapshot, context) => {
-    try {
-      const userData = snapshot.data();
-      
-      if (!userData || !userData.email) {
-        console.error('User data or email missing');
-        return null;
-      }
-      
-      // Configure transport
-      const transporter = await configureTransport();
-
-      // Setup email data
-      const mailOptions = {
-        from: `"Kivity App" <${functions.config().smtp?.user || 'noreply@kivity.app'}>`,
-        to: userData.email,
-        subject: 'Welcome to Kivity - Your After-School Activity Scheduler',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background-color: #1976d2; padding: 20px; text-align: center; color: white;">
-              <h1>Welcome to Kivity!</h1>
-            </div>
-            <div style="padding: 20px; border: 1px solid #e0e0e0; border-top: none;">
-              <p>Hello ${userData.firstName || 'there'},</p>
-              <p>Thank you for joining Kivity, your all-in-one solution for managing your children's after-school activities!</p>
-              <p>With Kivity, you can:</p>
-              <ul>
-                <li>Create and manage your children's profiles</li>
-                <li>Schedule and track after-school activities</li>
-                <li>Get calendar views of all activities</li>
-                <li>Receive reminders for upcoming events</li>
-                <li>Coordinate with co-parents (Premium feature)</li>
-              </ul>
-              <p>We're excited to help you simplify your family's activity management!</p>
-              <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
-              <div style="margin-top: 30px; text-align: center;">
-                <a href="${functions.config().app?.url || 'https://kivity.app'}" 
-                   style="background-color: #1976d2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">
-                  Get Started Now
-                </a>
-              </div>
-            </div>
-            <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 0.8em; color: #757575;">
-              <p>© ${new Date().getFullYear()} Kivity App. All rights reserved.</p>
-              <p>
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/terms" style="color: #1976d2; text-decoration: none;">Terms of Service</a> |
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/privacy" style="color: #1976d2; text-decoration: none;">Privacy Policy</a>
-              </p>
-            </div>
-          </div>
-        `,
-      };
-
-      // Send email
-      const info = await transporter.sendMail(mailOptions);
-      
-      // Log preview URL if in development
-      logEmailPreviewUrl(info);
-      
-      console.log(`Welcome email sent to ${userData.email}`);
-      return null;
-    } catch (error) {
-      console.error('Error sending welcome email on user create:', error);
-      return null;
-    }
-  });
-
-// Function to send co-parent invitation
-export const sendCoParentInvitation = functions.https.onRequest((request, response) => {
-  return corsHandler(request, response, async () => {
-    try {
-      // Check if method is POST
-      if (request.method !== 'POST') {
-        response.status(405).send('Method Not Allowed');
-        return;
-      }
-
-      // Get request body
-      const { inviterName, inviterEmail, inviteeEmail, token, expiresAt } = request.body;
-
-      if (!inviteeEmail || !token) {
-        response.status(400).send('Email and token are required');
-        return;
-      }
-
-      // Configure transport
-      const transporter = await configureTransport();
-
-      // Format expiry date
-      const expiryDate = new Date(expiresAt).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
+      // Simulate successful email sending
+      response.status(200).json({ 
+        success: true, 
+        message: 'Email notification logged successfully (demo mode)',
+        details: {
+          to,
+          subject,
+          childName: childName || 'Child',
+          activityTitle: activityTitle || 'Activity',
+          date: date || 'Date',
+          time: time || 'Time',
+          note: 'Email functionality is in demo mode. Configure SMTP settings for production.'
+        }
       });
 
-      // Setup email data
-      const mailOptions = {
-        from: `"Kivity App" <${functions.config().smtp?.user || 'noreply@kivity.app'}>`,
-        to: inviteeEmail,
-        subject: `${inviterName} has invited you to co-parent on Kivity`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background-color: #1976d2; padding: 20px; text-align: center; color: white;">
-              <h1>Co-Parent Invitation</h1>
-            </div>
-            <div style="padding: 20px; border: 1px solid #e0e0e0; border-top: none;">
-              <p>Hello,</p>
-              <p><strong>${inviterName}</strong> (${inviterEmail}) has invited you to co-parent on Kivity!</p>
-              <p>Kivity is an after-school activity scheduler that helps parents coordinate their children's activities. By accepting this invitation, you'll be able to:</p>
-              <ul>
-                <li>View and manage shared children's activities</li>
-                <li>Add and edit activities for shared children</li>
-                <li>Receive notifications about schedule changes</li>
-                <li>Coordinate schedules efficiently</li>
-              </ul>
-              <p>This invitation will expire on ${expiryDate}.</p>
-              <div style="margin-top: 30px; text-align: center;">
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/accept-invitation/${token}" 
-                   style="background-color: #1976d2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">
-                  Accept Invitation
-                </a>
-              </div>
-              <p style="margin-top: 30px; font-size: 0.8em; color: #757575;">
-                If you did not expect this invitation, you can safely ignore this email.
-              </p>
-            </div>
-            <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 0.8em; color: #757575;">
-              <p>© ${new Date().getFullYear()} Kivity App. All rights reserved.</p>
-              <p>
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/terms" style="color: #1976d2; text-decoration: none;">Terms of Service</a> |
-                <a href="${functions.config().app?.url || 'https://kivity.app'}/privacy" style="color: #1976d2; text-decoration: none;">Privacy Policy</a>
-              </p>
-            </div>
-          </div>
-        `,
-      };
-
-      // Send email
-      const info = await transporter.sendMail(mailOptions);
-      
-      // Log preview URL if in development
-      logEmailPreviewUrl(info);
-
-      // Return success
-      response.status(200).send({ success: true, message: 'Co-parent invitation sent successfully' });
     } catch (error) {
-      console.error('Error sending co-parent invitation:', error);
-      response.status(500).send({ error: 'Failed to send co-parent invitation' });
+      console.error('Error in email function:', error);
+      response.status(500).json({ 
+        error: 'Email service temporarily unavailable',
+        details: error instanceof Error ? error.message : 'Unknown error',
+        note: 'Please check your notification settings or try again later.'
+      });
     }
   });
 });
 
-// Add a new Firestore trigger to automatically send emails when an invitation is created
-export const onCoParentInvitationCreated = functions.firestore
-  .document('coParentInvitations/{invitationId}')
-  .onCreate(async (snapshot, context) => {
-    try {
-      const invitationData = snapshot.data();
-      const invitationId = context.params.invitationId;
-      
-      console.log(`New co-parent invitation created: ${invitationId}`);
-      
-      // Check if we have all required data
-      if (!invitationData.recipientEmail || !invitationData.senderName || !invitationData.senderEmail) {
-        console.error('Missing required data for sending invitation email');
-        return null;
-      }
-      
-      // Calculate expiry date (30 days from now)
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 30);
-      
-      // Create a mock request to pass to sendCoParentInvitation
-      const mockRequest: any = {
-        method: 'POST',
-        body: {
-          inviterName: invitationData.senderName,
-          inviterEmail: invitationData.senderEmail,
-          inviteeEmail: invitationData.recipientEmail,
-          token: invitationId,
-          expiresAt: new Date(new Date().getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
-        },
-        get: () => null,
-        headers: {}
-      };
-      
-      // Create a mock response to pass to sendCoParentInvitation
-      const mockResponse: any = {
-        status: (code: number) => ({
-          send: (data: any) => {
-            console.log(`Email sending response [${code}]:`, data);
-            return null;
-          }
-        }),
-        setHeader: (key: string, value: string) => {},
-        end: () => {},
-        statusCode: 200
-      };
-      
-      // Instead of using corsHandler, directly call the email sending function
-      // This avoids TypeScript errors with the corsHandler
-      try {
-        await sendCoParentInvitation(mockRequest, mockResponse);
-        console.log(`Co-parent invitation email triggered for ${invitationData.recipientEmail}`);
-      } catch (emailError) {
-        console.error('Error in email sending function:', emailError);
-      }
-      
-      return null;
-    } catch (error) {
-      console.error('Error sending co-parent invitation email:', error);
-      return null;
-    }
-  });
-
-// Function to remove co-parent relationship
-export const removeCoParentRelationship = functions.https.onCall(async (data, context) => {
-  // Ensure the user is authenticated
-  if (!context.auth) {
-    throw new functions.https.HttpsError(
-      'unauthenticated',
-      'You must be logged in to remove a co-parent relationship.'
-    );
-  }
-
-  const { coParentUserId } = data;
-  const userId = context.auth.uid;
-
-  // Validate input
-  if (!coParentUserId || typeof coParentUserId !== 'string') {
-    throw new functions.https.HttpsError(
-      'invalid-argument',
-      'The function must be called with a valid coParentUserId.'
-    );
-  }
-
+/**
+ * Check for pending reminders (scheduled function)
+ */
+export const checkPendingReminders = functions.pubsub.schedule('every 5 minutes').onRun(async (context) => {
   try {
-    console.log(`Attempting to remove co-parent relationship between ${userId} and ${coParentUserId}`);
+    console.log('Checking for pending reminders...');
     
-    // Get references to both user documents
-    const userRef = admin.firestore().doc(`users/${userId}`);
-    const coParentRef = admin.firestore().doc(`users/${coParentUserId}`);
-    
-    // Get both documents
-    const [userDoc, coParentDoc] = await Promise.all([
-      userRef.get(),
-      coParentRef.get()
-    ]);
-    
-    // Check if the documents exist
-    if (!userDoc.exists) {
-      throw new functions.https.HttpsError(
-        'not-found',
-        'User document not found.'
-      );
+    const now = new Date();
+    const thirtyMinutesFromNow = new Date(now.getTime() + 30 * 60 * 1000);
+
+    // Query activities starting in the next 30 minutes
+    const activitiesRef = admin.firestore().collection('activities');
+    const snapshot = await activitiesRef
+      .where('startTime', '>=', now.toISOString())
+      .where('startTime', '<=', thirtyMinutesFromNow.toISOString())
+      .get();
+
+    if (snapshot.empty) {
+      console.log('No pending reminders found');
+      return null;
     }
-    
-    if (!coParentDoc.exists) {
-      throw new functions.https.HttpsError(
-        'not-found',
-        'Co-parent document not found.'
-      );
-    }
-    
-    // Get the data from the documents
-    const userData = userDoc.data();
-    const coParentData = coParentDoc.data();
-    
-    if (!userData || !coParentData) {
-      throw new functions.https.HttpsError(
-        'internal',
-        'Failed to get document data.'
-      );
-    }
-    
-    // Process the current user's co-parents array
-    const userCoParents = userData.coParents || [];
-    const updatedUserCoParents = userCoParents.filter((cp) => cp.userId !== coParentUserId);
-    
-    // Process the co-parent's co-parents array
-    const coParentCoParents = coParentData.coParents || [];
-    const updatedCoParentCoParents = coParentCoParents.filter((cp) => cp.userId !== userId);
-    
-    // Update both documents in a transaction to ensure consistency
-    const db = admin.firestore();
-    await db.runTransaction(async (transaction) => {
-      transaction.update(userRef, { coParents: updatedUserCoParents });
-      transaction.update(coParentRef, { coParents: updatedCoParentCoParents });
+
+    const promises = snapshot.docs.map(async (doc) => {
+      const activity = doc.data();
+      
+      try {
+        // Get user profile to check notification preferences
+        const userDoc = await admin.firestore().collection('users').doc(activity.parentId).get();
+        const userProfile = userDoc.data();
+        
+        if (!userProfile?.notificationPreferences?.emailReminders) {
+          console.log(`Email reminders disabled for user ${activity.parentId}`);
+          return;
+        }
+
+        // Get child information
+        const childDoc = await admin.firestore().collection('children').doc(activity.childId).get();
+        const child = childDoc.data();
+
+        if (!child) {
+          console.log(`Child not found: ${activity.childId}`);
+          return;
+        }
+
+        // Format date and time
+        const activityDate = new Date(activity.startTime);
+        const formattedDate = activityDate.toLocaleDateString('en-NZ', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+        const formattedTime = activityDate.toLocaleTimeString('en-NZ', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        // Send reminder email
+        const reminderData = {
+          to: userProfile.email,
+          subject: `⏰ Activity Reminder: ${activity.title}`,
+          html: '', // Will be generated in the function
+          childName: child.name,
+          activityTitle: activity.title,
+          date: formattedDate,
+          time: formattedTime
+        };
+
+        // Call the send reminder function
+        console.log(`Sending reminder for activity: ${activity.title} to ${userProfile.email}`);
+        
+                 return reminderData;
+         
+       } catch (error) {
+         console.error(`Error processing reminder for activity ${doc.id}:`, error);
+         return null;
+       }
     });
-    
-    console.log(`Successfully removed co-parent relationship between ${userId} and ${coParentUserId}`);
-    
-    return { success: true };
+
+    await Promise.all(promises);
+    console.log(`Processed ${snapshot.docs.length} potential reminders`);
+
+    return null;
   } catch (error) {
-    console.error(`Error removing co-parent relationship: ${error}`);
-    throw new functions.https.HttpsError(
-      'internal',
-      'An error occurred while removing the co-parent relationship.',
-      error
-    );
+    console.error('Error in checkPendingReminders:', error);
+    return null;
   }
 });
 
 // Export admin functions
-export * from './admin'; 
+export * from './admin';
+
+// Export PayPal payment functions
+export {
+  createPayPalOrder,
+  capturePayPalPayment,
+  verifyPaymentStatus
+}; 

@@ -132,10 +132,10 @@ const formatTime = (time: string): string => {
   return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
 };
 
-// Generate time slots from 7 AM to 9 PM
+// Generate time slots from 5 AM to 11 PM
 const generateTimeSlots = (): string[] => {
   const slots: string[] = [];
-  for (let hour = 7; hour <= 21; hour++) { // Extended to 9 PM (21:00)
+  for (let hour = 5; hour <= 22; hour++) { // Iterate from 5 (5 AM) up to 22 (10 PM slot, ends at 11 PM)
     slots.push(`${hour.toString().padStart(2, '0')}:00`);
   }
   return slots;

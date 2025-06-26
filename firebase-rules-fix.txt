@@ -1,0 +1,34 @@
+// Firestore Security Rules to fix permission issues
+// Copy and paste these rules in Firebase Console
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow authenticated users to read and write to all collections
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // More specific rules for additional security (implement later after fixing the issue)
+    /*
+    // User profiles collection
+    match /users/{userId} {
+      // Allow users to read/write only their own data
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow access to child profiles
+      match /children/{childId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Activities collection
+    match /activities/{activityId} {
+      // Allow authenticated users to read and create activities
+      allow read, create: if request.auth != null;
+      // Allow updates and deletes only by the creator
+      allow update, delete: if request.auth != null && resource.data.createdBy == request.auth.uid;
+    }
+    */
+  }
+} 

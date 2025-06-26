@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -17,11 +17,17 @@ import AppLayout from './components/Layout/AppLayout';
 import Dashboard from './pages/Dashboard';
 import RequireAuth from './components/RequireAuth';
 import CoParentInvitations from './components/CoParent/CoParentInvitations';
+import { registerServiceWorker } from './services/offlineService';
 
 // Theme-aware app content
 const ThemedApp: React.FC = () => {
   const { darkMode } = useThemeContext();
   const currentTheme = getTheme(darkMode ? 'dark' : 'light');
+
+  // Initialize service worker for PWA functionality
+  useEffect(() => {
+    registerServiceWorker().catch(console.error);
+  }, []);
 
   return (
     <MuiThemeProvider theme={currentTheme}>

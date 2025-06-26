@@ -194,13 +194,12 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             </Tabs>
           </Box>
           
+          {/* User profile and settings section */}
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
             <Tooltip title="Toggle Dark/Light Mode">
               <ThemeToggle />
             </Tooltip>
-            <IconButton>
-              <NotificationsIcon />
-            </IconButton>
+            
             <Tooltip title="Account settings">
               <IconButton onClick={handleOpenUserMenu} sx={{ p: 0, ml: 1 }}>
                 <Avatar alt={user?.displayName || 'User'} src={user?.photoURL || ''}>
@@ -208,52 +207,61 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 </Avatar>
               </IconButton>
             </Tooltip>
-            <Menu
-              sx={{ mt: '45px' }}
-              id="menu-appbar"
-              anchorEl={anchorEl}
-              anchorOrigin={{
-                vertical: 'top',
-                horizontal: 'right',
-              }}
-              keepMounted
-              transformOrigin={{
-                vertical: 'top',
-                horizontal: 'right',
-              }}
-              open={Boolean(anchorEl)}
-              onClose={handleCloseUserMenu}
-            >
-              <MenuItem component={RouterLink} to="/profile" onClick={handleCloseUserMenu}>
-                <ListItemIcon>
-                  <PersonIcon fontSize="small" />
-                </ListItemIcon>
-                <Typography textAlign="center">Profile</Typography>
-              </MenuItem>
-              <MenuItem component={RouterLink} to="/settings" onClick={handleCloseUserMenu}>
-                <ListItemIcon>
-                  <SettingsIcon fontSize="small" />
-                </ListItemIcon>
-                <Typography textAlign="center">Settings</Typography>
-              </MenuItem>
-              <MenuItem component={RouterLink} to="/about" onClick={handleCloseUserMenu}>
-                <ListItemIcon>
-                  <InfoIcon fontSize="small" />
-                </ListItemIcon>
-                <Typography textAlign="center">About</Typography>
-              </MenuItem>
-              <Divider />
-              <MenuItem onClick={() => {
-                handleCloseUserMenu();
-                logout();
-              }}>
-                <ListItemIcon>
-                  <LogoutIcon fontSize="small" />
-                </ListItemIcon>
-                <Typography textAlign="center">Logout</Typography>
-              </MenuItem>
-            </Menu>
           </Box>
+          
+          <Menu
+            sx={{ mt: '45px' }}
+            id="menu-appbar"
+            anchorEl={anchorEl}
+            anchorOrigin={{
+              vertical: 'top',
+              horizontal: 'right',
+            }}
+            keepMounted
+            transformOrigin={{
+              vertical: 'top',
+              horizontal: 'right',
+            }}
+            open={Boolean(anchorEl)}
+            onClose={handleCloseUserMenu}
+          >
+            <MenuItem component={RouterLink} to="/profile" onClick={handleCloseUserMenu}>
+              <ListItemIcon>
+                <PersonIcon fontSize="small" />
+              </ListItemIcon>
+              <Typography textAlign="center">Profile</Typography>
+            </MenuItem>
+            <MenuItem component={RouterLink} to="/settings" onClick={handleCloseUserMenu}>
+              <ListItemIcon>
+                <SettingsIcon fontSize="small" />
+              </ListItemIcon>
+              <Typography textAlign="center">Settings</Typography>
+            </MenuItem>
+            <MenuItem component={RouterLink} to="/about" onClick={handleCloseUserMenu}>
+              <ListItemIcon>
+                <InfoIcon fontSize="small" />
+              </ListItemIcon>
+              <Typography textAlign="center">About</Typography>
+            </MenuItem>
+            <Divider />
+            <MenuItem onClick={() => {
+              handleCloseUserMenu();
+              handleLogout();
+            }}>
+              <ListItemIcon>
+                <LogoutIcon fontSize="small" />
+              </ListItemIcon>
+              <Typography textAlign="center">Logout</Typography>
+            </MenuItem>
+            {isAdmin && (
+              <MenuItem component={RouterLink} to="/admin-panel" onClick={handleCloseUserMenu}>
+                <ListItemIcon>
+                  <AdminPanelSettingsIcon fontSize="small" />
+                </ListItemIcon>
+                <Typography textAlign="center">Admin Panel</Typography>
+              </MenuItem>
+            )}
+          </Menu>
         </Toolbar>
       </AppBar>
       

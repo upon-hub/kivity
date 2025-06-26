@@ -26,11 +26,13 @@ import {
   CalendarMonth as CalendarIcon,
   People as PeopleIcon,
   Star as StarIcon,
-  Close as CloseIcon
+  Close as CloseIcon,
+  Receipt as ReceiptIcon,
+  CreditCard as CreditCardIcon
 } from '@mui/icons-material';
 import { useThemeContext } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 const Settings: React.FC = () => {
   const theme = useTheme();
@@ -133,6 +135,31 @@ const Settings: React.FC = () => {
             }
           }}
         />
+        
+        <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
+          <Button 
+            component={Link} 
+            to="/notification-settings"
+            variant="contained"
+            startIcon={<NotificationsIcon />}
+            sx={{
+              background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
+              borderRadius: '12px',
+              fontWeight: 500,
+              textTransform: 'none',
+              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
+              '&:hover': {
+                boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
+              }
+            }}
+          >
+            Configure Smart Reminders
+          </Button>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            Set up advanced notification preferences, reminder timing, and conflict alerts.
+          </Typography>
+        </Box>
       </Paper>
       
       <Paper 
@@ -389,6 +416,98 @@ const Settings: React.FC = () => {
           )}
         </Box>
       </Paper>
+
+      {/* Billing & Payment History Section */}
+      {userProfile?.isPremium && (
+        <Paper 
+          sx={{ 
+            p: 3, 
+            mt: 3,
+            transition: 'all 0.3s ease-in-out',
+            boxShadow: theme.shadows[2],
+            '&:hover': {
+              boxShadow: theme.shadows[4]
+            },
+            position: 'relative',
+            overflow: 'hidden'
+          }}
+        >
+          <Box sx={{ 
+            display: 'flex',
+            alignItems: 'center',
+            mb: 2
+          }}>
+            <CreditCardIcon sx={{ mr: 1, color: theme.palette.primary.main }} />
+            <Typography variant="h6">
+              Billing & Payments
+            </Typography>
+          </Box>
+          
+          <Divider sx={{ mb: 2 }} />
+          
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+            View your payment history, download invoices, and manage billing information.
+          </Typography>
+          
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            <Button 
+              component={Link} 
+              to="/payment-history"
+              variant="contained"
+              startIcon={<ReceiptIcon />}
+              sx={{
+                background: 'linear-gradient(45deg, #2196F3 30%, #1976D2 90%)',
+                borderRadius: '12px',
+                fontWeight: 500,
+                textTransform: 'none',
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                boxShadow: '0 4px 12px rgba(33, 150, 243, 0.3)',
+                '&:hover': {
+                  boxShadow: '0 6px 16px rgba(33, 150, 243, 0.45)',
+                }
+              }}
+            >
+              Payment History
+            </Button>
+            
+            <Button 
+              variant="outlined"
+              startIcon={<ReceiptIcon />}
+              sx={{ 
+                borderRadius: '12px',
+                borderColor: theme.palette.divider,
+                color: 'text.secondary',
+                '&:hover': {
+                  borderColor: theme.palette.primary.main,
+                  color: 'primary.main'
+                }
+              }}
+              onClick={() => {
+                setSnackbarMessage('Download invoices feature coming soon!');
+                setSnackbarOpen(true);
+              }}
+            >
+              Download All Invoices
+            </Button>
+          </Box>
+          
+          <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
+            <Typography variant="body2" color="text.secondary">
+              <strong>Current Plan:</strong> Premium (One-time payment) • 
+              <span style={{ color: theme.palette.success.main }}> Active</span>
+            </Typography>
+            {userProfile.premiumUpgradeDate && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                <strong>Upgraded:</strong> {new Date(userProfile.premiumUpgradeDate.toDate()).toLocaleDateString('en-NZ', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric'
+                })}
+              </Typography>
+            )}
+          </Box>
+        </Paper>
+      )}
       
       <Snackbar 
         open={snackbarOpen} 

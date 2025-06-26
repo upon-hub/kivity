@@ -1,325 +1,556 @@
 import React, { useState } from 'react';
-import { 
-  Box, 
-  Typography, 
-  Button, 
-  Paper, 
-  Grid, 
-  Card, 
-  CardContent, 
-  CardActions,
+import {
+  Box,
   Container,
-  Divider,
+  Typography,
+  Grid,
+  Paper,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
-  Chip,
-  Snackbar,
-  Alert,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  Card,
+  CardContent,
+  CardActions,
+  Button,
+  Divider,
+  Chip,
+  alpha,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Alert
 } from '@mui/material';
-import { 
-  CheckCircle as CheckIcon,
+import {
+  CheckCircle as CheckCircleIcon,
   People as PeopleIcon,
-  ChildCare as ChildIcon,
   CalendarMonth as CalendarIcon,
+  Notifications as NotificationsIcon,
+  Sync as SyncIcon,
   Star as StarIcon,
-  ArrowForward as ArrowIcon,
-  CreditCard as PaymentIcon
+  ChildCare as ChildCareIcon,
+  Schedule as ScheduleIcon,
+  Support as SupportIcon,
+  ExpandMore as ExpandMoreIcon,
+  HelpOutline as HelpIcon,
+  Security as SecurityIcon,
+  Speed as SpeedIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import PayPalButton from '../components/Payment/PayPalButton';
 
 const PremiumUpgrade: React.FC = () => {
   const theme = useTheme();
+  const navigate = useNavigate();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
   const { user, userProfile } = useAuth();
-  const navigate = useNavigate();
-  
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' as 'info' | 'success' | 'error' });
-  
-  const handleUpgrade = () => {
-    // This would connect to your payment processing system in a real app
-    setSnackbar({
-      open: true,
-      message: 'Premium upgrade feature coming soon!',
-      severity: 'info'
-    });
+  const isDarkMode = theme.palette.mode === 'dark';
+  const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
+
+  const handlePaymentSuccess = (details: any) => {
+    console.log('Payment successful:', details);
+    // Refresh the page or redirect to show updated premium status
+    setTimeout(() => {
+      window.location.reload();
+    }, 2000);
   };
-  
-  const handleCloseSnackbar = () => {
-    setSnackbar({ ...snackbar, open: false });
+
+  const handlePaymentError = (error: any) => {
+    console.error('Payment error:', error);
   };
-  
+
+  const handlePaymentCancel = () => {
+    console.log('Payment cancelled');
+  };
+
+  const handleFaqChange = (panel: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
+    setExpandedFaq(isExpanded ? panel : false);
+  };
+
+  const faqData = [
+    {
+      id: 'pricing',
+      question: 'How much does Premium cost?',
+      answer: 'Premium costs $4.99 NZD as a one-time payment. This gives you lifetime access to all premium features with no recurring fees or subscriptions.'
+    },
+    {
+      id: 'features',
+      question: 'What features do I get with Premium?',
+      answer: 'Premium includes unlimited children profiles (vs 2 in free), co-parent coordination, calendar sync with Google/Outlook/Apple, advanced notifications, conflict detection, and priority support.'
+    },
+    {
+      id: 'coparent',
+      question: 'How does co-parent coordination work?',
+      answer: 'You can invite other caregivers to view and manage your children\'s schedules. They can see activities, add events, and coordinate pickup/drop-offs seamlessly.'
+    },
+    {
+      id: 'payment',
+      question: 'Is the payment secure?',
+      answer: 'Yes! We use PayPal for secure payment processing. Your financial information is never stored on our servers, and all transactions are encrypted.'
+    },
+    {
+      id: 'activation',
+      question: 'How quickly is Premium activated?',
+      answer: 'Premium features are activated instantly after successful payment. You\'ll see all premium features available immediately in your account.'
+    },
+    {
+      id: 'support',
+      question: 'What if I need help or have issues?',
+      answer: 'Premium users get priority support via email at support@kivity.app. We typically respond within 24 hours and prioritize premium user requests.'
+    },
+    {
+      id: 'refund',
+      question: 'Can I get a refund?',
+      answer: 'We offer a 30-day money-back guarantee. If you\'re not satisfied with Premium, contact us within 30 days for a full refund.'
+    },
+    {
+      id: 'family',
+      question: 'Does Premium apply to my whole family?',
+      answer: 'Yes! When you upgrade to Premium, all features apply to your account and any co-parents you invite. Everyone benefits from the premium experience.'
+    }
+  ];
+
   // If user is already premium, show different content
   if (userProfile?.isPremium) {
     return (
-      <Container maxWidth="md" sx={{ py: 8 }}>
-        <Paper 
-          elevation={2} 
-          sx={{ 
-            p: { xs: 3, md: 5 }, 
-            textAlign: 'center',
-            background: theme.palette.mode === 'dark' 
-              ? 'linear-gradient(45deg, rgba(46, 125, 50, 0.2), rgba(56, 142, 60, 0.1))' 
-              : 'linear-gradient(45deg, #e8f5e9, #f1f8e9)',
-            borderRadius: 2
-          }}
-        >
-          <StarIcon sx={{ fontSize: 60, color: theme.palette.success.main, mb: 2 }} />
-          
-          <Typography variant="h4" gutterBottom fontWeight="bold" color="success.main">
-            You're a Premium Member!
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Paper sx={{ p: 4, textAlign: 'center', borderRadius: '16px' }}>
+          <CheckCircleIcon sx={{ fontSize: 80, color: 'success.main', mb: 2 }} />
+          <Typography variant="h4" gutterBottom>
+            You're Already Premium!
           </Typography>
-          
-          <Typography variant="h6" sx={{ mb: 3 }}>
-            Thank you for supporting Kivity
+          <Typography variant="h6" color="text.secondary" sx={{ mb: 3 }}>
+            Thank you for supporting Kivity. You have access to all premium features.
           </Typography>
-          
-          <Typography paragraph>
-            You have full access to all premium features including co-parent coordination
-            and unlimited child profiles.
-          </Typography>
-          
           <Button 
             variant="contained" 
-            color="primary"
-            size="large"
-            startIcon={<PeopleIcon />}
             onClick={() => navigate('/children')}
-            sx={{ mt: 4 }}
+            sx={{ mr: 2, borderRadius: '12px' }}
           >
-            Manage Co-Parents
+            Manage Children
+          </Button>
+          <Button 
+            variant="outlined" 
+            onClick={() => navigate('/dashboard')}
+            sx={{ borderRadius: '12px' }}
+          >
+            Go to Dashboard
           </Button>
         </Paper>
       </Container>
     );
   }
-  
+
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 8 } }}>
-      <Box sx={{ textAlign: 'center', mb: 6 }}>
-        <Typography 
-          variant="h3" 
-          component="h1"
-          fontWeight="bold"
-          sx={{ 
-            mb: 2,
-            background: 'linear-gradient(45deg, #2196f3, #8e24aa)',
-            backgroundClip: 'text',
-            textFillColor: 'transparent',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent'
-          }}
-        >
-          Upgrade to Premium
-        </Typography>
-        <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto' }}>
-          Enhance your family management experience with premium features designed to make coordination easier
-        </Typography>
-      </Box>
-      
-      <Grid container spacing={4} sx={{ mb: 8 }}>
-        <Grid item xs={12} md={6}>
-          <Card 
-            elevation={4}
+    <Box sx={{ 
+      bgcolor: isDarkMode ? '#121212' : '#f5f5f5',
+      minHeight: '100vh',
+      py: 4
+    }}>
+      <Container maxWidth="lg">
+        {/* Header */}
+        <Box sx={{ textAlign: 'center', mb: 6 }}>
+          <Typography 
+            variant="h3" 
+            component="h1"
+            fontWeight="bold"
             sx={{ 
-              height: '100%',
-              borderRadius: 3,
-              overflow: 'hidden',
-              transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
-              '&:hover': {
-                transform: 'translateY(-8px)',
-                boxShadow: theme.shadows[8],
-              }
+              mb: 2,
+              background: 'linear-gradient(45deg, #2196f3, #8e24aa)',
+              backgroundClip: 'text',
+              textFillColor: 'transparent',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent'
             }}
           >
-            <Box 
-              sx={{ 
-                bgcolor: 'primary.main', 
-                p: 3,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2
-              }}
-            >
-              <PeopleIcon sx={{ color: 'white', fontSize: 40 }} />
-              <Typography variant="h5" fontWeight="bold" color="white">
-                Co-Parent Coordination
+            Upgrade to Premium
+          </Typography>
+          <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto', mb: 3 }}>
+            Enhance your family management experience with premium features designed to make coordination easier
+          </Typography>
+          
+          {/* Enhanced Free vs Premium Comparison Table */}
+          <Card sx={{ 
+            maxWidth: 800, 
+            mx: 'auto', 
+            mb: 4, // Will add margin-bottom for PayPal button section
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: '16px',
+            overflow: 'hidden'
+          }}>
+            <Box sx={{ 
+              background: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
+              p: 2,
+              textAlign: 'center'
+            }}>
+              <Typography variant="h4" fontWeight="bold" color="text.primary" gutterBottom>
+                Free vs Premium Comparison
               </Typography>
-            </Box>
-            <CardContent sx={{ p: 4 }}>
-              <List>
-                {[
-                  'Share schedules with co-parents and caregivers',
-                  'Send invitations to other parents',
-                  'Coordinate activities seamlessly',
-                  'Keep everyone on the same page',
-                  'Real-time schedule updates'
-                ].map((feature, index) => (
-                  <ListItem key={index} sx={{ py: 1.5 }}>
-                    <ListItemIcon>
-                      <CheckIcon color="success" />
-                    </ListItemIcon>
-                    <ListItemText primary={feature} />
-                  </ListItem>
-                ))}
-              </List>
-            </CardContent>
-          </Card>
-        </Grid>
-        
-        <Grid item xs={12} md={6}>
-          <Card
-            elevation={4}
-            sx={{ 
-              height: '100%',
-              borderRadius: 3,
-              overflow: 'hidden',
-              transition: 'transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out',
-              '&:hover': {
-                transform: 'translateY(-8px)',
-                boxShadow: theme.shadows[8],
-              }
-            }}
-          >
-            <Box 
-              sx={{ 
-                bgcolor: 'secondary.main', 
-                p: 3,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2
-              }}
-            >
-              <ChildIcon sx={{ color: 'white', fontSize: 40 }} />
-              <Typography variant="h5" fontWeight="bold" color="white">
-                Multi-Child Management
-              </Typography>
-            </Box>
-            <CardContent sx={{ p: 4 }}>
-              <List>
-                {[
-                  'Manage unlimited child profiles',
-                  'Color-coded activities per child',
-                  'Advanced filtering options',
-                  'Custom notifications per child',
-                  'Activity recommendations based on interests'
-                ].map((feature, index) => (
-                  <ListItem key={index} sx={{ py: 1.5 }}>
-                    <ListItemIcon>
-                      <CheckIcon color="success" />
-                    </ListItemIcon>
-                    <ListItemText primary={feature} />
-                  </ListItem>
-                ))}
-              </List>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
-      
-      <Paper 
-        elevation={3} 
-        sx={{ 
-          p: { xs: 3, md: 5 }, 
-          borderRadius: 3,
-          background: theme.palette.mode === 'dark' 
-            ? 'linear-gradient(135deg, rgba(33, 150, 243, 0.1), rgba(142, 36, 170, 0.1))' 
-            : 'linear-gradient(135deg, #e3f2fd, #f3e5f5)',
-        }}
-      >
-        <Grid container spacing={4} alignItems="center">
-          <Grid item xs={12} md={7}>
-            <Typography variant="h4" fontWeight="bold" gutterBottom>
-              Premium Plan
-            </Typography>
-            
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-              <Typography variant="h3" fontWeight="bold" color="primary">
-                $4.99
-              </Typography>
-              <Typography variant="subtitle1" color="text.secondary">
-                one-time fee
+              <Typography variant="body1" color="text.secondary">
+                Choose the plan that's right for your family
               </Typography>
             </Box>
             
-            <Divider sx={{ my: 3 }} />
-            
-            <Grid container spacing={2}>
-              {[
-                { icon: <PeopleIcon color="primary" />, text: 'Co-Parent Coordination' },
-                { icon: <ChildIcon color="primary" />, text: 'Unlimited Child Profiles' },
-                { icon: <CalendarIcon color="primary" />, text: 'Enhanced Calendar Features' },
-                { icon: <StarIcon color="primary" />, text: 'Priority Support' }
-              ].map((item, index) => (
-                <Grid item xs={12} sm={6} key={index}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    {item.icon}
-                    <Typography>{item.text}</Typography>
+            <Grid container>
+              {/* Free Plan Column */}
+              <Grid item xs={12} md={6}>
+                <Box sx={{ p: {xs: 2, md: 4}, borderRight: { md: '1px solid' }, borderColor: 'divider', height: '100%' }}>
+                  <Box sx={{ textAlign: 'center', mb: 3 }}>
+                    <Typography variant="h5" fontWeight="bold" color="text.primary">
+                      Free Plan
+                    </Typography>
+                    <Typography variant="h3" fontWeight="bold" color="text.primary" sx={{ my: 1 }}>
+                      $0
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                      Forever free
+                    </Typography>
                   </Box>
-                </Grid>
-              ))}
+                  
+                  <List dense>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="warning.main" variant="h6">⚠️</Typography>
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Up to 2 children only"
+                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="success.main" variant="h6">✅</Typography>
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Basic activity management"
+                        primaryTypographyProps={{ variant: 'body1' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="success.main" variant="h6">✅</Typography>
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Simple calendar view"
+                        primaryTypographyProps={{ variant: 'body1' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="error.main" variant="h6">❌</Typography>
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="No co-parent sharing"
+                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="error.main" variant="h6">❌</Typography>
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="No calendar sync"
+                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="error.main" variant="h6">❌</Typography>
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Basic notifications only"
+                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="error.main" variant="h6">❌</Typography>
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Standard support"
+                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
+                      />
+                    </ListItem>
+                  </List>
+                </Box>
+              </Grid>
+              
+              {/* Premium Plan Column - ENHANCED */}
+              <Grid item xs={12} md={6}>
+                <Box sx={{ 
+                  p: {xs: 2, md: 4}, 
+                  background: isDarkMode 
+                    ? 'linear-gradient(135deg, rgba(33, 150, 243, 0.15) 0%, rgba(156, 39, 176, 0.15) 100%)'
+                    : 'linear-gradient(135deg, rgba(33, 150, 243, 0.08) 0%, rgba(156, 39, 176, 0.08) 100%)',
+                  position: 'relative',
+                  height: '100%'
+                }}>
+                  <Chip
+                    label="RECOMMENDED"
+                    sx={{
+                      position: 'absolute',
+                      top: 16,
+                      right: 16,
+                      background: 'linear-gradient(45deg, #2196f3, #8e24aa)',
+                      color: 'white',
+                      fontWeight: 'bold',
+                      fontSize: '0.75rem',
+                      height: '24px',
+                      zIndex: 1
+                    }}
+                  />
+                  
+                  <Box sx={{ textAlign: 'center', mb: 3, mt: isMobile ? 3 : 0 }}>
+                    <StarIcon sx={{ fontSize: 48, color: 'primary.main', mb: 1 }} />
+                    <Typography variant="h5" component="h2" fontWeight="bold" color="primary.main">
+                      Premium
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+                      Everything you need for seamless family coordination
+                    </Typography>
+                    <Box sx={{ mb: 2 }}>
+                      <Typography variant="h3" component="span" fontWeight="bold" color="primary.main">
+                        $4.99
+                      </Typography>
+                      <Typography variant="h6" component="span" color="text.secondary" sx={{ ml: 1 }}>
+                        NZD
+                      </Typography>
+                      <Typography variant="body1" color="text.secondary">
+                        One-time payment • Lifetime access
+                      </Typography>
+                    </Box>
+                  </Box>
+                  
+                  <List dense>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <CheckCircleIcon color="success" sx={{ fontSize: '1.5rem' }} />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Unlimited children"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <CheckCircleIcon color="success" sx={{ fontSize: '1.5rem' }} />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Advanced activity management"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <CheckCircleIcon color="success" sx={{ fontSize: '1.5rem' }} />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Full calendar features"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Co-parent coordination"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Calendar sync (Google, Outlook, Apple)"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Smart notifications & conflict alerts"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
+                      </ListItemIcon>
+                      <ListItemText 
+                        primary="Priority support"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
+                      />
+                    </ListItem>
+                  </List>
+                </Box>
+              </Grid>
+            </Grid>
+          </Card>
+
+          {/* PayPal Button Section - MOVED & CENTERED */}
+          <Paper elevation={3} sx={{ p: {xs:2, md:4}, mt: 4, mb: 6, borderRadius: '16px', maxWidth: 600, mx: 'auto' }}>
+            <Box sx={{ width: '100%', textAlign: 'center' }}>
+              <Typography variant="h5" fontWeight="bold" gutterBottom sx={{ mb: 2 }}>
+                Ready to Go Premium?
+              </Typography>
+              <Typography variant="h6" gutterBottom sx={{ mb: 3 }}>
+                🔒 Secure Payment with PayPal
+              </Typography>
+              
+              <PayPalButton
+                amount={4.99}
+                currency="NZD"
+                onSuccess={handlePaymentSuccess}
+                onError={handlePaymentError}
+                onCancel={handlePaymentCancel}
+              />
+              
+              <Typography variant="body1" color="text.secondary" sx={{ textAlign: 'center', mt: 3 }}>
+                ✨ Instant activation • 30-day money-back guarantee
+              </Typography>
+            </Box>
+          </Paper>
+
+        </Box>
+
+        {/* Why Choose Premium */}
+        <Box sx={{ textAlign: 'center', mt: 6 }}>
+          <Typography variant="h5" gutterBottom>
+            Why Choose Premium?
+          </Typography>
+          <Grid container spacing={3} sx={{ mt: 2 }}>
+            <Grid item xs={12} md={4}>
+              <Paper sx={{ p: 3, height: '100%', borderRadius: '12px' }}>
+                <PeopleIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
+                <Typography variant="h6" gutterBottom>
+                  Better Coordination
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Keep all caregivers in sync with real-time updates and shared calendars.
+                </Typography>
+              </Paper>
+            </Grid>
+            <Grid item xs={12} md={4}>
+              <Paper sx={{ p: 3, height: '100%', borderRadius: '12px' }}>
+                <ScheduleIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
+                <Typography variant="h6" gutterBottom>
+                  Never Miss Again
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Smart reminders and conflict detection ensure you're always prepared.
+                </Typography>
+              </Paper>
+            </Grid>
+            <Grid item xs={12} md={4}>
+              <Paper sx={{ p: 3, height: '100%', borderRadius: '12px' }}>
+                <StarIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
+                <Typography variant="h6" gutterBottom>
+                  Premium Support
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Get priority support and early access to new features.
+                </Typography>
+              </Paper>
             </Grid>
           </Grid>
+        </Box>
+
+        {/* FAQ Section */}
+        <Box sx={{ mt: 8, mb: 4 }}>
+          <Typography variant="h4" gutterBottom sx={{ textAlign: 'center', mb: 4, fontWeight: 'bold' }}>
+            <HelpIcon sx={{ mr: 2, verticalAlign: 'middle' }} />
+            Frequently Asked Questions
+          </Typography>
           
-          <Grid item xs={12} md={5} sx={{ textAlign: 'center' }}>
-            <Button
-              variant="contained"
-              color="primary"
-              size="large"
-              fullWidth
-              startIcon={<PaymentIcon />}
-              onClick={handleUpgrade}
-              sx={{ 
-                py: 1.5, 
-                fontSize: '1.1rem',
-                boxShadow: theme.shadows[5],
-                '&:hover': {
-                  boxShadow: theme.shadows[8],
-                }
-              }}
-            >
-              Upgrade Now
-            </Button>
-            
-            <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary' }}>
-              Secure payment • Lifetime access • No recurring fees
-            </Typography>
+          <Box sx={{ maxWidth: 800, mx: 'auto' }}>
+            {faqData.map((faq) => (
+              <Accordion
+                key={faq.id}
+                expanded={expandedFaq === faq.id}
+                onChange={handleFaqChange(faq.id)}
+                sx={{ 
+                  mb: 2, 
+                  borderRadius: '12px !important',
+                  '&:before': { display: 'none' },
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                }}
+              >
+                <AccordionSummary
+                  expandIcon={<ExpandMoreIcon />}
+                  sx={{ 
+                    borderRadius: '12px',
+                    '&.Mui-expanded': {
+                      borderBottomLeftRadius: 0,
+                      borderBottomRightRadius: 0
+                    }
+                  }}
+                >
+                  <Typography variant="h6" fontWeight="medium">
+                    {faq.question}
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Typography variant="body1" sx={{ lineHeight: 1.7 }}>
+                    {faq.answer}
+                  </Typography>
+                </AccordionDetails>
+              </Accordion>
+            ))}
+          </Box>
+        </Box>
+
+        {/* Security & Trust */}
+        <Paper sx={{ p: 4, mt: 6, borderRadius: '16px', textAlign: 'center' }}>
+          <SecurityIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
+          <Typography variant="h5" gutterBottom fontWeight="bold">
+            Secure & Trusted
+          </Typography>
+          <Typography variant="body1" paragraph sx={{ maxWidth: 600, mx: 'auto' }}>
+            Your privacy and security are our top priorities. We use industry-standard encryption, 
+            secure payment processing through PayPal, and never share your family data.
+          </Typography>
+          
+          <Grid container spacing={2} justifyContent="center" sx={{ mt: 3 }}>
+            <Grid item>
+              <Chip label="🔒 SSL Encrypted" variant="outlined" />
+            </Grid>
+            <Grid item>
+              <Chip label="💳 PayPal Secure" variant="outlined" />
+            </Grid>
+            <Grid item>
+              <Chip label="🛡️ GDPR Compliant" variant="outlined" />
+            </Grid>
+            <Grid item>
+              <Chip label="📧 24h Support" variant="outlined" />
+            </Grid>
           </Grid>
-        </Grid>
-      </Paper>
-      
-      <Box sx={{ mt: 8, textAlign: 'center' }}>
-        <Typography variant="h5" gutterBottom>
-          Questions about Premium?
-        </Typography>
-        <Button 
-          variant="outlined" 
-          endIcon={<ArrowIcon />}
-          onClick={() => navigate('/about')}
-        >
-          Learn More
-        </Button>
-      </Box>
-      
-      <Snackbar 
-        open={snackbar.open} 
-        autoHideDuration={6000} 
-        onClose={handleCloseSnackbar}
-      >
-        <Alert 
-          onClose={handleCloseSnackbar} 
-          severity={snackbar.severity} 
-          sx={{ width: '100%' }}
-        >
-          {snackbar.message}
+        </Paper>
+
+        {/* Contact Support */}
+        <Alert severity="info" sx={{ mt: 4, borderRadius: '12px' }}>
+          <Typography variant="body1">
+            <strong>Still have questions?</strong> Contact our support team at{' '}
+            <Button 
+              variant="text" 
+              href="mailto:support@kivity.app"
+              sx={{ textDecoration: 'underline', p: 0, minWidth: 'auto' }}
+            >
+              support@kivity.app
+            </Button>
+            {' '}for personalized assistance.
+          </Typography>
         </Alert>
-      </Snackbar>
-    </Container>
+      </Container>
+    </Box>
   );
 };
 

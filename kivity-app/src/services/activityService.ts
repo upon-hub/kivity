@@ -407,7 +407,21 @@ export const getAllAccessibleActivities = async (userId: string): Promise<Activi
         for (const childId of coParent.sharedChildren) {
           console.log(`[getAllAccessibleActivities] Fetching activities for shared child ID: ${childId} (shared via ${coParent.email})`);
           const childActivities = await getActivitiesByChild(childId);
-          allSharedActivities = allSharedActivities.concat(childActivities);
+          
+          // Mark activities as shared if they're not owned by the current user
+          const markedActivities = childActivities.map(activity => {
+            if (activity.parentId !== userId) {
+              return {
+                ...activity,
+                isShared: true,
+                sharedBy: coParent.email,
+                originalParentId: activity.parentId
+              };
+            }
+            return activity;
+          });
+          
+          allSharedActivities = allSharedActivities.concat(markedActivities);
         }
       } else {
         console.log(`[getAllAccessibleActivities] CoParent ${coParent.email} has no shared children listed.`);
@@ -423,7 +437,7 @@ export const getAllAccessibleActivities = async (userId: string): Promise<Activi
     });
 
     console.log(`[getAllAccessibleActivities] Total accessible activities for ${userProfile.email}: ${finalActivities.length} (Own: ${userActivities.length}, Shared: ${allSharedActivities.length - userActivities.filter(ua => allSharedActivities.some(sa => sa.id === ua.id)).length} unique shared). Returning.`);
-    console.log(`[getAllAccessibleActivities] Final list for ${userProfile.email}:`, JSON.stringify(finalActivities.map(a => ({id: a.id, title: a.title, parentId: a.parentId})), null, 2));
+    console.log(`[getAllAccessibleActivities] Final list for ${userProfile.email}:`, JSON.stringify(finalActivities.map(a => ({id: a.id, title: a.title, parentId: a.parentId, isShared: a.isShared, sharedBy: a.sharedBy})), null, 2));
     return finalActivities;
   } catch (error) {
     console.error('[getAllAccessibleActivities] Error:', error);

@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import AppLayout from '../components/Layout/AppLayout';
+import RequireAuth from '../components/RequireAuth';
 
 // Lazy load components
 const Landing = React.lazy(() => import('../pages/Landing'));
@@ -14,16 +15,24 @@ const Children = React.lazy(() => import('../pages/Children'));
 const Activities = React.lazy(() => import('../pages/Activities'));
 const Calendar = React.lazy(() => import('../pages/Calendar'));
 const Settings = React.lazy(() => import('../pages/Settings'));
+const NotificationSettings = React.lazy(() => import('../pages/NotificationSettings'));
+const CalendarIntegration = React.lazy(() => import('../pages/CalendarIntegration'));
 const About = React.lazy(() => import('../pages/About'));
 const Terms = React.lazy(() => import('../pages/Terms'));
 const Privacy = React.lazy(() => import('../pages/Privacy'));
 const PremiumUpgrade = React.lazy(() => import('../pages/PremiumUpgrade'));
+const PaymentHistory = React.lazy(() => import('../pages/PaymentHistory'));
 const AcceptInvitation = React.lazy(() => import('../pages/AcceptInvitation'));
 const CoParentManagement = React.lazy(() => import('../pages/CoParentManagement'));
 const DatabaseDebug = React.lazy(() => import('../pages/DatabaseDebug'));
 const DataRecoveryTool = React.lazy(() => import('../debug/DataRecoveryTool'));
 const DatabaseDebugTool = React.lazy(() => import('../debug/DatabaseDebugTool'));
 const SystemAdmin = React.lazy(() => import('../pages/SystemAdmin'));
+const PremiumSuccess = React.lazy(() => import('../pages/PremiumSuccess'));
+
+// OAuth Callback Components
+const GoogleCalendarCallback = React.lazy(() => import('../components/CalendarIntegrationCallbacks').then(module => ({ default: module.GoogleCalendarCallback })));
+const MicrosoftCalendarCallback = React.lazy(() => import('../components/CalendarIntegrationCallbacks').then(module => ({ default: module.MicrosoftCalendarCallback })));
 
 // Add props interface for AppRoutes to accept the debug component
 interface AppRoutesProps {
@@ -123,6 +132,10 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
 
+        {/* OAuth Callback Routes - Public */}
+        <Route path="/auth/google/callback" element={<GoogleCalendarCallback />} />
+        <Route path="/auth/microsoft/callback" element={<MicrosoftCalendarCallback />} />
+
         {/* Protected Routes with AppLayout */}
         <Route 
           path="/dashboard" 
@@ -185,6 +198,26 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           } 
         />
         <Route 
+          path="/notification-settings" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <NotificationSettings />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/calendar-integration" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <CalendarIntegration />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
           path="/about" 
           element={
             <ProtectedRoute>
@@ -200,6 +233,26 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             <ProtectedRoute>
               <AppLayout>
                 <PremiumUpgrade />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/premium-success" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <PremiumSuccess />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/payment-history" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <PaymentHistory />
               </AppLayout>
             </ProtectedRoute>
           } 
