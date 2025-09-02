@@ -42,6 +42,7 @@ import {
 import CalendarView from '../components/Calendar/CalendarView';
 import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import { Activity, UpdateActivityData } from '../types/activity';
@@ -414,6 +415,7 @@ const weekdays = [
 
 const Calendar: React.FC = (): React.ReactElement => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
@@ -483,7 +485,7 @@ const Calendar: React.FC = (): React.ReactElement => {
       setChildren(childrenData);
     } catch (err) {
       console.error('Error fetching calendar data:', err);
-      setError('Failed to load calendar data');
+      setError(t('calendar.errorLoading'));
     } finally {
       setLoading(false);
     }
@@ -523,9 +525,9 @@ const Calendar: React.FC = (): React.ReactElement => {
     });
   }, [activities, children]);
 
-  // Adjust activities for week offset (ONLY for weekly/monthly views)
+  // Adjust activities for week offset (ONLY for weekly view)
   const adjustedActivities: Activity[] = useMemo(() => {
-    if (activeTab !== 0 && currentWeekOffset !== 0) { // Apply week offset only if not in daily view and offset is non-zero
+    if (activeTab === 1 && currentWeekOffset !== 0) { // Apply week offset only for weekly view when offset is non-zero
       return calendarActivities.map(activity => {
         const newDate = new Date(activity.date);
         newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
@@ -535,7 +537,7 @@ const Calendar: React.FC = (): React.ReactElement => {
         };
       });
     }
-    return calendarActivities; // For daily view, or weekly/monthly with no offset, use original activities
+    return calendarActivities; // For daily, monthly, or weekly with no offset, use original activities
   }, [activeTab, currentWeekOffset, calendarActivities]);
 
   // Generate time slots based on selected period (needed for weekly view)
@@ -977,7 +979,7 @@ const Calendar: React.FC = (): React.ReactElement => {
       fetchData();
     } catch (error) {
       console.error('Error updating activity:', error);
-      setSnackbarMessage('Failed to update activity');
+      setSnackbarMessage(t('calendar.errorUpdating'));
       setSnackbarSeverity('error');
       setSnackbarOpen(true);
     }
@@ -1018,7 +1020,7 @@ const Calendar: React.FC = (): React.ReactElement => {
   };
 
   if (loading) {
-    return <Typography>Loading calendar...</Typography>;
+    return <Typography>{t('calendar.loading')}</Typography>;
   }
 
   if (error) {
@@ -1050,34 +1052,65 @@ const Calendar: React.FC = (): React.ReactElement => {
           onChange={handleTabChange}
           aria-label="calendar view"
           sx={{
-            backgroundColor: theme.palette.mode === 'dark' ? '#121212' : undefined,
+            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.1)' : 'rgba(33, 150, 243, 0.05)',
+            borderRadius: '12px',
+            padding: '4px',
             '& .MuiToggleButton-root': {
-              color: theme.palette.mode === 'dark' ? '#EAEAEA' : undefined,
-              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined,
+              color: theme.palette.mode === 'dark' ? '#EAEAEA' : 'text.primary',
+              borderColor: 'transparent',
+              borderRadius: '8px !important',
+              fontWeight: 500,
+              textTransform: 'none',
+              fontSize: '0.875rem',
+              padding: '8px 16px',
+              margin: '2px',
+              '&:hover': {
+                backgroundColor: theme.palette.mode === 'dark' 
+                  ? 'rgba(33, 150, 243, 0.2)' 
+                  : 'rgba(33, 150, 243, 0.1)',
+                borderColor: 'transparent'
+              },
               '&.Mui-selected': {
-                backgroundColor: theme.palette.mode === 'dark' ? 'rgba(144, 202, 249, 0.16)' : undefined,
-                color: theme.palette.mode === 'dark' ? '#90CAF9' : undefined
+                backgroundColor: theme.palette.primary.main,
+                color: 'white',
+                borderColor: 'transparent',
+                '&:hover': {
+                  backgroundColor: theme.palette.primary.dark,
+                  borderColor: 'transparent'
+                }
               }
             }
           }}
         >
           <ToggleButton value={0} aria-label="daily view">
-            DAILY
+            Daily
           </ToggleButton>
           <ToggleButton value={1} aria-label="weekly view">
-            WEEKLY
+            Weekly
           </ToggleButton>
           <ToggleButton value={2} aria-label="monthly view">
-            MONTHLY
+            Monthly
           </ToggleButton>
         </ToggleButtonGroup>
 
         <Box sx={{ flexGrow: 1 }} />
         
         <Button
-          variant="outlined"
+          variant="contained"
           startIcon={<PdfIcon />}
           onClick={() => setShowPDF(true)}
+          sx={{
+            borderRadius: '8px',
+            fontWeight: 500,
+            textTransform: 'none',
+            boxShadow: 'none',
+            backgroundColor: 'primary.main',
+            color: 'white',
+            '&:hover': {
+              backgroundColor: 'primary.dark',
+              boxShadow: '0 2px 8px rgba(33, 150, 243, 0.3)',
+            }
+          }}
         >
           Export PDF
         </Button>
@@ -1113,14 +1146,36 @@ const Calendar: React.FC = (): React.ReactElement => {
               gap: 2
             }}>
               <Box>
-                <Typography variant="h6" sx={{ mb: 0.5 }}>
+                <Typography variant="h6" sx={{ mb: 0.5, fontWeight: 600, color: 'primary.main' }}>
                   Activities for: {formatDate(currentDate)}
                 </Typography>
               </Box>
-              <ButtonGroup size="small" variant="outlined">
-                <Button onClick={() => navigateWeek(-1)}>{'<'}</Button>
+              <ButtonGroup 
+                size="small" 
+                variant="outlined"
+                sx={{
+                  '& .MuiButton-root': {
+                    borderRadius: '6px',
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    fontSize: '0.75rem',
+                    padding: '4px 8px',
+                    minWidth: '32px',
+                    borderColor: 'primary.main',
+                    color: 'primary.main',
+                    '&:hover': {
+                      backgroundColor: 'rgba(33, 150, 243, 0.08)',
+                      borderColor: 'primary.main',
+                    },
+                    '&:not(:last-child)': {
+                      borderRightColor: 'primary.main',
+                    }
+                  }
+                }}
+              >
+                <Button onClick={() => navigateWeek(-1)}>‹</Button>
                 <Button onClick={() => resetToCurrentWeek()}>Today</Button>
-                <Button onClick={() => navigateWeek(1)}>{'>'}</Button>
+                <Button onClick={() => navigateWeek(1)}>›</Button>
               </ButtonGroup>
             </Box>
 
@@ -1142,7 +1197,26 @@ const Calendar: React.FC = (): React.ReactElement => {
                     onClick={() => handleTimePeriodChange(period.value)}
                     color={timePeriod === period.value ? "primary" : "default"}
                     variant={timePeriod === period.value ? "filled" : "outlined"}
-                    sx={{ mb: isMobile ? 1 : 0 }}
+                    sx={{ 
+                      mb: isMobile ? 1 : 0,
+                      borderRadius: '8px',
+                      fontWeight: 500,
+                      fontSize: '0.8rem',
+                      '&.MuiChip-filled': {
+                        backgroundColor: 'primary.main',
+                        color: 'white',
+                        '&:hover': {
+                          backgroundColor: 'primary.dark',
+                        }
+                      },
+                      '&.MuiChip-outlined': {
+                        borderColor: 'primary.main',
+                        color: 'primary.main',
+                        '&:hover': {
+                          backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                        }
+                      }
+                    }}
                   />
                 ))}
               </Stack>
@@ -1261,8 +1335,20 @@ const Calendar: React.FC = (): React.ReactElement => {
                         {collapseEmpty && (
                           <Button 
                             size="small" 
-                            variant="outlined" 
-                            sx={{ mt: 1 }}
+                            variant="contained" 
+                            sx={{ 
+                              mt: 1,
+                              borderRadius: '8px',
+                              fontWeight: 500,
+                              textTransform: 'none',
+                              boxShadow: 'none',
+                              backgroundColor: 'primary.main',
+                              color: 'white',
+                              '&:hover': {
+                                backgroundColor: 'primary.dark',
+                                boxShadow: '0 2px 8px rgba(33, 150, 243, 0.3)',
+                              }
+                            }}
                             onClick={() => setCollapseEmpty(false)}
                           >
                             Show all time slots
@@ -1295,18 +1381,45 @@ const Calendar: React.FC = (): React.ReactElement => {
               gap: 2
             }}>
               <Box>
-                <Typography variant="h6" sx={{ mb: 0.5 }}>
+                <Typography variant="h6" sx={{ mb: 0.5, fontWeight: 600, color: 'primary.main' }}>
                   Weekly Schedule
                 </Typography>
-                <Typography variant="subtitle2" color="text.secondary">
+                <Typography variant="subtitle2" color="text.secondary" sx={{ fontWeight: 500 }}>
                   {getWeekDateRange()}
                 </Typography>
               </Box>
               
-              <ButtonGroup size="small" variant="outlined">
-                <Button onClick={() => navigateWeek(-1)}>Prev Week</Button>
+              <ButtonGroup 
+                size="small" 
+                variant="outlined"
+                sx={{
+                  '& .MuiButton-root': {
+                    borderRadius: '6px',
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    fontSize: '0.75rem',
+                    padding: '4px 12px',
+                    minWidth: '36px',
+                    borderColor: 'primary.main',
+                    color: 'primary.main',
+                    '&:hover': {
+                      backgroundColor: 'rgba(33, 150, 243, 0.08)',
+                      borderColor: 'primary.main',
+                    },
+                    '&:disabled': {
+                      borderColor: 'rgba(33, 150, 243, 0.3)',
+                      color: 'rgba(33, 150, 243, 0.5)',
+                      backgroundColor: 'transparent'
+                    },
+                    '&:not(:last-child)': {
+                      borderRightColor: 'primary.main',
+                    }
+                  }
+                }}
+              >
+                <Button onClick={() => navigateWeek(-1)}>‹ Prev</Button>
                 <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
-                <Button onClick={() => navigateWeek(1)}>Next Week</Button>
+                <Button onClick={() => navigateWeek(1)}>Next ›</Button>
               </ButtonGroup>
             </Box>
             
@@ -1327,7 +1440,26 @@ const Calendar: React.FC = (): React.ReactElement => {
                     onClick={() => handleTimePeriodChange(period.value)}
                     color={timePeriod === period.value ? "primary" : "default"}
                     variant={timePeriod === period.value ? "filled" : "outlined"}
-                    sx={{ mb: isMobile ? 1 : 0 }}
+                    sx={{ 
+                      mb: isMobile ? 1 : 0,
+                      borderRadius: '8px',
+                      fontWeight: 500,
+                      fontSize: '0.8rem',
+                      '&.MuiChip-filled': {
+                        backgroundColor: 'primary.main',
+                        color: 'white',
+                        '&:hover': {
+                          backgroundColor: 'primary.dark',
+                        }
+                      },
+                      '&.MuiChip-outlined': {
+                        borderColor: 'primary.main',
+                        color: 'primary.main',
+                        '&:hover': {
+                          backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                        }
+                      }
+                    }}
                   />
                 ))}
               </Stack>
@@ -1440,8 +1572,20 @@ const Calendar: React.FC = (): React.ReactElement => {
                         </Typography>
                         <Button 
                           size="small" 
-                          variant="outlined" 
-                          sx={{ mt: 1 }}
+                          variant="contained" 
+                          sx={{ 
+                            mt: 1,
+                            borderRadius: '8px',
+                            fontWeight: 500,
+                            textTransform: 'none',
+                            boxShadow: 'none',
+                            backgroundColor: 'primary.main',
+                            color: 'white',
+                            '&:hover': {
+                              backgroundColor: 'primary.dark',
+                              boxShadow: '0 2px 8px rgba(33, 150, 243, 0.3)',
+                            }
+                          }}
                           onClick={() => setCollapseEmpty(false)}
                         >
                           Show all time slots
@@ -1455,32 +1599,34 @@ const Calendar: React.FC = (): React.ReactElement => {
           </Paper>
         )}
 
-        {activeTab === 2 && (
-          <Paper sx={{
-            p: isMobile ? 1 : 2,
-            minHeight: '400px',
-            backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff',
-            boxShadow: theme.palette.mode === 'dark' 
-              ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-              : '0 4px 20px rgba(0, 0, 0, 0.05)',
-            '& .fc-theme-standard .fc-scrollgrid, & .fc-theme-standard td, & .fc-theme-standard th': {
-              borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
-            },
-            '& .fc-day': {
-              backgroundColor: theme.palette.mode === 'dark' ? '#121212' : undefined
-            },
-            '& .fc-day-other': {
-              backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : undefined
-            }
-          }}>
-            <CalendarView 
-              activities={adjustedActivities} 
-              children={children}
-              onEventClick={handleEventClick}
-              currentViewType={'dayGridMonth'}
-            />
-          </Paper>
-        )}
+        {activeTab === 2 && (() => {
+          console.log('[Calendar] Monthly view - passing calendarActivities:', calendarActivities.length, calendarActivities);
+          return (
+            <Paper sx={{
+              p: isMobile ? 1 : 2,
+              minHeight: '400px',
+              backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff',
+              boxShadow: theme.palette.mode === 'dark' 
+                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+                : '0 4px 20px rgba(0, 0, 0, 0.05)',
+              '& .fc-theme-standard .fc-scrollgrid, & .fc-theme-standard td, & .fc-theme-standard th': {
+                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
+              },
+              '& .fc-day': {
+                backgroundColor: theme.palette.mode === 'dark' ? '#121212' : undefined
+              },
+              '& .fc-day-other': {
+                backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : undefined
+              }
+            }}>
+              <CalendarView 
+                activities={calendarActivities} 
+                childProfiles={children}
+                onEventClick={handleEventClick}
+              />
+            </Paper>
+          );
+        })()}
       </Box>
 
       {/* Updated PDF Export Dialog */}

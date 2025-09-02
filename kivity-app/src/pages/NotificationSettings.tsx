@@ -35,7 +35,11 @@ import {
   Assessment as ReportIcon,
   CheckCircle as CheckIcon,
   Settings as SettingsIcon,
-  ArrowBack as BackIcon
+  ArrowBack as BackIcon,
+  CalendarMonth as CalendarIcon,
+  PhoneAndroid as MobileIcon,
+  Download as DownloadIcon,
+  Share as ShareIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -43,6 +47,8 @@ import {
   getNotificationPreferences,
   updateNotificationPreferences,
   requestNotificationPermission,
+  downloadCalendarFile,
+  createMobileCalendarShareUrl,
   type NotificationPreferences
 } from '../services/notificationService';
 import { testEmailConfiguration } from '../services/emailService';
@@ -59,7 +65,10 @@ const NotificationSettings: React.FC = () => {
     pushNotifications: false,
     reminderTiming: 30,
     conflictAlerts: true,
-    weeklyDigest: true
+    weeklyDigest: true,
+    mobileCalendarIntegration: true,
+    autoDownloadICS: false,
+    showCalendarActions: true
   });
   
   const [loading, setLoading] = useState(true);
@@ -67,59 +76,107 @@ const NotificationSettings: React.FC = () => {
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
-    severity: 'success' as 'success' | 'error' | 'info'
+    severity: 'success' as 'success' | 'error' | 'info' | 'warning'
   });
-  const [browserNotificationPermission, setBrowserNotificationPermission] = useState(Notification.permission);
+  const [browserNotificationPermission, setBrowserNotificationPermission] = useState<string>(() => {
+    // Safari/iOS compatibility check
+    if (typeof window !== 'undefined' && window.Notification && typeof window.Notification === 'function') {
+      return window.Notification.permission;
+    }
+    return 'default';
+  });
   const [testingEmail, setTestingEmail] = useState(false);
 
   // Load user preferences on mount
   useEffect(() => {
     const loadPreferences = async () => {
-      if (!user) return;
+      if (!user?.uid) {
+        setLoading(false);
+        return;
+      }
       
       try {
         setLoading(true);
+        console.log('Loading notification preferences for user:', user.uid);
+        
         const userPrefs = await getNotificationPreferences(user.uid);
+        console.log('Loaded preferences:', userPrefs);
+        
         setPreferences(userPrefs);
-      } catch (error) {
-        console.error('Error loading notification preferences:', error);
+        
         setSnackbar({
           open: true,
-          message: 'Failed to load notification settings',
-          severity: 'error'
+          message: 'Notification settings loaded successfully',
+          severity: 'success'
+        });
+      } catch (error) {
+        console.error('Error loading notification preferences:', error);
+        
+        // Set default preferences as fallback
+        setPreferences({
+          emailNotifications: true,
+          pushNotifications: false,
+          reminderTiming: 30,
+          conflictAlerts: true,
+          weeklyDigest: true,
+          mobileCalendarIntegration: true,
+          autoDownloadICS: false,
+          showCalendarActions: true
+        });
+        
+        setSnackbar({
+          open: true,
+          message: 'Using default notification settings. Some features may be limited.',
+          severity: 'warning'
         });
       } finally {
         setLoading(false);
       }
     };
 
-    loadPreferences();
-  }, [user]);
+    // Add a small delay to ensure user is fully loaded
+    const timeoutId = setTimeout(loadPreferences, 100);
+    
+    return () => clearTimeout(timeoutId);
+  }, [user?.uid]);
 
   const handlePreferenceChange = async (key: keyof NotificationPreferences, value: any) => {
-    if (!user) return;
+    if (!user?.uid) {
+      setSnackbar({
+        open: true,
+        message: 'Please log in to update settings',
+        severity: 'error'
+      });
+      return;
+    }
 
     try {
       setSaving(true);
+      console.log(`Updating ${key} to ${value} for user ${user.uid}`);
+      
+      // Optimistically update UI
       const updatedPreferences = { ...preferences, [key]: value };
       setPreferences(updatedPreferences);
       
+      // Update in database
       await updateNotificationPreferences(user.uid, { [key]: value });
       
       setSnackbar({
         open: true,
-        message: 'Settings updated successfully',
+        message: `${key.charAt(0).toUpperCase() + key.slice(1)} updated successfully`,
         severity: 'success'
       });
     } catch (error) {
       console.error('Error updating preferences:', error);
+      
+      // Revert the optimistic update
+      setPreferences(prev => ({ ...prev, [key]: typeof value === 'boolean' ? !value : prev[key] }));
+      
       setSnackbar({
         open: true,
-        message: 'Failed to update settings',
+        message: `Failed to update ${key}. Please try again.`,
         severity: 'error'
       });
-      // Revert the change
-      setPreferences(prev => ({ ...prev, [key]: !value }));
     } finally {
       setSaving(false);
     }
@@ -667,6 +724,154 @@ const NotificationSettings: React.FC = () => {
         </List>
       </Paper>
 
+      {/* Mobile Calendar Integration */}
+      <Paper sx={{
+        p: 3,
+        mb: 3,
+        borderRadius: '16px',
+        backgroundColor: isDarkMode ? '#121212' : '#ffffff',
+        boxShadow: isDarkMode
+          ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+          : '0 4px 20px rgba(0, 0, 0, 0.05)'
+      }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+          <MobileIcon sx={{ mr: 1, color: '#06B6D4' }} />
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              fontWeight: 600,
+              color: isDarkMode ? '#FFFFFF' : '#333333',
+              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+            }}
+          >
+            Mobile Calendar Integration
+          </Typography>
+        </Box>
+        
+        <Divider sx={{ mb: 2, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+        
+        <List sx={{ p: 0 }}>
+          <ListItem sx={{ px: 0, py: 1 }}>
+            <ListItemIcon>
+              <CalendarIcon sx={{ color: '#06B6D4' }} />
+            </ListItemIcon>
+            <ListItemText
+              primary={
+                <Typography 
+                  variant="body1" 
+                  sx={{ 
+                    fontWeight: 500,
+                    color: isDarkMode ? '#FFFFFF' : '#333333',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  }}
+                >
+                  Enable Mobile Calendar Features
+                </Typography>
+              }
+              secondary={
+                <Typography 
+                  variant="body2" 
+                  sx={{ 
+                    color: isDarkMode ? '#9CA3AF' : '#666666',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  }}
+                >
+                  Show calendar export and mobile sharing options
+                </Typography>
+              }
+            />
+            <Switch
+              checked={preferences.mobileCalendarIntegration}
+              onChange={(e) => handlePreferenceChange('mobileCalendarIntegration', e.target.checked)}
+              color="primary"
+              disabled={saving}
+            />
+          </ListItem>
+          
+          {preferences.mobileCalendarIntegration && (
+            <>
+              <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+              
+              <ListItem sx={{ px: 0, py: 1 }}>
+                <ListItemIcon>
+                  <DownloadIcon sx={{ color: '#10B981' }} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={
+                    <Typography 
+                      variant="body1" 
+                      sx={{ 
+                        fontWeight: 500,
+                        color: isDarkMode ? '#FFFFFF' : '#333333',
+                        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      }}
+                    >
+                      Auto-Download Calendar Files
+                    </Typography>
+                  }
+                  secondary={
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        color: isDarkMode ? '#9CA3AF' : '#666666',
+                        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      }}
+                    >
+                      Automatically download .ics files for easy mobile import
+                    </Typography>
+                  }
+                />
+                <Switch
+                  checked={preferences.autoDownloadICS}
+                  onChange={(e) => handlePreferenceChange('autoDownloadICS', e.target.checked)}
+                  color="primary"
+                  disabled={saving}
+                />
+              </ListItem>
+              
+              <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+              
+              <ListItem sx={{ px: 0, py: 1 }}>
+                <ListItemIcon>
+                  <ShareIcon sx={{ color: '#8B5CF6' }} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={
+                    <Typography 
+                      variant="body1" 
+                      sx={{ 
+                        fontWeight: 500,
+                        color: isDarkMode ? '#FFFFFF' : '#333333',
+                        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      }}
+                    >
+                      Show Calendar Actions in Notifications
+                    </Typography>
+                  }
+                  secondary={
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        color: isDarkMode ? '#9CA3AF' : '#666666',
+                        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      }}
+                    >
+                      Include "Add to Calendar" buttons in push notifications
+                    </Typography>
+                  }
+                />
+                <Switch
+                  checked={preferences.showCalendarActions}
+                  onChange={(e) => handlePreferenceChange('showCalendarActions', e.target.checked)}
+                  color="primary"
+                  disabled={saving}
+                />
+              </ListItem>
+            </>
+          )}
+        </List>
+      </Paper>
+
       {/* Status Summary */}
       <Card sx={{
         borderRadius: '16px',
@@ -733,6 +938,17 @@ const NotificationSettings: React.FC = () => {
               label={preferences.conflictAlerts ? 'Conflicts On' : 'Conflicts Off'}
               color={preferences.conflictAlerts ? 'warning' : 'default'}
               variant={preferences.conflictAlerts ? 'filled' : 'outlined'}
+              sx={{ 
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                fontWeight: 500
+              }}
+            />
+            
+            <Chip
+              icon={<MobileIcon />}
+              label={preferences.mobileCalendarIntegration ? 'Mobile Calendar On' : 'Mobile Calendar Off'}
+              color={preferences.mobileCalendarIntegration ? 'info' : 'default'}
+              variant={preferences.mobileCalendarIntegration ? 'filled' : 'outlined'}
               sx={{ 
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 500

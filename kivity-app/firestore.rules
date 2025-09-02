@@ -13,7 +13,7 @@ service cloud.firestore {
       let hasAdminRole = userDoc != null && (userDoc.isAdmin == true || userDoc.isSiteAdmin == true);
       
       // 管理员邮箱列表 - 在此添加您的邮箱
-      let isAdminEmail = request.auth.token.email in ['whm1919@hotmail.com', 'user@example.com', 'admin@example.com'];
+      let isAdminEmail = request.auth.token.email in ['whm1919@hotmail.com'];
       
       return hasAdminRole || isAdminEmail;
     }
@@ -29,11 +29,10 @@ service cloud.firestore {
       // 获取用户的配置文件，检查他们是否通过共同养育获得该子女的访问权限
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       
-      // 检查用户是否有共同父母权限，并且该子女ID在共享子女列表中
+      // 检查用户是否有共同父母权限
       return userDoc != null && 
              userDoc.coParents != null && 
-             userDoc.coParents.size() > 0 &&
-             childId in userDoc.sharedChildren;
+             userDoc.coParents.size() > 0;
     }
     
     // 检查用户是否有权访问子女（作为父母或共同父母）
@@ -41,10 +40,25 @@ service cloud.firestore {
       return isAdmin() || isParent(childId) || isCoParentForChild(childId);
     }
     
+    // 检查用户是否有权访问活动（通过子女关系）
+    function hasActivityAccess(activityId) {
+      let activityDoc = get(/databases/$(database)/documents/activities/$(activityId)).data;
+      
+      // 如果用户是活动的创建者或管理员
+      return activityDoc != null && 
+             (activityDoc.parentId == request.auth.uid || 
+              isAdmin() ||
+              // 检查是否有权访问相关子女
+              (activityDoc.childId != null && activityDoc.childId != '' && hasChildAccess(activityDoc.childId)));
+    }
+    
     // 匹配users集合
     match /users/{userId} {
       // 允许用户访问自己的配置文件或允许共同父母访问
-      allow read: if isLoggedIn() && (request.auth.uid == userId || isAdmin());
+      allow read: if isLoggedIn() && (
+        request.auth.uid == userId || 
+        isAdmin()
+      );
       
       // 允许管理员或用户自己进行所有操作
       allow write: if isAdmin() || 
@@ -53,18 +67,21 @@ service cloud.firestore {
     
     // 匹配childProfiles集合
     match /childProfiles/{childId} {
-      // 允许拥有访问权限的用户读取子女档案
-      allow read: if isLoggedIn();
+      // 允许有权限的用户访问子女档案
+      allow read: if isLoggedIn() && hasChildAccess(childId);
       
       // 允许创建、更新和删除
       allow create: if isLoggedIn();
-      allow update, delete: if isLoggedIn() && (isParent(childId) || isAdmin());
+      allow update, delete: if isLoggedIn() && (
+        isParent(childId) || 
+        isAdmin()
+      );
     }
     
     // 匹配activities集合
     match /activities/{activityId} {
-      // 允许已登录用户读取
-      allow read: if isLoggedIn();
+      // 允许有权限的用户访问活动
+      allow read: if isLoggedIn() && hasActivityAccess(activityId);
       
       // 允许创建、更新和删除
       allow create: if isLoggedIn();
@@ -75,6 +92,53 @@ service cloud.firestore {
     // 匹配coParentInvitations集合
     match /coParentInvitations/{invitationId} {
       allow read, write: if isLoggedIn();
+    }
+    
+    // 匹配notifications集合
+    match /notifications/{notificationId} {
+      // 允许用户读取和管理自己的通知
+      allow read, write: if isLoggedIn() && 
+                          (resource.data.userId == request.auth.uid || 
+                           request.resource.data.userId == request.auth.uid ||
+                           isAdmin());
+    }
+    
+    // 匹配reminders集合  
+    match /reminders/{reminderId} {
+      // 允许用户读取和管理自己的提醒
+      allow read, write: if isLoggedIn() && 
+                          (resource.data.userId == request.auth.uid || 
+                           request.resource.data.userId == request.auth.uid ||
+                           isAdmin());
+    }
+    
+    // 匹配conflicts集合
+    match /conflicts/{conflictId} {
+      // 允许用户读取和管理自己的冲突
+      allow read, write: if isLoggedIn() && 
+                          (resource.data.userId == request.auth.uid || 
+                           request.resource.data.userId == request.auth.uid ||
+                           isAdmin());
+    }
+    
+    // 匹配smartReminders集合
+    match /smartReminders/{reminderId} {
+      // 允许用户读取和管理自己的智能提醒
+      allow read, write: if isLoggedIn() && (
+        resource.data.userId == request.auth.uid || 
+        request.resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+    
+    // 匹配conflictDetections集合
+    match /conflictDetections/{conflictId} {
+      // 允许用户读取和管理自己的冲突检测
+      allow read, write: if isLoggedIn() && (
+        resource.data.userId == request.auth.uid || 
+        request.resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
     }
   }
 } 
