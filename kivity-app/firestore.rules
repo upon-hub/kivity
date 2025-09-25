@@ -80,12 +80,19 @@ service cloud.firestore {
     
     // 匹配activities集合
     match /activities/{activityId} {
-      // 允许有权限的用户访问活动
-      allow read: if isLoggedIn() && hasActivityAccess(activityId);
-      
-      // 允许创建、更新和删除
-      allow create: if isLoggedIn();
-      allow update, delete: if isLoggedIn() && 
+      // 允许用户读取自己创建的活动或管理员读取所有活动
+      // 简化规则以支持查询操作
+      allow read: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // 允许创建
+      allow create: if isLoggedIn() &&
+                    request.resource.data.parentId == request.auth.uid;
+
+      // 允许更新和删除自己的活动
+      allow update, delete: if isLoggedIn() &&
                             (resource.data.parentId == request.auth.uid || isAdmin());
     }
     
