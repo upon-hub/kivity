@@ -67,13 +67,20 @@ service cloud.firestore {
     
     // 匹配childProfiles集合
     match /childProfiles/{childId} {
-      // 允许有权限的用户访问子女档案
-      allow read: if isLoggedIn() && hasChildAccess(childId);
-      
-      // 允许创建、更新和删除
-      allow create: if isLoggedIn();
+      // 允许用户读取自己创建的子女档案或管理员读取所有档案
+      // 简化规则以支持查询操作
+      allow read: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // 允许创建子女档案
+      allow create: if isLoggedIn() &&
+                    request.resource.data.parentId == request.auth.uid;
+
+      // 允许更新和删除自己的子女档案
       allow update, delete: if isLoggedIn() && (
-        isParent(childId) || 
+        resource.data.parentId == request.auth.uid ||
         isAdmin()
       );
     }

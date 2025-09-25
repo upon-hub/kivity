@@ -24,20 +24,48 @@ const ACTIVITIES_COLLECTION = 'activities';
  */
 const docToChild = (doc: any): Child => {
   const data = doc.data();
+
+  // Sanitize data from Firestore
+  const name = typeof data?.name === 'string' ? data.name.trim() : '';
+  const parentId = typeof data?.parentId === 'string' ? data.parentId.trim() : '';
+  const school = typeof data?.school === 'string' ? data.school.trim() : '';
+  const notes = typeof data?.notes === 'string' ? data.notes.trim() : '';
+  const gender = ['male', 'female', 'other'].includes(data?.gender) ? data.gender : 'other';
+
+  // Validate age
+  let age: number | undefined;
+  if (data?.age !== undefined && data?.age !== null) {
+    const ageNum = Number(data.age);
+    if (!isNaN(ageNum) && ageNum > 0 && ageNum <= 150) {
+      age = Math.floor(ageNum);
+    }
+  }
+
+  // Validate color codes
+  const colorCode = typeof data?.colorCode === 'string' && data.colorCode.match(/^#[0-9A-Fa-f]{6}$/)
+    ? data.colorCode : '#1976d2';
+  const color = typeof data?.color === 'string' && data.color.match(/^#[0-9A-Fa-f]{6}$/)
+    ? data.color : colorCode;
+
+  // Sanitize interests array
+  const interests = Array.isArray(data?.interests)
+    ? data.interests.filter(interest => typeof interest === 'string' && interest.trim() !== '')
+    : [];
+
   return {
-    id: doc.id,
-    name: data?.name || '',
-    parentId: data?.parentId || '',
-    age: data?.age,
-    gender: data?.gender,
-    school: data?.school || '',
-    grade: data?.grade,
-    interests: data?.interests || [],
-    notes: data?.notes || '',
-    colorCode: data?.colorCode || '#1976d2',
-    color: data?.color || '#1976d2',
-    createdAt: data?.createdAt || new Date().toISOString(),
-    updatedAt: data?.updatedAt || new Date().toISOString()
+    id: doc.id || '',
+    name,
+    parentId,
+    age,
+    gender,
+    school,
+    grade: data?.grade || '',
+    interests,
+    notes,
+    colorCode,
+    color,
+    createdAt: typeof data?.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
+    updatedAt: typeof data?.updatedAt === 'string' ? data.updatedAt : new Date().toISOString()
   };
 };
 
@@ -49,17 +77,56 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
     console.log('Creating child profile with data:', JSON.stringify(childData));
     console.log('Using user ID:', userId);
     
-    // Validate required fields
-    if (!userId) {
-      throw new Error('Cannot create child: User ID is required');
+    // Validate and sanitize required fields
+    if (!userId || typeof userId !== 'string') {
+      throw new Error('Cannot create child: Valid user ID is required');
     }
-    
-    if (!childData.name) {
+
+    if (!childData.name || typeof childData.name !== 'string') {
       throw new Error('Cannot create child: Child name is required');
+    }
+
+    // Sanitize and validate all fields
+    const sanitizedName = childData.name.trim();
+    if (!sanitizedName) {
+      throw new Error('Cannot create child: Child name cannot be empty');
+    }
+
+    if (sanitizedName.length > 100) {
+      throw new Error('Cannot create child: Name cannot exceed 100 characters');
+    }
+
+    // Sanitize other fields
+    const cleanedChildData = {
+      ...childData,
+      name: sanitizedName,
+      school: typeof childData.school === 'string' ? childData.school.trim() : '',
+      notes: typeof childData.notes === 'string' ? childData.notes.trim() : '',
+      gender: ['male', 'female', 'other'].includes(childData.gender as string) ? childData.gender : 'other',
+      colorCode: typeof childData.colorCode === 'string' && childData.colorCode.match(/^#[0-9A-Fa-f]{6}$/) ? childData.colorCode : '#1976d2'
+    };
+
+    // Validate and clean up age field
+    if (childData.age !== undefined) {
+      const age = Number(childData.age);
+      if (isNaN(age) || age <= 0 || age > 150) {
+        delete cleanedChildData.age; // Remove invalid ages
+      } else {
+        cleanedChildData.age = Math.floor(age); // Ensure it's an integer
+      }
+    }
+
+    // Validate grade if provided
+    if (childData.grade !== undefined && childData.grade !== null && childData.grade !== '') {
+      const gradeStr = String(childData.grade).trim();
+      if (gradeStr.length > 20) {
+        throw new Error('Cannot create child: Grade field too long');
+      }
+      cleanedChildData.grade = gradeStr;
     }
     
     const childProfile = {
-      ...childData,
+      ...cleanedChildData,
       parentId: userId,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
@@ -220,13 +287,67 @@ export const getChildProfile = async (id: string): Promise<Child | null> => {
  */
 export const updateChildProfile = async (id: string, data: UpdateChildProfileData): Promise<void> => {
   try {
+    // Clean up age field - remove if 0 or undefined
+    const cleanedData = { ...data };
+    if (!cleanedData.age || cleanedData.age <= 0) {
+      delete cleanedData.age;
+    }
+    
     const docRef = doc(db, CHILD_PROFILES_COLLECTION, id);
     await updateDoc(docRef, {
-      ...data,
+      ...cleanedData,
       updatedAt: new Date().toISOString()
     });
   } catch (error) {
     console.error('Error updating child profile:', error);
+    throw error;
+  }
+};
+
+/**
+ * Check if a child has any associated activities
+ */
+export const checkChildHasActivities = async (childId: string): Promise<{ hasActivities: boolean; activityCount: number; activities: any[] }> => {
+  try {
+    console.log(`[CHECK] Checking activities for child ${childId}`);
+    
+    // Find activities where this child is the primary childId
+    const activitiesRefPrimary = collection(db, ACTIVITIES_COLLECTION);
+    const queryPrimary = query(activitiesRefPrimary, where("childId", "==", childId));
+    const primarySnap = await getDocs(queryPrimary);
+    
+    // Find activities where this child is in the children array
+    const activitiesRefMulti = collection(db, ACTIVITIES_COLLECTION);
+    const queryMulti = query(activitiesRefMulti, where("children", "array-contains", childId));
+    const multiSnap = await getDocs(queryMulti);
+    
+    // Combine results and remove duplicates
+    const allActivityIds = new Set();
+    const activities: any[] = [];
+    
+    primarySnap.forEach(doc => {
+      if (!allActivityIds.has(doc.id)) {
+        allActivityIds.add(doc.id);
+        activities.push({ id: doc.id, ...doc.data() });
+      }
+    });
+    
+    multiSnap.forEach(doc => {
+      if (!allActivityIds.has(doc.id)) {
+        allActivityIds.add(doc.id);
+        activities.push({ id: doc.id, ...doc.data() });
+      }
+    });
+    
+    console.log(`[CHECK] Found ${activities.length} activities for child ${childId}`);
+    
+    return {
+      hasActivities: activities.length > 0,
+      activityCount: activities.length,
+      activities
+    };
+  } catch (error) {
+    console.error('[CHECK] Error checking child activities:', error);
     throw error;
   }
 };
@@ -258,7 +379,7 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
       isOwner: childData.parentId === userId
     });
     
-    // Verify that the current user is the parent
+    // Verify that the current user is the parent of the child
     if (childData.parentId !== userId) {
       console.error(`[DELETE] Permission denied. User ${userId} is not the parent of child ${id} (parent is ${childData.parentId})`);
       throw new Error('You do not have permission to delete this child profile');
@@ -323,13 +444,9 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
         };
         batch.update(activityRef, updates);
       } else {
-        // This was a single-child activity, mark it as having no child
-        console.log(`[DELETE] Activity ${activityDoc.id} had only this child, marking as Unknown Child`);
-        batch.update(activityRef, { 
-          childId: '',
-          childName: 'Unknown Child',
-          updatedAt: new Date().toISOString() 
-        });
+        // This was a single-child activity, delete it completely to avoid orphaned activities
+        console.log(`[DELETE] Activity ${activityDoc.id} had only this child, deleting activity completely`);
+        batch.delete(activityRef);
       }
     });
     
@@ -423,53 +540,6 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
     }
     
     console.log(`User profile found: ${userProfile.email}`);
-    
-    // Special handling for the test user accounts
-    if (userProfile.email === 'onfunday@gmail.com' || userProfile.email === 'whm1919@hotmail.com') {
-      const otherEmail = userProfile.email === 'onfunday@gmail.com' ? 'whm1919@hotmail.com' : 'onfunday@gmail.com';
-      console.log(`Special handling for test user: ${userProfile.email}, looking for co-parent: ${otherEmail}`);
-      
-      // Find the other user
-      const usersRef = collection(db, 'users');
-      const otherUserQuery = query(usersRef, where('email', '==', otherEmail));
-      const otherUserSnapshot = await getDocs(otherUserQuery);
-      
-      if (!otherUserSnapshot.empty) {
-        const otherUserId = otherUserSnapshot.docs[0].id;
-        console.log(`Found other test user with ID: ${otherUserId}`);
-        
-        // Get children from the other user
-        const otherChildrenQuery = query(collection(db, CHILD_PROFILES_COLLECTION), where('parentId', '==', otherUserId));
-        const otherChildrenSnapshot = await getDocs(otherChildrenQuery);
-        
-        // Convert to Child objects and filter out invalid children
-        const sharedChildren = otherChildrenSnapshot.docs
-          .map(doc => {
-            const data = doc.data();
-            if (!data || !data.name || data.name === 'Child') {
-              console.log(`Skipping invalid child ${doc.id}`);
-              return null;
-            }
-            return docToChild(doc);
-          })
-          .filter(child => child !== null) as Child[];
-        
-        console.log(`Found ${sharedChildren.length} valid shared children from co-parent ${otherEmail}`);
-        
-        // Combine own and shared children, avoiding duplicates
-        const allChildren = [...ownChildren];
-        sharedChildren.forEach(sharedChild => {
-          if (!allChildren.some(child => child.id === sharedChild.id)) {
-            allChildren.push(sharedChild);
-          }
-        });
-        
-        console.log(`Total accessible children for ${userProfile.email}: ${allChildren.length}`);
-        return allChildren;
-      }
-    }
-    
-    // Regular handling for co-parents
     // Check if user has coParents
     if (!userProfile.coParents || !Array.isArray(userProfile.coParents) || userProfile.coParents.length === 0) {
       console.log(`[getAllAccessibleChildProfiles] No co-parents found for user ${userProfile.email}, returning only own children:`, ownChildren.map(c => c.id));
