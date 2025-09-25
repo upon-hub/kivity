@@ -55,33 +55,53 @@ const getCurrentTime = (): string => {
   return `${hours}:${minutes}`;
 };
 
+// Sanitize and format date for input field
 const formatDateForInput = (dateStr: string): string => {
-  if (!dateStr) return '';
-  
+  if (!dateStr || typeof dateStr !== 'string') {
+    return getCurrentDate();
+  }
+
+  const cleanDateStr = dateStr.trim();
+  if (!cleanDateStr) {
+    return getCurrentDate();
+  }
+
   try {
-    // Handle different date formats
     let date: Date;
-    
-    if (dateStr.includes('/')) {
-      // Format: MM/DD/YYYY or DD/MM/YYYY
-      const parts = dateStr.split('/');
-      if (parts.length === 3) {
-        // Assume MM/DD/YYYY format
-        date = new Date(parseInt(parts[2]), parseInt(parts[0]) - 1, parseInt(parts[1]));
-      } else {
-        date = new Date(dateStr);
+
+    // Handle YYYY-MM-DD format (preferred for HTML date inputs)
+    if (cleanDateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      const [year, month, day] = cleanDateStr.split('-').map(p => parseInt(p, 10));
+      if (year > 1900 && year < 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        return cleanDateStr; // Already in correct format
       }
-    } else if (dateStr.includes('-')) {
-      // Format: YYYY-MM-DD
-      date = new Date(dateStr);
-    } else {
-      date = new Date(dateStr);
     }
-    
+
+    // Handle MM/DD/YYYY or DD/MM/YYYY formats
+    if (cleanDateStr.includes('/')) {
+      const parts = cleanDateStr.split('/');
+      if (parts.length === 3) {
+        const [part1, part2, part3] = parts.map(p => parseInt(p.trim(), 10));
+        // Assume MM/DD/YYYY format for now (can be made configurable)
+        if (part3 > 1900 && part3 < 2100 && part1 >= 1 && part1 <= 12 && part2 >= 1 && part2 <= 31) {
+          date = new Date(part3, part1 - 1, part2);
+        } else {
+          throw new Error('Invalid date parts');
+        }
+      } else {
+        throw new Error('Invalid date format');
+      }
+    } else {
+      // Try to parse as-is
+      date = new Date(cleanDateStr);
+    }
+
     if (isNaN(date.getTime())) {
+      console.warn('Failed to parse date:', cleanDateStr);
       return getCurrentDate();
     }
-    
+
+    // Format to YYYY-MM-DD
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
@@ -113,15 +133,37 @@ const formatDateForDisplay = (dateStr: string): string => {
   }
 };
 
+// Normalize date to YYYY-MM-DD format with validation
 const normalizeDate = (dateStr: string): string => {
-  if (!dateStr) return '';
-  
+  if (!dateStr || typeof dateStr !== 'string') {
+    return '';
+  }
+
+  const cleanDateStr = dateStr.trim();
+  if (!cleanDateStr) {
+    return '';
+  }
+
   try {
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) {
-      return dateStr;
+    // If already in YYYY-MM-DD format and valid, return as-is
+    if (cleanDateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      const [year, month, day] = cleanDateStr.split('-').map(p => parseInt(p, 10));
+      if (year > 1900 && year < 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        // Validate the actual date
+        const testDate = new Date(year, month - 1, day);
+        if (testDate.getFullYear() === year && testDate.getMonth() === month - 1 && testDate.getDate() === day) {
+          return cleanDateStr;
+        }
+      }
     }
-    
+
+    // Parse and normalize
+    const date = new Date(cleanDateStr);
+    if (isNaN(date.getTime())) {
+      console.warn('Invalid date for normalization:', cleanDateStr);
+      return cleanDateStr; // Return original if parsing fails
+    }
+
     // Return in YYYY-MM-DD format
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -129,7 +171,7 @@ const normalizeDate = (dateStr: string): string => {
     return `${year}-${month}-${day}`;
   } catch (error) {
     console.error('Date normalization error:', error);
-    return dateStr;
+    return cleanDateStr; // Return original on error
   }
 };
 
@@ -193,55 +235,100 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
     }
   }, [activity.recurrence]);
 
+  // Sanitize day selection
   const handleDayToggle = (day: string) => {
-    const newSelectedDays = selectedDays.includes(day)
-      ? selectedDays.filter(d => d !== day)
-      : [...selectedDays, day];
-    
+    if (!day || typeof day !== 'string') {
+      console.error('Invalid day for toggle:', day);
+      return;
+    }
+
+    const sanitizedDay = day.toLowerCase().trim();
+    const validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
+    if (!validDays.includes(sanitizedDay)) {
+      console.error('Invalid day name:', day);
+      return;
+    }
+
+    const newSelectedDays = selectedDays.includes(sanitizedDay)
+      ? selectedDays.filter(d => d !== sanitizedDay)
+      : [...selectedDays, sanitizedDay];
+
     setSelectedDays(newSelectedDays);
-    
+
     try {
-      const currentRecurrence = activity.recurrence 
+      const currentRecurrence = activity.recurrence
         ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
         : { pattern: 'weekly', days: [], interval: 1, endDate: '' };
-      
+
       const updatedRecurrence = {
         ...currentRecurrence,
-        days: newSelectedDays
+        days: newSelectedDays.filter(d => validDays.includes(d)) // Additional sanitization
       };
-      
+
       handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
-      onToggleDay(day);
+      onToggleDay(sanitizedDay);
     } catch (error) {
       console.error('Error updating recurrence days:', error);
     }
   };
 
+  // Sanitize recurrence pattern change
   const handleRecurrencePatternChange = (pattern: string) => {
+    if (!pattern || typeof pattern !== 'string') {
+      console.error('Invalid pattern:', pattern);
+      return;
+    }
+
+    const validPatterns = ['daily', 'weekly', 'monthly'];
+    const sanitizedPattern = pattern.toLowerCase().trim();
+
+    if (!validPatterns.includes(sanitizedPattern)) {
+      console.error('Invalid recurrence pattern:', pattern);
+      return;
+    }
+
     try {
-      const currentRecurrence = activity.recurrence 
+      const currentRecurrence = activity.recurrence
         ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
         : { pattern: 'weekly', days: [], interval: 1, endDate: '' };
-      
+
       const updatedRecurrence = {
         ...currentRecurrence,
-        pattern: pattern as 'daily' | 'weekly' | 'monthly'
+        pattern: sanitizedPattern as 'daily' | 'weekly' | 'monthly',
+        // Reset days for daily/monthly patterns
+        days: sanitizedPattern === 'weekly' ? (currentRecurrence.days || []) : []
       };
-      
+
       handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
-      onRecurrencePatternChange(pattern as 'daily' | 'weekly' | 'monthly');
+      onRecurrencePatternChange(sanitizedPattern as 'daily' | 'weekly' | 'monthly');
     } catch (error) {
       console.error('Error updating recurrence pattern:', error);
     }
   };
 
+  // Sanitize child selection
   const handleSelectChild = (childId: string) => {
+    if (!childId || typeof childId !== 'string') {
+      console.error('Invalid child ID:', childId);
+      return;
+    }
+
+    const sanitizedChildId = childId.trim();
+    if (!sanitizedChildId) {
+      console.error('Empty child ID after sanitization');
+      return;
+    }
+
     const currentChildren = Array.isArray(activity.children) ? activity.children : [];
-    const newChildren = currentChildren.includes(childId)
-      ? currentChildren.filter(id => id !== childId)
-      : [...currentChildren, childId];
-    
-    handleSelectChange('children', newChildren);
+    const newChildren = currentChildren.includes(sanitizedChildId)
+      ? currentChildren.filter(id => id !== sanitizedChildId)
+      : [...currentChildren, sanitizedChildId];
+
+    // Ensure we don't have duplicates and all are valid strings
+    const sanitizedChildren = [...new Set(newChildren.filter(id => id && typeof id === 'string' && id.trim() !== ''))];
+
+    handleSelectChange('children', sanitizedChildren);
   };
 
   return (

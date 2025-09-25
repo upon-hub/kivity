@@ -147,15 +147,16 @@ try {
   // Create fallback objects to prevent app crashes
   app = {
     name: 'fallback-app',
-    options: firebaseConfig
-  };
+    options: firebaseConfig,
+    automaticDataCollectionEnabled: false
+  } as any;
   
   auth = {
     currentUser: null,
     onAuthStateChanged: () => () => {},
     signInWithEmailAndPassword: () => Promise.reject(new Error('Firebase not available')),
     signOut: () => Promise.resolve()
-  };
+  } as any;
   
   db = {
     collection: () => ({
@@ -167,10 +168,10 @@ try {
         delete: () => Promise.reject(new Error('Firebase not available'))
       })
     })
-  };
+  } as any;
   
   // Log error instead of showing overlay (web version doesn't need fullscreen error)
-  console.error('Firebase connection issue:', error);
+  console.error('Firebase connection issue:', initError);
 }
 
 // Initialize Firebase Functions

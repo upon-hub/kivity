@@ -27,7 +27,11 @@ const CoParentManagement = React.lazy(() => import('../pages/CoParentManagement'
 const DatabaseDebug = React.lazy(() => import('../pages/DatabaseDebug'));
 const DataRecoveryTool = React.lazy(() => import('../debug/DataRecoveryTool'));
 const DatabaseDebugTool = React.lazy(() => import('../debug/DatabaseDebugTool'));
+const SafariDebugTool = React.lazy(() => import('../debug/SafariDebugTool'));
 const SystemAdmin = React.lazy(() => import('../pages/SystemAdmin'));
+const AdminTools = React.lazy(() => import('../pages/AdminTools'));
+const AdminDebug = React.lazy(() => import('../pages/AdminDebug'));
+const AdminPortal = React.lazy(() => import('../pages/AdminPortal'));
 const PremiumSuccess = React.lazy(() => import('../pages/PremiumSuccess'));
 
 // OAuth Callback Components
@@ -36,7 +40,7 @@ const MicrosoftCalendarCallback = React.lazy(() => import('../components/Calenda
 
 // Add props interface for AppRoutes to accept the debug component
 interface AppRoutesProps {
-  debugComponent?: React.ComponentType;
+  debugComponent?: React.ComponentType | null;
 }
 
 // Protected Route wrapper
@@ -78,16 +82,38 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent }) => {
-  // Add a fallback for lazy loading
+  // Optimized loading fallback
   const fallback = (
     <div style={{ 
       display: 'flex', 
+      flexDirection: 'column',
       justifyContent: 'center', 
       alignItems: 'center', 
-      height: '100vh', 
-      fontSize: '1.5rem' 
+      height: '100vh',
+      backgroundColor: '#f5f5f5',
+      gap: '16px'
     }}>
-      Loading...
+      <div style={{
+        width: '32px',
+        height: '32px',
+        border: '3px solid #e0e0e0',
+        borderTop: '3px solid #06B6D4',
+        borderRadius: '50%',
+        animation: 'spin 1s linear infinite'
+      }} />
+      <div style={{ 
+        fontSize: '14px',
+        color: '#666',
+        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+      }}>
+        Loading...
+      </div>
+      <style>{`
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 
@@ -311,6 +337,12 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             </ProtectedRoute>
           } 
         />
+        
+        {/* Safari Debug Tool Route - Public access for troubleshooting */}
+        <Route 
+          path="/debug-safari" 
+          element={<SafariDebugTool />} 
+        />
 
         {/* System Admin Route - Should be protected by admin role in a real app */}
         <Route 
@@ -319,6 +351,36 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             <ProtectedRoute>
               <AppLayout>
                 <SystemAdmin />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Admin Tools Route - Redirect to Admin Portal */}
+        <Route 
+          path="/admin-tools" 
+          element={<Navigate to="/admin-portal" replace />}
+        />
+
+        {/* Admin Debug Route - Less restrictive for troubleshooting */}
+        <Route 
+          path="/admin-debug" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <AdminDebug />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+
+        {/* Admin Portal Route - Comprehensive administration portal */}
+        <Route 
+          path="/admin-portal" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <AdminPortal />
               </AppLayout>
             </ProtectedRoute>
           } 

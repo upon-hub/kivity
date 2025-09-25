@@ -75,6 +75,7 @@ import {
   createSmartReminders,
   scheduleActivityReminder
 } from '../services/notificationService';
+import { useLanguage } from '../contexts/LanguageContext';
 import { Child } from '../types/child';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 import { deepOrange, deepPurple, blue, pink, green, red, amber, teal, indigo } from '@mui/material/colors';
@@ -92,19 +93,67 @@ interface ActivityState extends Activity {
   recurrenceDays?: string[];
 }
 
-// Utility functions
+// Utility functions with improved validation
 const formatDateForInput = (dateStr: string) => {
-  if (!dateStr) return getCurrentDate();
-  
-  // If date is already in YYYY-MM-DD format, return as is
-  if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-    return dateStr;
+  if (!dateStr || typeof dateStr !== 'string') {
+    return getCurrentDate();
   }
-  
+
+  const cleanDateStr = dateStr.trim();
+  if (!cleanDateStr) {
+    return getCurrentDate();
+  }
+
+  // If date is already in YYYY-MM-DD format and valid, return as is
+  if (cleanDateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+    const [year, month, day] = cleanDateStr.split('-').map(p => parseInt(p, 10));
+    if (year > 1900 && year < 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return cleanDateStr;
+    }
+  }
+
   try {
-    // Convert from DD/MM/YYYY to YYYY-MM-DD
-    const [day, month, year] = dateStr.split('/');
-    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    // Handle various formats
+    if (cleanDateStr.includes('/')) {
+      const parts = cleanDateStr.split('/');
+      if (parts.length === 3) {
+        // Try DD/MM/YYYY first, then MM/DD/YYYY
+        const [part1, part2, part3] = parts.map(p => parseInt(p.trim(), 10));
+        let year, month, day;
+
+        // Determine format based on values
+        if (part3 > 31) {
+          // Third part is year
+          year = part3;
+          if (part1 > 12) {
+            // DD/MM/YYYY
+            day = part1;
+            month = part2;
+          } else {
+            // MM/DD/YYYY
+            month = part1;
+            day = part2;
+          }
+        } else {
+          throw new Error('Ambiguous date format');
+        }
+
+        if (year > 1900 && year < 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        }
+      }
+    }
+
+    // Fallback: try to parse as Date
+    const date = new Date(cleanDateStr);
+    if (!isNaN(date.getTime())) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    throw new Error('Unable to parse date');
   } catch (e) {
     console.error('Error formatting date for input:', e);
     return getCurrentDate();
@@ -229,6 +278,7 @@ const getActivityEmoji = (title: string): string => {
 
 const Activities: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
@@ -305,13 +355,17 @@ const Activities: React.FC = () => {
         getAllAccessibleChildProfiles(user.uid)
       ]);
       
-      setActivities(fetchedActivities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || (b.startTime || '').localeCompare(a.startTime || '')));
-      setChildren(fetchedChildren);
+      // Ensure fetchedActivities is always an array before sorting
+      const safeActivities = Array.isArray(fetchedActivities) ? fetchedActivities : [];
+      const safeChildren = Array.isArray(fetchedChildren) ? fetchedChildren : [];
+      
+      setActivities(safeActivities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || (b.startTime || '').localeCompare(a.startTime || '')));
+      setChildren(safeChildren);
 
-      if (fetchedActivities.length === 0) {
-        setSnackbar({ open: true, message: 'No activities found. Add an activity to get started!', severity: 'info' });
+      if (safeActivities.length === 0) {
+        setSnackbar({ open: true, message: t('activities.noActivities'), severity: 'info' });
       }
-      if (fetchedChildren.length === 0 && fetchedActivities.length > 0) {
+      if (safeChildren.length === 0 && safeActivities.length > 0) {
         // This case implies activities exist but no children are accessible to link them to,
         // which might happen for a co-parent if no children are shared yet or if primary parent has no children.
         // Or, if activities were created for children that are now deleted/inaccessible.
@@ -331,9 +385,9 @@ const Activities: React.FC = () => {
     fetchData();
   }, [user]);
 
-  // Log the children array to inspect its order and content
+  // Children state tracking (optimized)
   useEffect(() => {
-    console.log('[ActivitiesPage] Children state updated:', JSON.stringify(children.map(c => ({ id: c.id, name: c.name, parentId: c.parentId }))));
+    // Children state updated - no logging needed in production
   }, [children]);
 
   const handleFilterClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -345,9 +399,8 @@ const Activities: React.FC = () => {
   };
 
   const handleFilterSelect = (childId: string | undefined) => {
-    console.log(`[ActivitiesPage] handleFilterSelect: childId selected: ${childId}`);
     setSelectedFilter(childId || 'all');
-    setFilterAnchorEl(null); // Corrected: Close the filter menu after selection
+    setFilterAnchorEl(null); // Close the filter menu after selection
   };
 
   const handleAddDialogOpen = () => {
@@ -404,42 +457,88 @@ const Activities: React.FC = () => {
     setOpenEditDialog(false);
   };
 
+  // Sanitized input change handler
   const handleInputChange = (name: string, value: string) => {
     console.log(`INPUT CHANGE: ${name} = ${value}`);
-    
+
+    if (!name || typeof name !== 'string') {
+      console.error('Invalid field name:', name);
+      return;
+    }
+
+    if (value === undefined || value === null) {
+      value = '';
+    }
+
     if (name === 'recurrence') {
       try {
-        const recurrenceValue = value === 'null' ? null : JSON.parse(value);
+        const recurrenceValue = value === 'null' || value === '' ? null : JSON.parse(value);
         console.log(`Parsed recurrence:`, recurrenceValue);
-        
+
+        let sanitizedRecurrence: { pattern: 'daily' | 'weekly' | 'monthly'; days: string[]; interval: number; endDate: string } | null = null;
+        if (recurrenceValue && typeof recurrenceValue === 'object') {
+          const validPatterns: ('daily' | 'weekly' | 'monthly')[] = ['daily', 'weekly', 'monthly'];
+          const pattern = validPatterns.includes(recurrenceValue.pattern) ? recurrenceValue.pattern : 'weekly';
+          const days = Array.isArray(recurrenceValue.days)
+            ? recurrenceValue.days.filter((day: any) => typeof day === 'string' && day.trim() !== '')
+            : [];
+          const interval = typeof recurrenceValue.interval === 'number' && recurrenceValue.interval > 0
+            ? recurrenceValue.interval : 1;
+          const endDate = typeof recurrenceValue.endDate === 'string' ? recurrenceValue.endDate.trim() : '';
+
+          sanitizedRecurrence = { pattern, days, interval, endDate };
+        }
+
         setCurrentActivity((prev: ActivityState) => ({
           ...prev,
-          recurrence: recurrenceValue ? {
-            pattern: recurrenceValue.pattern as 'daily' | 'weekly' | 'monthly',
-            days: Array.isArray(recurrenceValue.days) ? recurrenceValue.days : [],
-            interval: recurrenceValue.interval || 1,
-            endDate: recurrenceValue.endDate || ''
-          } : null
+          recurrence: sanitizedRecurrence
         }));
       } catch (error) {
         console.error('Error parsing recurrence JSON:', error);
+        setCurrentActivity((prev: ActivityState) => ({
+          ...prev,
+          recurrence: null
+        }));
       }
     } else if (name === 'date') {
-      console.log(`Setting date to: ${value}`);
+      const sanitizedDate = typeof value === 'string' ? value.trim() : '';
+      console.log(`Setting date to: ${sanitizedDate}`);
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
-        date: value
+        date: sanitizedDate
       }));
     } else if (name === 'location') {
-      console.log(`Setting location to: ${value}`);
+      const sanitizedLocation = typeof value === 'string' ? value.trim() : '';
+      console.log(`Setting location to: ${sanitizedLocation}`);
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
-        location: value
+        location: sanitizedLocation
+      }));
+    } else if (name === 'title') {
+      const sanitizedTitle = typeof value === 'string' ? value.trim() : '';
+      setCurrentActivity((prev: ActivityState) => ({
+        ...prev,
+        title: sanitizedTitle
+      }));
+    } else if (name === 'startTime' || name === 'endTime') {
+      // Validate time format (HH:MM)
+      const sanitizedTime = typeof value === 'string' ? value.trim() : '';
+      if (sanitizedTime === '' || sanitizedTime.match(/^\d{2}:\d{2}$/)) {
+        setCurrentActivity((prev: ActivityState) => ({
+          ...prev,
+          [name]: sanitizedTime
+        }));
+      }
+    } else if (name === 'notes') {
+      const sanitizedNotes = typeof value === 'string' ? value.trim() : '';
+      setCurrentActivity((prev: ActivityState) => ({
+        ...prev,
+        notes: sanitizedNotes
       }));
     } else if (name === 'isRecurring' || name === 'recurring') {
-      const boolValue = value.toLowerCase() === 'true';
+      const boolValue = typeof value === 'string' ? value.toLowerCase() === 'true' : Boolean(value);
       console.log(`Setting ${name} to: ${boolValue}`);
-      
+
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
         isRecurring: boolValue,
@@ -452,24 +551,40 @@ const Activities: React.FC = () => {
         } : null
       }));
     } else {
+      // Generic handler for other fields
+      const sanitizedValue = typeof value === 'string' ? value.trim() : String(value);
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
-        [name]: value
+        [name]: sanitizedValue
       }));
     }
   };
 
+  // Sanitized select change handler
   const handleSelectChange = (name: string, value: any) => {
     console.log(`Select change: ${name} = ${value}`);
+
+    if (!name || typeof name !== 'string') {
+      console.error('Invalid field name for select:', name);
+      return;
+    }
+
     if (name === 'children') {
+      // Sanitize children array
+      const sanitizedChildren = Array.isArray(value)
+        ? value.filter(id => id && typeof id === 'string' && id.trim() !== '')
+        : [];
+
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
-        children: Array.isArray(value) ? value : []
+        children: sanitizedChildren
       }));
     } else {
+      // Generic handler with basic sanitization
+      const sanitizedValue = typeof value === 'string' ? value.trim() : value;
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
-        [name]: value
+        [name]: sanitizedValue
       }));
     }
   };
@@ -481,6 +596,26 @@ const Activities: React.FC = () => {
   const handleAddActivity = async () => {
     if (!user) {
       console.log('Activities: Cannot add activity - no user logged in');
+      return;
+    }
+
+    // Validate required fields
+    if (!currentActivity.title?.trim()) {
+      setSnackbar({
+        open: true,
+        message: 'Please enter an activity title',
+        severity: 'error'
+      });
+      return;
+    }
+
+    const activityChildren = Array.isArray(currentActivity.children) ? currentActivity.children : [];
+    if (activityChildren.length === 0) {
+      setSnackbar({
+        open: true,
+        message: 'Please select at least one child for this activity',
+        severity: 'error'
+      });
       return;
     }
 
@@ -568,7 +703,7 @@ const Activities: React.FC = () => {
       const updatedActivities = await getAllAccessibleActivities(user.uid);
       setActivities(updatedActivities || []);
       
-      setSnackbar({ open: true, message: 'Activity added successfully!', severity: 'success' });
+      setSnackbar({ open: true, message: t('activities.activityAdded'), severity: 'success' });
     } catch (error) {
       console.error('Activities: Error adding activity:', error);
       setSnackbar({ 
@@ -656,7 +791,7 @@ const Activities: React.FC = () => {
       const updatedActivities = await getAllAccessibleActivities(user.uid);
       setActivities(updatedActivities || []);
       
-      setSnackbar({ open: true, message: 'Activity updated successfully!', severity: 'success' });
+      setSnackbar({ open: true, message: t('activities.activityUpdated'), severity: 'success' });
     } catch (error) {
       console.error('Error updating activity:', error);
       setSnackbar({ 
@@ -681,10 +816,10 @@ const Activities: React.FC = () => {
       setLoading(true);
       await deleteActivity(activityToDelete);
       setActivities(activities.filter(activity => activity.id !== activityToDelete));
-      setSnackbar({ open: true, message: 'Activity removed successfully!', severity: 'success' });
+      setSnackbar({ open: true, message: t('activities.activityDeleted'), severity: 'success' });
     } catch (error) {
       console.error('Error deleting activity:', error);
-      setSnackbar({ open: true, message: 'Failed to delete activity. Please try again.', severity: 'error' });
+      setSnackbar({ open: true, message: t('activities.errorDeleting'), severity: 'error' });
     } finally {
       setLoading(false);
       setDeleteDialogOpen(false);
@@ -694,6 +829,56 @@ const Activities: React.FC = () => {
 
   const handleCloseSnackbar = () => {
     setSnackbar({ ...snackbar, open: false });
+  };
+
+  // Clean up orphaned activities
+  const handleCleanupOrphanedActivities = async () => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+      
+      // Find all orphaned activities
+      const orphanedActivities = activities.filter(activity => 
+        !activity.childId && (!activity.children || activity.children.length === 0)
+      );
+
+      if (orphanedActivities.length === 0) {
+        setSnackbar({ 
+          open: true, 
+          message: 'No orphaned activities found.', 
+          severity: 'info' 
+        });
+        return;
+      }
+
+      // Delete all orphaned activities
+      for (const activity of orphanedActivities) {
+        if (activity.id) {
+          await deleteActivity(activity.id);
+        }
+      }
+
+      // Update local state
+      setActivities(prev => prev.filter(activity => 
+        activity.childId || (activity.children && activity.children.length > 0)
+      ));
+
+      setSnackbar({ 
+        open: true, 
+        message: `Successfully cleaned up ${orphanedActivities.length} orphaned ${orphanedActivities.length === 1 ? 'activity' : 'activities'}.`, 
+        severity: 'success' 
+      });
+    } catch (error) {
+      console.error('Error cleaning up orphaned activities:', error);
+      setSnackbar({ 
+        open: true, 
+        message: 'Error cleaning up orphaned activities. Please try again.', 
+        severity: 'error' 
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Format recurrence for display
@@ -739,7 +924,7 @@ const Activities: React.FC = () => {
     if (matchedChildren.length === 0 && activity.children.length > 0) {
       return activity.children.map(childId => ({
         id: childId,
-        name: 'Child', // Changed from 'Unknown Child' to just 'Child'
+        name: 'Unassigned', // More descriptive than 'Child'
         parentId: activity.parentId,
         age: 0,
         gender: 'other',
@@ -753,32 +938,39 @@ const Activities: React.FC = () => {
     return matchedChildren;
   };
 
-  // Filter activities based on selected child or show all
+  // Optimized activity filtering
   const filteredActivities = useMemo(() => {
-    console.log(`[ActivitiesPage] Filtering activities. Selected filter: ${selectedFilter}, children available for lookup: ${children.length}`);
+    // Ensure activities is always an array
+    const safeActivities = Array.isArray(activities) ? activities : [];
+    
     if (selectedFilter === 'all') {
-      console.log('[ActivitiesPage] Showing all activities.');
-      return activities;
+      return safeActivities;
     }
-    const filtered = activities.filter(activity => {
-      // console.log(`[ActivitiesPage] Checking activity: "${activity.title}", ID: ${activity.id}, childId: ${activity.childId}, children: ${JSON.stringify(activity.children)}`);
-      let isMatch = false;
+    
+    // Special case: if selectedFilter is 'no-child', show activities without children
+    if (selectedFilter === 'no-child') {
+      return safeActivities.filter(activity => 
+        !activity.childId && (!activity.children || activity.children.length === 0)
+      );
+    }
+    
+    return safeActivities.filter(activity => {
       // Check if the activity's single childId matches
       if (activity.childId === selectedFilter) {
-        // console.log(`[ActivitiesPage] Match on childId for "${activity.title}"`);
-        isMatch = true;
+        return true;
       }
       // Check if the selected child is in the activity's children array
-      if (!isMatch && activity.children && activity.children.includes(selectedFilter)) {
-        // console.log(`[ActivitiesPage] Match on children array for "${activity.title}"`);
-        isMatch = true;
-      }
-      console.log(`[ActivitiesPage] Filtering activity: "${activity.title}" (ID: ${activity.id}), childId: ${activity.childId}, activity.children: ${JSON.stringify(activity.children)}, selectedFilter: ${selectedFilter}, isMatch: ${isMatch}`);
-      return isMatch;
+      return activity.children?.includes(selectedFilter) || false;
     });
-    console.log('[ActivitiesPage] Filtered activities result:', JSON.stringify(filtered.map(a => ({id: a.id, title: a.title, childId: a.childId, children: a.children}))));
-    return filtered;
-  }, [activities, selectedFilter, children]);
+  }, [activities, selectedFilter]);
+
+  // Count activities without children assigned
+  const orphanedActivitiesCount = useMemo(() => {
+    const safeActivities = Array.isArray(activities) ? activities : [];
+    return safeActivities.filter(activity => 
+      !activity.childId && (!activity.children || activity.children.length === 0)
+    ).length;
+  }, [activities]);
 
   // Filter day handler with type
   const handleToggleDay = (dayToToggle: string) => {
@@ -822,11 +1014,12 @@ const Activities: React.FC = () => {
 
   // Calculate upcoming and completed activities
   const activityStats = useMemo(() => {
-    const upcoming = activities.filter(activity => 
+    const safeActivities = Array.isArray(activities) ? activities : [];
+    const upcoming = safeActivities.filter(activity => 
       new Date(activity.date) >= new Date() && activity.status !== 'completed'
     ).length;
     
-    const completed = activities.filter(activity => 
+    const completed = safeActivities.filter(activity => 
       activity.status === 'completed'
     ).length;
     
@@ -886,7 +1079,7 @@ const Activities: React.FC = () => {
               >
                 <DashboardIcon />
                 <Typography variant="caption" sx={{ mt: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
-                  Activities
+                  {t('activities.title')}
                 </Typography>
               </Button>
             </Grid>
@@ -980,7 +1173,7 @@ const Activities: React.FC = () => {
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             }}
           >
-            Activities
+            {t('activities.title')}
           </Typography>
           <Stack direction="row" spacing={1}>
             {!isMobile && (
@@ -1001,7 +1194,7 @@ const Activities: React.FC = () => {
                   }
                 }}
               >
-                Add Activity
+                {t('activities.addActivity')}
               </Button>
             )}
             <IconButton 
@@ -1054,7 +1247,7 @@ const Activities: React.FC = () => {
               }
             }}
           >
-            All Children
+            {t('activities.allChildren')}
           </MenuItem>
           <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
           {children.map(child => (
@@ -1077,6 +1270,28 @@ const Activities: React.FC = () => {
               {child.name}
             </MenuItem>
           ))}
+          {orphanedActivitiesCount > 0 && (
+            <>
+              <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+              <MenuItem
+                onClick={() => handleFilterSelect('no-child')}
+                selected={selectedFilter === 'no-child'}
+                sx={{ 
+                  fontSize: '1rem',
+                  color: isDarkMode ? '#EAEAEA' : '#333333',
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  '&.Mui-selected': {
+                    backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                  },
+                  '&:hover': {
+                    backgroundColor: alpha('#06B6D4', isDarkMode ? 0.1 : 0.05),
+                  }
+                }}
+              >
+                Unassigned Activities ({orphanedActivitiesCount})
+              </MenuItem>
+            </>
+          )}
         </Menu>
       </Paper>
 
@@ -1098,7 +1313,7 @@ const Activities: React.FC = () => {
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             }}
           >
-            No activities added yet. Click "Add Activity" to get started.
+            {t('activities.noActivities')}
           </Typography>
         </Paper>
       )}
@@ -1137,7 +1352,7 @@ const Activities: React.FC = () => {
               >
                 <Tab 
                   value="all" 
-                  label="All Activities" 
+                  label={t('activities.allChildren')} 
                   sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     '&.Mui-selected': {
@@ -1180,7 +1395,84 @@ const Activities: React.FC = () => {
                     }}
                   />
                 ))}
+                {orphanedActivitiesCount > 0 && (
+                  <Tab 
+                    value="no-child" 
+                    label={`Unassigned (${orphanedActivitiesCount})`}
+                    sx={{
+                      color: isDarkMode ? '#9CA3AF' : '#666666',
+                      '&.Mui-selected': {
+                        color: isDarkMode ? '#FFFFFF' : '#333333',
+                      },
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      fontWeight: 500,
+                      textTransform: 'none',
+                      fontSize: '0.95rem',
+                    }}
+                  />
+                )}
               </Tabs>
+            </Paper>
+          )}
+
+          {/* Cleanup button for orphaned activities */}
+          {selectedFilter === 'no-child' && orphanedActivitiesCount > 0 && (
+            <Paper sx={{ 
+              p: 2, 
+              mb: 3,
+              backgroundColor: isDarkMode ? '#121212' : '#ffffff',
+              borderRadius: '14px',
+              boxShadow: isDarkMode 
+                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+                : '0 4px 20px rgba(0, 0, 0, 0.05)',
+              border: `1px solid ${isDarkMode ? 'rgba(255, 193, 7, 0.2)' : 'rgba(255, 193, 7, 0.3)'}`,
+              background: isDarkMode 
+                ? 'linear-gradient(45deg, rgba(255, 193, 7, 0.05) 0%, rgba(255, 152, 0, 0.05) 100%)'
+                : 'linear-gradient(45deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 152, 0, 0.1) 100%)'
+            }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+                <Box>
+                  <Typography variant="h6" sx={{ 
+                    color: isDarkMode ? '#FFFFFF' : '#333333',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    fontWeight: 600,
+                    mb: 0.5
+                  }}>
+                    Cleanup Unassigned Activities
+                  </Typography>
+                  <Typography variant="body2" sx={{ 
+                    color: isDarkMode ? '#9CA3AF' : '#666666',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                  }}>
+                    These activities are not assigned to any child. You can delete them all at once.
+                  </Typography>
+                </Box>
+                <Button
+                  variant="contained"
+                  color="warning"
+                  onClick={handleCleanupOrphanedActivities}
+                  disabled={loading}
+                  startIcon={loading ? <CircularProgress size={20} /> : <DeleteIcon />}
+                  sx={{
+                    background: 'linear-gradient(45deg, #FF9800 30%, #F57C00 90%)',
+                    color: '#FFFFFF',
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    borderRadius: '12px',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    boxShadow: '0 4px 12px rgba(255, 152, 0, 0.3)',
+                    '&:hover': {
+                      boxShadow: '0 6px 16px rgba(255, 152, 0, 0.45)',
+                    },
+                    '&:disabled': {
+                      background: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+                      color: isDarkMode ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
+                    }
+                  }}
+                >
+                  Clean Up All ({orphanedActivitiesCount})
+                </Button>
+              </Box>
             </Paper>
           )}
           

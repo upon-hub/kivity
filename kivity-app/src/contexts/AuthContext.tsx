@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   User, 
   UserCredential,
@@ -34,7 +34,7 @@ interface AuthContextType {
   updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   updateUserProfile: (data: {firstName?: string, lastName?: string}) => Promise<void>;
   refreshUserData: () => Promise<void>;
-  signup: (email: string, password: string, displayName: string) => Promise<any>;
+  signup: (email: string, password: string, displayName: string) => Promise<UserCredential>;
   isAuthenticated: boolean;
 }
 
@@ -62,50 +62,51 @@ export const useAuth = () => useContext(AuthContext);
 
 // Auth Provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  // Consolidated auth state to reduce re-renders
+  const [authState, setAuthState] = useState({
+    user: null as User | null,
+    userProfile: null as UserProfile | null,
+    loading: true,
+    isAdmin: false,
+    authError: null as string | null,
+    isMobile: false,
+    authInitialized: false
+  });
 
-  // Load user profile when user changes
+  // Simplified mobile detection - no loading delays
   useEffect(() => {
-    const loadUserProfile = async () => {
-      if (user) {
-        try {
-          console.log('Loading user profile for:', user.uid);
-          const userDocRef = doc(db, 'users', user.uid);
-          const userDoc = await getDoc(userDocRef);
-          
-          if (userDoc.exists()) {
-            console.log('User profile exists');
-            const userData = userDoc.data() as UserProfile;
-            // Log the raw isPremium value from Firestore
-            console.log('Raw isPremium from Firestore for user ' + user.uid + ':', userData.isPremium);
-            setUserProfile(userData);
-            console.log('User profile loaded:', {
-              displayName: userData.displayName || `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
-              isPremium: userData.isPremium || false,
-              email: userData.email || 'No email',
-              coParentsCount: userData.coParents?.length || 0
-            });
-          } else {
-            console.log('No user profile found');
-            setUserProfile(null);
-          }
-        } catch (error) {
-          console.error('Error fetching user profile:', error);
-          setUserProfile(null);
-        }
+    const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+    setAuthState(prev => ({ ...prev, isMobile: isMobileDevice }));
+  }, []); // Run only once
+
+  // Optimized user profile loading
+  const loadUserProfile = useCallback(async (currentUser: User | null) => {
+    if (!currentUser) {
+      setAuthState(prev => ({ ...prev, userProfile: null }));
+      return;
+    }
+
+    try {
+      const userDocRef = doc(db, 'users', currentUser.uid);
+      const userDoc = await getDoc(userDocRef);
+      
+      if (userDoc.exists()) {
+        const userData = userDoc.data() as UserProfile;
+        setAuthState(prev => ({ 
+          ...prev, 
+          userProfile: userData,
+          isAdmin: checkIfAdmin(currentUser.email, userData)
+        }));
       } else {
-        setUserProfile(null);
+        setAuthState(prev => ({ ...prev, userProfile: null }));
       }
-    };
-    
-    loadUserProfile();
-  }, [user]);
+    } catch (error) {
+      setAuthState(prev => ({ ...prev, userProfile: null }));
+    }
+  }, []);
 
   // Function to check if user is admin
-  const checkIfAdmin = useCallback((email: string | null, profile: any) => {
+  const checkIfAdmin = useCallback((email: string | null, profile: UserProfile | null) => {
     // Check if admin flag is set in user profile
     if (profile && (profile.isAdmin === true || profile.isSiteAdmin === true)) {
       return true;
@@ -115,64 +116,56 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!email) return false;
     
     // List of admin emails
-    const adminEmails = ['admin@example.com', 'whm1919@hotmail.com', 'user@example.com']; // Replace with your admin emails
+    const adminEmails = [
+      'whm1919@hotmail.com',     // Primary admin
+      // Add new admin emails below:
+      // 'newadmin@example.com',
+    ];
     return adminEmails.includes(email);
   }, []);
 
-  // Initialize the auth state
+  // Optimized auth state initialization
   useEffect(() => {
-    console.log('🔐 AuthContext: Setting up authentication listener');
-    const unsubscribe = auth.onAuthStateChanged(async (currentUser) => {
-      console.log('🔐 AuthContext: Auth state changed:', currentUser ? `User ${currentUser.uid} (${currentUser.email})` : 'No user');
+    // Set up timeout to prevent indefinite loading
+    const loadingTimeout = setTimeout(() => {
+      setAuthState(prev => ({
+        ...prev,
+        loading: false,
+        authInitialized: true,
+        authError: prev.isMobile ? null : 'Authentication initialization took too long. Please refresh the page.'
+      }));
+    }, authState.isMobile ? 6000 : 10000);
+    
+    const unsubscribe = auth.onAuthStateChanged(async (currentUser: User | null) => {
+      clearTimeout(loadingTimeout);
       
-      setUser(currentUser);
+      // Update user and clear errors
+      setAuthState(prev => ({
+        ...prev,
+        user: currentUser,
+        authError: null,
+        authInitialized: true
+      }));
       
+      // Load profile for authenticated users
       if (currentUser) {
-        try {
-          console.log('🔐 AuthContext: Fetching user profile for', currentUser.uid);
-          const userDocRef = doc(db, 'users', currentUser.uid);
-          const userDoc = await getDoc(userDocRef);
-          
-          if (userDoc.exists()) {
-            console.log('🔐 AuthContext: User profile exists');
-            const userData = userDoc.data() as UserProfile;
-            // Log the raw isPremium value from Firestore
-            console.log('🔐 AuthContext: Raw isPremium from Firestore for user ' + currentUser.uid + ':', userData.isPremium);
-            setUserProfile(userData);
-            console.log('🔐 AuthContext: User profile loaded:', {
-              displayName: userData.displayName || `${userData.firstName || ''} ${userData.lastName || ''}`.trim(),
-              isPremium: userData.isPremium || false,
-              email: userData.email || 'No email',
-              coParentsCount: userData.coParents?.length || 0
-            });
-          } else {
-            console.log('🔐 AuthContext: No user profile found');
-            setUserProfile(null);
-          }
-        } catch (error) {
-          console.error('🔐 AuthContext: Error fetching user profile:', error);
-          setUserProfile(null);
-        }
-      } else {
-        setUser(null);
-        setUserProfile(null);
-        setIsAdmin(false);
+        await loadUserProfile(currentUser);
       }
       
-      setLoading(false);
+      // Mark loading as complete
+      setAuthState(prev => ({ ...prev, loading: false }));
     });
     
-    // Cleanup subscription
-    return () => unsubscribe();
-  }, []);
+    return () => {
+      unsubscribe();
+      clearTimeout(loadingTimeout);
+    };
+  }, [loadUserProfile, authState.isMobile]);
 
   // Login function
   const login = async (email: string, password: string): Promise<UserCredential> => {
-    console.log('🔐 AuthContext: Attempting login for', email);
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
-      console.log('Login successful:', result.user.email);
-      setUser(result.user);
       
       // Update last login
       if (result.user) {
@@ -180,26 +173,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       
       return result;
-    } catch (error: any) {
-      console.error('Login error:', error.code, error.message);
+    } catch (error: unknown) {
+      const firebaseError = error as { code?: string; message?: string };
+      console.error('Login error:', firebaseError.code, firebaseError.message);
       throw error;
     }
   };
 
   // Register function
   const register = async (email: string, password: string): Promise<UserCredential> => {
-    console.log('🔐 AuthContext: Creating account for', email);
     try {
       const result = await createUserWithEmailAndPassword(auth, email, password);
-      console.log('Registration successful:', result.user.email);
-      setUser(result.user);
       
       // Note: User profile creation will be handled by the component after registration
       // to include additional details like first/last name
       
       return result;
-    } catch (error: any) {
-      console.error('Registration error:', error.code, error.message);
+    } catch (error: unknown) {
+      const firebaseError = error as { code?: string; message?: string };
+      console.error('Registration error:', firebaseError.code, firebaseError.message);
       throw error;
     }
   };
@@ -224,8 +216,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           photoURL: result.user.photoURL,
           providerId: result.providerId
         });
-        
-        setUser(result.user);
         
         // Create/update user profile after Google sign in
         if (result.user) {
@@ -258,8 +248,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         throw popupError;
       }
-    } catch (error: any) {
-      console.error('🔐 Google sign-in error:', error.code, error.message);
+    } catch (error: unknown) {
+      const firebaseError = error as { code?: string; message?: string };
+      console.error('🔐 Google sign-in error:', firebaseError.code, firebaseError.message);
       throw error;
     }
   };
@@ -269,11 +260,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('🔐 AuthContext: Logging out');
     try {
       await signOut(auth);
-      setUser(null);
-      setUserProfile(null);
-      console.log('Logout successful');
-    } catch (error: any) {
-      console.error('Logout error:', error.code, error.message);
+      setAuthState(prev => ({ ...prev, user: null, userProfile: null }));
+    } catch (error: unknown) {
+      const firebaseError = error as { code?: string; message?: string };
+      console.error('Logout error:', firebaseError.code, firebaseError.message);
       throw error;
     }
   };
@@ -284,8 +274,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await sendPasswordResetEmail(auth, email);
       console.log('Password reset email sent to:', email);
-    } catch (error: any) {
-      console.error('Reset password error:', error.code, error.message);
+    } catch (error: unknown) {
+      const firebaseError = error as { code?: string; message?: string };
+      console.error('Reset password error:', firebaseError.code, firebaseError.message);
       throw error;
     }
   };
@@ -293,13 +284,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Update user display name
   const updateUserDisplayName = async (displayName: string) => {
     try {
-      if (user) {
-        await updateProfile(user, { displayName });
+      if (authState.user) {
+        await updateProfile(authState.user, { displayName });
         // Force refresh the user
-        setUser({ ...user, displayName });
-        console.log('Display name updated to:', displayName);
+        setAuthState(prev => ({ 
+          ...prev, 
+          user: prev.user ? { ...prev.user, displayName } : null 
+        }));
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Update profile error:', error);
       throw error;
     }
@@ -308,22 +301,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Update password
   const updatePassword = async (currentPassword: string, newPassword: string) => {
     try {
-      if (user && user.email) {
+      if (authState.user && authState.user.email) {
         // Re-authenticate user first
-        const credential = EmailAuthProvider.credential(user.email, currentPassword);
-        await reauthenticateWithCredential(user, credential);
+        const credential = EmailAuthProvider.credential(authState.user.email, currentPassword);
+        await reauthenticateWithCredential(authState.user, credential);
         
         // Then update password
-        await firebaseUpdatePassword(user, newPassword);
+        await firebaseUpdatePassword(authState.user, newPassword);
         console.log('Password updated successfully');
       } else {
         throw new Error('User not logged in or missing email');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Update password error:', error);
-      if (error.code === 'auth/wrong-password') {
+      const firebaseError = error as { code?: string; message?: string };
+      if (firebaseError.code === 'auth/wrong-password') {
         throw new Error('Current password is incorrect');
-      } else if (error.code === 'auth/weak-password') {
+      } else if (firebaseError.code === 'auth/weak-password') {
         throw new Error('New password is too weak. It should be at least 6 characters');
       }
       throw error;
@@ -333,27 +327,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Update user profile data (first name, last name)
   const updateUserProfile = async (data: {firstName?: string, lastName?: string}) => {
     try {
-      if (user) {
+      if (authState.user) {
         // Check if profile exists
-        if (!userProfile) {
+        if (!authState.userProfile) {
           // Create initial profile if it doesn't exist
-          console.log('Creating initial user profile for:', user.uid);
-          await createUserProfile(user.uid, {
+          await createUserProfile(authState.user.uid, {
             firstName: data.firstName || '',
             lastName: data.lastName || '',
-            email: user.email || '',
-            photoURL: user.photoURL || '',
+            email: authState.user.email || '',
+            photoURL: authState.user.photoURL || '',
             createdAt: new Date().toISOString(),
           });
         } else {
           // Update existing Firestore profile
-          await updateUserData(user.uid, data);
+          await updateUserData(authState.user.uid, data);
         }
         
         // Update display name in Firebase Auth
         if (data.firstName || data.lastName) {
-          const firstName = data.firstName || (userProfile?.firstName || '');
-          const lastName = data.lastName || (userProfile?.lastName || '');
+          const firstName = data.firstName || (authState.userProfile?.firstName || '');
+          const lastName = data.lastName || (authState.userProfile?.lastName || '');
           const displayName = `${firstName} ${lastName}`.trim();
           
           if (displayName) {
@@ -362,16 +355,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         
         // Update local state
-        setUserProfile((prevProfile: any) => ({
-          ...prevProfile,
-          ...data
+        setAuthState(prev => ({
+          ...prev,
+          userProfile: prev.userProfile ? { ...prev.userProfile, ...data } : null
         }));
         
         console.log('User profile updated successfully');
       } else {
         throw new Error('User not logged in');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Update user profile error:', error);
       throw error;
     }
@@ -379,15 +372,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Function to refresh user data
   const refreshUserData = async (): Promise<void> => {
-    if (user) {
+    if (authState.user) {
       try {
-        console.log('Refreshing user profile data for:', user.uid);
-        const profile = await getUserProfile(user.uid);
-        console.log('Refreshed profile data:', profile);
-        setUserProfile(profile);
-        
-        // Check if admin based on profile and email
-        setIsAdmin(checkIfAdmin(user.email, profile));
+        const profile = await getUserProfile(authState.user.uid);
+        setAuthState(prev => ({
+          ...prev,
+          userProfile: profile,
+          isAdmin: checkIfAdmin(authState.user?.email || null, profile)
+        }));
       } catch (error) {
         console.error('Error refreshing user profile:', error);
         throw error;
@@ -400,8 +392,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('🔐 AuthContext: Creating account for', email);
     try {
       const result = await createUserWithEmailAndPassword(auth, email, password);
-      console.log('Registration successful:', result.user.email);
-      setUser(result.user);
       
       // Create user profile for new signup
       if (result.user) {
@@ -417,17 +407,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       
       return result;
-    } catch (error: any) {
-      console.error('Registration error:', error.code, error.message);
+    } catch (error: unknown) {
+      const firebaseError = error as { code?: string; message?: string };
+      console.error('Registration error:', firebaseError.code, firebaseError.message);
       throw error;
     }
   };
 
-  const value = {
-    user,
-    userProfile,
-    loading,
-    isAdmin,
+  // Memoize context value to prevent unnecessary re-renders
+  const value = useMemo(() => ({
+    user: authState.user,
+    userProfile: authState.userProfile,
+    loading: authState.loading,
+    isAdmin: authState.isAdmin,
     login,
     register,
     logout,
@@ -438,12 +430,164 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateUserProfile,
     refreshUserData,
     signup,
-    isAuthenticated: !!user,
-  };
+    isAuthenticated: !!authState.user,
+  }), [
+    authState.user,
+    authState.userProfile,
+    authState.loading,
+    authState.isAdmin,
+    login,
+    register,
+    logout,
+    resetPassword,
+    signInWithGoogle,
+    updateUserDisplayName,
+    updatePassword,
+    updateUserProfile,
+    refreshUserData,
+    signup
+  ]);
 
+  // Simplified loading - no fullscreen overlay for web
+  if (authState.loading && !authState.authInitialized) {
+    return (
+      <AuthContext.Provider value={value}>
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          height: '100vh',
+          width: '100vw',
+          flexDirection: 'column',
+          background: 'transparent', // Remove gradient background
+          padding: '20px',
+          // Remove fixed positioning that causes overlay
+          position: 'relative',
+          // Remove high z-index
+          zIndex: 1,
+        }}>
+          {!authState.authError ? (
+            <>
+              <div style={{ 
+                width: authState.isMobile ? '50px' : '60px', 
+                height: authState.isMobile ? '50px' : '60px', 
+                border: '4px solid rgba(255, 255, 255, 0.3)',
+                borderTop: '4px solid #ffffff',
+                borderRadius: '50%',
+                animation: 'spin 1s linear infinite',
+                marginBottom: '20px'
+              }} />
+              <div style={{ 
+                fontSize: authState.isMobile ? '20px' : '24px', 
+                color: '#ffffff',
+                fontFamily: '-apple-system, BlinkMacSystemFont, Inter, SF Pro, Poppins, sans-serif',
+                fontWeight: '600',
+                marginBottom: '10px',
+                textAlign: 'center'
+              }}>
+                Kivity
+              </div>
+              <div style={{ 
+                fontSize: authState.isMobile ? '14px' : '16px', 
+                color: 'rgba(255, 255, 255, 0.8)',
+                fontFamily: '-apple-system, BlinkMacSystemFont, Inter, SF Pro, Poppins, sans-serif',
+                textAlign: 'center',
+                maxWidth: authState.isMobile ? '280px' : '320px',
+                lineHeight: '1.4'
+              }}>
+                {authState.isMobile ? 'Loading your family app...' : 'Setting up your family dashboard...'}
+              </div>
+              {/* Mobile-specific loading indicator */}
+              {authState.isMobile && (
+                <div style={{
+                  marginTop: '20px',
+                  fontSize: '12px',
+                  color: 'rgba(255, 255, 255, 0.6)',
+                  textAlign: 'center'
+                }}>
+                  This may take a moment on mobile
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div style={{ 
+                fontSize: authState.isMobile ? '20px' : '24px', 
+                color: '#ffffff',
+                fontFamily: '-apple-system, BlinkMacSystemFont, Inter, SF Pro, Poppins, sans-serif',
+                fontWeight: '600',
+                marginBottom: '20px',
+                textAlign: 'center'
+              }}>
+                Connection Issue
+              </div>
+              <div style={{ 
+                fontSize: authState.isMobile ? '14px' : '16px', 
+                color: 'rgba(255, 255, 255, 0.9)',
+                fontFamily: '-apple-system, BlinkMacSystemFont, Inter, SF Pro, Poppins, sans-serif',
+                textAlign: 'center',
+                marginBottom: '30px',
+                maxWidth: authState.isMobile ? '280px' : '300px',
+                lineHeight: '1.4'
+              }}>
+                {authState.authError}
+              </div>
+              <button 
+                onClick={() => {
+                  setAuthState(prev => ({ ...prev, authError: null, loading: false, authInitialized: true }));
+                }}
+                style={{
+                  padding: authState.isMobile ? '10px 20px' : '12px 24px',
+                  fontSize: authState.isMobile ? '14px' : '16px',
+                  backgroundColor: '#ffffff',
+                  color: '#667eea',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontFamily: '-apple-system, BlinkMacSystemFont, Inter, SF Pro, Poppins, sans-serif',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  marginBottom: '10px'
+                }}
+              >
+                Continue Anyway
+              </button>
+              <button 
+                onClick={() => window.location.reload()}
+                style={{
+                  padding: authState.isMobile ? '8px 16px' : '10px 20px',
+                  fontSize: authState.isMobile ? '12px' : '14px',
+                  backgroundColor: 'transparent',
+                  color: 'rgba(255, 255, 255, 0.8)',
+                  border: '1px solid rgba(255, 255, 255, 0.3)',
+                  borderRadius: '6px',
+                  fontFamily: '-apple-system, BlinkMacSystemFont, Inter, SF Pro, Poppins, sans-serif',
+                  fontWeight: '500',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Refresh Page
+              </button>
+            </>
+          )}
+          <style dangerouslySetInnerHTML={{
+            __html: `
+              @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+            `
+          }} />
+        </div>
+      </AuthContext.Provider>
+    );
+  }
+
+  // Ensure app always renders after initialization
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {authState.authInitialized || !authState.loading ? children : null}
     </AuthContext.Provider>
   );
 }; 
