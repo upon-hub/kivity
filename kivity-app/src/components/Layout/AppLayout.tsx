@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, memo, useEffect } from 'react';
 import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   AppBar,
@@ -34,15 +34,16 @@ import {
   Sports as SportsIcon,
   Settings as SettingsIcon,
   Info as InfoIcon,
-  AdminPanelSettings as AdminPanelSettingsIcon,
   Notifications as NotificationsIcon,
   Logout as LogoutIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from './UserAvatar';
 import ThemeToggle from './ThemeToggle';
+import LanguageToggle from './LanguageToggle';
 import Footer from './Footer';
 import Logo from '../Logo';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 const drawerWidth = 240;
 
@@ -52,30 +53,37 @@ interface AppLayoutProps {
 
 const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { logout, isAdmin, user } = useAuth();
+  const { logout, isAdmin, user, userProfile } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen);
-  };
+  // Close menu when location changes
+  useEffect(() => {
+    setAnchorEl(null);
+  }, [location.pathname]);
 
-  const handleLogout = async () => {
+  const handleDrawerToggle = useCallback(() => {
+    setMobileOpen(!mobileOpen);
+  }, [mobileOpen]);
+
+  const handleLogout = useCallback(async () => {
     try {
       await logout();
       navigate('/login');
     } catch (error) {
       console.error('Failed to log out', error);
     }
-  };
+  }, [logout, navigate]);
 
-  const handleTabChange = (_event: React.SyntheticEvent, newPath: string) => {
+  const handleTabChange = useCallback((_event: React.SyntheticEvent, newPath: string) => {
     console.log('Navigating to path:', newPath);
     navigate(newPath);
-  };
+  }, [navigate]);
 
   // Get current tab value from location
   const getCurrentTab = () => {
@@ -91,32 +99,55 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     if (path.startsWith('/about')) return '/about';
     if (path.startsWith('/admin-tools')) return '/admin-tools';
     if (path.startsWith('/admin-panel')) return '/admin-panel';
+    if (path.startsWith('/admin-portal')) return '/admin-portal';
     return false;
   };
 
-  const handleNavClick = (path: string) => {
+  const handleNavClick = useCallback((path: string) => {
     console.log('Clicked navigation item:', path);
     navigate(path);
     if (isMobile) {
       setMobileOpen(false);
     }
-  };
+  }, [navigate, isMobile]);
 
-  const handleOpenUserMenu = (event: React.MouseEvent<HTMLElement>) => {
+  const handleOpenUserMenu = useCallback((event: React.MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
     setAnchorEl(event.currentTarget);
-  };
+  }, []);
 
-  const handleCloseUserMenu = () => {
+  const handleCloseUserMenu = useCallback(() => {
     setAnchorEl(null);
-  };
+  }, []);
+
+  const handleProfileClick = useCallback(() => {
+    setAnchorEl(null);
+    navigate('/profile');
+  }, [navigate]);
+
+  const handleSettingsClick = useCallback(() => {
+    setAnchorEl(null);
+    navigate('/settings');
+  }, [navigate]);
+
+  const handleAboutClick = useCallback(() => {
+    setAnchorEl(null);
+    navigate('/about');
+  }, [navigate]);
+
+  const handleLogoutClick = useCallback(() => {
+    setAnchorEl(null);
+    handleLogout();
+  }, [handleLogout]);
 
   const navigationItems = [
-    { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-    { text: 'Children', icon: <ChildCareIcon />, path: '/children' },
-    { text: 'Activities', icon: <SportsIcon />, path: '/activities' },
-    { text: 'Calendar', icon: <CalendarIcon />, path: '/calendar' },
-    { text: 'Co-Parents', icon: <PersonIcon />, path: '/co-parent-management' },
-    { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
+    { text: t('nav.dashboard'), icon: <DashboardIcon />, path: '/dashboard' },
+    { text: t('nav.children'), icon: <ChildCareIcon />, path: '/children' },
+    { text: t('nav.activities'), icon: <SportsIcon />, path: '/activities' },
+    { text: t('nav.calendar'), icon: <CalendarIcon />, path: '/calendar' },
+    { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
+    { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
   ];
 
   const drawer = (
@@ -166,7 +197,17 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         position="fixed"
         color="inherit"
         elevation={0}
-        sx={{ borderBottom: `1px solid ${theme.palette.divider}`, width: isMobile ? { sm: `calc(100% - ${drawerWidth}px)` } : '100%', ml: isMobile ? { sm: `${drawerWidth}px` } : 0, zIndex: (theme) => theme.zIndex.drawer + 1 }}
+        sx={{ 
+          borderBottom: `1px solid ${theme.palette.divider}`, 
+          width: '100%',
+          zIndex: (theme) => theme.zIndex.drawer + 1,
+          backgroundColor: theme.palette.background.paper,
+          backgroundImage: 'none',
+          boxShadow: 'none',
+          // Remove any potential backdrop filters on mobile
+          backdropFilter: 'none',
+          WebkitBackdropFilter: 'none'
+        }}
       >
         <Toolbar>
           {isMobile && (
@@ -186,11 +227,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           {/* Main navigation tabs - align to right */}
           <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
             <Tabs value={getCurrentTab()} onChange={handleTabChange} textColor="primary" indicatorColor="primary">
-              <Tab icon={<DashboardIcon />} label="Dashboard" value="/dashboard" />
-              <Tab icon={<ChildCareIcon />} label="Children" value="/children" />
-              <Tab icon={<SportsIcon />} label="Activities" value="/activities" />
-              <Tab icon={<CalendarIcon />} label="Calendar" value="/calendar" />
-              <Tab icon={<PersonIcon />} label="Co-Parents" value="/co-parent-management" />
+              <Tab icon={<DashboardIcon />} label={t('nav.dashboard')} value="/dashboard" />
+              <Tab icon={<ChildCareIcon />} label={t('nav.children')} value="/children" />
+              <Tab icon={<SportsIcon />} label={t('nav.activities')} value="/activities" />
+              <Tab icon={<CalendarIcon />} label={t('nav.calendar')} value="/calendar" />
+              <Tab icon={<PersonIcon />} label={t('nav.coparents')} value="/co-parent-management" />
             </Tabs>
           </Box>
           
@@ -200,10 +241,12 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               <ThemeToggle />
             </Tooltip>
             
+            <LanguageToggle />
+            
             <Tooltip title="Account settings">
               <IconButton onClick={handleOpenUserMenu} sx={{ p: 0, ml: 1 }}>
-                <Avatar alt={user?.displayName || 'User'} src={user?.photoURL || ''}>
-                  {!user?.photoURL && (user?.displayName?.[0] || 'U')}
+                <Avatar alt={user?.displayName || 'User'} src={userProfile?.photoURL || user?.photoURL || ''}>
+                  {!(userProfile?.photoURL || user?.photoURL) && (user?.displayName?.[0] || user?.email?.[0].toUpperCase() || 'U')}
                 </Avatar>
               </IconButton>
             </Tooltip>
@@ -224,43 +267,60 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             }}
             open={Boolean(anchorEl)}
             onClose={handleCloseUserMenu}
+            slotProps={{
+              paper: {
+                elevation: 3,
+                sx: {
+                  overflow: 'visible',
+                  filter: 'drop-shadow(0px 2px 8px rgba(0,0,0,0.12))',
+                  mt: 1.5,
+                  '& .MuiAvatar-root': {
+                    width: 32,
+                    height: 32,
+                    ml: -0.5,
+                    mr: 1,
+                  },
+                  '&:before': {
+                    content: '""',
+                    display: 'block',
+                    position: 'absolute',
+                    top: 0,
+                    right: 14,
+                    width: 10,
+                    height: 10,
+                    bgcolor: 'background.paper',
+                    transform: 'translateY(-50%) rotate(45deg)',
+                    zIndex: 0,
+                  },
+                },
+              },
+            }}
           >
-            <MenuItem component={RouterLink} to="/profile" onClick={handleCloseUserMenu}>
+            <MenuItem onClick={handleProfileClick}>
               <ListItemIcon>
                 <PersonIcon fontSize="small" />
               </ListItemIcon>
-              <Typography textAlign="center">Profile</Typography>
+              <Typography textAlign="center">{t('nav.profile')}</Typography>
             </MenuItem>
-            <MenuItem component={RouterLink} to="/settings" onClick={handleCloseUserMenu}>
+            <MenuItem onClick={handleSettingsClick}>
               <ListItemIcon>
                 <SettingsIcon fontSize="small" />
               </ListItemIcon>
-              <Typography textAlign="center">Settings</Typography>
+              <Typography textAlign="center">{t('nav.settings')}</Typography>
             </MenuItem>
-            <MenuItem component={RouterLink} to="/about" onClick={handleCloseUserMenu}>
+            <MenuItem onClick={handleAboutClick}>
               <ListItemIcon>
                 <InfoIcon fontSize="small" />
               </ListItemIcon>
-              <Typography textAlign="center">About</Typography>
+              <Typography textAlign="center">{t('nav.about')}</Typography>
             </MenuItem>
             <Divider />
-            <MenuItem onClick={() => {
-              handleCloseUserMenu();
-              handleLogout();
-            }}>
+            <MenuItem onClick={handleLogoutClick}>
               <ListItemIcon>
                 <LogoutIcon fontSize="small" />
               </ListItemIcon>
-              <Typography textAlign="center">Logout</Typography>
+              <Typography textAlign="center">{t('nav.logout')}</Typography>
             </MenuItem>
-            {isAdmin && (
-              <MenuItem component={RouterLink} to="/admin-panel" onClick={handleCloseUserMenu}>
-                <ListItemIcon>
-                  <AdminPanelSettingsIcon fontSize="small" />
-                </ListItemIcon>
-                <Typography textAlign="center">Admin Panel</Typography>
-              </MenuItem>
-            )}
           </Menu>
         </Toolbar>
       </AppBar>
@@ -269,7 +329,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       <Box
         component="nav"
         sx={{ 
-          width: { md: 0, sm: drawerWidth }, 
+          width: { sm: drawerWidth }, 
           flexShrink: { sm: 0 },
           display: { md: 'none' } 
         }}
@@ -286,7 +346,15 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             '& .MuiDrawer-paper': {
               boxSizing: 'border-box',
               width: drawerWidth,
+              // Ensure no backdrop blur on mobile drawer
+              backdropFilter: 'none',
+              WebkitBackdropFilter: 'none',
             },
+            // Remove backdrop blur from modal
+            '& .MuiModal-backdrop': {
+              backdropFilter: 'none',
+              WebkitBackdropFilter: 'none',
+            }
           }}
         >
           {drawer}
@@ -313,13 +381,22 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
-          width: isMobile ? { sm: `calc(100% - ${drawerWidth}px)` } : '100%',
-          ml: isMobile ? { sm: `${drawerWidth}px` } : 0,
-          mt: '64px', // Height of app bar
+          p: { xs: 1, sm: 2, md: 3 },
+          width: { sm: `calc(100% - ${drawerWidth}px)`, md: '100%' },
+          ml: { sm: `${drawerWidth}px`, md: 0 },
+          mt: { xs: '56px', sm: '64px' },
+          backgroundColor: theme.palette.background.default,
+          minHeight: { xs: 'calc(100vh - 56px)', sm: 'calc(100vh - 64px)' },
+          // Mobile-specific optimizations
+          ...(isSmallScreen && {
+            p: 1,
+            mt: '56px',
+            width: '100%',
+            ml: 0
+          })
         }}
       >
-        <Toolbar sx={{ display: { md: 'none' } }} />
+        {/* Removed redundant toolbar spacer */}
         {children}
       </Box>
       <Footer />

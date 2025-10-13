@@ -40,6 +40,7 @@ import { CoParent, CoParentEntry } from '../../types/coParent';
 import { getUserProfile } from '../../services/userService';
 import { doc, updateDoc, arrayRemove, arrayUnion, runTransaction, collection, query, where, getDocs, writeBatch, serverTimestamp } from '../../config/firebase';
 import { db } from '../../config/firebase';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CoParentListProps {
   onCoParentUpdate?: () => void;
@@ -49,6 +50,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, refreshUserData } = useAuth();
+  const { t } = useLanguage();
   const [coParents, setCoParents] = useState<CoParent[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [selectedCoParent, setSelectedCoParent] = useState<{
@@ -93,7 +95,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       console.error('CoParentList: 获取共同父母列表时出错:', error);
       setSnackbar({
         open: true,
-        message: '无法加载共同父母列表',
+        message: t('coparent.list.errorLoading'),
         severity: 'error'
       });
       setLoading(false);
@@ -122,10 +124,11 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
     try {
       console.log('Removing co-parent:', selectedCoParent);
       await removeCoParent(user.uid, selectedCoParent.userId);
-      
+
+
       setSnackbar({
         open: true,
-        message: `Successfully removed ${selectedCoParent.name} as co-parent`,
+        message: `${t('coparent.list.successRemoved')} ${selectedCoParent.name}`,
         severity: 'success'
       });
       
@@ -142,12 +145,12 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       setSelectedCoParent(null);
     } catch (error: any) {
       console.error('Error removing co-parent:', error);
-      let errorMessage = 'Failed to remove co-parent';
-      
+      let errorMessage = t('coparent.list.errorRemoving');
+
       if (error.message) {
         errorMessage = error.message;
       }
-      
+
       setSnackbar({
         open: true,
         message: errorMessage,
@@ -164,10 +167,10 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
     setLoading(true);
     try {
       await updateSharedChildren(user.uid, selectedCoParent.userId, selectedChildren);
-      
+
       setSnackbar({
         open: true,
-        message: 'Successfully updated shared children',
+        message: t('coparent.list.successUpdated'),
         severity: 'success'
       });
       
@@ -187,7 +190,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       console.error('Error updating shared children:', error);
       setSnackbar({
         open: true,
-        message: 'Failed to update shared children',
+        message: t('coparent.list.errorUpdating'),
         severity: 'error'
       });
     }
@@ -198,15 +201,15 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       <Paper elevation={2} sx={{ p: 2 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Typography variant="h6">
-            Current Co-Parents
+            {t('coparent.list.title')}
           </Typography>
-          
+
           <Box>
-            <IconButton 
-              color="primary" 
-              onClick={handleRefresh} 
-              disabled={loading} 
-              title="Refresh list"
+            <IconButton
+              color="primary"
+              onClick={handleRefresh}
+              disabled={loading}
+              title={t('coparent.list.refreshButton')}
               sx={{ mr: 1 }}
             >
               <RefreshIcon />
@@ -282,7 +285,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                         </Box>
                       ) : (
                         <Typography variant="body2" color="text.secondary">
-                          No shared children
+                          {t('coparent.list.noSharedChildren')}
                         </Typography>
                       )}
                     </Box>
@@ -292,16 +295,16 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
             ))}
           </List>
         ) : (
-          <Typography color="textSecondary">No co-parents found</Typography>
+          <Typography color="textSecondary">{t('coparent.list.noCoParents')}</Typography>
         )}
       </Paper>
 
       {/* Edit Dialog */}
       <Dialog open={openEditDialog} onClose={handleCloseEdit}>
-        <DialogTitle>Edit Shared Children</DialogTitle>
+        <DialogTitle>{t('coparent.list.editTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Select which children to share with {selectedCoParent?.name}:
+            {`${t('coparent.list.editDesc')} ${selectedCoParent?.name}:`}
           </DialogContentText>
           <Box sx={{ mt: 2 }}>
             {children.length > 0 ? (
@@ -333,41 +336,40 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                 </Box>
               ))
             ) : (
-              <Typography>No children available to share</Typography>
+              <Typography>{t('coparent.list.noChildren')}</Typography>
             )}
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseEdit}>Cancel</Button>
+          <Button onClick={handleCloseEdit}>{t('coparent.list.cancelButton')}</Button>
           <Button
             onClick={handleEditSharedChildren}
             color="primary"
             variant="contained"
             disabled={loading}
           >
-            Save
+            {t('coparent.list.saveButton')}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={openDeleteDialog} onClose={handleCloseDelete}>
-        <DialogTitle>Remove Co-Parent</DialogTitle>
+        <DialogTitle>{t('coparent.list.removeTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Are you sure you want to remove {selectedCoParent?.name} as a co-parent? 
-            They will no longer have access to any shared children's activities.
+            {`${t('coparent.list.removeConfirm')} ${selectedCoParent?.name}?`}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDelete}>Cancel</Button>
+          <Button onClick={handleCloseDelete}>{t('coparent.list.cancelButton')}</Button>
           <Button
             onClick={handleRemoveCoParent}
             color="error"
             variant="contained"
             disabled={loading}
           >
-            Remove
+            {t('coparent.list.removeButton')}
           </Button>
         </DialogActions>
       </Dialog>

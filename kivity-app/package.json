@@ -1,6 +1,6 @@
 {
   "name": "kivity-app",
-  "version": "1.0.6",
+  "version": "1.10.9",
   "private": true,
   "dependencies": {
     "@capacitor/android": "^7.2.0",
@@ -47,6 +47,7 @@
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
+    "build-force": "set TSC_COMPILE_ON_ERROR=true && react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "deploy-rules": "firebase deploy --only firestore:rules",
@@ -67,12 +68,19 @@
     "production": [
       ">0.2%",
       "not dead",
-      "not op_mini all"
+      "not op_mini all",
+      "ios >= 9",
+      "safari >= 9",
+      "chrome >= 49",
+      "firefox >= 44",
+      "edge >= 13"
     ],
     "development": [
       "last 1 chrome version",
       "last 1 firefox version",
-      "last 1 safari version"
+      "last 1 safari version",
+      "ios >= 9",
+      "safari >= 9"
     ]
   }
 }

@@ -74,6 +74,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -110,6 +111,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, userProfile, isAdmin } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [tabValue, setTabValue] = useState(0);
   const [openDialog, setOpenDialog] = useState(false);
@@ -277,7 +279,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     
     // Double-check premium status before sending invitation
     if (!userProfile?.isPremium) {
-      setError('You need to be a premium user to send co-parent invitations.');
+      setError(t('coparent.invitation.errorPremiumRequired'));
       return;
     }
     
@@ -288,7 +290,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     try {
       const selectedChildData = children.find(child => child.id === selectedChild);
       if (!selectedChildData) {
-        throw new Error('Selected child not found');
+        throw new Error(t('coparent.invitation.errorChildNotFound'));
       }
 
       await sendCoParentInvitation(
@@ -299,14 +301,14 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         selectedChildData.name
       );
 
-      setSuccess('Invitation sent successfully!');
+      setSuccess(t('coparent.invitation.successSent'));
       loadInvitations();
-      
+
       // Notify parent component of the update
       if (onCoParentUpdate) {
         onCoParentUpdate();
       }
-      
+
       setOpenDialog(false);
       setEmail('');
       setSelectedChild('');
@@ -325,8 +327,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       setLoading(true);
       await cancelSentInvitation(invitationId);
       loadInvitations();
-      setSuccess('Invitation cancelled successfully');
-      
+      setSuccess(t('coparent.invitation.successCancelled'));
+
       // Add notification to parent component after successful operation
       if (onCoParentUpdate) {
         onCoParentUpdate();
@@ -346,8 +348,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       setLoading(true);
       await acceptInvitation(invitationId, user.uid);
       loadInvitations();
-      setSuccess('Invitation accepted successfully');
-      
+      setSuccess(t('coparent.invitation.successAccepted'));
+
       // Add notification to parent component after successful operation
       if (onCoParentUpdate) {
         onCoParentUpdate();
@@ -367,8 +369,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       setLoading(true);
       await declineInvitation(invitationId);
       loadInvitations();
-      setSuccess('Invitation declined successfully');
-      
+      setSuccess(t('coparent.invitation.successDeclined'));
+
       // Add notification to parent component after successful operation
       if (onCoParentUpdate) {
         onCoParentUpdate();
@@ -394,19 +396,19 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         where('email', '==', coParentEmail)
       );
       const coParentSnapshot = await getDocs(coParentQuery);
-      
+
       if (coParentSnapshot.empty) {
-        throw new Error('Co-parent user not found');
+        throw new Error(t('coparent.invitation.errorCoParentNotFound'));
       }
-      
+
       const coParentUserId = coParentSnapshot.docs[0].id;
-      
+
       // Get both user profiles
       const currentUserProfile = await getUserProfile(user.uid);
       const coParentProfile = await getUserProfile(coParentUserId);
-      
+
       if (!currentUserProfile || !coParentProfile) {
-        throw new Error('Could not find user profiles');
+        throw new Error(t('coparent.invitation.errorProfileNotFound'));
       }
 
       // First update the invitation status
@@ -449,12 +451,12 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       // Commit all changes in one batch
       await batch.commit();
-      
-      setSuccess('Co-parent relationship removed successfully');
+
+      setSuccess(t('coparent.invitation.successRemoved'));
       setTimeout(() => window.location.reload(), 2000);
     } catch (error: any) {
       console.error('Error removing co-parent:', error);
-      setError('Failed to remove co-parent: ' + error.message);
+      setError(t('coparent.invitation.errorRemoveFailed') + ': ' + error.message);
     } finally {
       setLoading(false);
     }
@@ -463,13 +465,13 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const getStatusChip = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Chip size="small" icon={<TimeIcon />} label="Pending" color="warning" />;
+        return <Chip size="small" icon={<TimeIcon />} label={t('coparent.invitation.statusPending')} color="warning" />;
       case 'accepted':
-        return <Chip size="small" icon={<CheckIcon />} label="Accepted" color="success" />;
+        return <Chip size="small" icon={<CheckIcon />} label={t('coparent.invitation.statusAccepted')} color="success" />;
       case 'rejected':
-        return <Chip size="small" icon={<CloseIcon />} label="Rejected" color="error" />;
+        return <Chip size="small" icon={<CloseIcon />} label={t('coparent.invitation.statusRejected')} color="error" />;
       case 'expired':
-        return <Chip size="small" icon={<TimeIcon />} label="Expired" color="default" />;
+        return <Chip size="small" icon={<TimeIcon />} label={t('coparent.invitation.statusExpired')} color="default" />;
       default:
         return null;
     }
@@ -493,20 +495,20 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             <DiamondIcon color="primary" />
             <Box>
               <Typography variant="subtitle1" fontWeight="bold">
-                Premium Feature: Co-Parent Invitations
+                {t('coparent.invitation.premiumFeature')}
               </Typography>
               <Typography variant="body2">
-                Invite co-parents to collaborate on children's schedules and activities for just $4.99 (one-time fee).
+                {t('coparent.invitation.premiumDesc')}
               </Typography>
             </Box>
-            <Button 
-              variant="contained" 
-              color="primary" 
+            <Button
+              variant="contained"
+              color="primary"
               size="small"
               onClick={() => setShowPremiumDialog(true)}
               sx={{ ml: 'auto' }}
             >
-              Upgrade
+              {t('coparent.invitation.upgradeButton')}
             </Button>
           </Box>
         </Paper>
@@ -514,28 +516,28 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Tabs value={tabValue} onChange={handleTabChange} aria-label="co-parent invitation tabs">
-          <Tab label="Sent Invitations" />
-          <Tab label="Received Invitations" />
+          <Tab label={t('coparent.invitation.sentTab')} />
+          <Tab label={t('coparent.invitation.receivedTab')} />
         </Tabs>
         <Box>
-          <IconButton 
-            color="primary" 
-            onClick={handleRefreshInvitations} 
+          <IconButton
+            color="primary"
+            onClick={handleRefreshInvitations}
             disabled={loading}
-            title="Refresh Invitations"
+            title={t('coparent.invitation.refreshButton')}
             sx={{ mr: 1 }}
           >
             <RefreshIcon />
           </IconButton>
-          <Button 
-            variant="contained" 
+          <Button
+            variant="contained"
             startIcon={isPremiumUser ? <SendIcon /> : <LockIcon />}
             onClick={handleOpenDialog}
             size={isMobile ? "small" : "medium"}
             disabled={loading}
             color={isPremiumUser ? "primary" : "secondary"}
           >
-            {isPremiumUser ? "Send Invitation" : "Premium Feature"}
+            {isPremiumUser ? t('coparent.invitation.sendButton') : t('coparent.invitation.premiumButton')}
           </Button>
         </Box>
       </Box>
@@ -547,20 +549,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       {success && (
         <Alert severity="success" sx={{ mt: 2 }}>{success}</Alert>
       )}
-      
-      {isAdmin && (
-        <Box sx={{ mt: 2, mb: 2 }}>
-          <Button 
-            component={RouterLink} 
-            to="/admin-tools" 
-            variant="contained" 
-            color="secondary"
-            sx={{ mb: 2 }}
-          >
-            Go to Admin Tools
-          </Button>
-        </Box>
-      )}
 
       {/* Premium upgrade dialog */}
       <Dialog
@@ -569,51 +557,51 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ 
-          display: 'flex', 
-          alignItems: 'center', 
+        <DialogTitle sx={{
+          display: 'flex',
+          alignItems: 'center',
           gap: 1,
           background: 'linear-gradient(45deg, #f0f8ff 30%, #e6f7ff 90%)',
         }}>
           <DiamondIcon color="primary" />
-          Upgrade to Premium
+          {t('coparent.invitation.upgradeTitle')}
         </DialogTitle>
         <DialogContent>
           <Box sx={{ py: 2 }}>
             <Typography variant="h6" gutterBottom>
-              Co-Parent Invitations - Premium Feature
+              {t('coparent.invitation.premiumFeatureTitle')}
             </Typography>
-            
+
             <Typography variant="body1" paragraph>
-              The ability to invite co-parents is a premium feature available for a one-time payment of $4.99.
+              {t('coparent.invitation.premiumPaymentDesc')}
             </Typography>
-            
+
             <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-              Benefits of Premium:
+              {t('coparent.invitation.benefitsTitle')}
             </Typography>
             <Box component="ul" sx={{ pl: 2, mb: 2 }}>
-              <Box component="li"><Typography variant="body2">Invite unlimited co-parents to collaborate on your children's schedules</Typography></Box>
-              <Box component="li"><Typography variant="body2">Share events, appointments and activities seamlessly</Typography></Box>
-              <Box component="li"><Typography variant="body2">Coordinate childcare and responsibilities with ease</Typography></Box>
-              <Box component="li"><Typography variant="body2">One-time payment - never expires</Typography></Box>
+              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit1')}</Typography></Box>
+              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit2')}</Typography></Box>
+              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit3')}</Typography></Box>
+              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit4')}</Typography></Box>
             </Box>
-            
+
             <Alert severity="info" sx={{ mb: 2 }}>
               <Typography variant="body2">
-                Note: All existing co-parent relationships will continue working even without premium.
+                {t('coparent.invitation.noteExisting')}
               </Typography>
             </Alert>
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleClosePremiumDialog}>Cancel</Button>
-          <Button 
-            variant="contained" 
+          <Button onClick={handleClosePremiumDialog}>{t('coparent.invitation.cancelButton')}</Button>
+          <Button
+            variant="contained"
             color="primary"
             onClick={handleUpgradeAccount}
             startIcon={<DiamondIcon />}
           >
-            Upgrade for $4.99
+            {t('coparent.invitation.upgradeFor499')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -627,7 +615,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
           fullWidth
         >
           <DialogTitle>
-            Invite Co-Parent
+            {t('coparent.invitation.inviteTitle')}
           </DialogTitle>
           <DialogContent>
             {error && (
@@ -636,38 +624,38 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             {success && (
               <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>
             )}
-            
+
             <Box sx={{ mt: 2, mb: 3 }}>
               <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                When you invite someone to be a co-parent:
+                {t('coparent.invitation.inviteInfo')}
               </Typography>
               <Box component="ul" sx={{ m: 0, pl: 2 }}>
                 <Box component="li" sx={{ mb: 0.5 }}>
-                  <Typography variant="body2">If they already have a Kivity account, they'll see the invitation here</Typography>
+                  <Typography variant="body2">{t('coparent.invitation.inviteInfo1')}</Typography>
                 </Box>
                 <Box component="li">
-                  <Typography variant="body2">If they don't have an account yet, the system will invite them to create one</Typography>
+                  <Typography variant="body2">{t('coparent.invitation.inviteInfo2')}</Typography>
                 </Box>
               </Box>
             </Box>
-            
+
             <TextField
               margin="normal"
               fullWidth
-              label="Co-Parent Email"
+              label={t('coparent.invitation.emailLabel')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter the email address of the other parent"
-              helperText="This should be the email they use (or will use) for their Kivity account"
+              placeholder={t('coparent.invitation.emailPlaceholder')}
+              helperText={t('coparent.invitation.emailHelper')}
               disabled={loading}
             />
-            
+
             <FormControl fullWidth margin="normal">
-              <InputLabel>Child to Share</InputLabel>
+              <InputLabel>{t('coparent.invitation.childLabel')}</InputLabel>
               <Select
                 value={selectedChild}
                 onChange={(e) => setSelectedChild(e.target.value as string)}
-                label="Child to Share"
+                label={t('coparent.invitation.childLabel')}
                 disabled={loading}
               >
                 {children.map((child) => (
@@ -679,15 +667,15 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             </FormControl>
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleCloseDialog}>Cancel</Button>
-            <Button 
-              onClick={handleSendInvitation} 
-              variant="contained" 
+            <Button onClick={handleCloseDialog}>{t('coparent.invitation.cancelButton')}</Button>
+            <Button
+              onClick={handleSendInvitation}
+              variant="contained"
               color="primary"
               disabled={!email || !selectedChild || loading}
               startIcon={loading ? <CircularProgress size={20} /> : <SendIcon />}
             >
-              Send Invitation
+              {t('coparent.invitation.sendButton')}
             </Button>
           </DialogActions>
         </Dialog>
@@ -696,15 +684,15 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       <TabPanel value={tabValue} index={0}>
         {sentInvitations.length === 0 ? (
           <Box sx={{ py: 3, textAlign: 'center' }}>
-            <Typography variant="body1" sx={{ mb: 2 }}>No sent invitations yet.</Typography>
-            <Button 
-              variant="outlined" 
+            <Typography variant="body1" sx={{ mb: 2 }}>{t('coparent.invitation.noSent')}</Typography>
+            <Button
+              variant="outlined"
               startIcon={isPremiumUser ? <SendIcon /> : <LockIcon />}
               onClick={handleOpenDialog}
               disabled={loading}
               color={isPremiumUser ? "primary" : "secondary"}
             >
-              {isPremiumUser ? "Send your first invitation" : "Premium Feature"}
+              {isPremiumUser ? t('coparent.invitation.sendFirst') : t('coparent.invitation.premiumButton')}
             </Button>
           </Box>
         ) : (
@@ -726,13 +714,13 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
                       color="error"
                       variant="outlined"
                       onClick={() => {
-                        if (window.confirm('Are you sure you want to remove this co-parent relationship? This action cannot be undone.')) {
+                        if (window.confirm(t('coparent.invitation.confirmRemove'))) {
                           handleRemoveCoParent(invitation.recipientEmail, invitation.childId);
                         }
                       }}
                       startIcon={<DeleteIcon />}
                     >
-                      Remove Co-parent
+                      {t('coparent.invitation.removeButton')}
                     </Button>
                   ) : null
                 }
@@ -740,10 +728,10 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
                 <ListItemText
                   primary={
                     <>
-                      To: {invitation.recipientEmail}
+                      {t('coparent.invitation.to')}: {invitation.recipientEmail}
                       {invitation.childName && (
                         <Typography component="span" variant="body2" color="text.secondary">
-                          {' '}(Child: {invitation.childName})
+                          {' '}({t('coparent.invitation.child')}: {invitation.childName})
                         </Typography>
                       )}
                     </>
@@ -751,11 +739,11 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
                   secondary={
                     <>
                       <Typography component="span" variant="body2" color="text.primary">
-                        Status: {getStatusChip(invitation.status)}
+                        {t('coparent.invitation.status')}: {getStatusChip(invitation.status)}
                       </Typography>
                       <br />
                       <Typography component="span" variant="body2">
-                        Sent: {new Date(invitation.createdAt).toLocaleDateString()}
+                        {t('coparent.invitation.sent')}: {new Date(invitation.createdAt).toLocaleDateString()}
                       </Typography>
                     </>
                   }
@@ -768,7 +756,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       
       <TabPanel value={tabValue} index={1}>
         {receivedInvitations.length === 0 ? (
-          <Typography variant="body1" sx={{ py: 2 }}>No received invitations.</Typography>
+          <Typography variant="body1" sx={{ py: 2 }}>{t('coparent.invitation.noReceived')}</Typography>
         ) : (
           <List>
             {receivedInvitations.map((invitation) => (
@@ -796,10 +784,10 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
                 <ListItemText
                   primary={
                     <>
-                      From: {invitation.senderEmail}
+                      {t('coparent.invitation.from')}: {invitation.senderEmail}
                       {invitation.childName && (
                         <Typography component="span" variant="body2" color="text.secondary">
-                          {' '}(Child: {invitation.childName})
+                          {' '}({t('coparent.invitation.child')}: {invitation.childName})
                         </Typography>
                       )}
                     </>
@@ -807,11 +795,11 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
                   secondary={
                     <>
                       <Typography component="span" variant="body2" color="text.primary">
-                        Status: {getStatusChip(invitation.status)}
+                        {t('coparent.invitation.status')}: {getStatusChip(invitation.status)}
                       </Typography>
                       <br />
                       <Typography component="span" variant="body2">
-                        Received: {new Date(invitation.createdAt).toLocaleDateString()}
+                        {t('coparent.invitation.received')}: {new Date(invitation.createdAt).toLocaleDateString()}
                       </Typography>
                     </>
                   }

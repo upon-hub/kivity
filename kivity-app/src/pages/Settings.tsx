@@ -33,8 +33,10 @@ import {
 import { useThemeContext } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Settings: React.FC = () => {
+  const { t } = useLanguage();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { darkMode, toggleTheme } = useThemeContext();
@@ -49,19 +51,19 @@ const Settings: React.FC = () => {
 
   const handleThemeToggle = () => {
     toggleTheme();
-    setSnackbarMessage(`${darkMode ? 'Light' : 'Dark'} mode enabled`);
+    setSnackbarMessage(darkMode ? t('settings.lightModeEnabled') : t('settings.darkModeEnabled'));
     setSnackbarOpen(true);
   };
 
   const handleNotificationsToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEmailNotifications(e.target.checked);
-    setSnackbarMessage(`Email notifications ${e.target.checked ? 'enabled' : 'disabled'}`);
+    setSnackbarMessage(e.target.checked ? t('settings.emailNotificationsEnabled') : t('settings.emailNotificationsDisabled'));
     setSnackbarOpen(true);
   };
 
   const handleCalendarSyncToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCalendarSync(e.target.checked);
-    setSnackbarMessage(`Calendar sync ${e.target.checked ? 'enabled' : 'disabled'}`);
+    setSnackbarMessage(e.target.checked ? t('settings.calendarSyncEnabled') : t('settings.calendarSyncDisabled'));
     setSnackbarOpen(true);
   };
 
@@ -82,7 +84,7 @@ const Settings: React.FC = () => {
       margin: '0 auto'
     }}>
       <Typography variant="h4" gutterBottom sx={{ mb: 3 }}>
-        Settings
+        {t('settings.title')}
       </Typography>
       
       <Paper 
@@ -98,14 +100,14 @@ const Settings: React.FC = () => {
           overflow: 'hidden'
         }}
       >
-        <Box sx={{ 
+        <Box sx={{
           display: 'flex',
           alignItems: 'center',
           mb: 2
         }}>
           <NotificationsIcon sx={{ mr: 1, color: theme.palette.primary.main }} />
           <Typography variant="h6">
-            Notifications
+            {t('settings.notifications')}
           </Typography>
         </Box>
         
@@ -121,9 +123,9 @@ const Settings: React.FC = () => {
           }
           label={
             <Box>
-              <Typography variant="body1">Email Notifications</Typography>
+              <Typography variant="body1">{t('settings.emailNotifications')}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Receive email notifications about upcoming activities and schedule changes.
+                {t('settings.emailNotificationsDesc')}
               </Typography>
             </Box>
           }
@@ -154,10 +156,10 @@ const Settings: React.FC = () => {
               }
             }}
           >
-            Configure Smart Reminders
+            {t('settings.configureSmartReminders')}
           </Button>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Set up advanced notification preferences, reminder timing, and conflict alerts.
+            {t('settings.configureSmartRemindersDesc')}
           </Typography>
         </Box>
       </Paper>
@@ -183,30 +185,30 @@ const Settings: React.FC = () => {
           alignItems: 'center',
           mb: 2
         }}>
-          {darkMode 
+          {darkMode
             ? <DarkModeIcon sx={{ mr: 1, color: theme.palette.primary.main }} />
             : <LightModeIcon sx={{ mr: 1, color: theme.palette.primary.main }} />
           }
           <Typography variant="h6">
-            Appearance
+            {t('settings.appearance')}
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 2 }} />
-        
+
         <FormControlLabel
           control={
-            <Switch 
-              checked={darkMode} 
-              onChange={handleThemeToggle} 
+            <Switch
+              checked={darkMode}
+              onChange={handleThemeToggle}
               color="primary"
             />
           }
           label={
             <Box>
-              <Typography variant="body1">Dark Mode</Typography>
+              <Typography variant="body1">{t('settings.darkMode')}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Switch between light and dark theme.
+                {t('settings.darkModeDesc')}
               </Typography>
             </Box>
           }
@@ -225,29 +227,29 @@ const Settings: React.FC = () => {
             onClick={() => {
               if (darkMode) {
                 toggleTheme();
-                setSnackbarMessage('Light mode enabled');
+                setSnackbarMessage(t('settings.lightModeEnabled'));
                 setSnackbarOpen(true);
               }
             }}
             startIcon={<LightModeIcon />}
             sx={{ minWidth: '120px' }}
           >
-            Light
+            {t('settings.light')}
           </Button>
-          
-          <Button 
+
+          <Button
             variant={darkMode ? "contained" : "outlined"}
             onClick={() => {
               if (!darkMode) {
                 toggleTheme();
-                setSnackbarMessage('Dark mode enabled');
+                setSnackbarMessage(t('settings.darkModeEnabled'));
                 setSnackbarOpen(true);
               }
             }}
             startIcon={<DarkModeIcon />}
             sx={{ minWidth: '120px' }}
           >
-            Dark
+            {t('settings.dark')}
           </Button>
         </Box>
       </Paper>
@@ -271,25 +273,25 @@ const Settings: React.FC = () => {
         }}>
           <CalendarIcon sx={{ mr: 1, color: theme.palette.primary.main }} />
           <Typography variant="h6">
-            Calendar Integration
+            {t('settings.calendarIntegration')}
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 2 }} />
-        
+
         <FormControlLabel
           control={
-            <Switch 
-              checked={calendarSync} 
-              onChange={handleCalendarSyncToggle} 
+            <Switch
+              checked={calendarSync}
+              onChange={handleCalendarSyncToggle}
               color="primary"
             />
           }
           label={
             <Box>
-              <Typography variant="body1">Sync with External Calendars</Typography>
+              <Typography variant="body1">{t('settings.syncExternalCalendars')}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Synchronize activities with Google Calendar, Apple Calendar, or Outlook.
+                {t('settings.syncExternalCalendarsDesc')}
               </Typography>
             </Box>
           }
@@ -327,36 +329,36 @@ const Settings: React.FC = () => {
         }}>
           <StarIcon sx={{ mr: 1, color: userProfile?.isPremium ? theme.palette.success.main : theme.palette.secondary.main }} />
           <Typography variant="h6">
-            Premium Features
+            {t('settings.premiumFeatures')}
           </Typography>
           {userProfile?.isPremium && (
-            <Chip 
-              label="Active" 
-              color="success" 
-              size="small" 
+            <Chip
+              label={t('settings.active')}
+              color="success"
+              size="small"
               sx={{ ml: 2 }}
             />
           )}
         </Box>
-        
+
         <Divider sx={{ mb: 2 }} />
-        
+
         <Box>
           <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-            {userProfile?.isPremium 
-              ? 'Your Premium Account' 
-              : 'Upgrade to Premium'}
+            {userProfile?.isPremium
+              ? t('settings.yourPremiumAccount')
+              : t('settings.upgradeToPremium')}
           </Typography>
-          
+
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
-            {userProfile?.isPremium 
-              ? 'Thank you for supporting Kivity! You have access to all premium features.' 
-              : 'Unlock advanced features to make managing your children\'s activities even easier.'}
+            {userProfile?.isPremium
+              ? t('settings.premiumThankYou')
+              : t('settings.premiumUnlockDesc')}
           </Typography>
-          
+
           <Box sx={{ mt: 2 }}>
             <Typography variant="subtitle1" gutterBottom>
-              Premium Features Include:
+              {t('settings.premiumFeaturesInclude')}
             </Typography>
             
             <List dense>
@@ -364,9 +366,9 @@ const Settings: React.FC = () => {
                 <ListItemIcon sx={{ minWidth: 40 }}>
                   <PeopleIcon color="secondary" />
                 </ListItemIcon>
-                <ListItemText 
-                  primary="Co-Parent Coordination" 
-                  secondary="Share schedules with other caregivers"
+                <ListItemText
+                  primary={t('settings.coParentCoordination')}
+                  secondary={t('settings.coParentCoordinationDesc')}
                   sx={{
                     '& .MuiListItemText-primary': {
                       fontWeight: 'medium',
@@ -374,14 +376,14 @@ const Settings: React.FC = () => {
                   }}
                 />
               </ListItem>
-              
+
               <ListItem disablePadding>
                 <ListItemIcon sx={{ minWidth: 40 }}>
                   <CalendarIcon color="secondary" />
                 </ListItemIcon>
-                <ListItemText 
-                  primary="Calendar Sync" 
-                  secondary="Sync with external calendars"
+                <ListItemText
+                  primary={t('settings.calendarSync')}
+                  secondary={t('settings.calendarSyncDesc')}
                   sx={{
                     '& .MuiListItemText-primary': {
                       fontWeight: 'medium',
@@ -393,25 +395,25 @@ const Settings: React.FC = () => {
           </Box>
           
           {!userProfile?.isPremium ? (
-            <Button 
-              variant="contained" 
+            <Button
+              variant="contained"
               color="secondary"
               fullWidth
               startIcon={<StarIcon />}
               onClick={() => navigate('/premium-upgrade')}
               sx={{ mt: 3 }}
             >
-              Upgrade to Premium
+              {t('settings.upgradeToPremium')}
             </Button>
           ) : (
-            <Button 
-              variant="outlined" 
+            <Button
+              variant="outlined"
               color="primary"
               startIcon={<PeopleIcon />}
               onClick={() => navigate('/children')}
               sx={{ mt: 3 }}
             >
-              Manage Co-Parents
+              {t('settings.manageCoParents')}
             </Button>
           )}
         </Box>
@@ -439,14 +441,14 @@ const Settings: React.FC = () => {
           }}>
             <CreditCardIcon sx={{ mr: 1, color: theme.palette.primary.main }} />
             <Typography variant="h6">
-              Billing & Payments
+              {t('settings.billingPayments')}
             </Typography>
           </Box>
-          
+
           <Divider sx={{ mb: 2 }} />
-          
+
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            View your payment history, download invoices, and manage billing information.
+            {t('settings.billingPaymentsDesc')}
           </Typography>
           
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
@@ -467,13 +469,13 @@ const Settings: React.FC = () => {
                 }
               }}
             >
-              Payment History
+              {t('settings.paymentHistory')}
             </Button>
-            
-            <Button 
+
+            <Button
               variant="outlined"
               startIcon={<ReceiptIcon />}
-              sx={{ 
+              sx={{
                 borderRadius: '12px',
                 borderColor: theme.palette.divider,
                 color: 'text.secondary',
@@ -483,22 +485,22 @@ const Settings: React.FC = () => {
                 }
               }}
               onClick={() => {
-                setSnackbarMessage('Download invoices feature coming soon!');
+                setSnackbarMessage(t('settings.downloadInvoicesComingSoon'));
                 setSnackbarOpen(true);
               }}
             >
-              Download All Invoices
+              {t('settings.downloadAllInvoices')}
             </Button>
           </Box>
           
           <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
             <Typography variant="body2" color="text.secondary">
-              <strong>Current Plan:</strong> Premium (One-time payment) • 
-              <span style={{ color: theme.palette.success.main }}> Active</span>
+              <strong>{t('settings.currentPlan')}:</strong> {t('settings.premiumOneTime')} •
+              <span style={{ color: theme.palette.success.main }}> {t('settings.active')}</span>
             </Typography>
             {userProfile.premiumUpgradeDate && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                <strong>Upgraded:</strong> {new Date(userProfile.premiumUpgradeDate.toDate()).toLocaleDateString('en-NZ', {
+                <strong>{t('settings.upgraded')}:</strong> {new Date(userProfile.premiumUpgradeDate.toDate()).toLocaleDateString('en-NZ', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric'
