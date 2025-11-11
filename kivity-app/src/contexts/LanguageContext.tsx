@@ -163,7 +163,7 @@ const translations = {
     
     // Testimonials
     'landing.testimonials.title': 'What Parents Are Saying',
-    'landing.testimonials.sarah.name': 'Sarah Chen',
+    'landing.testimonials.sarah.name': 'Sarah Mitchell',
     'landing.testimonials.sarah.role': 'Working Mom of 2',
     'landing.testimonials.sarah.quote': 'Kivity saved my sanity. No more sticky notes or forgotten activities!',
     'landing.testimonials.david.name': 'David Williams',
@@ -180,7 +180,7 @@ const translations = {
     
     // Footer
     'landing.footer.tagline': 'Built with ❤️ for families everywhere',
-    'landing.footer.version': 'v 1.2.3',
+    'landing.footer.version': 'v 1.10.9',
     'landing.footer.links': 'Quick Links',
     'landing.footer.about': 'About',
     'landing.footer.contact': 'Contact',
@@ -205,6 +205,8 @@ const translations = {
     'coparent.aboutDesc': 'Co-parenting allows you to share your children\'s activities and schedules with other caregivers. Invite another parent, grandparent, or guardian to establish a co-parenting relationship. Once connected, you\'ll both see shared children\'s activities and can coordinate schedules.',
     'coparent.invitationsTab': 'Invitations',
     'coparent.currentTab': 'Current Co-Parents',
+    'coparent.activeTab': 'Active Co-Parents',
+    'coparent.pendingTab': 'Pending Invitations',
     'coparent.tipsTitle': 'Tips for Successful Co-Parenting',
     'coparent.tip1': 'Always ensure the email address is correct before sending an invitation',
     'coparent.tip2': 'If the other parent doesn\'t see your invitation, ask them to check their account with the email you used',
@@ -567,7 +569,7 @@ const translations = {
     
     // Testimonials
     'landing.testimonials.title': '家长们的反馈',
-    'landing.testimonials.sarah.name': '陈莎拉',
+    'landing.testimonials.sarah.name': '莎拉·米切尔',
     'landing.testimonials.sarah.role': '职场妈妈，2个孩子',
     'landing.testimonials.sarah.quote': 'Kivity拯救了我的理智。再也不用便签纸，不会忘记活动了！',
     'landing.testimonials.david.name': '大卫·威廉姆斯',
@@ -584,7 +586,7 @@ const translations = {
     
     // Footer
     'landing.footer.tagline': '用❤️为全世界的家庭打造',
-    'landing.footer.version': '版本 1.2.3',
+    'landing.footer.version': '版本 1.10.9',
     'landing.footer.links': '快速链接',
     'landing.footer.about': '关于我们',
     'landing.footer.contact': '联系我们',
@@ -609,6 +611,8 @@ const translations = {
     'coparent.aboutDesc': '共同育儿允许您与其他照顾者共享孩子的活动和日程。邀请另一位家长、祖父母或监护人建立共同育儿关系。建立连接后，您都可以查看共享孩子的活动并协调日程。',
     'coparent.invitationsTab': '邀请',
     'coparent.currentTab': '当前共同家长',
+    'coparent.activeTab': '活跃共同家长',
+    'coparent.pendingTab': '待处理邀请',
     'coparent.tipsTitle': '成功共同育儿的提示',
     'coparent.tip1': '发送邀请前始终确保电子邮件地址正确',
     'coparent.tip2': '如果另一位家长看不到您的邀请，请让他们使用您使用的电子邮件检查他们的帐户',
