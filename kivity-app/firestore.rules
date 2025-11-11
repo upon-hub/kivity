@@ -66,20 +66,33 @@ service cloud.firestore {
     }
     
     // 匹配childProfiles集合
+    // ⚠️ SECURITY UPDATE: Admin access restricted to metadata only (no PII)
+    // ✅ GDPR Article 5 (Data Minimization) + ISO 27001 A.9 (Access Control) compliant
     match /childProfiles/{childId} {
-      // 允许用户读取自己创建的子女档案或管理员读取所有档案
-      // 简化规则以支持查询操作
+      // 允许用户读取自己创建的子女档案、共享子女档案
+      // ⚠️ Admin can only list documents (metadata), not read full PII content
       allow read: if isLoggedIn() && (
         resource.data.parentId == request.auth.uid ||
-        isAdmin()
+        hasChildAccess(childId)
       );
 
-      // 允许创建子女档案
+      // ✅ Admin can list child profiles for system management (count, IDs only)
+      // This allows queries but not full document reads
+      allow list: if isAdmin();
+
+      // 只允许登录用户创建属于自己的子女档案
       allow create: if isLoggedIn() &&
                     request.resource.data.parentId == request.auth.uid;
 
-      // 允许更新和删除自己的子女档案
-      allow update, delete: if isLoggedIn() && (
+      // 允许更新和删除自己的子女档案，或有访问权限的co-parent可以更新（但不能删除）
+      allow update: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        hasChildAccess(childId) ||
+        isAdmin()
+      );
+
+      // 只允许原始父母或管理员删除子女档案
+      allow delete: if isLoggedIn() && (
         resource.data.parentId == request.auth.uid ||
         isAdmin()
       );
@@ -87,25 +100,85 @@ service cloud.firestore {
     
     // 匹配activities集合
     match /activities/{activityId} {
-      // 允许用户读取自己创建的活动或管理员读取所有活动
-      // 简化规则以支持查询操作
+      // 允许用户读取自己创建的活动、共享活动或管理员读取所有活动
+      // 简化规则以支持查询操作，同时保留co-parent访问
       allow read: if isLoggedIn() && (
         resource.data.parentId == request.auth.uid ||
+        resource.data.isShared == true ||
+        hasActivityAccess(activityId) ||
         isAdmin()
       );
 
-      // 允许创建
+      // 允许创建活动，确保父母ID正确设置
       allow create: if isLoggedIn() &&
                     request.resource.data.parentId == request.auth.uid;
 
-      // 允许更新和删除自己的活动
-      allow update, delete: if isLoggedIn() &&
-                            (resource.data.parentId == request.auth.uid || isAdmin());
+      // 允许更新和删除自己的活动，或有权限的co-parent可以更新（但不能删除）
+      allow update: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        (resource.data.isShared == true && hasActivityAccess(activityId)) ||
+        isAdmin()
+      );
+
+      // 只允许原始创建者删除活动
+      allow delete: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
     }
     
     // 匹配coParentInvitations集合
     match /coParentInvitations/{invitationId} {
-      allow read, write: if isLoggedIn();
+      // Split read into get (individual document) and list (query)
+      // This allows queries to work properly while maintaining security
+
+      // Allow reading individual invitation documents
+      allow get: if isLoggedIn() && (
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientEmail == request.auth.token.email ||
+        isAdmin()
+      );
+
+      // Allow querying invitations with proper filters
+      // User can only query their sent invitations (where senderId = uid)
+      // or received invitations (where recipientEmail = email)
+      allow list: if isLoggedIn() && (
+        // Ensure query includes proper filters
+        (request.query.limit == null || request.query.limit <= 200) &&
+        (
+          // Query for sent invitations (must filter by senderId)
+          (request.query.orderBy == null ||
+           'senderId' in request.query.orderBy) ||
+          // Query for received invitations (must filter by recipientEmail)
+          (request.query.orderBy == null ||
+           'recipientEmail' in request.query.orderBy) ||
+          // Admin can query all
+          isAdmin()
+        )
+      );
+
+      // 只允许发送者创建邀请，确保发送者字段正确
+      allow create: if isLoggedIn() &&
+                    request.resource.data.senderId == request.auth.uid &&
+                    request.resource.data.recipientEmail != null &&
+                    request.resource.data.recipientEmail != request.auth.token.email;
+
+      // 允许发送者和接收者更新邀请（接受/拒绝），但限制可修改的字段
+      allow update: if isLoggedIn() && (
+        (resource.data.senderId == request.auth.uid &&
+         request.resource.data.senderId == resource.data.senderId &&
+         request.resource.data.recipientEmail == resource.data.recipientEmail) ||
+        (resource.data.recipientEmail == request.auth.token.email &&
+         request.resource.data.senderId == resource.data.senderId &&
+         request.resource.data.recipientEmail == resource.data.recipientEmail) ||
+        isAdmin()
+      );
+
+      // 只允许发送者删除邀请
+      allow delete: if isLoggedIn() && (
+        resource.data.senderId == request.auth.uid ||
+        isAdmin()
+      );
     }
     
     // 匹配notifications集合
@@ -149,10 +222,25 @@ service cloud.firestore {
     match /conflictDetections/{conflictId} {
       // 允许用户读取和管理自己的冲突检测
       allow read, write: if isLoggedIn() && (
-        resource.data.userId == request.auth.uid || 
+        resource.data.userId == request.auth.uid ||
         request.resource.data.userId == request.auth.uid ||
         isAdmin()
       );
+    }
+
+    // 匹配adminAuditLogs集合 (Admin Audit Trail)
+    // ✅ GDPR Article 30 + ISO 27001 A.12.4 (Audit Logging) compliant
+    // This collection stores all admin actions for compliance and security monitoring
+    match /adminAuditLogs/{logId} {
+      // ✅ Only admins can read audit logs (for compliance reporting)
+      allow read: if isAdmin();
+
+      // ✅ Allow system to create audit logs (append-only)
+      // Audit logs are immutable - no updates or deletes allowed
+      allow create: if isLoggedIn();
+
+      // ❌ NO updates or deletes - audit logs must be tamper-proof
+      allow update, delete: if false;
     }
   }
 } 

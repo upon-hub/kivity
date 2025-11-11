@@ -40,6 +40,7 @@ import {
   Alert
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView';
+import { useCalendarEvents } from '../hooks/useCalendarEvents';
 import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -51,13 +52,6 @@ import { format, addDays } from 'date-fns';
 import { generatePDF } from '../components/Calendar/CalendarPDF';
 import ActivityFormDialog from '../components/ActivityFormDialog';
 import { updateActivity } from '../services/activityService';
-
-// Time periods for filtering
-const timePeriods = [
-  { label: "All Day", value: "all", startHour: 0, endHour: 24 },
-  { label: "AM (12AM-12PM)", value: "am", startHour: 0, endHour: 12 },
-  { label: "PM (12PM-12AM)", value: "pm", startHour: 12, endHour: 24 }
-];
 
 // 修复接口冲突问题，更新 Activity 接口，改名为 CalendarActivity 避免冲突
 export interface CalendarActivity {
@@ -84,26 +78,28 @@ interface TimeSlot {
 }
 
 // 修改 generateDynamicTimeSlots 返回类型确保兼容
-const generateDynamicTimeSlots = (selectedPeriod: string, increment = 30): TimeSlot[] => {
-  const period = timePeriods.find(p => p.value === selectedPeriod) || timePeriods[0];
+const generateDynamicTimeSlots = (
+  selectedPeriod: string,
+  timePeriods: Array<{ label: string; value: string; startHour: number; endHour: number }>,
+  increment = 60
+): TimeSlot[] => {
+  const period = timePeriods.find((p: any) => p.value === selectedPeriod) || timePeriods[0];
   const slots: TimeSlot[] = [];
-  
+
+  // Use hourly slots for better visibility
   for (let hour = period.startHour; hour < period.endHour; hour++) {
-    for (let minute = 0; minute < 60; minute += increment) {
-      const time24h = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-      const hour12 = hour % 12 || 12;
-      const ampm = hour >= 12 ? 'PM' : 'AM';
-      const formattedMinute = minute.toString().padStart(2, '0');
-      const displayTime = `${hour12}:${formattedMinute} ${ampm}`;
-      
-      slots.push({
-        time24h,
-        time12h: `${hour12}:${formattedMinute} ${ampm}`,
-        displayTime,
-        hour,
-        minute
-      });
-    }
+    const time24h = `${hour.toString().padStart(2, '0')}:00`;
+    const hour12 = hour % 12 || 12;
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    const displayTime = `${hour12}:00 ${ampm}`;
+
+    slots.push({
+      time24h,
+      time12h: `${hour12}:00 ${ampm}`,
+      displayTime,
+      hour,
+      minute: 0
+    });
   }
   return slots;
 };
@@ -366,38 +362,148 @@ const pdfStyle = {
   flexDirection: 'column'
 };
 
+// Function to expand recurring activities into individual date instances for the current week
+const expandRecurringActivitiesForWeek = (activities: Activity[], weekStart: Date): Activity[] => {
+  const expandedActivities: Activity[] = [];
+  // Day mapping: weekStart is Monday, so Monday=0, Tuesday=1, ..., Sunday=6
+  const dayNameToIndex: Record<string, number> = {
+    'monday': 0,
+    'tuesday': 1,
+    'wednesday': 2,
+    'thursday': 3,
+    'friday': 4,
+    'saturday': 5,
+    'sunday': 6
+  };
+
+  console.log('*** EXPAND RECURRING *** Week start date:', format(weekStart, 'yyyy-MM-dd'));
+  console.log('*** EXPAND RECURRING *** Week start day:', format(weekStart, 'EEEE'));
+
+  activities.forEach(activity => {
+    if (!activity.isRecurring || !activity.recurrence) {
+      // Non-recurring activity - keep as is
+      expandedActivities.push(activity);
+      console.log('*** EXPAND RECURRING *** Non-recurring activity:', activity.title, 'date:', activity.date);
+      return;
+    }
+
+    const recurrence = activity.recurrence;
+    console.log('*** EXPAND RECURRING *** Processing recurring activity:', activity.title, 'pattern:', recurrence.pattern, 'days:', recurrence.days);
+
+    if (recurrence.pattern === 'daily') {
+      // Daily recurrence - create instance for each day of the week
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(weekStart);
+        date.setDate(weekStart.getDate() + i);
+        expandedActivities.push({
+          ...activity,
+          date: format(date, 'yyyy-MM-dd')
+        });
+        console.log('*** EXPAND RECURRING *** Daily instance:', format(date, 'yyyy-MM-dd'), format(date, 'EEEE'));
+      }
+    } else if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+      // Weekly recurrence - create instance for each selected day
+      recurrence.days.forEach(dayName => {
+        const dayIndex = dayNameToIndex[dayName.toLowerCase()];
+        if (dayIndex !== undefined) {
+          const date = new Date(weekStart);
+          date.setDate(weekStart.getDate() + dayIndex);
+          expandedActivities.push({
+            ...activity,
+            date: format(date, 'yyyy-MM-dd')
+          });
+          console.log('*** EXPAND RECURRING *** Weekly instance for', dayName, '(index', dayIndex + '):', format(date, 'yyyy-MM-dd'), format(date, 'EEEE'));
+        } else {
+          console.log('*** EXPAND RECURRING *** WARNING: Unknown day name:', dayName);
+        }
+      });
+    } else if (recurrence.pattern === 'monthly') {
+      // Monthly recurrence - check if the day of month falls in this week
+      const activityDate = new Date(activity.date);
+      const dayOfMonth = activityDate.getDate();
+
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(weekStart);
+        date.setDate(weekStart.getDate() + i);
+        if (date.getDate() === dayOfMonth) {
+          expandedActivities.push({
+            ...activity,
+            date: format(date, 'yyyy-MM-dd')
+          });
+          console.log('*** EXPAND RECURRING *** Monthly instance for day', dayOfMonth + ':', format(date, 'yyyy-MM-dd'));
+        }
+      }
+    }
+  });
+
+  console.log('*** EXPAND RECURRING *** Input activities:', activities.length);
+  console.log('*** EXPAND RECURRING *** Output activities:', expandedActivities.length);
+  expandedActivities.forEach(act => {
+    console.log('*** EXPAND RECURRING *** Result:', act.title, 'on', act.date, format(new Date(act.date), 'EEEE'));
+  });
+  return expandedActivities;
+};
+
 // Add a new function to handle PDF generation and download
 const handlePDFDownload = async (
-  activities: Activity[], 
+  activities: Activity[],
   view: 'daily' | 'weekly' | 'monthly',
   title?: string
 ): Promise<void> => {
   try {
+    console.log('*** HANDLE PDF DOWNLOAD *** Starting PDF download process');
+    console.log('*** HANDLE PDF DOWNLOAD *** View:', view);
+    console.log('*** HANDLE PDF DOWNLOAD *** Activities count:', activities.length);
+    console.log('*** HANDLE PDF DOWNLOAD *** Activities:', activities);
+
+    if (activities.length === 0) {
+      console.log('*** HANDLE PDF DOWNLOAD *** WARNING: No activities provided for PDF generation!');
+    }
+
+    // Log each activity in detail
+    activities.forEach((activity, index) => {
+      console.log(`*** HANDLE PDF DOWNLOAD *** Activity ${index}:`, {
+        id: activity.id,
+        title: activity.title,
+        date: activity.date,
+        startTime: activity.startTime,
+        endTime: activity.endTime,
+        childName: activity.childName,
+        isRecurring: activity.isRecurring,
+        recurrence: activity.recurrence
+      });
+    });
+
     // Get the PDF blob
+    console.log('*** HANDLE PDF DOWNLOAD *** Calling generatePDF...');
     const blob = await generatePDF(activities, view);
-    
+    console.log('*** HANDLE PDF DOWNLOAD *** PDF blob generated, size:', blob.size, 'bytes');
+
     // Create a URL for the blob
     const url = URL.createObjectURL(blob);
-    
+
     // Create a temporary anchor element
     const link = document.createElement('a');
     link.href = url;
-    const downloadName = title ? 
+    const downloadName = title ?
       `${title.toLowerCase().replace(/\s+/g, '-')}-${format(new Date(), 'yyyy-MM-dd')}.pdf` :
       `calendar-${view}-${format(new Date(), 'yyyy-MM-dd')}.pdf`;
     link.download = downloadName;
-    
+
+    console.log('*** HANDLE PDF DOWNLOAD *** Downloading file:', downloadName);
+
     // Add to the DOM, click it, and remove it
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     // Clean up the URL object
     URL.revokeObjectURL(url);
-    
+
+    console.log('*** HANDLE PDF DOWNLOAD *** PDF download completed successfully');
     return Promise.resolve();
   } catch (error) {
-    console.error('Error downloading PDF:', error);
+    console.error('*** HANDLE PDF DOWNLOAD *** Error downloading PDF:', error);
     return Promise.reject(error);
   }
 };
@@ -412,6 +518,28 @@ const weekdays = [
   { name: 'Saturday', value: 'saturday' },
   { name: 'Sunday', value: 'sunday' }
 ];
+
+// Helper function to get activity color based on number of children
+const getActivityColor = (activity: Activity, children: Child[]): string => {
+  // If activity has multiple children assigned, use a gradient or special color
+  const activityChildren = activity.children || [];
+
+  if (activityChildren.length > 1) {
+    // Multi-child activity - use a purple gradient to indicate shared activity
+    return 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+  } else if (activityChildren.length === 1) {
+    // Single child - use that child's color
+    const childObj = children.find(c => c.id === activityChildren[0]);
+    return childObj?.colorCode || '#1976d2';
+  } else if (activity.childId) {
+    // Fallback to childId if children array is empty
+    const childObj = children.find(c => c.id === activity.childId);
+    return childObj?.colorCode || '#1976d2';
+  }
+
+  // Default color
+  return activity.color || '#1976d2';
+};
 
 const Calendar: React.FC = (): React.ReactElement => {
   const { user } = useAuth();
@@ -430,7 +558,7 @@ const Calendar: React.FC = (): React.ReactElement => {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarSeverity, setSnackbarSeverity] = useState<'success' | 'error'>('success');
-  
+
   const [activities, setActivities] = useState<Activity[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
@@ -438,6 +566,13 @@ const Calendar: React.FC = (): React.ReactElement => {
   const [currentActivity, setCurrentActivity] = useState<Activity | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+
+  // Time periods for filtering - using translations
+  const timePeriods = [
+    { label: t('calendar.allDay'), value: "all", startHour: 0, endHour: 24 },
+    { label: t('calendar.am'), value: "am", startHour: 0, endHour: 12 },
+    { label: t('calendar.pm'), value: "pm", startHour: 12, endHour: 24 }
+  ];
 
   // Current date based on the selected view
   const today = new Date();
@@ -455,19 +590,27 @@ const Calendar: React.FC = (): React.ReactElement => {
 
   // Extract fetchData function to be reusable throughout the component
   const fetchData = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('=== FETCH DATA DEBUG: No user, skipping ===');
+      return;
+    }
 
     try {
       setLoading(true);
+      console.log('=== FETCH DATA DEBUG START ===');
       console.log('Fetching calendar data for user:', user.uid, user.email);
-      
+      console.log('User object:', user);
+
       const [activitiesData, childrenData] = await Promise.all([
         getAllAccessibleActivities(user.uid),
         getAllAccessibleChildProfiles(user.uid)
       ]);
-      
+
+      console.log('=== FETCH DATA RESULTS ===');
       console.log(`Fetched ${childrenData.length} accessible children for calendar`);
       console.log(`Fetched ${activitiesData.length} accessible activities for calendar`);
+      console.log('Raw activitiesData:', activitiesData);
+      console.log('Raw childrenData:', childrenData);
 
       // Map child names to activities
       const activitiesWithChildNames = activitiesData.map(activity => {
@@ -481,9 +624,14 @@ const Calendar: React.FC = (): React.ReactElement => {
         };
       });
 
+      console.log('Final activitiesWithChildNames:', activitiesWithChildNames);
+      console.log('Setting activities state with:', activitiesWithChildNames.length, 'activities');
+      console.log('=========================');
+
       setActivities(activitiesWithChildNames);
       setChildren(childrenData);
     } catch (err) {
+      console.error('=== FETCH DATA ERROR ===');
       console.error('Error fetching calendar data:', err);
       setError(t('calendar.errorLoading'));
     } finally {
@@ -495,55 +643,82 @@ const Calendar: React.FC = (): React.ReactElement => {
     fetchData();
   }, [user]);
 
+  // REMOVED: generateWeeklyActivitiesForPDF function
+  // This function was duplicating logic and causing the PDF export issues.
+  // We now use the same data flow as the calendar display for consistency.
+
   // Convert Firestore activities to CalendarActivity format
   const calendarActivities: Activity[] = useMemo(() => {
-    return activities.map(activity => {
+    console.log('=== CALENDAR ACTIVITIES DEBUG ===');
+    console.log('Raw activities length:', activities.length);
+    console.log('Children length:', children.length);
+    console.log('Raw activities sample:', activities.slice(0, 2));
+
+    const result = activities.map(activity => {
       // Find the child for this activity
       const child = children.find(c => c.id === activity.childId);
-      
+
       // Handle multiple children
       let childName = child?.name || 'Child';
       let colorCode = child?.colorCode || activity.color || '#1976d2';
-      
+
       // If the activity has children array, use it for multiple children
       if (activity.children && activity.children.length > 0) {
         const childrenNames = activity.children.map(childId => {
           const childObj = children.find(c => c.id === childId);
           return childObj?.name || 'Child';
         });
-        
+
         if (childrenNames.length > 0) {
           childName = childrenNames.join(', ');
         }
+
+        // Use special color for multi-child activities
+        colorCode = getActivityColor(activity, children);
       }
-      
+
       return {
         ...activity,
         childName: childName,
         colorCode: colorCode
       };
     });
+
+    console.log('Calendar activities result length:', result.length);
+    console.log('Calendar activities sample:', result.slice(0, 2));
+    console.log('==================================');
+    return result;
   }, [activities, children]);
 
   // Adjust activities for week offset (ONLY for weekly view)
   const adjustedActivities: Activity[] = useMemo(() => {
+    console.log('=== ADJUSTED ACTIVITIES DEBUG ===');
+    console.log('activeTab:', activeTab);
+    console.log('currentWeekOffset:', currentWeekOffset);
+    console.log('calendarActivities length:', calendarActivities.length);
+    console.log('calendarActivities sample:', calendarActivities.slice(0, 2));
+
     if (activeTab === 1 && currentWeekOffset !== 0) { // Apply week offset only for weekly view when offset is non-zero
-      return calendarActivities.map(activity => {
+      const adjusted = calendarActivities.map(activity => {
         const newDate = new Date(activity.date);
         newDate.setDate(newDate.getDate() + (currentWeekOffset * 7));
-        return { 
-          ...activity, 
+        return {
+          ...activity,
           date: format(newDate, 'yyyy-MM-dd')
         };
       });
+      console.log('Returning adjusted activities:', adjusted.length);
+      return adjusted;
     }
+    console.log('Returning original calendarActivities:', calendarActivities.length);
+    console.log('===================================');
     return calendarActivities; // For daily, monthly, or weekly with no offset, use original activities
   }, [activeTab, currentWeekOffset, calendarActivities]);
 
   // Generate time slots based on selected period (needed for weekly view)
   const timeSlots = useMemo(
-    () => generateDynamicTimeSlots(timePeriod),
-    [timePeriod]
+    () => generateDynamicTimeSlots(timePeriod, timePeriods),
+    [timePeriod, timePeriods]
   );
 
   // Get upcoming activities based on the active tab
@@ -660,8 +835,20 @@ const Calendar: React.FC = (): React.ReactElement => {
         return match;
       });
       
-      console.log(`[Calendar DailyView] Filtered to ${filtered.length} activities for ${targetDateString}`);
-      return filtered;
+      // Now update the date field for recurring activities that matched
+      const activitiesWithUpdatedDates = filtered.map(activity => {
+        if (activity.isRecurring && activity.recurrence) {
+          console.log(`[Calendar DailyView] Updating recurring activity "${activity.title}" date from ${activity.date} to ${targetDateString}`);
+          return {
+            ...activity,
+            date: targetDateString // Update date to current day for grouping
+          };
+        }
+        return activity;
+      });
+
+      console.log(`[Calendar DailyView] Filtered to ${activitiesWithUpdatedDates.length} activities for ${targetDateString}`);
+      return activitiesWithUpdatedDates;
     } else {
       // For weekly/monthly view, use existing logic
       return getUpcomingActivities(adjustedActivities);
@@ -696,31 +883,41 @@ const Calendar: React.FC = (): React.ReactElement => {
     return grouped;
   }, [upcomingActivities, currentDate, activeTab]);
 
-  // Filter slots that have activities if collapseEmpty is enabled
+  // Show all time slots or filter based on collapseEmpty setting
   const visibleTimeSlots = useMemo(() => {
-    if (!collapseEmpty) return timeSlots;
+    // Always return all time slots unless explicitly hiding empty ones
+    if (!collapseEmpty) {
+      console.log('Showing all time slots:', timeSlots.length);
+      return timeSlots;
+    }
 
+    // Only filter when collapseEmpty is true
     if (activeTab === 0) { // Daily View logic
-      return timeSlots.filter(slot => {
-        // upcomingActivities are already filtered for the current day
+      const filtered = timeSlots.filter(slot => {
         const activitiesInSlot = upcomingActivities.filter(activity => {
           if (typeof activity.startTime === 'string' && typeof activity.endTime === 'string') {
-            return slot.time24h >= activity.startTime && slot.time24h < activity.endTime;
+            const slotHour = parseInt(slot.time24h.split(':')[0]);
+            const activityStartHour = parseInt(activity.startTime.split(':')[0]);
+            const activityEndHour = parseInt(activity.endTime.split(':')[0]);
+            return slotHour >= activityStartHour && slotHour < activityEndHour;
           }
           return false;
         });
         return activitiesInSlot.length > 0;
       });
-    } else { // Weekly View logic (activeTab === 1 or others if any)
-      return timeSlots.filter(slot => {
-        // Check if any day has an activity in this slot using adjustedActivities
-        return daysOfWeek.some(day => { // daysOfWeek is ['Monday', 'Tuesday', ...]
+      console.log('Daily view filtered slots:', filtered.length);
+      return filtered;
+    } else { // Weekly View logic
+      const filtered = timeSlots.filter(slot => {
+        return daysOfWeek.some(day => {
           const activities = getActivitiesForTimeSlot(day, slot, adjustedActivities);
           return activities.length > 0;
         });
       });
+      console.log('Weekly view filtered slots:', filtered.length);
+      return filtered;
     }
-  }, [timeSlots, collapseEmpty, activeTab, upcomingActivities, adjustedActivities, daysOfWeek]); // Added activeTab, upcomingActivities, daysOfWeek for correct dependencies
+  }, [timeSlots, collapseEmpty, activeTab, upcomingActivities, adjustedActivities, daysOfWeek]);
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -901,6 +1098,14 @@ const Calendar: React.FC = (): React.ReactElement => {
     });
   };
 
+  // Handler to open activity details when clicking
+  const handleActivityClick = (activity: Activity) => {
+    console.log('Activity clicked:', activity);
+    setCurrentActivity(activity);
+    setIsEditMode(true);
+    setDialogOpen(true);
+  };
+
   // Add the ActivityFormDialog to edit activities
   const handleEditActivity = async () => {
     try {
@@ -1028,16 +1233,15 @@ const Calendar: React.FC = (): React.ReactElement => {
   }
 
   return (
-    <Box sx={{ 
-      p: isMobile ? 1 : 2, 
-      backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#f5f5f5', 
+    <Box sx={{
+      p: isMobile ? 1 : 2,
+      backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#f5f5f5',
       minHeight: '100vh',
       color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
-      display: 'flex', 
-      flexDirection: 'column', 
-      height: '100vh'
+      display: 'flex',
+      flexDirection: 'column'
     }}>
-      <Typography variant="h5" gutterBottom>Calendar</Typography>
+      <Typography variant="h5" gutterBottom>{t('calendar.title')}</Typography>
       
       <Box sx={{ 
         display: 'flex', 
@@ -1083,48 +1287,51 @@ const Calendar: React.FC = (): React.ReactElement => {
           }}
         >
           <ToggleButton value={0} aria-label="daily view">
-            Daily
+            {t('calendar.daily')}
           </ToggleButton>
           <ToggleButton value={1} aria-label="weekly view">
-            Weekly
+            {t('calendar.weekly')}
           </ToggleButton>
           <ToggleButton value={2} aria-label="monthly view">
-            Monthly
+            {t('calendar.monthly')}
           </ToggleButton>
         </ToggleButtonGroup>
 
         <Box sx={{ flexGrow: 1 }} />
-        
+
         <Button
           variant="contained"
-          startIcon={<PdfIcon />}
+          startIcon={<PdfIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
           onClick={() => setShowPDF(true)}
+          size={isMobile ? 'small' : 'medium'}
           sx={{
-            borderRadius: '8px',
-            fontWeight: 500,
+            borderRadius: 2,
+            fontWeight: 600,
             textTransform: 'none',
-            boxShadow: 'none',
+            fontSize: isMobile ? '0.8rem' : '0.875rem',
+            px: isMobile ? 2 : 2.5,
+            py: isMobile ? 0.75 : 1,
+            boxShadow: '0 2px 8px rgba(33, 150, 243, 0.25)',
             backgroundColor: 'primary.main',
             color: 'white',
+            whiteSpace: 'nowrap',
             '&:hover': {
               backgroundColor: 'primary.dark',
-              boxShadow: '0 2px 8px rgba(33, 150, 243, 0.3)',
-            }
+              boxShadow: '0 4px 12px rgba(33, 150, 243, 0.35)',
+              transform: 'translateY(-1px)',
+            },
+            transition: 'all 0.2s ease'
           }}
         >
-          Export PDF
+          {isMobile ? 'PDF' : t('calendar.exportPDF')}
         </Button>
       </Box>
 
-      <Box sx={{ 
-        flexGrow: 1, 
-        overflow: 'auto',
+      <Box sx={{
+        flexGrow: 1,
         minHeight: 0,
         '& .fc': {
-          height: '100%'
-        },
-        '& .fc-view': {
-          overflow: 'auto'
+          height: 'auto'
         }
       }}>
         {activeTab === 0 && (
@@ -1147,11 +1354,11 @@ const Calendar: React.FC = (): React.ReactElement => {
             }}>
               <Box>
                 <Typography variant="h6" sx={{ mb: 0.5, fontWeight: 600, color: 'primary.main' }}>
-                  Activities for: {formatDate(currentDate)}
+                  {t('calendar.activitiesFor')}: {formatDate(currentDate)}
                 </Typography>
               </Box>
-              <ButtonGroup 
-                size="small" 
+              <ButtonGroup
+                size="small"
                 variant="outlined"
                 sx={{
                   '& .MuiButton-root': {
@@ -1174,7 +1381,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                 }}
               >
                 <Button onClick={() => navigateWeek(-1)}>‹</Button>
-                <Button onClick={() => resetToCurrentWeek()}>Today</Button>
+                <Button onClick={() => resetToCurrentWeek()}>{t('calendar.today')}</Button>
                 <Button onClick={() => navigateWeek(1)}>›</Button>
               </ButtonGroup>
             </Box>
@@ -1222,22 +1429,20 @@ const Calendar: React.FC = (): React.ReactElement => {
               </Stack>
               <FormControlLabel
                 control={
-                  <Switch 
-                    checked={collapseEmpty} 
+                  <Switch
+                    checked={collapseEmpty}
                     onChange={(e) => setCollapseEmpty(e.target.checked)}
                     color="primary"
                     size="small"
                   />
                 }
-                label="Hide empty slots"
+                label={t('calendar.hideEmptySlots')}
                 sx={{ ml: 0 }}
               />
             </Box>
-            
+
             {/* Daily Schedule Table */}
-            <TableContainer component={Paper} sx={{ 
-              maxHeight: 600, 
-              overflow: 'auto',
+            <TableContainer component={Paper} sx={{
               '& .MuiTableCell-root': {
                 padding: isMobile ? '6px 4px' : '8px 16px',
                 fontSize: isMobile ? '0.75rem' : '0.875rem'
@@ -1247,13 +1452,13 @@ const Calendar: React.FC = (): React.ReactElement => {
               <Table stickyHeader size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ 
-                      minWidth: isMobile ? 60 : 80, 
+                    <TableCell sx={{
+                      minWidth: isMobile ? 60 : 80,
                       fontWeight: 'bold',
                       backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
-                    }}>Time</TableCell>
-                    <TableCell sx={{ 
-                      minWidth: isMobile ? 80 : 120, 
+                    }}>{t('calendar.time')}</TableCell>
+                    <TableCell sx={{
+                      minWidth: isMobile ? 80 : 120,
                       fontWeight: 'bold',
                       textAlign: 'center',
                       backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
@@ -1268,7 +1473,13 @@ const Calendar: React.FC = (): React.ReactElement => {
                       // upcomingActivities are already filtered for the current day
                       const activitiesInSlot = upcomingActivities.filter(activity => {
                         if (typeof activity.startTime === 'string' && typeof activity.endTime === 'string') {
-                          return timeSlot.time24h >= activity.startTime && timeSlot.time24h < activity.endTime;
+                          // Extract hour from activity start/end times and time slot
+                          const slotHour = parseInt(timeSlot.time24h.split(':')[0]);
+                          const activityStartHour = parseInt(activity.startTime.split(':')[0]);
+                          const activityEndHour = parseInt(activity.endTime.split(':')[0]);
+
+                          // Check if this time slot falls within the activity's time range
+                          return slotHour >= activityStartHour && slotHour < activityEndHour;
                         }
                         return false;
                       });
@@ -1287,40 +1498,85 @@ const Calendar: React.FC = (): React.ReactElement => {
                           }}>
                             {timeSlot.displayTime}
                           </TableCell>
-                          <TableCell align="center" sx={{ backgroundColor: 'transparent' }}>
-                            {activitiesInSlot.length > 0 && (
-                              <Box 
-                                sx={{ 
-                                  p: isMobile ? 0.5 : 1, 
-                                  backgroundColor: activitiesInSlot[0].colorCode || theme.palette.primary.light, 
-                                  color: theme.palette.getContrastText(activitiesInSlot[0].colorCode || theme.palette.primary.light),
-                                  borderRadius: 1,
-                                  fontSize: isMobile ? '0.65rem' : '0.75rem',
-                                  whiteSpace: 'nowrap',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  cursor: 'pointer'
-                                }}
-                                onClick={() => handleEventClick(activitiesInSlot[0])}
-                              >
-                                <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
-                                  {activitiesInSlot[0].title}
-                                </Typography>
-                                <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
-                                  {activitiesInSlot[0].childName} • {formatInnerTime(activitiesInSlot[0].startTime)}-{formatInnerTime(activitiesInSlot[0].endTime)}
-                                </Typography>
-                                {activitiesInSlot.length > 1 && (
-                                  <Typography variant="caption" sx={{ 
-                                    display: 'block',
-                                    mt: 0.5,
-                                    fontStyle: 'italic',
-                                    fontSize: '0.65rem'
-                                  }}>
-                                    +{activitiesInSlot.length - 1} more
-                                  </Typography>
-                                )}
+                          <TableCell align="center" sx={{
+                            backgroundColor: 'transparent',
+                            padding: 1,
+                            minHeight: '80px',
+                            verticalAlign: 'top',
+                            border: '1px solid',
+                            borderColor: theme.palette.mode === 'dark' ? '#555' : '#ddd'
+                          }}>
+                            {activitiesInSlot.length > 0 ? (
+                              <Box sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 0.5,
+                                width: '100%',
+                                maxHeight: '250px',
+                                overflowY: activitiesInSlot.length > 3 ? 'auto' : 'visible',
+                                '&::-webkit-scrollbar': {
+                                  width: '4px',
+                                },
+                                '&::-webkit-scrollbar-thumb': {
+                                  backgroundColor: 'rgba(0,0,0,0.3)',
+                                  borderRadius: '2px',
+                                }
+                              }}>
+                                {activitiesInSlot.map((activity, idx) => {
+                                  const activityColor = getActivityColor(activity, children);
+                                  const isGradient = activityColor.includes('gradient');
+
+                                  return (
+                                    <Box
+                                      key={`${activity.id}-${idx}`}
+                                      onClick={() => handleActivityClick(activity)}
+                                      sx={{
+                                        p: 1.5,
+                                        background: isGradient ? activityColor : 'none',
+                                        backgroundColor: isGradient ? 'transparent' : (activity.colorCode || activity.color || theme.palette.primary.main),
+                                        color: '#ffffff',
+                                        borderRadius: 2,
+                                        cursor: 'pointer',
+                                        minHeight: '50px',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        justifyContent: 'center',
+                                        border: isGradient ? '2px solid rgba(255,255,255,0.4)' : 'none',
+                                        boxShadow: isGradient ? '0 3px 10px rgba(102,126,234,0.4)' : '0 2px 8px rgba(0,0,0,0.15)',
+                                        transition: 'all 0.2s ease',
+                                        '&:hover': {
+                                          transform: 'translateY(-2px)',
+                                          boxShadow: isGradient ? '0 5px 15px rgba(102,126,234,0.6)' : '0 4px 12px rgba(0,0,0,0.25)',
+                                          filter: 'brightness(1.1)',
+                                        }
+                                      }}
+                                    >
+                                      <Typography variant="body2" sx={{
+                                        fontWeight: 'bold',
+                                        fontSize: '0.9rem',
+                                        lineHeight: 1.2,
+                                        marginBottom: 0.5
+                                      }}>
+                                        {activity.title}
+                                      </Typography>
+                                      <Typography variant="caption" sx={{
+                                        fontSize: '0.75rem',
+                                        opacity: 0.9
+                                      }}>
+                                        {activity.childName}
+                                      </Typography>
+                                      <Typography variant="caption" sx={{
+                                        fontSize: '0.7rem',
+                                        opacity: 0.8,
+                                        marginTop: 0.5
+                                      }}>
+                                        {formatInnerTime(activity.startTime)}-{formatInnerTime(activity.endTime)}
+                                      </Typography>
+                                    </Box>
+                                  );
+                                })}
                               </Box>
-                            )}
+                            ) : null}
                           </TableCell>
                         </TableRow>
                       );
@@ -1329,14 +1585,14 @@ const Calendar: React.FC = (): React.ReactElement => {
                     <TableRow>
                       <TableCell colSpan={2} align="center" sx={{ py: 4 }}>
                         <Typography variant="body2" color="text.secondary">
-                          No activities scheduled for {formatDate(currentDate)}
-                          {collapseEmpty && " during this time period"}.
+                          {t('calendar.noActivitiesScheduledFor')} {formatDate(currentDate)}
+                          {collapseEmpty && ` ${t('calendar.duringThisPeriod')}`}.
                         </Typography>
                         {collapseEmpty && (
-                          <Button 
-                            size="small" 
-                            variant="contained" 
-                            sx={{ 
+                          <Button
+                            size="small"
+                            variant="contained"
+                            sx={{
                               mt: 1,
                               borderRadius: '8px',
                               fontWeight: 500,
@@ -1351,7 +1607,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                             }}
                             onClick={() => setCollapseEmpty(false)}
                           >
-                            Show all time slots
+                            {t('calendar.showAllTimeSlots')}
                           </Button>
                         )}
                       </TableCell>
@@ -1382,15 +1638,15 @@ const Calendar: React.FC = (): React.ReactElement => {
             }}>
               <Box>
                 <Typography variant="h6" sx={{ mb: 0.5, fontWeight: 600, color: 'primary.main' }}>
-                  Weekly Schedule
+                  {t('calendar.weeklySchedule')}
                 </Typography>
                 <Typography variant="subtitle2" color="text.secondary" sx={{ fontWeight: 500 }}>
                   {getWeekDateRange()}
                 </Typography>
               </Box>
-              
-              <ButtonGroup 
-                size="small" 
+
+              <ButtonGroup
+                size="small"
                 variant="outlined"
                 sx={{
                   '& .MuiButton-root': {
@@ -1417,9 +1673,9 @@ const Calendar: React.FC = (): React.ReactElement => {
                   }
                 }}
               >
-                <Button onClick={() => navigateWeek(-1)}>‹ Prev</Button>
-                <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>This Week</Button>
-                <Button onClick={() => navigateWeek(1)}>Next ›</Button>
+                <Button onClick={() => navigateWeek(-1)}>‹ {t('calendar.prev')}</Button>
+                <Button onClick={resetToCurrentWeek} disabled={currentWeekOffset === 0}>{t('calendar.thisWeek')}</Button>
+                <Button onClick={() => navigateWeek(1)}>{t('calendar.next')} ›</Button>
               </ButtonGroup>
             </Box>
             
@@ -1466,21 +1722,19 @@ const Calendar: React.FC = (): React.ReactElement => {
               
               <FormControlLabel
                 control={
-                  <Switch 
-                    checked={collapseEmpty} 
+                  <Switch
+                    checked={collapseEmpty}
                     onChange={(e) => setCollapseEmpty(e.target.checked)}
                     color="primary"
                     size="small"
                   />
                 }
-                label="Hide empty slots"
+                label={t('calendar.hideEmptySlots')}
                 sx={{ ml: 0 }}
               />
             </Box>
-            
-            <TableContainer component={Paper} sx={{ 
-              maxHeight: 600, 
-              overflow: 'auto',
+
+            <TableContainer component={Paper} sx={{
               '& .MuiTableCell-root': {
                 padding: isMobile ? '6px 4px' : '8px 16px',
                 fontSize: isMobile ? '0.75rem' : '0.875rem'
@@ -1490,14 +1744,14 @@ const Calendar: React.FC = (): React.ReactElement => {
               <Table stickyHeader size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell sx={{ 
-                      minWidth: isMobile ? 60 : 80, 
+                    <TableCell sx={{
+                      minWidth: isMobile ? 60 : 80,
                       fontWeight: 'bold',
                       backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
-                    }}>Time</TableCell>
+                    }}>{t('calendar.time')}</TableCell>
                     {(isMobile ? shortDaysOfWeek : daysOfWeek).map((day) => (
-                      <TableCell key={day} sx={{ 
-                        minWidth: isMobile ? 80 : 120, 
+                      <TableCell key={day} sx={{
+                        minWidth: isMobile ? 80 : 120,
                         fontWeight: 'bold',
                         textAlign: 'center',
                         backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff'
@@ -1526,37 +1780,109 @@ const Calendar: React.FC = (): React.ReactElement => {
                         {daysOfWeek.map((day) => {
                           const activities = getActivitiesForTimeSlot(day, timeSlot, adjustedActivities);
                           return (
-                            <TableCell key={`${day}-${timeSlot.time24h}`} 
+                            <TableCell key={`${day}-${timeSlot.time24h}`}
                               align="center"
-                              sx={{ backgroundColor: 'transparent' }}
+                              sx={{
+                                backgroundColor: 'transparent',
+                                position: 'relative',
+                                minHeight: '50px',
+                                border: '1px solid',
+                                borderColor: theme.palette.mode === 'dark' ? '#333' : '#e0e0e0',
+                                padding: 0.5
+                              }}
                             >
-                              {activities.length > 0 && (
-                                <Box sx={{ 
-                                  p: isMobile ? 0.5 : 1, 
-                                  backgroundColor: activities[0].colorCode || 'primary.light', 
-                                  color: '#fff',
-                                  borderRadius: 1,
-                                  fontSize: isMobile ? '0.65rem' : '0.75rem',
-                                  whiteSpace: 'nowrap',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis'
+                              {activities.length > 0 ? (
+                                <Box sx={{
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 0.5,
+                                  width: '100%',
+                                  maxHeight: '200px',
+                                  overflowY: activities.length > 3 ? 'auto' : 'visible',
+                                  '&::-webkit-scrollbar': {
+                                    width: '4px',
+                                  },
+                                  '&::-webkit-scrollbar-thumb': {
+                                    backgroundColor: 'rgba(0,0,0,0.3)',
+                                    borderRadius: '2px',
+                                  }
                                 }}>
-                                  <Typography variant="caption" sx={{ fontWeight: 'bold', display: 'block' }}>
-                                    {activities[0].title}
+                                  {activities.map((activity, idx) => {
+                                    const activityColor = getActivityColor(activity, children);
+                                    const isGradient = activityColor.includes('gradient');
+
+                                    return (
+                                      <Box
+                                        key={`${activity.id}-${idx}`}
+                                        onClick={() => handleActivityClick(activity)}
+                                        sx={{
+                                          p: 0.8,
+                                          background: isGradient ? activityColor : 'none',
+                                          backgroundColor: isGradient ? 'transparent' : (activity.colorCode || activity.color || theme.palette.primary.main),
+                                          color: '#ffffff',
+                                          borderRadius: 1.5,
+                                          fontSize: isMobile ? '0.6rem' : '0.7rem',
+                                          cursor: 'pointer',
+                                          minHeight: '35px',
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          justifyContent: 'center',
+                                          border: isGradient ? '2px solid rgba(255,255,255,0.4)' : '1px solid rgba(255,255,255,0.2)',
+                                          boxShadow: isGradient ? '0 2px 8px rgba(102,126,234,0.4)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                          transition: 'all 0.2s ease',
+                                          '&:hover': {
+                                            transform: 'scale(1.02)',
+                                            boxShadow: isGradient ? '0 4px 12px rgba(102,126,234,0.6)' : '0 2px 6px rgba(0,0,0,0.2)',
+                                            filter: 'brightness(1.1)',
+                                          }
+                                        }}
+                                      >
+                                      <Typography variant="caption" sx={{
+                                        fontWeight: 'bold',
+                                        display: 'block',
+                                        lineHeight: 1.1,
+                                        marginBottom: 0.2
+                                      }}>
+                                        {activity.title}
+                                      </Typography>
+                                      {!isMobile && (
+                                        <Typography variant="caption" sx={{
+                                          display: 'block',
+                                          opacity: 0.8,
+                                          fontSize: '0.55rem'
+                                        }}>
+                                          {activity.childName}
+                                        </Typography>
+                                      )}
+                                      <Typography variant="caption" sx={{
+                                        display: 'block',
+                                        opacity: 0.9,
+                                        fontSize: '0.55rem',
+                                        mt: 0.2
+                                      }}>
+                                        {activity.startTime} - {activity.endTime}
+                                        </Typography>
+                                      </Box>
+                                    );
+                                  })}
+                                </Box>
+                              ) : (
+                                <Box sx={{
+                                  minHeight: '35px',
+                                  backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : '#f9f9f9',
+                                  borderRadius: 1,
+                                  border: '1px dashed',
+                                  borderColor: theme.palette.mode === 'dark' ? '#333' : '#ddd',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}>
+                                  <Typography variant="caption" sx={{
+                                    color: theme.palette.mode === 'dark' ? '#666' : '#999',
+                                    fontSize: '0.5rem'
+                                  }}>
+                                    -
                                   </Typography>
-                                  <Typography variant="caption" sx={{ display: isMobile ? 'none' : 'block' }}>
-                                    {activities[0].childName} • {formatInnerTime(activities[0].startTime)}-{formatInnerTime(activities[0].endTime)}
-                                  </Typography>
-                                  {activities.length > 1 && (
-                                    <Typography variant="caption" sx={{ 
-                                      display: 'block',
-                                      mt: 0.5,
-                                      fontStyle: 'italic',
-                                      fontSize: '0.65rem'
-                                    }}>
-                                      +{activities.length - 1} more
-                                    </Typography>
-                                  )}
                                 </Box>
                               )}
                             </TableCell>
@@ -1568,12 +1894,12 @@ const Calendar: React.FC = (): React.ReactElement => {
                     <TableRow>
                       <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
                         <Typography variant="body2" color="text.secondary">
-                          No activities scheduled during this time period.
+                          {t('calendar.noActivitiesDuringPeriod')}
                         </Typography>
-                        <Button 
-                          size="small" 
-                          variant="contained" 
-                          sx={{ 
+                        <Button
+                          size="small"
+                          variant="contained"
+                          sx={{
                             mt: 1,
                             borderRadius: '8px',
                             fontWeight: 500,
@@ -1588,7 +1914,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                           }}
                           onClick={() => setCollapseEmpty(false)}
                         >
-                          Show all time slots
+                          {t('calendar.showAllTimeSlots')}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -1629,7 +1955,7 @@ const Calendar: React.FC = (): React.ReactElement => {
         })()}
       </Box>
 
-      {/* Updated PDF Export Dialog */}
+      {/* Modern PDF Export Dialog */}
       <Dialog
         open={showPDF}
         onClose={() => {
@@ -1640,43 +1966,204 @@ const Calendar: React.FC = (): React.ReactElement => {
         }}
         maxWidth="sm"
         fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: isMobile ? 2 : 3,
+            m: isMobile ? 1 : 2,
+            maxWidth: isMobile ? '95%' : '500px'
+          }
+        }}
       >
-        <DialogTitle>
-          Calendar PDF Export
+        <DialogTitle sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          pb: 1,
+          borderBottom: `1px solid ${theme.palette.divider}`
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PdfIcon color="primary" sx={{ fontSize: isMobile ? 24 : 28 }} />
+            <Typography variant={isMobile ? 'h6' : 'h5'} sx={{ fontWeight: 600 }}>
+              {t('calendar.pdfExportTitle')}
+            </Typography>
+          </Box>
+          {!isExporting && (
+            <IconButton
+              onClick={() => {
+                setShowPDF(false);
+                setExportError(null);
+              }}
+              size="small"
+              sx={{
+                color: 'text.secondary',
+                '&:hover': { backgroundColor: 'action.hover' }
+              }}
+            >
+              <CloseIcon />
+            </IconButton>
+          )}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ py: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+
+        <DialogContent sx={{ pt: 3, pb: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
             {isExporting ? (
-              <Box sx={{ textAlign: 'center', my: 3 }}>
-                <CircularProgress size={40} />
-                <Typography variant="body2" sx={{ mt: 2 }}>
-                  Generating PDF...
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <CircularProgress size={isMobile ? 48 : 56} thickness={4} />
+                <Typography variant="body1" sx={{ mt: 3, fontWeight: 500, color: 'primary.main' }}>
+                  {t('calendar.generatingPDF')}
+                </Typography>
+                <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
+                  This may take a few seconds...
                 </Typography>
               </Box>
             ) : exportError ? (
-              <Box sx={{ textAlign: 'center', my: 3 }}>
-                <Typography color="error" variant="body1">
-                  Error generating PDF: {exportError}
+              <Box sx={{ textAlign: 'center', py: 3 }}>
+                <Box sx={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: '50%',
+                  backgroundColor: 'error.light',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mx: 'auto',
+                  mb: 2
+                }}>
+                  <Typography sx={{ fontSize: 32 }}>⚠️</Typography>
+                </Box>
+                <Typography color="error" variant="h6" sx={{ mb: 1, fontWeight: 600 }}>
+                  {t('calendar.pdfError')}
                 </Typography>
-                <Typography variant="body2" sx={{ mt: 2 }}>
-                  Please try again later or contact support.
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  {exportError}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Please try again later or contact support if the issue persists.
                 </Typography>
               </Box>
             ) : (
               <>
-                <Typography variant="body1" paragraph align="center">
-                  Export your calendar to PDF to print or share.
-                </Typography>
-                <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    startIcon={<DownloadIcon />}
-                    onClick={async () => {
+                <Box sx={{
+                  width: '100%',
+                  p: isMobile ? 2 : 3,
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.1)' : 'rgba(33, 150, 243, 0.05)',
+                  borderRadius: 2,
+                  border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.2)' : 'rgba(33, 150, 243, 0.1)'}`
+                }}>
+                  <Typography variant="body1" align="center" sx={{ mb: 2, fontWeight: 500 }}>
+                    {t('calendar.pdfExportDesc')}
+                  </Typography>
+
+                  <Box sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.5,
+                    mt: 2
+                  }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Box sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        backgroundColor: 'primary.main'
+                      }} />
+                      <Typography variant="body2" color="text.secondary">
+                        Optimized A4 layout for printing
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Box sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        backgroundColor: 'primary.main'
+                      }} />
+                      <Typography variant="body2" color="text.secondary">
+                        Organized by day with clear time slots
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Box sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        backgroundColor: 'primary.main'
+                      }} />
+                      <Typography variant="body2" color="text.secondary">
+                        Includes all activity details and locations
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Box>
+
+                <Button
+                  variant="contained"
+                  color="primary"
+                  size={isMobile ? 'medium' : 'large'}
+                  startIcon={<DownloadIcon />}
+                  fullWidth={isMobile}
+                  onClick={async () => {
                       try {
                         setIsExporting(true);
-                        await handlePDFDownload(adjustedActivities, activeTab === 0 ? 'daily' : activeTab === 1 ? 'weekly' : 'monthly');
-                        setSnackbarMessage('PDF downloaded successfully!');
+                        console.log('=== PDF EXPORT DEBUG ===');
+                        console.log('activeTab:', activeTab);
+                        console.log('view mode:', activeTab === 0 ? 'daily' : activeTab === 1 ? 'weekly' : 'monthly');
+
+                        // UNIFIED DATA FLOW: Use the same activities that the calendar display uses
+                        // This ensures PDF export shows exactly what the user sees in the calendar
+                        let activitiesForPDF: Activity[];
+
+                        if (activeTab === 0) {
+                          // Daily view: Use upcomingActivities (same as calendar display)
+                          activitiesForPDF = upcomingActivities;
+                          console.log('PDF DAILY: Using upcomingActivities:', activitiesForPDF.length, 'activities');
+                        } else if (activeTab === 1) {
+                          // Weekly view: Expand recurring activities for the current week
+                          const today = new Date();
+                          const currentDayOfWeek = today.getDay(); // 0=Sunday, 1=Monday, ..., 6=Saturday
+
+                          console.log('PDF WEEKLY: Today is:', format(today, 'yyyy-MM-dd EEEE'));
+                          console.log('PDF WEEKLY: Today getDay():', currentDayOfWeek);
+
+                          // Calculate Monday of current week (considering week offset)
+                          // If today is Sunday (0), we want to go back 6 days to get Monday
+                          // If today is Monday (1), we want to go back 0 days
+                          // If today is Saturday (6), we want to go back 5 days
+                          const daysFromMonday = currentDayOfWeek === 0 ? 6 : currentDayOfWeek - 1;
+                          const weekStart = new Date(today);
+                          weekStart.setDate(today.getDate() - daysFromMonday + (currentWeekOffset * 7));
+                          weekStart.setHours(0, 0, 0, 0);
+
+                          console.log('PDF WEEKLY: Days from Monday:', daysFromMonday);
+                          console.log('PDF WEEKLY: Current week offset:', currentWeekOffset);
+                          console.log('PDF WEEKLY: Week start (Monday):', format(weekStart, 'yyyy-MM-dd EEEE'));
+                          console.log('PDF WEEKLY: Week start getDay():', weekStart.getDay());
+                          console.log('PDF WEEKLY: Before expansion:', adjustedActivities.length, 'activities');
+
+                          // Log what we're passing in
+                          adjustedActivities.forEach((act, i) => {
+                            console.log(`PDF WEEKLY: Input activity ${i}:`, act.title, 'isRecurring:', act.isRecurring, 'days:', act.recurrence?.days);
+                          });
+
+                          activitiesForPDF = expandRecurringActivitiesForWeek(adjustedActivities, weekStart);
+                          console.log('PDF WEEKLY: After expansion:', activitiesForPDF.length, 'activities');
+
+                          // Log what we got back
+                          activitiesForPDF.forEach((act, i) => {
+                            const actDate = new Date(act.date);
+                            console.log(`PDF WEEKLY: Output activity ${i}:`, act.title, 'date:', act.date, 'day:', format(actDate, 'EEEE'), 'getDay():', actDate.getDay());
+                          });
+                        } else {
+                          // Monthly view: Use adjustedActivities (same as calendar display)
+                          activitiesForPDF = adjustedActivities;
+                          console.log('PDF MONTHLY: Using adjustedActivities:', activitiesForPDF.length, 'activities');
+                        }
+
+                        console.log('Final PDF activities count:', activitiesForPDF.length);
+                        console.log('Final PDF activities:', activitiesForPDF);
+                        console.log('=========================');
+                        await handlePDFDownload(activitiesForPDF, activeTab === 0 ? 'daily' : activeTab === 1 ? 'weekly' : 'monthly');
+                        setSnackbarMessage(t('calendar.pdfDownloadSuccess'));
                         setSnackbarSeverity('success');
                         setSnackbarOpen(true);
                         setShowPDF(false);
@@ -1687,27 +2174,53 @@ const Calendar: React.FC = (): React.ReactElement => {
                         setIsExporting(false);
                       }
                     }}
+                    sx={{
+                      mt: 2,
+                      py: isMobile ? 1.5 : 1.8,
+                      px: isMobile ? 3 : 4,
+                      borderRadius: 2,
+                      fontWeight: 600,
+                      fontSize: isMobile ? '0.95rem' : '1rem',
+                      textTransform: 'none',
+                      boxShadow: '0 4px 12px rgba(33, 150, 243, 0.3)',
+                      '&:hover': {
+                        boxShadow: '0 6px 16px rgba(33, 150, 243, 0.4)',
+                        transform: 'translateY(-1px)',
+                      },
+                      transition: 'all 0.2s ease'
+                    }}
                   >
-                    Download PDF
+                    {t('calendar.downloadPDF')}
                   </Button>
-                </Box>
               </>
             )}
           </Box>
         </DialogContent>
-        <DialogActions>
-          <Button 
-            onClick={() => {
-              if (!isExporting) {
+
+        {!isExporting && !exportError && (
+          <DialogActions sx={{
+            px: isMobile ? 2 : 3,
+            py: isMobile ? 1.5 : 2,
+            borderTop: `1px solid ${theme.palette.divider}`
+          }}>
+            <Button
+              onClick={() => {
                 setShowPDF(false);
                 setExportError(null);
-              }
-            }}
-            disabled={isExporting}
-          >
-            Close
-          </Button>
-        </DialogActions>
+              }}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 500,
+                color: 'text.secondary',
+                '&:hover': {
+                  backgroundColor: 'action.hover'
+                }
+              }}
+            >
+              {t('calendar.close')}
+            </Button>
+          </DialogActions>
+        )}
       </Dialog>
       
       {/* Snackbar for notifications */}
@@ -1736,7 +2249,7 @@ const Calendar: React.FC = (): React.ReactElement => {
           }}
           activity={currentActivity}
           onSubmit={handleEditActivity}
-          title={isEditMode ? 'Edit Activity' : 'Add Activity'}
+          title={isEditMode ? t('calendar.editActivity') : t('calendar.addActivity')}
           handleInputChange={handleActivityInputChange}
           handleSelectChange={handleActivitySelectChange}
           children={children}

@@ -2,461 +2,388 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, pdf } from '@react-pdf/renderer';
 import { Activity } from '../../types/activity';
 
-// Consistent styles for timetable layout
+interface CalendarPDFProps {
+  activities?: Activity[];
+  title?: string;
+  view?: 'daily' | 'weekly' | 'monthly';
+}
+
+// Modern A4-optimized styles
 const styles = StyleSheet.create({
   page: {
     flexDirection: 'column',
     backgroundColor: '#ffffff',
-    padding: 15,
+    padding: 30,
+    fontFamily: 'Helvetica',
   },
   header: {
     marginBottom: 15,
-    textAlign: 'center',
+    paddingBottom: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: '#2c3e50',
   },
   title: {
-    fontSize: 16,
-    color: '#1565c0',
-    marginBottom: 5,
+    fontSize: 20,
+    color: '#2c3e50',
+    fontWeight: 'bold',
+    marginBottom: 4,
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 12,
-    color: '#1565c0',
-    marginBottom: 10,
+    fontSize: 11,
+    color: '#7f8c8d',
+    textAlign: 'center',
   },
-  table: {
+  weekGrid: {
     display: 'flex',
-    width: '100%',
-    borderStyle: 'solid',
-    borderColor: '#1976d2',
-    borderWidth: 1,
+    flexDirection: 'column',
+    gap: 8,
   },
-  tableRow: {
+  daySection: {
+    marginBottom: 6,
+  },
+  dayHeader: {
+    backgroundColor: '#34495e',
+    padding: 6,
+    borderRadius: 3,
+    marginBottom: 4,
+  },
+  dayTitle: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  activitiesContainer: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 3,
+  },
+  activityRow: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#1976d2',
-    borderBottomStyle: 'solid',
-    height: 30, // Fixed height for all rows
-  },
-  tableRowHeader: {
-    backgroundColor: '#1976d2',
-    height: 40, // Slightly taller header
-  },
-  tableHeaderCol: {
-    width: '12.85%',
-    borderRightWidth: 1,
-    borderRightColor: '#ffffff',
-    borderRightStyle: 'solid',
-  },
-  tableHeaderCell: {
-    textAlign: 'center',
-    margin: 4,
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  headerChildName: {
-    textAlign: 'center',
-    fontSize: 8,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    marginTop: -2,
-  },
-  timeCol: {
-    width: '10%',
-    borderRightWidth: 1,
-    borderRightColor: '#1976d2',
-    borderRightStyle: 'solid',
-    backgroundColor: '#e3f2fd',
-  },
-  dayCol: {
-    width: '12.85%',
-    borderRightWidth: 1,
-    borderRightColor: '#1976d2',
-    borderRightStyle: 'solid',
-    position: 'relative', // For absolute positioned activity blocks
-  },
-  timeCell: {
-    textAlign: 'center',
-    margin: 4,
-    fontSize: 8,
-    fontWeight: 'bold',
-  },
-  activityCell: {
-    padding: 4,
-    borderRadius: 2,
-    height: '100%',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: 3,
     overflow: 'hidden',
+    minHeight: 28,
   },
-  activityBlock: {
-    position: 'absolute',
-    left: 2,
-    right: 2,
-    borderRadius: 2,
-    padding: 4,
-    overflow: 'hidden',
-    zIndex: 2,
+  timeSection: {
+    width: '20%',
+    backgroundColor: '#f5f6fa',
+    padding: 5,
+    justifyContent: 'center',
+    borderRightWidth: 1,
+    borderRightColor: '#e0e0e0',
   },
-  emptyCell: {
-    textAlign: 'center',
-    fontSize: 7,
-    color: '#999999',
-    fontStyle: 'italic',
+  timeText: {
+    fontSize: 9,
     fontWeight: 'bold',
+    color: '#2c3e50',
+    textAlign: 'center',
   },
-  swimActivityCell: {
-    backgroundColor: '#673ab7', // Purple for swimming
-    color: 'white',
-  },
-  fullDayActivityCell: {
-    backgroundColor: '#3f51b5', // Indigo for full day
-    color: 'white',
+  contentSection: {
+    width: '80%',
+    padding: 5,
+    justifyContent: 'center',
   },
   activityTitle: {
-    fontSize: 8,
+    fontSize: 10,
     fontWeight: 'bold',
-    color: 'inherit',
+    color: '#2c3e50',
+    marginBottom: 2,
   },
-  childName: {
-    fontSize: 7,
-    fontWeight: 'bold',
-    color: 'inherit',
+  activityDetails: {
+    fontSize: 8,
+    color: '#7f8c8d',
     marginTop: 1,
+  },
+  childBadge: {
+    fontSize: 7,
+    color: '#ffffff',
+    backgroundColor: '#3498db',
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderRadius: 2,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  emptyDay: {
+    padding: 8,
+    textAlign: 'center',
+    fontSize: 9,
+    color: '#95a5a6',
+    fontStyle: 'italic',
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 20,
+    left: 30,
+    right: 30,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#e0e0e0',
+    fontSize: 8,
+    color: '#95a5a6',
+    textAlign: 'center',
+  },
+  overlappingIndicator: {
+    fontSize: 7,
+    color: '#e74c3c',
+    fontWeight: 'bold',
+    marginTop: 2,
   },
 });
 
-// Format time in 12-hour format
-const formatTime = (time: string): string => {
+// Type definitions for processed data
+interface ProcessedActivity extends Activity {
+  dayOfWeek: string;
+  startMinutes: number;
+  endMinutes: number;
+  isOverlapping?: boolean;
+}
+
+interface DayActivities {
+  dayName: string;
+  date: string;
+  activities: ProcessedActivity[];
+}
+
+// Utility: Convert time string to minutes since midnight
+const timeToMinutes = (time: string): number => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+// Utility: Format time in 12-hour format
+const formatTime12Hour = (time: string): string => {
   const [hours, minutes] = time.split(':').map(Number);
   const period = hours >= 12 ? 'PM' : 'AM';
   const hour12 = hours % 12 || 12;
   return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
 };
 
-// Generate time slots from 5 AM to 11 PM
-const generateTimeSlots = (): string[] => {
-  const slots: string[] = [];
-  for (let hour = 5; hour <= 22; hour++) { // Iterate from 5 (5 AM) up to 22 (10 PM slot, ends at 11 PM)
-    slots.push(`${hour.toString().padStart(2, '0')}:00`);
-  }
-  return slots;
+// Utility: Get day of week name
+const getDayName = (dateString: string): string => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  return days[date.getDay()];
 };
 
-interface CalendarPDFProps {
-  activities: Activity[];
-  title?: string;
-  view: 'daily' | 'weekly' | 'monthly';
-}
+// Utility: Format date for display
+const formatDateDisplay = (dateString: string): string => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${months[date.getMonth()]} ${day}, ${year}`;
+};
 
-interface ActivityBlock {
-  id: string;
-  activity: Activity;
-  day: string;
-  startSlot: number;
-  endSlot: number;
-  rowSpan: number;
-}
+// Utility: Get activity type color
+const getActivityTypeColor = (title: string): string => {
+  const lowerTitle = title.toLowerCase();
 
-// Process activities into blocks for PDF rendering
-const processActivitiesForBlocks = (activities: Activity[], view: 'daily' | 'weekly' | 'monthly') => {
-  const defaultDaysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const timeSlots = generateTimeSlots();
-  
-  // Group activities by day and title+child
-  const activitiesByDayAndTitle: Record<string, Record<string, Activity[]>> = {};
-  defaultDaysOfWeek.forEach(day => {
-    activitiesByDayAndTitle[day] = {};
-  });
-  
-  // Track which activity is dominant across the week
-  let weekActivityCount: Record<string, number> = {};
-  let weekActivityData: Record<string, Activity> = {};
-  
-  // Process each activity
-  activities.forEach(activity => {
-    try {
-      // Handle based on view type and recurrence pattern
-      if (!activity.isRecurring) {
-        // Non-recurring activities
-        const date = new Date(activity.date);
-        const dayIndex = date.getDay(); // 0 = Sunday, 1 = Monday, ...
-        // Convert to our order (Monday first)
-        const adjustedDayIndex = dayIndex === 0 ? 6 : dayIndex - 1;
-        const dayName = defaultDaysOfWeek[adjustedDayIndex];
-        addActivityToDay(dayName, activity);
-      } else if (activity.recurrence) {
-        const { pattern, days: recurrenceDays } = activity.recurrence;
-        
-        // Handle different recurrence patterns
-        switch (pattern) {
-          case 'daily':
-            // Add to all days for daily recurrence
-            defaultDaysOfWeek.forEach(day => {
-              addActivityToDay(day, activity);
-              
-              // Track week-long activities
-              const activityKey = `${activity.title}-${activity.childName || ''}`;
-              if (!weekActivityCount[activityKey]) {
-                weekActivityCount[activityKey] = 0;
-                weekActivityData[activityKey] = activity;
-              }
-              weekActivityCount[activityKey]++;
-            });
-            break;
-            
-          case 'weekly':
-            // Add to specified days for weekly recurrence
-            if (Array.isArray(recurrenceDays)) {
-              let daysCount = 0;
-              
-              defaultDaysOfWeek.forEach(day => {
-                if (recurrenceDays.some(d => d.toLowerCase() === day.toLowerCase())) {
-                  addActivityToDay(day, activity);
-                  daysCount++;
-                }
-              });
-              
-              // If this is a multi-day activity, track it
-              if (daysCount >= 3) {
-                const activityKey = `${activity.title}-${activity.childName || ''}`;
-                if (!weekActivityCount[activityKey]) {
-                  weekActivityCount[activityKey] = 0;
-                  weekActivityData[activityKey] = activity;
-                }
-                weekActivityCount[activityKey] += daysCount;
-              }
-            }
-            break;
-            
-          case 'monthly':
-            // Only show on Saturday for monthly recurrence in PDF view
-            const activityCopy = { ...activity, title: `${activity.title} Monthly` };
-            if (view === 'monthly' || view === 'weekly') {
-              addActivityToDay('Saturday', activityCopy);
-            }
-            break;
-            
-          default:
-            console.log(`Unsupported recurrence pattern: ${pattern}`);
-        }
-      }
-    } catch (error) {
-      console.error('Error processing activity:', activity);
-    }
-  });
-  
-  // Helper function to add activity to its day group
-  function addActivityToDay(day: string, activity: Activity) {
-    // Create a group key based on title and child
-    const groupKey = `${activity.title}-${activity.childName || ''}`;
-    
-    // Initialize group if needed
-    if (!activitiesByDayAndTitle[day][groupKey]) {
-      activitiesByDayAndTitle[day][groupKey] = [];
-    }
-    
-    // Add to group
-    activitiesByDayAndTitle[day][groupKey].push(activity);
+  if (lowerTitle.includes('swimming') || lowerTitle.includes('swim') || lowerTitle.includes('water') || lowerTitle.includes('pool')) {
+    return '#3498db'; // Blue for water activities
+  } else if (lowerTitle.includes('sport') || lowerTitle.includes('soccer') || lowerTitle.includes('basketball') || lowerTitle.includes('tennis') || lowerTitle.includes('football')) {
+    return '#e67e22'; // Orange for sports
+  } else if (lowerTitle.includes('school') || lowerTitle.includes('class') || lowerTitle.includes('lesson') || lowerTitle.includes('tutor')) {
+    return '#9b59b6'; // Purple for education
+  } else if (lowerTitle.includes('music') || lowerTitle.includes('art') || lowerTitle.includes('dance')) {
+    return '#e91e63'; // Pink for arts
+  } else {
+    return '#27ae60'; // Green for general activities
   }
-  
-  // Find dominant activity for column headers
-  let dominantActivityKey = '';
-  let maxDayCount = 0;
-  
-  Object.entries(weekActivityCount).forEach(([key, count]) => {
-    if (count > maxDayCount) {
-      maxDayCount = count;
-      dominantActivityKey = key;
+};
+
+// Core: Process activities and group by day
+const processActivitiesForPDF = (activities: Activity[]): DayActivities[] => {
+  // Process each activity
+  const processedActivities: ProcessedActivity[] = activities
+    .filter(activity => activity.startTime && activity.endTime)
+    .map(activity => ({
+      ...activity,
+      dayOfWeek: getDayName(activity.date),
+      startMinutes: timeToMinutes(activity.startTime),
+      endMinutes: timeToMinutes(activity.endTime),
+    }));
+
+  // Group by date
+  const activitiesByDate = new Map<string, ProcessedActivity[]>();
+
+  processedActivities.forEach(activity => {
+    const dateKey = activity.date;
+    if (!activitiesByDate.has(dateKey)) {
+      activitiesByDate.set(dateKey, []);
     }
+    activitiesByDate.get(dateKey)!.push(activity);
   });
-  
-  let dominantActivity = maxDayCount >= 5 ? weekActivityData[dominantActivityKey] : null;
-  
-  // Convert grouped activities into activity blocks
-  const activityBlocks: ActivityBlock[] = [];
-  
-  Object.entries(activitiesByDayAndTitle).forEach(([day, groups]) => {
-    Object.entries(groups).forEach(([groupKey, activities]) => {
-      if (activities.length === 0) return;
-      
-      // Use the timespan of all activities in the group
-      const startTimes = activities.map(a => a.startTime);
-      const endTimes = activities.map(a => a.endTime);
-      
-      // Special handling for "Full day" activities
-      let startTime = activities[0].title.toLowerCase().includes('full day') 
-        ? '08:00:00' 
-        : startTimes.reduce((earliest, time) => time < earliest ? time : earliest);
-        
-      let endTime = activities[0].title.toLowerCase().includes('full day')
-        ? '17:00:00'
-        : endTimes.reduce((latest, time) => time > latest ? time : latest);
-      
-      // Find slot indices
-      const startHour = parseInt(startTime.substring(0, 2));
-      const endHour = parseInt(endTime.substring(0, 2));
-      
-      const startSlotIndex = timeSlots.findIndex(slot => parseInt(slot.substring(0, 2)) >= startHour);
-      let endSlotIndex = timeSlots.findIndex(slot => parseInt(slot.substring(0, 2)) >= endHour);
-      
-      // If end time is at the start of the hour, back up one slot
-      if (endTime.substring(3, 5) === '00' && endSlotIndex > 0) {
-        endSlotIndex--;
+
+  // Sort activities within each day and detect overlaps
+  const dayActivitiesArray: DayActivities[] = [];
+
+  activitiesByDate.forEach((activities, date) => {
+    // Sort by start time
+    activities.sort((a, b) => a.startMinutes - b.startMinutes);
+
+    // Detect overlapping activities
+    for (let i = 0; i < activities.length - 1; i++) {
+      const current = activities[i];
+      const next = activities[i + 1];
+
+      if (current.endMinutes > next.startMinutes) {
+        current.isOverlapping = true;
+        next.isOverlapping = true;
       }
-      
-      // If endSlotIndex is -1, set to the last slot
-      if (endSlotIndex === -1) {
-        endSlotIndex = timeSlots.length - 1;
-      }
-      
-      // Calculate row span (at least 1)
-      const rowSpan = Math.max(1, endSlotIndex - startSlotIndex + 1);
-      
-      // Create the block
-      if (startSlotIndex !== -1) {
-        activityBlocks.push({
-          id: `${day}-${groupKey}-${startTime}`,
-          activity: activities[0], // Use first activity for display
-          day,
-          startSlot: startSlotIndex,
-          endSlot: endSlotIndex,
-          rowSpan
-        });
-      }
+    }
+
+    dayActivitiesArray.push({
+      dayName: getDayName(date),
+      date: date,
+      activities: activities,
     });
   });
-  
-  // Generate column headers
-  const columnHeaders = defaultDaysOfWeek.map(day => {
-    return { day, title: day };
-  });
-  
-  return { activityBlocks, timeSlots, columnHeaders, dominantActivity };
+
+  // Sort days chronologically
+  dayActivitiesArray.sort((a, b) => a.date.localeCompare(b.date));
+
+  return dayActivitiesArray;
 };
 
-// Improved Calendar PDF document with proper blocks
-const CalendarPDFDocument: React.FC<CalendarPDFProps> = ({ activities = [], title, view = 'weekly' }) => {
-  const { activityBlocks, timeSlots, columnHeaders, dominantActivity } = processActivitiesForBlocks(activities, view);
-  const defaultDaysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  
-  // Subtitle based on view
-  let subtitle = "Weekly Schedule";
-  if (view === 'daily') subtitle = "Daily Schedule";
-  if (view === 'monthly') subtitle = "Monthly Schedule";
-  
-  // Calculate row height
-  const rowHeight = 30; // Must match the tableRow height in styles
-  
+// Component: Activity Row
+const ActivityRow: React.FC<{ activity: ProcessedActivity }> = ({ activity }) => (
+  <View style={styles.activityRow}>
+    <View style={styles.timeSection}>
+      <Text style={styles.timeText}>
+        {formatTime12Hour(activity.startTime)}
+      </Text>
+      <Text style={[styles.timeText, { fontSize: 7, fontWeight: 'normal' }]}>
+        to
+      </Text>
+      <Text style={styles.timeText}>
+        {formatTime12Hour(activity.endTime)}
+      </Text>
+    </View>
+
+    <View style={[styles.contentSection, { backgroundColor: getActivityTypeColor(activity.title) + '15' }]}>
+      <Text style={styles.activityTitle}>{activity.title}</Text>
+
+      {activity.childName && (
+        <Text style={styles.childBadge}>{activity.childName}</Text>
+      )}
+
+      {activity.location && (
+        <Text style={styles.activityDetails}>📍 {activity.location}</Text>
+      )}
+
+      {activity.description && (
+        <Text style={styles.activityDetails}>{activity.description}</Text>
+      )}
+
+      {activity.isOverlapping && (
+        <Text style={styles.overlappingIndicator}>⚠️ Overlapping Activity</Text>
+      )}
+    </View>
+  </View>
+);
+
+// Component: Day Section
+const DaySection: React.FC<{ dayData: DayActivities }> = ({ dayData }) => (
+  <View style={styles.daySection}>
+    <View style={styles.dayHeader}>
+      <Text style={styles.dayTitle}>
+        {dayData.dayName} - {formatDateDisplay(dayData.date)}
+      </Text>
+    </View>
+
+    {dayData.activities.length > 0 ? (
+      <View style={styles.activitiesContainer}>
+        {dayData.activities.map((activity, index) => (
+          <ActivityRow key={activity.id || index} activity={activity} />
+        ))}
+      </View>
+    ) : (
+      <Text style={styles.emptyDay}>No activities scheduled</Text>
+    )}
+  </View>
+);
+
+// Main PDF Document Component
+const CalendarPDFDocument: React.FC<CalendarPDFProps> = ({
+  activities = [],
+  title = 'Family Calendar',
+  view = 'weekly'
+}) => {
+  const dayActivities = processActivitiesForPDF(activities);
+
+  const subtitle = view === 'daily'
+    ? 'Daily Schedule'
+    : view === 'monthly'
+    ? 'Monthly Schedule'
+    : 'Weekly Schedule';
+
+  const totalActivities = activities.length;
+  const dateRange = dayActivities.length > 0
+    ? `${formatDateDisplay(dayActivities[0].date)} - ${formatDateDisplay(dayActivities[dayActivities.length - 1].date)}`
+    : 'No activities';
+
   return (
     <Document>
-      <Page size="A4" orientation="landscape" style={styles.page}>
-        {title && (
-          <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.subtitle}>{subtitle}</Text>
-          </View>
-        )}
-        
-        <View style={styles.table}>
-          {/* Table Header */}
-          <View style={[styles.tableRow, styles.tableRowHeader]}>
-            <View style={styles.timeCol}>
-              <Text style={styles.tableHeaderCell}>Time</Text>
-            </View>
-            {columnHeaders.map(header => (
-              <View key={header.day} style={styles.tableHeaderCol}>
-                <Text style={styles.tableHeaderCell}>{header.title}</Text>
-              </View>
-            ))}
-          </View>
-          
-          {/* Time Slots Rows */}
-          {timeSlots.map((timeSlot, rowIndex) => (
-            <View key={timeSlot} style={styles.tableRow}>
-              {/* Time Column */}
-              <View style={styles.timeCol}>
-                <Text style={styles.timeCell}>{formatTime(timeSlot)}</Text>
-              </View>
-              
-              {/* Day Columns with Absolute Positioned Activity Blocks */}
-              {defaultDaysOfWeek.map(day => (
-                <View key={`${day}-${timeSlot}`} style={styles.dayCol}>
-                  {/* Render activity blocks that start at this row */}
-                  {rowIndex === 0 && activityBlocks
-                    .filter(block => block.day === day)
-                    .map(block => {
-                      // Calculate position and height
-                      const top = block.startSlot * rowHeight;
-                      const height = block.rowSpan * rowHeight - 1; // -1 for border
-                      
-                      // Determine style based on activity type
-                      const isSwimming = block.activity.title.toLowerCase().includes('swimming');
-                      const isFullDay = block.activity.title.toLowerCase().includes('full day');
-                      
-                      let blockStyle;
-                      if (isSwimming) {
-                        blockStyle = {
-                          ...styles.activityBlock,
-                          ...styles.swimActivityCell,
-                          top,
-                          height
-                        };
-                      } else if (isFullDay) {
-                        blockStyle = {
-                          ...styles.activityBlock,
-                          ...styles.fullDayActivityCell,
-                          top,
-                          height
-                        };
-                      } else {
-                        blockStyle = {
-                          ...styles.activityBlock,
-                          backgroundColor: block.activity.colorCode || '#e3f2fd',
-                          top,
-                          height
-                        };
-                      }
-                      
-                      return (
-                        <View key={block.id} style={blockStyle}>
-                          <Text style={styles.activityTitle}>{block.activity.title}</Text>
-                          {block.activity.childName && (
-                            <Text style={styles.childName}>
-                              {block.activity.childName} • {block.activity.startTime.substring(0, 5)}-{block.activity.endTime.substring(0, 5)}
-                            </Text>
-                          )}
-                        </View>
-                      );
-                    })
-                  }
-                  
-                  {/* Empty cell marker (will be hidden by blocks) */}
-                  <Text style={styles.emptyCell}>-</Text>
-                </View>
-              ))}
-            </View>
-          ))}
+      <Page size="A4" orientation="portrait" style={styles.page}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
+          <Text style={[styles.subtitle, { marginTop: 2 }]}>
+            {dateRange} • {totalActivities} {totalActivities === 1 ? 'Activity' : 'Activities'}
+          </Text>
         </View>
+
+        {/* Activities grouped by day */}
+        <View style={styles.weekGrid}>
+          {dayActivities.length > 0 ? (
+            dayActivities.map((dayData, index) => (
+              <DaySection key={dayData.date || index} dayData={dayData} />
+            ))
+          ) : (
+            <View style={{ padding: 20, textAlign: 'center' }}>
+              <Text style={{ fontSize: 12, color: '#95a5a6' }}>
+                No activities scheduled for this period
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Footer */}
+        <Text style={styles.footer}>
+          Generated by Kivity • {new Date().toLocaleDateString()}
+        </Text>
       </Page>
     </Document>
   );
 };
 
-// Function to generate a PDF blob
+// Export function
 const generatePDF = async (
-  activities: Activity[], 
-  view: 'daily' | 'weekly' | 'monthly' = 'weekly', 
+  activities: Activity[],
+  view: 'daily' | 'weekly' | 'monthly' = 'weekly',
   title?: string
 ): Promise<Blob> => {
   try {
-    return await pdf(
-      <CalendarPDFDocument activities={activities} view={view} title={title} />
-    ).toBlob();
+    const pdfDocument = (
+      <CalendarPDFDocument
+        activities={activities}
+        view={view}
+        title={title}
+      />
+    );
+
+    const blob = await pdf(pdfDocument).toBlob();
+    return blob;
   } catch (error) {
     console.error('Error generating PDF:', error);
-    throw error;
+    throw new Error('Failed to generate PDF. Please try again.');
   }
 };
 
-// Export components and functions
+// Exports
 export { CalendarPDFDocument, generatePDF };
-export default CalendarPDFDocument; 
+export default CalendarPDFDocument;

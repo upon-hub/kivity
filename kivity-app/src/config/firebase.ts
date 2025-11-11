@@ -1,9 +1,9 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getAnalytics } from 'firebase/analytics';
-import { 
-  getFirestore, 
-  Firestore, 
+import {
+  getFirestore,
+  Firestore,
   DocumentData,
   CollectionReference,
   Query,
@@ -25,43 +25,50 @@ import {
   arrayUnion as firestoreArrayUnion,
   arrayRemove as firestoreArrayRemove,
   writeBatch,
-  runTransaction as firestoreRunTransaction
+  runTransaction as firestoreRunTransaction,
+  onSnapshot
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import { logger } from '../utils/logger';
 
-// Firebase Configuration using environment variables for sensitive data
+// Validate required environment variables
+const validateEnvVar = (name: string, value: string | undefined): string => {
+  if (!value || value.trim() === '') {
+    const errorMsg = `FATAL: Missing required environment variable: ${name}`;
+    logger.error(errorMsg);
+    throw new Error(errorMsg);
+  }
+  return value;
+};
+
+// Firebase Configuration - STRICT: No fallback values for security
 const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY || "AIzaSyBXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN || "kivity.app",
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID || "kivity-anz",
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET || "kivity-anz.firebasestorage.app",
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID || "757038939292",
-  appId: process.env.REACT_APP_FIREBASE_APP_ID || "1:757038939292:web:bb8e5c9af72bb61ffd4159",
-  measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID || "G-JDMG2Z1HN9"
+  apiKey: validateEnvVar('REACT_APP_FIREBASE_API_KEY', process.env.REACT_APP_FIREBASE_API_KEY),
+  authDomain: validateEnvVar('REACT_APP_FIREBASE_AUTH_DOMAIN', process.env.REACT_APP_FIREBASE_AUTH_DOMAIN),
+  projectId: validateEnvVar('REACT_APP_FIREBASE_PROJECT_ID', process.env.REACT_APP_FIREBASE_PROJECT_ID),
+  storageBucket: validateEnvVar('REACT_APP_FIREBASE_STORAGE_BUCKET', process.env.REACT_APP_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: validateEnvVar('REACT_APP_FIREBASE_MESSAGING_SENDER_ID', process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID),
+  appId: validateEnvVar('REACT_APP_FIREBASE_APP_ID', process.env.REACT_APP_FIREBASE_APP_ID),
+  measurementId: process.env.REACT_APP_FIREBASE_MEASUREMENT_ID || '' // Optional
 };
 
 // Safari compatibility check
 const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
 
-// Add a warning if API key is not found
-if (!process.env.REACT_APP_FIREBASE_API_KEY) {
-  console.warn('[Firebase] API key not found in environment variables. Using placeholder value.');
-}
-
 // Safari-specific Firebase initialization logging
 if (isSafari || isIOS) {
-  console.log('[Firebase] Initializing Firebase for Safari/iOS with config:', { 
+  logger.firebase('Initializing Firebase for Safari/iOS', {
     projectId: firebaseConfig.projectId,
     authDomain: firebaseConfig.authDomain,
     userAgent: navigator.userAgent,
     connection: navigator.onLine ? 'online' : 'offline'
   });
 } else {
-  console.log('[Firebase] Initializing Firebase with config:', { 
+  logger.firebase('Initializing Firebase', {
     projectId: firebaseConfig.projectId,
-    authDomain: firebaseConfig.authDomain 
+    authDomain: firebaseConfig.authDomain
   });
 }
 
@@ -76,73 +83,73 @@ let auth: Auth;
 let db: Firestore;
 
 try {
-  console.log('[Firebase] Attempting to initialize Firebase app...');
+  logger.firebase('Attempting to initialize Firebase app...');
   app = initializeApp(firebaseConfig);
-  console.log('[Firebase] App initialized successfully:', app.name);
-  
+  logger.firebase('App initialized successfully', { appName: app.name });
+
   // Initialize Analytics with Safari-specific handling
   try {
-    if (!isSafari || !isIOS) {
-      // Only initialize analytics on non-Safari browsers or when tracking is allowed
+    if (!isSafari && !isIOS) {
+      // Only initialize analytics on non-Safari browsers
       analytics = getAnalytics(app);
-      console.log('[Firebase] Analytics initialized');
+      logger.firebase('Analytics initialized');
     } else {
-      console.log('[Firebase] Skipping analytics initialization on Safari/iOS for privacy');
+      logger.firebase('Skipping analytics initialization on Safari/iOS for privacy');
     }
   } catch (analyticsError) {
-    console.warn('[Firebase] Analytics initialization failed (this is usually OK):', analyticsError);
+    logger.warn('Analytics initialization failed (this is usually OK)', analyticsError);
   }
-  
+
   // Initialize Firebase Authentication with retry logic
   try {
-    console.log('[Firebase] Initializing Authentication...');
+    logger.firebase('Initializing Authentication...');
     auth = getAuth(app);
-    
+
     // Safari-specific auth persistence settings
     if (isSafari || isIOS) {
       // Use local persistence for better Safari compatibility
       import('firebase/auth').then(({ setPersistence, browserLocalPersistence }) => {
         setPersistence(auth, browserLocalPersistence).catch(persistenceError => {
-          console.warn('[Firebase] Failed to set auth persistence:', persistenceError);
+          logger.warn('Failed to set auth persistence', persistenceError);
         });
       });
     }
-    
-    console.log('[Firebase] Authentication initialized successfully');
+
+    logger.firebase('Authentication initialized successfully');
   } catch (authError) {
-    console.error('[Firebase] Authentication initialization failed:', authError);
+    logger.error('Authentication initialization failed', authError);
     throw authError;
   }
-  
+
   // Initialize Firestore with Safari-specific settings
   try {
-    console.log('[Firebase] Initializing Firestore...');
+    logger.firebase('Initializing Firestore...');
     db = getFirestore(app);
-    
+
     // Safari-specific Firestore settings
     if (isSafari || isIOS) {
       // Enable offline persistence for Safari (but handle failures gracefully)
       import('firebase/firestore').then(({ enableIndexedDbPersistence }) => {
         enableIndexedDbPersistence(db).catch((persistenceError) => {
           if (persistenceError.code === 'failed-precondition') {
-            console.warn('[Firebase] Multiple tabs open, persistence can only be enabled in one tab at a time.');
+            logger.warn('Multiple tabs open, persistence can only be enabled in one tab at a time.');
           } else if (persistenceError.code === 'unimplemented') {
-            console.warn('[Firebase] The current browser does not support offline persistence');
+            logger.warn('The current browser does not support offline persistence');
           } else {
-            console.warn('[Firebase] Firestore persistence error:', persistenceError);
+            logger.warn('Firestore persistence error', persistenceError);
           }
         });
       });
     }
-    
-    console.log('[Firebase] Firestore initialized with app:', app.name);
+
+    logger.firebase('Firestore initialized', { appName: app.name });
   } catch (firestoreError) {
-    console.error('[Firebase] Firestore initialization failed:', firestoreError);
+    logger.error('Firestore initialization failed', firestoreError);
     throw firestoreError;
   }
-  
+
 } catch (initError) {
-  console.error('[Firebase] Critical Firebase initialization error:', initError);
+  logger.error('Critical Firebase initialization error', initError);
   
   // Create fallback objects to prevent app crashes
   app = {
@@ -170,8 +177,8 @@ try {
     })
   } as any;
   
-  // Log error instead of showing overlay (web version doesn't need fullscreen error)
-  console.error('Firebase connection issue:', initError);
+  // Re-throw the error to prevent app from starting with invalid configuration
+  throw new Error(`Firebase initialization failed: ${initError instanceof Error ? initError.message : 'Unknown error'}`);
 }
 
 // Initialize Firebase Functions
@@ -180,46 +187,55 @@ const functions = getFunctions(app);
 // Test Firebase connection and initialization
 export const testFirebaseConnection = async (): Promise<{ success: boolean; message: string }> => {
   try {
-    console.log('Testing Firebase connection...');
-    
+    logger.firebase('Testing Firebase connection...');
+
     // Check if app is initialized
     if (!app) {
+      logger.error('Firebase app not initialized');
       return { success: false, message: 'Firebase app not initialized' };
     }
-    
+
     // Check if auth is initialized
     if (!auth) {
+      logger.error('Firebase auth not initialized');
       return { success: false, message: 'Firebase auth not initialized' };
     }
-    
+
     // Check if db is initialized
     if (!db) {
+      logger.error('Firebase database not initialized');
       return { success: false, message: 'Firebase db not initialized' };
     }
-    
+
     // Test authentication state
     const currentUser = auth.currentUser;
-    console.log('Current user:', currentUser ? 
-      { uid: currentUser.uid, email: currentUser.email, isAnonymous: currentUser.isAnonymous } : 
-      'No user logged in');
-    
+    if (currentUser) {
+      logger.firebase('Current user authenticated', {
+        uid: currentUser.uid,
+        email: currentUser.email,
+        isAnonymous: currentUser.isAnonymous
+      });
+    } else {
+      logger.firebase('No user currently logged in');
+    }
+
     // Try to access Firestore (this will test connectivity)
     try {
       const testCollection = collection(db, 'users');
-      console.log('Got test collection reference');
+      logger.firebase('Successfully accessed Firestore collection');
       return { success: true, message: 'Firebase connection successful' };
     } catch (dbError) {
-      console.error('Firestore connection test failed:', dbError);
-      return { 
-        success: false, 
-        message: `Firestore connection failed: ${dbError instanceof Error ? dbError.message : 'Unknown error'}` 
+      logger.error('Firestore connection test failed', dbError);
+      return {
+        success: false,
+        message: `Firestore connection failed: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`
       };
     }
   } catch (error) {
-    console.error('Firebase connection test failed:', error);
-    return { 
-      success: false, 
-      message: `Firebase connection failed: ${error instanceof Error ? error.message : 'Unknown error'}` 
+    logger.error('Firebase connection test failed', error);
+    return {
+      success: false,
+      message: `Firebase connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`
     };
   }
 };
@@ -240,7 +256,8 @@ export {
   setDoc,
   serverTimestamp,
   writeBatch,
-  firestoreRunTransaction as runTransaction
+  firestoreRunTransaction as runTransaction,
+  onSnapshot
 };
 
 // Export Firestore types for type checking
@@ -255,8 +272,13 @@ export type {
 // Export Firebase services for use in application
 const storage = getStorage(app);
 
-// Log Firebase connection status
-console.log('Firebase initialized with real authentication');
+// Log Firebase initialization complete
+logger.firebase('Firebase services initialized successfully', {
+  auth: !!auth,
+  firestore: !!db,
+  storage: !!storage,
+  functions: !!functions
+});
 
 export { 
   auth, 

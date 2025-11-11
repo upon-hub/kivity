@@ -55,7 +55,9 @@ import {
   sendCoParentInvitation,
   cancelSentInvitation,
   acceptInvitation,
-  declineInvitation
+  declineInvitation,
+  subscribeToSentInvitations,
+  subscribeToReceivedInvitations
 } from '../../services/coParentService';
 import { CoParentInvitation } from '../../types/coParent';
 import { Child } from '../../types/child';
@@ -113,7 +115,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const { user, userProfile, isAdmin } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const [tabValue, setTabValue] = useState(0);
   const [openDialog, setOpenDialog] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -131,12 +132,59 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
   const isPremiumUser = userProfile?.isPremium === true;
 
-  // Load children and invitations
+  // Load children on mount
   useEffect(() => {
     if (user) {
       loadChildren();
-      loadInvitations();
     }
+  }, [user]);
+
+  // Subscribe to real-time invitation updates
+  useEffect(() => {
+    if (!user || !user.email) {
+      console.log('No user or email, skipping invitation subscription');
+      return;
+    }
+
+    console.log('Setting up real-time invitation listeners for user:', user.email);
+    setLoading(true);
+
+    // Subscribe to sent invitations
+    const unsubscribeSent = subscribeToSentInvitations(
+      user.uid,
+      (invitations) => {
+        console.log('Real-time update: Sent invitations', invitations.length);
+        setSentInvitations(invitations);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Error in sent invitations listener:', error);
+        setError(`Failed to load sent invitations: ${error.message}`);
+        setLoading(false);
+      }
+    );
+
+    // Subscribe to received invitations
+    const unsubscribeReceived = subscribeToReceivedInvitations(
+      user.email,
+      (invitations) => {
+        console.log('Real-time update: Received invitations', invitations.length);
+        setReceivedInvitations(invitations);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Error in received invitations listener:', error);
+        setError(`Failed to load received invitations: ${error.message}`);
+        setLoading(false);
+      }
+    );
+
+    // Cleanup subscriptions on unmount
+    return () => {
+      console.log('Cleaning up invitation listeners');
+      unsubscribeSent();
+      unsubscribeReceived();
+    };
   }, [user]);
 
   const loadChildren = async () => {
@@ -148,95 +196,27 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     }
   };
 
+  // Manual refresh function (kept for backward compatibility)
   const loadInvitations = async () => {
     try {
       if (user) {
-        console.log('Loading invitations for user:', user.email);
-        
-        // Set loading state
+        console.log('Manual refresh: Loading invitations for user:', user.email);
         setLoading(true);
-        
-        // First try to get sent invitations
+
         const sent = await getSentInvitations(user.uid);
-        console.log('Sent invitations loaded:', sent.length, sent);
-        
-        // Then try to get received invitations
         const received = await getReceivedInvitations(user.email || '');
-        console.log('Received invitations loaded:', received.length, received);
-        
-        // Check if we specifically need to handle the relationship between these two emails
-        if (user.email === 'onfunday@gmail.com' || user.email === 'whm1919@hotmail.com') {
-          console.log('Special handling for onfunday@gmail.com/whm1919@hotmail.com relationship');
-          
-          // Try to directly query invitations from Firestore for these specific emails
-          try {
-            const invitationsRef = collection(db, 'coParentInvitations');
-            
-            // Find invitations between these two specific emails in either direction
-            const specificQuery1 = query(
-              invitationsRef, 
-              where('senderEmail', '==', 'onfunday@gmail.com'),
-              where('recipientEmail', '==', 'whm1919@hotmail.com')
-            );
-            
-            const specificQuery2 = query(
-              invitationsRef,
-              where('senderEmail', '==', 'whm1919@hotmail.com'),
-              where('recipientEmail', '==', 'onfunday@gmail.com')
-            );
-            
-            const [specificResults1, specificResults2] = await Promise.all([
-              getDocs(specificQuery1),
-              getDocs(specificQuery2)
-            ]);
-            
-            console.log('Direct query results for specific relationship:', {
-              'onfunday->whm1919': specificResults1.size,
-              'whm1919->onfunday': specificResults2.size
-            });
-            
-            // If no invitations found and we're one of these users, create a placeholder
-            if (specificResults1.empty && specificResults2.empty) {
-              console.log('No invitations found between these users, relationship may need repair');
-            }
-          } catch (error) {
-            console.error('Error in direct invitation query:', error);
-          }
-        }
-        
-        // Set state
+
         setSentInvitations(sent);
         setReceivedInvitations(received);
-        
-        // Additional logging for troubleshooting
-        if (sent.length === 0 && received.length === 0) {
-          console.log('No invitations found. Check if coParentInvitations collection exists and has documents.');
-          
-          // Log current user document data
-          try {
-            const userDoc = doc(db, 'users', user.uid);
-            const userSnapshot = await getDoc(userDoc);
-            if (userSnapshot.exists()) {
-              const userData = userSnapshot.data();
-              console.log('Current user document coParents:', userData.coParents || 'none');
-            } else {
-              console.log('User document not found');
-            }
-          } catch (error) {
-            console.error('Error fetching user document:', error);
-          }
-        }
+
+        console.log('Manual refresh complete:', { sent: sent.length, received: received.length });
       }
     } catch (error) {
       console.error('Error loading invitations:', error);
-      setError('Failed to load invitations. Please try refreshing the page.');
+      setError(`Failed to load invitations: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
-    setTabValue(newValue);
   };
 
   const handleRefreshInvitations = async () => {
@@ -462,51 +442,55 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     }
   };
 
-  const getStatusChip = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return <Chip size="small" icon={<TimeIcon />} label={t('coparent.invitation.statusPending')} color="warning" />;
-      case 'accepted':
-        return <Chip size="small" icon={<CheckIcon />} label={t('coparent.invitation.statusAccepted')} color="success" />;
-      case 'rejected':
-        return <Chip size="small" icon={<CloseIcon />} label={t('coparent.invitation.statusRejected')} color="error" />;
-      case 'expired':
-        return <Chip size="small" icon={<TimeIcon />} label={t('coparent.invitation.statusExpired')} color="default" />;
-      default:
-        return null;
-    }
-  };
-
   return (
     <Box sx={{ width: '100%' }}>
       {/* Premium Feature Banner */}
       {!isPremiumUser && (
-        <Paper 
-          elevation={0} 
-          sx={{ 
-            p: 2, 
-            mb: 3, 
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 2, sm: 2 },
+            mb: 3,
             background: 'linear-gradient(45deg, #f8f0ff 30%, #f0f8ff 90%)',
             border: '1px solid #e0e0ff',
             borderRadius: 2
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <DiamondIcon color="primary" />
-            <Box>
-              <Typography variant="subtitle1" fontWeight="bold">
-                {t('coparent.invitation.premiumFeature')}
-              </Typography>
-              <Typography variant="body2">
-                {t('coparent.invitation.premiumDesc')}
-              </Typography>
+          <Box sx={{
+            display: 'flex',
+            alignItems: { xs: 'flex-start', sm: 'center' },
+            gap: { xs: 1.5, sm: 2 },
+            flexDirection: { xs: 'column', sm: 'row' }
+          }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 2 }, width: { xs: '100%', sm: 'auto' } }}>
+              <DiamondIcon color="primary" sx={{ fontSize: { xs: 24, sm: 28 } }} />
+              <Box sx={{ flex: 1 }}>
+                <Typography
+                  variant={isMobile ? "body1" : "subtitle1"}
+                  fontWeight="bold"
+                  sx={{ fontSize: { xs: '0.95rem', sm: '1rem' } }}
+                >
+                  {t('coparent.invitation.premiumFeature')}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}
+                >
+                  {t('coparent.invitation.premiumDesc')}
+                </Typography>
+              </Box>
             </Box>
             <Button
               variant="contained"
               color="primary"
-              size="small"
+              size={isMobile ? "medium" : "small"}
               onClick={() => setShowPremiumDialog(true)}
-              sx={{ ml: 'auto' }}
+              fullWidth={isMobile}
+              sx={{
+                ml: { xs: 0, sm: 'auto' },
+                fontSize: { xs: '0.875rem', sm: '0.875rem' },
+                whiteSpace: 'nowrap'
+              }}
             >
               {t('coparent.invitation.upgradeButton')}
             </Button>
@@ -514,32 +498,51 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Paper>
       )}
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Tabs value={tabValue} onChange={handleTabChange} aria-label="co-parent invitation tabs">
-          <Tab label={t('coparent.invitation.sentTab')} />
-          <Tab label={t('coparent.invitation.receivedTab')} />
-        </Tabs>
-        <Box>
-          <IconButton
-            color="primary"
-            onClick={handleRefreshInvitations}
-            disabled={loading}
-            title={t('coparent.invitation.refreshButton')}
-            sx={{ mr: 1 }}
-          >
-            <RefreshIcon />
-          </IconButton>
-          <Button
-            variant="contained"
-            startIcon={isPremiumUser ? <SendIcon /> : <LockIcon />}
-            onClick={handleOpenDialog}
-            size={isMobile ? "small" : "medium"}
-            disabled={loading}
-            color={isPremiumUser ? "primary" : "secondary"}
-          >
-            {isPremiumUser ? t('coparent.invitation.sendButton') : t('coparent.invitation.premiumButton')}
-          </Button>
-        </Box>
+      {/* Main Action Button */}
+      <Box sx={{
+        mb: 3,
+        display: 'flex',
+        gap: { xs: 1, sm: 2 },
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexDirection: { xs: 'row', sm: 'row' }
+      }}>
+        <Button
+          variant="contained"
+          size={isMobile ? 'medium' : 'large'}
+          startIcon={isPremiumUser ? <SendIcon /> : <LockIcon />}
+          onClick={handleOpenDialog}
+          disabled={loading}
+          color={isPremiumUser ? "primary" : "secondary"}
+          sx={{
+            fontWeight: 600,
+            boxShadow: 3,
+            fontSize: { xs: '0.875rem', sm: '1rem' },
+            px: { xs: 2, sm: 3 },
+            py: { xs: 1, sm: 1.5 },
+            flexGrow: { xs: 1, sm: 0 },
+            '&:hover': {
+              boxShadow: 6
+            }
+          }}
+        >
+          {isPremiumUser ? (isMobile ? 'Invite' : 'Invite Co-Parent') : (isMobile ? 'Upgrade' : 'Upgrade to Invite')}
+        </Button>
+
+        <IconButton
+          color="primary"
+          onClick={handleRefreshInvitations}
+          disabled={loading}
+          title="Refresh"
+          sx={{
+            ml: { xs: 0, sm: 'auto' },
+            border: '1px solid',
+            borderColor: 'primary.main',
+            borderRadius: 1
+          }}
+        >
+          <RefreshIcon />
+        </IconButton>
       </Box>
 
       {error && (
@@ -593,13 +596,24 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             </Alert>
           </Box>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleClosePremiumDialog}>{t('coparent.invitation.cancelButton')}</Button>
+        <DialogActions sx={{
+          flexDirection: { xs: 'column-reverse', sm: 'row' },
+          gap: { xs: 1, sm: 0 },
+          px: { xs: 2, sm: 3 },
+          pb: { xs: 2, sm: 2 }
+        }}>
+          <Button
+            onClick={handleClosePremiumDialog}
+            fullWidth={isMobile}
+          >
+            {t('coparent.invitation.cancelButton')}
+          </Button>
           <Button
             variant="contained"
             color="primary"
             onClick={handleUpgradeAccount}
             startIcon={<DiamondIcon />}
+            fullWidth={isMobile}
           >
             {t('coparent.invitation.upgradeFor499')}
           </Button>
@@ -666,14 +680,25 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
               </Select>
             </FormControl>
           </DialogContent>
-          <DialogActions>
-            <Button onClick={handleCloseDialog}>{t('coparent.invitation.cancelButton')}</Button>
+          <DialogActions sx={{
+            flexDirection: { xs: 'column-reverse', sm: 'row' },
+            gap: { xs: 1, sm: 0 },
+            px: { xs: 2, sm: 3 },
+            pb: { xs: 2, sm: 2 }
+          }}>
+            <Button
+              onClick={handleCloseDialog}
+              fullWidth={isMobile}
+            >
+              {t('coparent.invitation.cancelButton')}
+            </Button>
             <Button
               onClick={handleSendInvitation}
               variant="contained"
               color="primary"
               disabled={!email || !selectedChild || loading}
               startIcon={loading ? <CircularProgress size={20} /> : <SendIcon />}
+              fullWidth={isMobile}
             >
               {t('coparent.invitation.sendButton')}
             </Button>
@@ -681,134 +706,259 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Dialog>
       )}
 
-      <TabPanel value={tabValue} index={0}>
-        {sentInvitations.length === 0 ? (
-          <Box sx={{ py: 3, textAlign: 'center' }}>
-            <Typography variant="body1" sx={{ mb: 2 }}>{t('coparent.invitation.noSent')}</Typography>
-            <Button
-              variant="outlined"
-              startIcon={isPremiumUser ? <SendIcon /> : <LockIcon />}
-              onClick={handleOpenDialog}
-              disabled={loading}
-              color={isPremiumUser ? "primary" : "secondary"}
-            >
-              {isPremiumUser ? t('coparent.invitation.sendFirst') : t('coparent.invitation.premiumButton')}
-            </Button>
-          </Box>
-        ) : (
-          <List>
-            {sentInvitations.map((invitation) => (
-              <ListItem 
-                key={invitation.id}
-                secondaryAction={
-                  invitation.status === 'pending' ? (
-                    <IconButton 
-                      edge="end" 
-                      aria-label="cancel" 
-                      onClick={() => handleCancelInvitation(invitation.id)}
-                    >
-                      <DeleteIcon />
-                    </IconButton>
-                  ) : invitation.status === 'accepted' ? (
-                    <Button
-                      color="error"
-                      variant="outlined"
-                      onClick={() => {
-                        if (window.confirm(t('coparent.invitation.confirmRemove'))) {
-                          handleRemoveCoParent(invitation.recipientEmail, invitation.childId);
-                        }
-                      }}
-                      startIcon={<DeleteIcon />}
-                    >
-                      {t('coparent.invitation.removeButton')}
-                    </Button>
-                  ) : null
-                }
-              >
-                <ListItemText
-                  primary={
-                    <>
-                      {t('coparent.invitation.to')}: {invitation.recipientEmail}
-                      {invitation.childName && (
-                        <Typography component="span" variant="body2" color="text.secondary">
-                          {' '}({t('coparent.invitation.child')}: {invitation.childName})
+      {/* Action Needed Section (Received Pending Invitations) */}
+      {receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
+        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+          <Typography
+            variant={isMobile ? "subtitle1" : "h6"}
+            sx={{
+              mb: 2,
+              fontWeight: 600,
+              color: 'warning.main',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }}
+          >
+            <TimeIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
+            Action Needed ({receivedInvitations.filter(inv => inv.status === 'pending').length})
+          </Typography>
+          <Paper
+            elevation={2}
+            sx={{
+              overflow: 'hidden',
+              border: { xs: '1px solid', sm: '2px solid' },
+              borderColor: 'warning.light',
+              borderRadius: { xs: 2, sm: 2 }
+            }}
+          >
+            <List sx={{ py: 0 }}>
+              {receivedInvitations.filter(inv => inv.status === 'pending').map((invitation, index) => (
+                <React.Fragment key={invitation.id}>
+                  {index > 0 && <Divider />}
+                  <ListItem
+                    sx={{
+                      py: { xs: 2, sm: 2 },
+                      px: { xs: 2, sm: 3 },
+                      bgcolor: 'warning.50',
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
+                      '&:hover': {
+                        bgcolor: 'warning.100'
+                      }
+                    }}
+                  >
+                    <Box sx={{ width: '100%' }}>
+                      <Box sx={{ mb: 2 }}>
+                        <Typography
+                          variant="body1"
+                          fontWeight="bold"
+                          sx={{
+                            fontSize: { xs: '0.95rem', sm: '1rem' },
+                            wordBreak: 'break-word'
+                          }}
+                        >
+                          {invitation.senderName || invitation.senderEmail}
                         </Typography>
-                      )}
-                    </>
-                  }
-                  secondary={
-                    <>
-                      <Typography component="span" variant="body2" color="text.primary">
-                        {t('coparent.invitation.status')}: {getStatusChip(invitation.status)}
-                      </Typography>
-                      <br />
-                      <Typography component="span" variant="body2">
-                        {t('coparent.invitation.sent')}: {new Date(invitation.createdAt).toLocaleDateString()}
-                      </Typography>
-                    </>
-                  }
-                />
-              </ListItem>
-            ))}
-          </List>
-        )}
-      </TabPanel>
-      
-      <TabPanel value={tabValue} index={1}>
-        {receivedInvitations.length === 0 ? (
-          <Typography variant="body1" sx={{ py: 2 }}>{t('coparent.invitation.noReceived')}</Typography>
-        ) : (
-          <List>
-            {receivedInvitations.map((invitation) => (
-              <ListItem 
-                key={invitation.id}
-                secondaryAction={
-                  invitation.status === 'pending' ? (
-                    <Box>
-                      <IconButton 
-                        color="success"
-                        onClick={() => handleAcceptInvitation(invitation.id)}
-                      >
-                        <CheckIcon />
-                      </IconButton>
-                      <IconButton 
-                        color="error"
-                        onClick={() => handleDeclineInvitation(invitation.id)}
-                      >
-                        <CloseIcon />
-                      </IconButton>
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}
+                        >
+                          wants to co-parent for {invitation.childName}
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                        >
+                          Sent {new Date(invitation.createdAt).toLocaleDateString()}
+                        </Typography>
+                      </Box>
+                      <Box sx={{
+                        display: 'flex',
+                        gap: { xs: 1, sm: 1 },
+                        flexDirection: { xs: 'row', sm: 'row' },
+                        width: '100%'
+                      }}>
+                        <Button
+                          variant="contained"
+                          color="success"
+                          startIcon={<CheckIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+                          onClick={() => handleAcceptInvitation(invitation.id)}
+                          size={isMobile ? "medium" : "small"}
+                          fullWidth={isMobile}
+                          sx={{
+                            fontSize: { xs: '0.85rem', sm: '0.875rem' },
+                            py: { xs: 1, sm: 0.75 }
+                          }}
+                        >
+                          Accept
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          color="error"
+                          startIcon={<CloseIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />}
+                          onClick={() => handleDeclineInvitation(invitation.id)}
+                          size={isMobile ? "medium" : "small"}
+                          fullWidth={isMobile}
+                          sx={{
+                            fontSize: { xs: '0.85rem', sm: '0.875rem' },
+                            py: { xs: 1, sm: 0.75 }
+                          }}
+                        >
+                          Decline
+                        </Button>
+                      </Box>
                     </Box>
-                  ) : null
-                }
-              >
-                <ListItemText
-                  primary={
-                    <>
-                      {t('coparent.invitation.from')}: {invitation.senderEmail}
-                      {invitation.childName && (
-                        <Typography component="span" variant="body2" color="text.secondary">
-                          {' '}({t('coparent.invitation.child')}: {invitation.childName})
-                        </Typography>
-                      )}
-                    </>
-                  }
-                  secondary={
-                    <>
-                      <Typography component="span" variant="body2" color="text.primary">
-                        {t('coparent.invitation.status')}: {getStatusChip(invitation.status)}
+                  </ListItem>
+                </React.Fragment>
+              ))}
+            </List>
+          </Paper>
+        </Box>
+      )}
+
+      {/* Waiting for Response Section (Sent Pending Invitations) */}
+      {sentInvitations.filter(inv => inv.status === 'pending').length > 0 && (
+        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+          <Typography
+            variant={isMobile ? "subtitle1" : "h6"}
+            sx={{
+              mb: 2,
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }}
+          >
+            <TimeIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
+            Waiting for Response ({sentInvitations.filter(inv => inv.status === 'pending').length})
+          </Typography>
+          <Paper
+            elevation={1}
+            sx={{
+              overflow: 'hidden',
+              borderRadius: { xs: 2, sm: 2 }
+            }}
+          >
+            <List sx={{ py: 0 }}>
+              {sentInvitations.filter(inv => inv.status === 'pending').map((invitation, index) => (
+                <React.Fragment key={invitation.id}>
+                  {index > 0 && <Divider />}
+                  <ListItem
+                    sx={{
+                      py: { xs: 2, sm: 2 },
+                      px: { xs: 2, sm: 3 },
+                      pr: { xs: 6, sm: 8 },
+                      display: 'flex',
+                      alignItems: 'center'
+                    }}
+                    secondaryAction={
+                      <IconButton
+                        edge="end"
+                        onClick={() => handleCancelInvitation(invitation.id)}
+                        title="Cancel invitation"
+                        color="error"
+                        size={isMobile ? "small" : "medium"}
+                        sx={{
+                          position: 'absolute',
+                          right: { xs: 8, sm: 16 },
+                          top: '50%',
+                          transform: 'translateY(-50%)'
+                        }}
+                      >
+                        <CancelIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
+                      </IconButton>
+                    }
+                  >
+                    <Box sx={{ maxWidth: 'calc(100% - 48px)' }}>
+                      <Typography
+                        variant="body1"
+                        fontWeight="medium"
+                        sx={{
+                          fontSize: { xs: '0.95rem', sm: '1rem' },
+                          wordBreak: 'break-word'
+                        }}
+                      >
+                        {invitation.recipientEmail}
                       </Typography>
-                      <br />
-                      <Typography component="span" variant="body2">
-                        {t('coparent.invitation.received')}: {new Date(invitation.createdAt).toLocaleDateString()}
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}
+                      >
+                        For {invitation.childName}
                       </Typography>
-                    </>
-                  }
-                />
-              </ListItem>
-            ))}
-          </List>
-        )}
-      </TabPanel>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                      >
+                        Sent {new Date(invitation.createdAt).toLocaleDateString()}
+                      </Typography>
+                    </Box>
+                  </ListItem>
+                </React.Fragment>
+              ))}
+            </List>
+          </Paper>
+        </Box>
+      )}
+
+      {/* Empty State */}
+      {sentInvitations.filter(inv => inv.status === 'pending').length === 0 &&
+       receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && (
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 4, sm: 6 },
+            textAlign: 'center',
+            bgcolor: 'grey.50',
+            borderRadius: { xs: 2, sm: 2 }
+          }}
+        >
+          <CheckCircleIcon sx={{
+            fontSize: { xs: 48, sm: 64 },
+            color: 'success.main',
+            mb: 2
+          }} />
+          <Typography
+            variant={isMobile ? "subtitle1" : "h6"}
+            gutterBottom
+            sx={{ fontSize: { xs: '1.1rem', sm: '1.25rem' } }}
+          >
+            No Pending Invitations
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              mb: 3,
+              fontSize: { xs: '0.875rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 0 }
+            }}
+          >
+            You're all caught up! Invite a co-parent to start sharing schedules.
+          </Typography>
+          {isPremiumUser && (
+            <Button
+              variant="contained"
+              startIcon={<SendIcon />}
+              onClick={handleOpenDialog}
+              size={isMobile ? "medium" : "large"}
+              sx={{
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 3, sm: 4 }
+              }}
+            >
+              Invite Co-Parent
+            </Button>
+          )}
+        </Paper>
+      )}
 
       <Snackbar
         open={!!error || !!success}
