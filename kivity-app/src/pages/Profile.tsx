@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { 
-  Container, 
-  Typography, 
-  Box, 
-  Paper, 
-  Avatar, 
-  Button, 
-  Grid, 
+import { useLanguage } from '../contexts/LanguageContext';
+import { uploadUserPhoto, compressImage } from '../services/photoUploadService';
+import {
+  Container,
+  Typography,
+  Box,
+  Paper,
+  Avatar,
+  Button,
+  Grid,
   Divider,
   List,
   ListItem,
@@ -22,7 +24,8 @@ import {
   DialogTitle,
   Alert,
   Snackbar,
-  CircularProgress
+  CircularProgress,
+  IconButton
 } from '@mui/material';
 import {
   AccountCircle as AccountIcon,
@@ -31,11 +34,15 @@ import {
   Notifications as NotificationsIcon,
   Settings as SettingsIcon,
   Save as SaveIcon,
-  Edit as EditIcon
+  Edit as EditIcon,
+  CameraAlt as CameraIcon,
+  PhotoLibrary as PhotoLibraryIcon,
+  Close as CloseIcon
 } from '@mui/icons-material';
 
 const Profile: React.FC = () => {
   const { user, userProfile, updateUserProfile, updatePassword } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   
   // Profile form state
@@ -45,6 +52,12 @@ const Profile: React.FC = () => {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState(false);
+
+  // Avatar upload state
+  const [imageUploading, setImageUploading] = useState(false);
+  const [photoSourceDialogOpen, setPhotoSourceDialogOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   
   // Password change state
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
@@ -74,10 +87,91 @@ const Profile: React.FC = () => {
     return user?.email?.charAt(0).toUpperCase() || 'U';
   };
 
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      setProfileError(t('profile.errorUploadImage'));
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError(t('profile.errorImageSize'));
+      return;
+    }
+
+    setImageUploading(true);
+    setProfileError('');
+
+    try {
+      if (!user?.uid) {
+        throw new Error('User not authenticated');
+      }
+
+      // Compress the image before uploading
+      const compressedFile = await compressImage(file, 800, 800, 0.8);
+
+      // Upload to Firebase Storage and get download URL
+      const downloadURL = await uploadUserPhoto(
+        user.uid,
+        compressedFile,
+        userProfile?.photoURL
+      );
+
+      // Update user profile with new photo URL
+      await updateUserProfile({
+        photoURL: downloadURL
+      });
+
+      setProfileSuccess(true);
+      setImageUploading(false);
+
+      // Clear file input
+      if (event.target) {
+        event.target.value = '';
+      }
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      setProfileError(error.message || t('profile.errorUploadingImage'));
+      setImageUploading(false);
+    }
+  };
+
+  const handleAvatarClick = () => {
+    setPhotoSourceDialogOpen(true);
+  };
+
+  const handleCameraCapture = () => {
+    setPhotoSourceDialogOpen(false);
+    cameraInputRef.current?.click();
+  };
+
+  const handleFileUpload = () => {
+    setPhotoSourceDialogOpen(false);
+    fileInputRef.current?.click();
+  };
+
+  const removePhoto = async () => {
+    try {
+      setProfileLoading(true);
+      await updateUserProfile({
+        photoURL: ''
+      });
+      setProfileSuccess(true);
+    } catch (error: any) {
+      setProfileError(error.message || t('profile.errorRemovingPhoto'));
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
   // Handle profile form submission
   const handleSaveProfile = async () => {
     if (!firstName.trim()) {
-      setProfileError('First name is required');
+      setProfileError(t('profile.errorFirstNameRequired'));
       return;
     }
     
@@ -94,7 +188,7 @@ const Profile: React.FC = () => {
       setIsEditing(false);
       setProfileSuccess(true);
     } catch (error: any) {
-      setProfileError(error.message || 'Failed to update profile');
+      setProfileError(error.message || t('profile.errorUpdateProfile'));
     } finally {
       setProfileLoading(false);
     }
@@ -104,19 +198,19 @@ const Profile: React.FC = () => {
   const handleChangePassword = async () => {
     // Validate passwords
     if (!currentPassword) {
-      setPasswordError('Current password is required');
+      setPasswordError(t('profile.errorCurrentPassword'));
       return;
     }
     if (!newPassword) {
-      setPasswordError('New password is required');
+      setPasswordError(t('profile.errorNewPassword'));
       return;
     }
     if (newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters');
+      setPasswordError(t('profile.errorPasswordLength'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('Passwords do not match');
+      setPasswordError(t('profile.errorPasswordMismatch'));
       return;
     }
     
@@ -135,7 +229,7 @@ const Profile: React.FC = () => {
         setPasswordDialogOpen(false);
       }, 1500);
     } catch (error: any) {
-      setPasswordError(error.message || 'Failed to update password');
+      setPasswordError(error.message || t('profile.errorUpdatePassword'));
     } finally {
       setPasswordLoading(false);
     }
@@ -151,26 +245,90 @@ const Profile: React.FC = () => {
     <Container maxWidth="md">
       <Paper elevation={3} sx={{ p: 3, mt: 3 }}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'center', mb: 3 }}>
-          <Avatar 
-            sx={{ 
-              width: 100, 
-              height: 100, 
-              bgcolor: 'primary.main',
-              fontSize: '2.5rem',
-              mb: { xs: 2, sm: 0 },
-              mr: { sm: 3 }
-            }}
-          >
-            {getInitial()}
-          </Avatar>
-          
+          <Box sx={{ position: 'relative', mb: { xs: 2, sm: 0 }, mr: { sm: 3 } }}>
+            <Avatar
+              src={userProfile?.photoURL || undefined}
+              sx={{
+                width: 100,
+                height: 100,
+                bgcolor: 'primary.main',
+                fontSize: '2.5rem',
+                cursor: 'pointer',
+                '&:hover': {
+                  opacity: 0.8
+                }
+              }}
+              onClick={handleAvatarClick}
+            >
+              {!userProfile?.photoURL && getInitial()}
+            </Avatar>
+            {imageUploading && (
+              <CircularProgress
+                size={40}
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)'
+                }}
+              />
+            )}
+            <IconButton
+              sx={{
+                position: 'absolute',
+                bottom: 0,
+                right: 0,
+                backgroundColor: 'primary.main',
+                color: 'white',
+                '&:hover': {
+                  backgroundColor: 'primary.dark'
+                }
+              }}
+              onClick={handleAvatarClick}
+              size="small"
+            >
+              <CameraIcon />
+            </IconButton>
+            {/* Hidden file input for gallery/file upload */}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              ref={fileInputRef}
+              style={{ display: 'none' }}
+            />
+            {/* Hidden file input for camera capture */}
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleImageUpload}
+              ref={cameraInputRef}
+              style={{ display: 'none' }}
+            />
+          </Box>
+
+
           <Box>
             <Typography variant="h4" gutterBottom>
-              User Profile
+              {t('profile.title')}
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              Manage your account information and settings
+              {t('profile.subtitle')}
             </Typography>
+            {userProfile?.photoURL && (
+              <Box sx={{ mt: 2 }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  color="error"
+                  onClick={removePhoto}
+                  disabled={profileLoading}
+                >
+                  {t('profile.removePhoto')}
+                </Button>
+              </Box>
+            )}
           </Box>
         </Box>
         
@@ -180,26 +338,26 @@ const Profile: React.FC = () => {
           <Grid item xs={12} md={6}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography variant="h6">
-                Account Information
+                {t('profile.accountInfo')}
               </Typography>
-              
+
               {!isEditing ? (
-                <Button 
-                  startIcon={<EditIcon />} 
+                <Button
+                  startIcon={<EditIcon />}
                   onClick={() => setIsEditing(true)}
                   size="small"
                 >
-                  Edit
+                  {t('profile.edit')}
                 </Button>
               ) : (
-                <Button 
-                  startIcon={<SaveIcon />} 
+                <Button
+                  startIcon={<SaveIcon />}
                   onClick={handleSaveProfile}
-                  variant="contained" 
+                  variant="contained"
                   size="small"
                   disabled={profileLoading}
                 >
-                  {profileLoading ? <CircularProgress size={24} /> : 'Save'}
+                  {profileLoading ? <CircularProgress size={24} /> : t('profile.save')}
                 </Button>
               )}
             </Box>
@@ -213,7 +371,7 @@ const Profile: React.FC = () => {
             {isEditing ? (
               <Box component="form" sx={{ mb: 2 }}>
                 <TextField
-                  label="First Name"
+                  label={t('profile.firstName')}
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   fullWidth
@@ -221,7 +379,7 @@ const Profile: React.FC = () => {
                   required
                 />
                 <TextField
-                  label="Last Name"
+                  label={t('profile.lastName')}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   fullWidth
@@ -234,114 +392,112 @@ const Profile: React.FC = () => {
                   <ListItemIcon>
                     <AccountIcon />
                   </ListItemIcon>
-                  <ListItemText 
-                    primary="Name" 
+                  <ListItemText
+                    primary={t('profile.name')}
                     secondary={
-                      userProfile?.firstName 
-                        ? `${userProfile.firstName} ${userProfile.lastName || ''}` 
-                        : 'Not set'
+                      userProfile?.firstName
+                        ? `${userProfile.firstName} ${userProfile.lastName || ''}`
+                        : t('profile.notSet')
                     }
                   />
                 </ListItem>
-                
+
                 <ListItem>
                   <ListItemIcon>
                     <EmailIcon />
                   </ListItemIcon>
-                  <ListItemText 
-                    primary="Email" 
-                    secondary={user?.email || 'Not available'} 
+                  <ListItemText
+                    primary={t('profile.email')}
+                    secondary={user?.email || t('profile.notAvailable')}
                   />
                 </ListItem>
-                
+
                 <ListItem>
                   <ListItemIcon>
                     <AccountIcon />
                   </ListItemIcon>
-                  <ListItemText 
-                    primary="Account created" 
-                    secondary={user?.metadata?.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : 'Not available'} 
+                  <ListItemText
+                    primary={t('profile.accountCreated')}
+                    secondary={user?.metadata?.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : t('profile.notAvailable')}
                   />
                 </ListItem>
               </List>
             )}
-            
+
+
             <Box sx={{ mt: 2 }}>
-              <Button 
+              <Button
                 onClick={() => setPasswordDialogOpen(true)}
                 startIcon={<PasswordIcon />}
                 variant="outlined"
                 sx={{ mr: 2, mb: 1 }}
               >
-                Change Password
+                {t('profile.changePassword')}
               </Button>
-              
-              <Button 
-                component={Link} 
-                to="/settings" 
+
+              <Button
+                component={Link}
+                to="/settings"
                 startIcon={<SettingsIcon />}
                 variant="outlined"
                 sx={{ mb: 1 }}
               >
-                Settings
+                {t('profile.settings')}
               </Button>
             </Box>
           </Grid>
-          
+
           <Grid item xs={12} md={6}>
             <Typography variant="h6" gutterBottom>
-              Notifications
+              {t('profile.notifications')}
             </Typography>
-            
+
             <Paper variant="outlined" sx={{ p: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                 <NotificationsIcon sx={{ mr: 1, color: 'primary.main' }} />
                 <Typography variant="body1">
-                  Notification Settings
+                  {t('profile.notificationSettings')}
                 </Typography>
               </Box>
-              
+
               <Typography variant="body2" color="textSecondary" paragraph>
-                Configure how you want to receive notifications about your children's activities.
+                {t('profile.notificationDesc')}
               </Typography>
-              
-              <Button 
-                component={Link} 
+
+              <Button
+                component={Link}
                 to="/notification-settings"
                 variant="contained"
                 size="small"
               >
-                Configure Notifications
+                {t('profile.configureNotifications')}
               </Button>
             </Paper>
-            
+
+
             <Box sx={{ mt: 3 }}>
               <Typography variant="h6" gutterBottom>
-                Subscription
+                {t('profile.subscription')}
               </Typography>
-              
+
               <Paper variant="outlined" sx={{ p: 2 }}>
                 {userProfile?.isPremium ? (
                   <Box>
-                    <Typography variant="body1" sx={{ mb: 1 }}>
-                      You are currently on the <strong>Premium Plan</strong>!
-                    </Typography>
+                    <Typography variant="body1" sx={{ mb: 1 }} dangerouslySetInnerHTML={{ __html: t('profile.premiumPlan') }} />
                     <Typography variant="body2" color="textSecondary">
-                      Enjoy all premium features, including co-parent coordination and unlimited child profiles.
+                      {t('profile.premiumDesc')}
                     </Typography>
                   </Box>
                 ) : (
                   <Box>
-                    <Typography variant="body1">
-                      You are currently on the <strong>Free Plan</strong>.
-                    </Typography>
-                    <Button 
-                      variant="contained" 
-                      color="primary" 
+                    <Typography variant="body1" dangerouslySetInnerHTML={{ __html: t('profile.freePlan') }} />
+                    <Button
+                      variant="contained"
+                      color="primary"
                       sx={{ mt: 2 }}
                       onClick={() => navigate('/premium-upgrade')}
                     >
-                      Upgrade to Premium
+                      {t('profile.upgradeToPremium')}
                     </Button>
                   </Box>
                 )}
@@ -350,29 +506,76 @@ const Profile: React.FC = () => {
           </Grid>
         </Grid>
       </Paper>
-      
+
+
+      {/* Photo Source Selection Dialog */}
+      <Dialog
+        open={photoSourceDialogOpen}
+        onClose={() => setPhotoSourceDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            {t('profile.selectPhotoSource') || 'Select Photo Source'}
+            <IconButton
+              edge="end"
+              color="inherit"
+              onClick={() => setPhotoSourceDialogOpen(false)}
+              aria-label="close"
+            >
+              <CloseIcon />
+            </IconButton>
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Button
+              variant="outlined"
+              size="large"
+              startIcon={<CameraIcon />}
+              onClick={handleCameraCapture}
+              fullWidth
+              sx={{ py: 2 }}
+            >
+              {t('profile.takePhoto') || 'Take Photo'}
+            </Button>
+            <Button
+              variant="outlined"
+              size="large"
+              startIcon={<PhotoLibraryIcon />}
+              onClick={handleFileUpload}
+              fullWidth
+              sx={{ py: 2 }}
+            >
+              {t('profile.chooseFromGallery') || 'Choose from Gallery'}
+            </Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+
       {/* Password Change Dialog */}
       <Dialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)}>
-        <DialogTitle>Change Password</DialogTitle>
+        <DialogTitle>{t('profile.changePasswordTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
-            To change your password, please enter your current password and choose a new one.
+            {t('profile.changePasswordDesc')}
           </DialogContentText>
-          
+
           {passwordError && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {passwordError}
             </Alert>
           )}
-          
+
           {passwordSuccess && (
             <Alert severity="success" sx={{ mb: 2 }}>
-              Password updated successfully!
+              {t('profile.passwordUpdated')}
             </Alert>
           )}
-          
+
           <TextField
-            label="Current Password"
+            label={t('profile.currentPassword')}
             type="password"
             fullWidth
             margin="normal"
@@ -382,17 +585,17 @@ const Profile: React.FC = () => {
             autoFocus
           />
           <TextField
-            label="New Password"
+            label={t('profile.newPassword')}
             type="password"
             fullWidth
             margin="normal"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
-            helperText="Password must be at least 6 characters"
+            helperText={t('profile.passwordMinLength')}
           />
           <TextField
-            label="Confirm New Password"
+            label={t('profile.confirmPassword')}
             type="password"
             fullWidth
             margin="normal"
@@ -403,24 +606,24 @@ const Profile: React.FC = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setPasswordDialogOpen(false)}>
-            Cancel
+            {t('profile.cancel')}
           </Button>
-          <Button 
-            onClick={handleChangePassword} 
+          <Button
+            onClick={handleChangePassword}
             variant="contained"
             disabled={passwordLoading}
           >
-            {passwordLoading ? <CircularProgress size={24} /> : 'Update Password'}
+            {passwordLoading ? <CircularProgress size={24} /> : t('profile.updatePassword')}
           </Button>
         </DialogActions>
       </Dialog>
-      
+
       {/* Success Snackbar */}
       <Snackbar
         open={profileSuccess}
         autoHideDuration={4000}
         onClose={handleCloseSuccess}
-        message="Profile updated successfully!"
+        message={t('profile.profileUpdated')}
       />
     </Container>
   );
