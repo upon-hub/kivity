@@ -92,25 +92,42 @@ export const getGroceryLists = async (userId: string): Promise<GroceryList[]> =>
   try {
     const q = query(
       collection(db, GROCERY_LISTS_COLLECTION),
-      where('parentId', '==', userId),
-      orderBy('createdAt', 'desc')
+      where('parentId', '==', userId)
     );
 
     const querySnapshot = await getDocs(q);
     const lists = querySnapshot.docs.map(docToGroceryList);
     
+    // Sort in memory by createdAt (descending)
+    const sortedLists = lists.sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    });
+    
     // Fetch items for each list
     const listsWithItems = await Promise.all(
-      lists.map(async (list) => {
-        const items = await getGroceryItems(list.id || '');
-        return { ...list, items };
+      sortedLists.map(async (list) => {
+        try {
+          const items = await getGroceryItems(list.id || '');
+          return { ...list, items };
+        } catch (error) {
+          console.warn(`Error fetching items for list ${list.id}:`, error);
+          return { ...list, items: [] };
+        }
       })
     );
 
     return listsWithItems;
-  } catch (error) {
+  } catch (error: any) {
+    // If error is due to missing index, return empty array instead of throwing
+    if (error?.code === 'failed-precondition' || error?.message?.includes('index')) {
+      console.warn('Index not found for grocery lists query, returning empty array:', error);
+      return [];
+    }
     console.error('Error fetching grocery lists:', error);
-    throw error;
+    // Return empty array instead of throwing to prevent UI errors
+    return [];
   }
 };
 

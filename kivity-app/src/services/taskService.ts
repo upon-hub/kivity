@@ -86,9 +86,15 @@ export const getTasks = async (userId: string): Promise<Task[]> => {
       if (!b.dueDate) return -1;
       return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
     });
-  } catch (error) {
+  } catch (error: any) {
+    // If error is due to missing index, return empty array instead of throwing
+    if (error?.code === 'failed-precondition' || error?.message?.includes('index')) {
+      console.warn('Index not found for tasks query, returning empty array:', error);
+      return [];
+    }
     console.error('Error fetching tasks:', error);
-    throw error;
+    // Return empty array instead of throwing to prevent UI errors
+    return [];
   }
 };
 

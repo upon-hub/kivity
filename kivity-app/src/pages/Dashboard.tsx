@@ -25,7 +25,8 @@ import {
   Add as AddIcon,
   Warning as WarningIcon,
   Sync as SyncIcon,
-  Close as CloseIcon
+  Close as CloseIcon,
+  OpenInNew as OpenInNewIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -289,7 +290,24 @@ const Dashboard: React.FC = () => {
             {t('dashboard.welcome')}
           </Typography>
         </Box>
-
+        <Tooltip title="Open Dashboard in New Window">
+          <IconButton
+            onClick={() => {
+              const newWindow = window.open('/dashboard', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+              if (newWindow) {
+                newWindow.focus();
+              }
+            }}
+            sx={{
+              color: 'primary.main',
+              '&:hover': {
+                backgroundColor: alpha(theme.palette.primary.main, 0.1),
+              }
+            }}
+          >
+            <OpenInNewIcon />
+          </IconButton>
+        </Tooltip>
       </Box>
 
       {/* Co-Parenting CTA Banner */}

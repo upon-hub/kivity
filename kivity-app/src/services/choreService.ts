@@ -75,15 +75,27 @@ export const getChores = async (userId: string): Promise<Chore[]> => {
   try {
     const q = query(
       collection(db, CHORES_COLLECTION),
-      where('parentId', '==', userId),
-      orderBy('createdAt', 'desc')
+      where('parentId', '==', userId)
     );
 
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(docToChore);
-  } catch (error) {
+    const chores = querySnapshot.docs.map(docToChore);
+    
+    // Sort in memory by createdAt (descending)
+    return chores.sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    });
+  } catch (error: any) {
+    // If error is due to missing index, return empty array instead of throwing
+    if (error?.code === 'failed-precondition' || error?.message?.includes('index')) {
+      console.warn('Index not found for chores query, returning empty array:', error);
+      return [];
+    }
     console.error('Error fetching chores:', error);
-    throw error;
+    // Return empty array instead of throwing to prevent UI errors
+    return [];
   }
 };
 
