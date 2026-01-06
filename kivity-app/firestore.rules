@@ -1,6 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Security: Rate limiting helper (basic check)
+    function isValidRequest() {
+      // Check request size to prevent DoS
+      return request.resource.size() < 100000; // 100KB limit per document
+    }
+    
     // 基本登录检查
     function isLoggedIn() {
       return request.auth != null;
@@ -60,9 +66,20 @@ service cloud.firestore {
         isAdmin()
       );
       
-      // 允许管理员或用户自己进行所有操作
-      allow write: if isAdmin() || 
-                    (isLoggedIn() && request.auth.uid == userId);
+      // 允许管理员或用户自己进行所有操作，但限制请求大小
+      allow create: if isLoggedIn() && 
+                     request.auth.uid == userId &&
+                     isValidRequest();
+      
+      allow update: if (isAdmin() || 
+                        (isLoggedIn() && request.auth.uid == userId)) &&
+                     isValidRequest() &&
+                     // Prevent changing critical fields unless admin
+                     (isAdmin() || 
+                      (request.resource.data.diff(resource.data).affectedKeys()
+                       .hasOnly(['displayName', 'photoURL', 'preferences', 'updatedAt', 'lastLoginAt', 'bio', 'timezone'])));
+      
+      allow delete: if isAdmin(); // Only admins can delete user accounts
     }
     
     // 匹配childProfiles集合

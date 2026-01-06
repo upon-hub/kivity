@@ -20,6 +20,7 @@ import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { createUserProfile } from '../services/userService';
 import Logo from '../components/Logo';
+import { validatePasswordStrength, isValidEmail } from '../services/securityService';
 
 const Register = () => {
   const [firstName, setFirstName] = useState('');
@@ -47,14 +48,22 @@ const Register = () => {
       setError('Email is required');
       return false;
     }
+    if (!isValidEmail(email)) {
+      setError('Please enter a valid email address');
+      return false;
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match');
       return false;
     }
-    if (password.length < 6) {
-      setError('Password should be at least 6 characters');
+    
+    // Enhanced password validation
+    const passwordValidation = validatePasswordStrength(password);
+    if (!passwordValidation.valid) {
+      setError(`Password requirements: ${passwordValidation.feedback.join(', ')}`);
       return false;
     }
+    
     if (!termsAgreed) {
       setError('You must agree to the Terms of Service');
       return false;

@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
+import { isValidEmail } from '../services/securityService';
 
 const PasswordReset = () => {
   const [email, setEmail] = useState('');
@@ -25,14 +26,22 @@ const PasswordReset = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validate email format
+    if (!isValidEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    
     try {
       setError('');
       setMessage('');
       setLoading(true);
       await resetPassword(email);
-      setMessage('Check your email for instructions to reset your password.');
-    } catch (err) {
-      setError('Failed to send password reset email. Please check the email address.');
+      // Generic success message (security best practice)
+      setMessage('If an account with that email exists, a password reset link has been sent. Please check your email.');
+    } catch (err: any) {
+      // Generic error message to prevent email enumeration
+      setError(err.message || 'If an account with that email exists, a password reset link has been sent. Please check your email and try again later if needed.');
     } finally {
       setLoading(false);
     }

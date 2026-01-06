@@ -85,6 +85,12 @@ export const createPayPalOrder = https.onCall(async (data, context) => {
       throw new https.HttpsError('unauthenticated', 'User must be authenticated');
     }
 
+    // Validate request size (prevent DoS)
+    const requestSize = JSON.stringify(data).length;
+    if (requestSize > 10000) { // 10KB limit
+      throw new https.HttpsError('invalid-argument', 'Request too large');
+    }
+
     const { amount, currency = 'NZD' } = data;
     
     if (!amount || amount <= 0) {
@@ -161,6 +167,12 @@ export const capturePayPalPayment = https.onCall(async (data, context) => {
     // Verify user is authenticated
     if (!context.auth) {
       throw new https.HttpsError('unauthenticated', 'User must be authenticated');
+    }
+
+    // Validate request size (prevent DoS)
+    const requestSize = JSON.stringify(data).length;
+    if (requestSize > 10000) { // 10KB limit
+      throw new https.HttpsError('invalid-argument', 'Request too large');
     }
 
     const { orderId } = data;

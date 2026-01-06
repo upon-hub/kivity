@@ -17,6 +17,7 @@ import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import Logo from '../components/Logo';
 import { useTheme } from '@mui/material/styles';
+import { isValidEmail } from '../services/securityService';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -32,6 +33,12 @@ const Login = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validate email format
+    if (!isValidEmail(email)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
     try {
       setError('');
       setLoading(true);
@@ -39,11 +46,8 @@ const Login = () => {
       navigate('/dashboard');
     } catch (err: any) {
       console.error('Login error:', err.code, err.message);
-      if (err?.code === 'auth/user-not-found' || err?.code === 'auth/wrong-password') {
-        setError('Invalid email or password');
-      } else {
-        setError('Failed to sign in. Please try again.');
-      }
+      // Use error message from security service (includes rate limit info)
+      setError(err.message || 'Failed to sign in. Please try again.');
     } finally {
       setLoading(false);
     }

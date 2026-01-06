@@ -18,6 +18,15 @@ import { auth } from '../config/firebase';
 import { createUserProfile, updateLastLogin, getUserProfile, updateUserProfile as updateUserData } from '../services/userService';
 import { UserProfile } from '../types/user';
 import { db, doc, getDoc, setDoc } from '../config/firebase';
+import { 
+  checkRateLimit, 
+  recordFailedAttempt, 
+  recordSuccess, 
+  recordApiRequest,
+  getClientIP,
+  isValidEmail,
+  validatePasswordStrength 
+} from '../services/securityService';
 
 // Define the Auth context types
 interface AuthContextType {
@@ -162,10 +171,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [loadUserProfile, authState.isMobile]);
 
-  // Login function
+  // Login function with rate limiting
   const login = async (email: string, password: string): Promise<UserCredential> => {
+    // Validate email format
+    if (!isValidEmail(email)) {
+      throw new Error('Invalid email format');
+    }
+
+    // Check rate limit for email
+    const emailRateLimit = checkRateLimit(email, 'email', 'login');
+    if (!emailRateLimit.allowed) {
+      throw new Error(emailRateLimit.reason || 'Too many login attempts. Please try again later.');
+    }
+
+    // Check rate limit for IP
+    const clientIP = getClientIP();
+    const ipRateLimit = checkRateLimit(clientIP, 'ip', 'login');
+    if (!ipRateLimit.allowed) {
+      throw new Error(ipRateLimit.reason || 'Too many login attempts from this location. Please try again later.');
+    }
+
     try {
       const result = await signInWithEmailAndPassword(auth, email, password);
+      
+      // Record successful login (reset counters)
+      recordSuccess(email, 'email', 'login');
+      recordSuccess(clientIP, 'ip', 'login');
       
       // Update last login
       if (result.user) {
@@ -176,14 +207,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error: unknown) {
       const firebaseError = error as { code?: string; message?: string };
       console.error('Login error:', firebaseError.code, firebaseError.message);
+      
+      // Record failed attempt
+      if (firebaseError.code === 'auth/wrong-password' || 
+          firebaseError.code === 'auth/user-not-found' ||
+          firebaseError.code === 'auth/invalid-email') {
+        recordFailedAttempt(email, 'email', 'login');
+        recordFailedAttempt(clientIP, 'ip', 'login');
+      }
+      
       throw error;
     }
   };
 
-  // Register function
+  // Register function with rate limiting and password validation
   const register = async (email: string, password: string): Promise<UserCredential> => {
+    // Validate email format
+    if (!isValidEmail(email)) {
+      throw new Error('Invalid email format');
+    }
+
+    // Validate password strength
+    const passwordValidation = validatePasswordStrength(password);
+    if (!passwordValidation.valid) {
+      throw new Error(`Weak password: ${passwordValidation.feedback.join(', ')}`);
+    }
+
+    // Check rate limit for email
+    const emailRateLimit = checkRateLimit(email, 'email', 'register');
+    if (!emailRateLimit.allowed) {
+      throw new Error(emailRateLimit.reason || 'Too many registration attempts. Please try again later.');
+    }
+
+    // Check rate limit for IP
+    const clientIP = getClientIP();
+    const ipRateLimit = checkRateLimit(clientIP, 'ip', 'register');
+    if (!ipRateLimit.allowed) {
+      throw new Error(ipRateLimit.reason || 'Too many registration attempts from this location. Please try again later.');
+    }
+
     try {
       const result = await createUserWithEmailAndPassword(auth, email, password);
+      
+      // Record successful registration (reset counters)
+      recordSuccess(email, 'email', 'register');
+      recordSuccess(clientIP, 'ip', 'register');
       
       // Note: User profile creation will be handled by the component after registration
       // to include additional details like first/last name
@@ -192,12 +260,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error: unknown) {
       const firebaseError = error as { code?: string; message?: string };
       console.error('Registration error:', firebaseError.code, firebaseError.message);
+      
+      // Record failed attempt
+      recordFailedAttempt(email, 'email', 'register');
+      recordFailedAttempt(clientIP, 'ip', 'register');
+      
       throw error;
     }
   };
 
-  // Google Sign-in function
+  // Google Sign-in function with rate limiting
   const signInWithGoogle = async (): Promise<UserCredential> => {
+    // Check rate limit for IP (Google sign-in)
+    const clientIP = getClientIP();
+    const ipRateLimit = checkRateLimit(clientIP, 'ip', 'login');
+    if (!ipRateLimit.allowed) {
+      throw new Error(ipRateLimit.reason || 'Too many sign-in attempts. Please try again later.');
+    }
+
     console.log('🔐 AuthContext: Attempting Google login');
     try {
       const provider = new GoogleAuthProvider();
@@ -205,10 +285,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       provider.addScope('email');
       provider.addScope('profile');
       
+      // Set custom parameters for security
+      provider.setCustomParameters({
+        prompt: 'select_account', // Force account selection
+        hd: '', // Optional: restrict to specific domain
+      });
+      
       console.log('🔐 AuthContext: Google provider configured, attempting popup');
       
       try {
         const result = await signInWithPopup(auth, provider);
+        
+        // Record successful login
+        recordSuccess(clientIP, 'ip', 'login');
         console.log('🔐 Google sign-in successful:', {
           email: result.user.email,
           displayName: result.user.displayName,
@@ -243,6 +332,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return result;
       } catch (popupError: any) {
         console.error('🔐 AuthContext: Popup error during Google sign-in:', popupError.code, popupError.message);
+        
+        // Record failed attempt
+        recordFailedAttempt(clientIP, 'ip', 'login');
+        
         if (popupError.code === 'auth/popup-blocked') {
           console.log('🔐 AuthContext: Popup was blocked by browser, try using redirect method instead');
         }
@@ -251,6 +344,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error: unknown) {
       const firebaseError = error as { code?: string; message?: string };
       console.error('🔐 Google sign-in error:', firebaseError.code, firebaseError.message);
+      
+      // Record failed attempt
+      recordFailedAttempt(clientIP, 'ip', 'login');
+      
       throw error;
     }
   };
@@ -268,15 +365,50 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Reset password function
+  // Reset password function with rate limiting
   const resetPassword = async (email: string) => {
+    // Validate email format
+    if (!isValidEmail(email)) {
+      throw new Error('Invalid email format');
+    }
+
+    // Check rate limit for email (prevent email enumeration attacks)
+    const emailRateLimit = checkRateLimit(email, 'email', 'password-reset');
+    if (!emailRateLimit.allowed) {
+      // Don't reveal if email exists - generic message
+      throw new Error('If an account with that email exists, a password reset link has been sent. Please check your email and try again later if needed.');
+    }
+
+    // Check rate limit for IP
+    const clientIP = getClientIP();
+    const ipRateLimit = checkRateLimit(clientIP, 'ip', 'password-reset');
+    if (!ipRateLimit.allowed) {
+      throw new Error(ipRateLimit.reason || 'Too many password reset requests. Please try again later.');
+    }
+
     console.log('🔐 AuthContext: Sending password reset for', email);
     try {
       await sendPasswordResetEmail(auth, email);
       console.log('Password reset email sent to:', email);
+      
+      // Record successful request (always record to prevent enumeration)
+      // Don't reset on success to prevent abuse
+      recordApiRequest(email, 'email');
+      recordApiRequest(clientIP, 'ip');
     } catch (error: unknown) {
       const firebaseError = error as { code?: string; message?: string };
       console.error('Reset password error:', firebaseError.code, firebaseError.message);
+      
+      // Record failed attempt
+      recordFailedAttempt(email, 'email', 'password-reset');
+      recordFailedAttempt(clientIP, 'ip', 'password-reset');
+      
+      // Don't reveal if email exists (security best practice)
+      if (firebaseError.code === 'auth/user-not-found') {
+        // Return generic message to prevent email enumeration
+        throw new Error('If an account with that email exists, a password reset link has been sent.');
+      }
+      
       throw error;
     }
   };
