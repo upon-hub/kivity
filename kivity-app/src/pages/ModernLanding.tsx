@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -14,89 +14,132 @@ import {
   alpha,
   Stack,
   Chip,
+  Paper,
 } from '@mui/material';
 import {
-  CalendarMonth as CalendarIcon,
-  Notifications as NotificationsIcon,
-  People as PeopleIcon,
-  ChildCare as ChildCareIcon,
-  Star as StarIcon,
-  Assignment as AssignmentIcon,
+  Business as BusinessIcon,
+  Psychology as PsychologyIcon,
+  AutoAwesome as AutoAwesomeIcon,
+  Analytics as AnalyticsIcon,
+  TrendingUp as TrendingUpIcon,
+  Lightbulb as LightbulbIcon,
   CheckCircle as CheckCircleIcon,
-  ShoppingCart as ShoppingCartIcon,
-  NewReleases as NewReleasesIcon,
+  ArrowForward as ArrowForwardIcon,
+  Star as StarIcon,
+  Work as WorkIcon,
+  Code as CodeIcon,
+  CloudQueue as CloudQueueIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useLanguage } from '../contexts/LanguageContext';
 
-// Modern, relevant testimonials with better photos
-const testimonials = [
-  {
-    key: 'sarah',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face&auto=format',
-    rating: 5
-  },
-  {
-    key: 'david', 
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=face&auto=format',
-    rating: 5
-  },
-  {
-    key: 'emma',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&h=150&fit=crop&crop=face&auto=format', 
-    rating: 5
-  }
-];
+// Professional AI/Business stock images
+const heroImage = 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&h=800&fit=crop&auto=format';
+const aiConsultingImage = 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&h=400&fit=crop&auto=format';
+const dataAnalyticsImage = 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop&auto=format';
+const smartSolutionsImage = 'https://images.unsplash.com/photo-1552664730-d307ca884978?w=600&h=400&fit=crop&auto=format';
+const businessStrategyImage = 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&h=400&fit=crop&auto=format';
 
-// Modern feature set
-interface Feature {
-  key: string;
-  icon: React.ReactNode;
+// Case Studies
+interface CaseStudy {
+  id: string;
+  industry: string;
+  challenge: string;
+  solution: string;
+  result: string;
   image: string;
-  highlight?: boolean;
 }
 
-const features: Feature[] = [
+const caseStudies: CaseStudy[] = [
   {
-    key: 'calendar',
-    icon: <CalendarIcon sx={{ fontSize: 40, color: '#06B6D4' }} />,
-    image: 'https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=400&h=300&fit=crop&auto=format'
+    id: 'retail',
+    industry: 'Retail & E-commerce',
+    challenge: 'Inventory optimization and demand forecasting challenges',
+    solution: 'AI-powered predictive analytics and automated inventory management',
+    result: 'Reduced inventory costs by 35% and improved stock turnover by 42%',
+    image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&h=400&fit=crop&auto=format'
   },
   {
-    key: 'reminders', 
-    icon: <NotificationsIcon sx={{ fontSize: 40, color: '#10B981' }} />,
-    image: 'https://images.unsplash.com/photo-1551836022-deb4988cc6c0?w=400&h=300&fit=crop&auto=format'
+    id: 'healthcare',
+    industry: 'Healthcare & Medical',
+    challenge: 'Patient scheduling inefficiencies and resource allocation',
+    solution: 'Smart scheduling algorithms with AI-driven resource optimization',
+    result: 'Improved patient satisfaction by 28% and reduced wait times by 45%',
+    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1f?w=600&h=400&fit=crop&auto=format'
   },
   {
-    key: 'sharing',
-    icon: <PeopleIcon sx={{ fontSize: 40, color: '#8B5CF6' }} />, 
-    image: 'https://images.unsplash.com/photo-1609220136736-443140cffec6?w=400&h=300&fit=crop&auto=format',
-    highlight: true
+    id: 'manufacturing',
+    industry: 'Manufacturing & Supply Chain',
+    challenge: 'Production line bottlenecks and quality control issues',
+    solution: 'IoT integration with AI-powered predictive maintenance and quality assurance',
+    result: 'Increased production efficiency by 38% and reduced defects by 52%',
+    image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&h=400&fit=crop&auto=format'
   },
   {
-    key: 'children',
-    icon: <ChildCareIcon sx={{ fontSize: 40, color: '#F59E0B' }} />,
-    image: 'https://images.unsplash.com/photo-1544776527-6ca31cad9a74?w=400&h=300&fit=crop&auto=format'
+    id: 'finance',
+    industry: 'Financial Services',
+    challenge: 'Fraud detection and risk assessment complexity',
+    solution: 'Machine learning models for real-time fraud detection and automated risk analysis',
+    result: 'Detected 94% more fraudulent transactions and reduced false positives by 67%',
+    image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop&auto=format'
+  },
+  {
+    id: 'education',
+    industry: 'Education & Training',
+    challenge: 'Personalized learning paths and student engagement',
+    solution: 'Adaptive learning platforms with AI-driven content recommendations',
+    result: 'Improved student performance by 31% and increased engagement by 48%',
+    image: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=600&h=400&fit=crop&auto=format'
+  },
+  {
+    id: 'logistics',
+    industry: 'Logistics & Transportation',
+    challenge: 'Route optimization and delivery time management',
+    solution: 'AI-powered route planning with real-time traffic and weather integration',
+    result: 'Reduced delivery times by 25% and fuel costs by 18%',
+    image: 'https://images.unsplash.com/photo-1566576912321-58a32c8e7522?w=600&h=400&fit=crop&auto=format'
   }
 ];
 
-const newFeatures: Feature[] = [
+// Service offerings
+interface Service {
+  key: string;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  image: string;
+}
+
+const services: Service[] = [
   {
-    key: 'chores',
-    icon: <AssignmentIcon sx={{ fontSize: 40, color: '#EC4899' }} />,
-    image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400&h=300&fit=crop&auto=format'
+    key: 'ai-consulting',
+    icon: <PsychologyIcon sx={{ fontSize: 48, color: '#06B6D4' }} />,
+    title: 'AI Strategy Consulting',
+    description: 'Transform your business with cutting-edge AI solutions tailored to your industry needs',
+    image: aiConsultingImage
   },
   {
-    key: 'tasks',
-    icon: <CheckCircleIcon sx={{ fontSize: 40, color: '#3B82F6' }} />,
-    image: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=400&h=300&fit=crop&auto=format'
+    key: 'data-analytics',
+    icon: <AnalyticsIcon sx={{ fontSize: 48, color: '#8B5CF6' }} />,
+    title: 'Data Analytics & Insights',
+    description: 'Unlock hidden patterns in your data with advanced analytics and predictive modeling',
+    image: dataAnalyticsImage
   },
   {
-    key: 'grocery',
-    icon: <ShoppingCartIcon sx={{ fontSize: 40, color: '#10B981' }} />,
-    image: 'https://images.unsplash.com/photo-1556910096-6f5e72db6803?w=400&h=300&fit=crop&auto=format'
+    key: 'smart-solutions',
+    icon: <AutoAwesomeIcon sx={{ fontSize: 48, color: '#10B981' }} />,
+    title: 'Smart Automation Solutions',
+    description: 'Streamline operations with intelligent automation and process optimization',
+    image: smartSolutionsImage
+  },
+  {
+    key: 'business-strategy',
+    icon: <TrendingUpIcon sx={{ fontSize: 48, color: '#F59E0B' }} />,
+    title: 'Digital Transformation',
+    description: 'Navigate your digital journey with expert guidance and proven methodologies',
+    image: businessStrategyImage
   }
 ];
 
@@ -106,9 +149,19 @@ const ModernLanding: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isDarkMode = theme.palette.mode === 'dark';
   const { t } = useLanguage();
+  const [heroAnimation, setHeroAnimation] = useState(false);
+
+  useEffect(() => {
+    // Trigger hero animation on mount
+    setHeroAnimation(true);
+  }, []);
 
   const handleGetStarted = () => {
     navigate('/register');
+  };
+
+  const handleContact = () => {
+    window.location.href = 'mailto:consulting@kivity.app?subject=Business Consultation Inquiry';
   };
 
   return (
@@ -120,600 +173,732 @@ const ModernLanding: React.FC = () => {
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        borderBottom: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`
+        borderBottom: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
+        position: 'sticky',
+        top: 0,
+        zIndex: 1000,
+        bgcolor: isDarkMode ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+        backdropFilter: 'blur(10px)',
       }}>
         <Logo variant="large" showText />
-        <LanguageSwitcher />
+        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+          <Button
+            variant="outlined"
+            onClick={handleContact}
+            sx={{
+              textTransform: 'none',
+              borderRadius: 2,
+              px: 3,
+            }}
+          >
+            Contact
+          </Button>
+          <LanguageSwitcher />
+        </Box>
       </Box>
 
-      {/* Hero Section */}
-      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
+      {/* Animated Hero Section */}
+      <Box
+        sx={{
+          position: 'relative',
+          minHeight: { xs: '80vh', md: '90vh' },
+          display: 'flex',
+          alignItems: 'center',
+          overflow: 'hidden',
+          background: isDarkMode
+            ? 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)'
+            : 'linear-gradient(135deg, #ffffff 0%, #f8fafc 50%, #ffffff 100%)',
+        }}
+      >
+        {/* Animated Background Elements */}
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            opacity: 0.1,
+            backgroundImage: `url(${heroImage})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            animation: heroAnimation ? 'fadeInScale 1.5s ease-out' : 'none',
+            '@keyframes fadeInScale': {
+              '0%': {
+                opacity: 0,
+                transform: 'scale(1.1)',
+              },
+              '100%': {
+                opacity: 0.1,
+                transform: 'scale(1)',
+              },
+            },
+          }}
+        />
+        
+        {/* Floating AI Elements */}
+        <Box
+          sx={{
+            position: 'absolute',
+            top: '20%',
+            right: '10%',
+            width: 100,
+            height: 100,
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
+            opacity: 0.2,
+            filter: 'blur(40px)',
+            animation: 'float 6s ease-in-out infinite',
+            '@keyframes float': {
+              '0%, 100%': { transform: 'translateY(0px) translateX(0px)' },
+              '50%': { transform: 'translateY(-30px) translateX(20px)' },
+            },
+          }}
+        />
+        <Box
+          sx={{
+            position: 'absolute',
+            bottom: '20%',
+            left: '10%',
+            width: 150,
+            height: 150,
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #10B981, #F59E0B)',
+            opacity: 0.15,
+            filter: 'blur(50px)',
+            animation: 'floatReverse 8s ease-in-out infinite',
+            '@keyframes floatReverse': {
+              '0%, 100%': { transform: 'translateY(0px) translateX(0px)' },
+              '50%': { transform: 'translateY(30px) translateX(-20px)' },
+            },
+          }}
+        />
+
+        <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1 }}>
+          <Grid container spacing={4} alignItems="center">
+            <Grid item xs={12} md={6}>
+              <Box
+                sx={{
+                  animation: heroAnimation ? 'slideInLeft 1s ease-out' : 'none',
+                  '@keyframes slideInLeft': {
+                    '0%': {
+                      opacity: 0,
+                      transform: 'translateX(-50px)',
+                    },
+                    '100%': {
+                      opacity: 1,
+                      transform: 'translateX(0)',
+                    },
+                  },
+                }}
+              >
+                <Chip
+                  label="AI-Powered Business Solutions"
+                  sx={{
+                    mb: 3,
+                    px: 3,
+                    py: 1,
+                    bgcolor: alpha('#06B6D4', 0.1),
+                    color: '#06B6D4',
+                    fontWeight: 600,
+                    fontSize: '0.9rem',
+                  }}
+                />
+
+                <Typography
+                  variant="h1"
+                  sx={{
+                    fontSize: { xs: '2.5rem', md: '4.5rem' },
+                    fontWeight: 800,
+                    mb: 3,
+                    lineHeight: 1.1,
+                    background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+                    backgroundClip: 'text',
+                    textFillColor: 'transparent',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    fontFamily: '"Inter", "Poppins", "SF Pro Display", sans-serif',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  Transform Your Business with Intelligent AI Solutions
+                </Typography>
+
+                <Typography
+                  variant="h5"
+                  sx={{
+                    mb: 4,
+                    color: isDarkMode ? alpha('#ffffff', 0.8) : alpha('#000000', 0.7),
+                    lineHeight: 1.6,
+                    fontWeight: 400,
+                  }}
+                >
+                  As a self-driven business consultant, I deliver cutting-edge AI knowledge and smart solutions 
+                  tailored to your vertical industry challenges. Let's unlock your business potential together.
+                </Typography>
+
+                <Stack direction="row" spacing={2} flexWrap="wrap" sx={{ mb: 4 }}>
+                  <Chip
+                    icon={<CheckCircleIcon />}
+                    label="Industry Expertise"
+                    sx={{
+                      bgcolor: alpha('#10B981', 0.1),
+                      color: '#10B981',
+                      fontWeight: 600,
+                    }}
+                  />
+                  <Chip
+                    icon={<CheckCircleIcon />}
+                    label="AI Innovation"
+                    sx={{
+                      bgcolor: alpha('#8B5CF6', 0.1),
+                      color: '#8B5CF6',
+                      fontWeight: 600,
+                    }}
+                  />
+                  <Chip
+                    icon={<CheckCircleIcon />}
+                    label="Proven Results"
+                    sx={{
+                      bgcolor: alpha('#F59E0B', 0.1),
+                      color: '#F59E0B',
+                      fontWeight: 600,
+                    }}
+                  />
+                </Stack>
+
+                <Stack direction="row" spacing={2} flexWrap="wrap">
+                  <Button
+                    variant="contained"
+                    size="large"
+                    onClick={handleContact}
+                    endIcon={<ArrowForwardIcon />}
+                    sx={{
+                      px: 4,
+                      py: 1.5,
+                      fontSize: '1.1rem',
+                      fontWeight: 600,
+                      borderRadius: 2,
+                      background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+                      '&:hover': {
+                        transform: 'translateY(-2px)',
+                        boxShadow: '0 10px 30px rgba(6, 182, 212, 0.4)',
+                        background: 'linear-gradient(135deg, #0891b2 0%, #7c3aed 100%)',
+                      },
+                      transition: 'all 0.3s ease',
+                    }}
+                  >
+                    Schedule Consultation
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="large"
+                    onClick={handleGetStarted}
+                    sx={{
+                      px: 4,
+                      py: 1.5,
+                      fontSize: '1.1rem',
+                      fontWeight: 600,
+                      borderRadius: 2,
+                      borderColor: isDarkMode ? '#ffffff' : '#000000',
+                      color: isDarkMode ? '#ffffff' : '#000000',
+                      '&:hover': {
+                        borderColor: '#06B6D4',
+                        color: '#06B6D4',
+                        bgcolor: alpha('#06B6D4', 0.05),
+                      },
+                      transition: 'all 0.3s ease',
+                    }}
+                  >
+                    Explore Solutions
+                  </Button>
+                </Stack>
+              </Box>
+            </Grid>
+
+            <Grid item xs={12} md={6}>
+              <Box
+                sx={{
+                  position: 'relative',
+                  animation: heroAnimation ? 'slideInRight 1s ease-out 0.3s both' : 'none',
+                  '@keyframes slideInRight': {
+                    '0%': {
+                      opacity: 0,
+                      transform: 'translateX(50px)',
+                    },
+                    '100%': {
+                      opacity: 1,
+                      transform: 'translateX(0)',
+                    },
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    borderRadius: 4,
+                    overflow: 'hidden',
+                    boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+                    position: 'relative',
+                    '&::before': {
+                      content: '""',
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.2))',
+                      zIndex: 1,
+                    },
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src={heroImage}
+                    alt="AI Business Solutions"
+                    sx={{
+                      width: '100%',
+                      height: { xs: 300, md: 500 },
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                </Box>
+              </Box>
+            </Grid>
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* Services Section */}
+      <Container maxWidth="lg" sx={{ py: { xs: 8, md: 12 } }}>
         <Box sx={{ textAlign: 'center', mb: 8 }}>
-          <Chip 
-            label="Built for Co-Parenting Families"
-            sx={{ 
-              mb: 3,
+          <Chip
+            label="Our Expertise"
+            sx={{
+              mb: 2,
               px: 3,
               py: 1,
-              bgcolor: alpha('#06B6D4', 0.1),
-              color: '#06B6D4',
+              bgcolor: alpha('#8B5CF6', 0.1),
+              color: '#8B5CF6',
               fontWeight: 600,
             }}
           />
-          
-          <Typography 
-            variant="h1" 
-            sx={{ 
-              fontSize: { xs: '2.5rem', md: '4rem' },
+          <Typography
+            variant="h2"
+            sx={{
+              fontSize: { xs: '2rem', md: '3.5rem' },
               fontWeight: 800,
-              mb: 3,
-              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
-              backgroundClip: 'text',
-              textFillColor: 'transparent',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
+              mb: 2,
+              color: isDarkMode ? '#ffffff' : '#1f2937',
+              fontFamily: '"Inter", "Poppins", "SF Pro Display", sans-serif',
+              letterSpacing: '-0.02em',
             }}
           >
-            The Co-Parenting Calendar That Actually Works
+            Comprehensive AI Solutions for Your Industry
           </Typography>
-
-          <Typography 
-            variant="h5" 
-            sx={{ 
-              mb: 2,
-              color: isDarkMode ? alpha('#ffffff', 0.8) : alpha('#000000', 0.7),
+          <Typography
+            variant="h6"
+            sx={{
+              color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
               maxWidth: '700px',
               mx: 'auto',
-              lineHeight: 1.6,
             }}
           >
-            Real-time schedule sync between households. No hardware required. Access anywhere.
+            Leveraging the latest AI technologies to solve complex business challenges across vertical industries
           </Typography>
+        </Box>
 
-          <Box sx={{ 
-            display: 'flex', 
-            flexWrap: 'wrap', 
-            gap: 2, 
-            justifyContent: 'center',
-            mb: 4,
-            maxWidth: '700px',
-            mx: 'auto'
-          }}>
-            <Chip 
-              label="Free to Start"
-              sx={{ 
+        <Grid container spacing={4}>
+          {services.map((service, index) => (
+            <Grid item xs={12} sm={6} md={3} key={service.key}>
+              <Card
+                sx={{
+                  height: '100%',
+                  border: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
+                  borderRadius: 3,
+                  transition: 'all 0.3s ease',
+                  overflow: 'hidden',
+                  '&:hover': {
+                    transform: 'translateY(-8px)',
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
+                    borderColor: '#06B6D4',
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    height: 200,
+                    backgroundImage: `url(${service.image})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    position: 'relative',
+                    '&::after': {
+                      content: '""',
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      background: 'linear-gradient(to bottom, transparent, rgba(0,0,0,0.7))',
+                    },
+                  }}
+                />
+                <CardContent sx={{ p: 3 }}>
+                  <Box sx={{ mb: 2, mt: -4, position: 'relative', zIndex: 1 }}>
+                    <Paper
+                      elevation={4}
+                      sx={{
+                        display: 'inline-flex',
+                        p: 2,
+                        borderRadius: 2,
+                        bgcolor: isDarkMode ? '#1e293b' : '#ffffff',
+                      }}
+                    >
+                      {service.icon}
+                    </Paper>
+                  </Box>
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      fontWeight: 700,
+                      mb: 1,
+                      fontFamily: '"Inter", "Poppins", sans-serif',
+                    }}
+                  >
+                    {service.title}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {service.description}
+                  </Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
+      </Container>
+
+      {/* Case Studies Section */}
+      <Box sx={{ bgcolor: isDarkMode ? '#1e293b' : '#f8fafc', py: { xs: 8, md: 12 } }}>
+        <Container maxWidth="lg">
+          <Box sx={{ textAlign: 'center', mb: 8 }}>
+            <Chip
+              label="Success Stories"
+              sx={{
+                mb: 2,
+                px: 3,
+                py: 1,
                 bgcolor: alpha('#10B981', 0.1),
                 color: '#10B981',
                 fontWeight: 600,
               }}
             />
-            <Chip 
-              label="No Hardware Needed"
-              sx={{ 
-                bgcolor: alpha('#8B5CF6', 0.1),
-                color: '#8B5CF6',
-                fontWeight: 600,
-              }}
-            />
-            <Chip 
-              label="Access Anywhere"
-              sx={{ 
-                bgcolor: alpha('#F59E0B', 0.1),
-                color: '#F59E0B',
-                fontWeight: 600,
-              }}
-            />
-            <Chip 
-              label="Real-Time Sync"
-              sx={{ 
-                bgcolor: alpha('#06B6D4', 0.1),
-                color: '#06B6D4',
-                fontWeight: 600,
-              }}
-            />
-          </Box>
-
-          <Button
-            variant="contained"
-            size="large"
-            onClick={handleGetStarted}
-            sx={{
-              px: 4,
-              py: 1.5,
-              fontSize: '1.1rem',
-              fontWeight: 600,
-              borderRadius: 2,
-              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                boxShadow: '0 10px 20px rgba(6, 182, 212, 0.3)',
-              },
-              transition: 'all 0.3s ease',
-            }}
-          >
-            {t('landing.hero.cta')}
-          </Button>
-        </Box>
-
-        {/* New Features Section - Highlighted */}
-        <Box sx={{ mb: 10 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
-            <NewReleasesIcon sx={{ fontSize: 32, color: '#EC4899', mr: 1 }} />
-            <Typography 
-              variant="h2" 
-              sx={{ 
-                fontSize: { xs: '2rem', md: '3rem' },
-                fontWeight: 700,
-                textAlign: 'center',
+            <Typography
+              variant="h2"
+              sx={{
+                fontSize: { xs: '2rem', md: '3.5rem' },
+                fontWeight: 800,
+                mb: 2,
                 color: isDarkMode ? '#ffffff' : '#1f2937',
+                fontFamily: '"Inter", "Poppins", "SF Pro Display", sans-serif',
+                letterSpacing: '-0.02em',
               }}
             >
-              {t('landing.newFeatures.title')}
+              Real-World Impact Across Industries
+            </Typography>
+            <Typography
+              variant="h6"
+              sx={{
+                color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
+                maxWidth: '700px',
+                mx: 'auto',
+              }}
+            >
+              Discover how AI-driven solutions have transformed businesses across various sectors
             </Typography>
           </Box>
-          
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              textAlign: 'center',
-              mb: 6,
-              color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
-            }}
-          >
-            {t('landing.newFeatures.subtitle')}
-          </Typography>
 
           <Grid container spacing={4}>
-            {newFeatures.map((feature) => (
-              <Grid item xs={12} sm={6} md={4} key={feature.key}>
-                <Card 
-                  sx={{ 
-                    height: '100%',
-                    border: `2px solid ${alpha('#EC4899', 0.3)}`,
-                    borderRadius: 3,
-                    transition: 'all 0.3s ease',
-                    position: 'relative',
-                    boxShadow: `0 8px 24px ${alpha('#EC4899', 0.15)}`,
-                    '&:hover': {
-                      transform: 'translateY(-6px)',
-                      boxShadow: `0 20px 40px ${alpha('#EC4899', 0.3)}`,
-                      border: `2px solid ${alpha('#EC4899', 0.6)}`,
-                    }
-                  }}
-                >
-                  <Chip 
-                    label={t('landing.newFeatures.badge')}
-                    size="small"
-                    sx={{
-                      position: 'absolute',
-                      top: 12,
-                      right: 12,
-                      zIndex: 1,
-                      bgcolor: '#EC4899',
-                      color: 'white',
-                      fontWeight: 600,
-                      fontSize: '0.7rem'
-                    }}
-                  />
-                  <Box 
-                    sx={{ 
-                      height: 200,
-                      backgroundImage: `url(${feature.image})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      borderRadius: '12px 12px 0 0',
-                    }}
-                  />
-                  <CardContent sx={{ p: 3 }}>
-                    <Box sx={{ mb: 2 }}>
-                      {feature.icon}
-                    </Box>
-                    <Typography 
-                      variant="h6" 
-                      sx={{ 
-                        fontWeight: 700,
-                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                        mb: 1,
-                        letterSpacing: '-0.01em',
-                      }}
-                    >
-                      {t(`landing.newFeatures.${feature.key}.title`)}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {t(`landing.newFeatures.${feature.key}.desc`)}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        </Box>
-
-        {/* Core Features Section */}
-        <Box sx={{ mb: 10 }}>
-          <Typography 
-            variant="h2" 
-            sx={{ 
-              fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 800,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              textAlign: 'center',
-              mb: 2,
-              color: isDarkMode ? '#ffffff' : '#1f2937',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {t('landing.features.title')}
-          </Typography>
-          
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              textAlign: 'center',
-              mb: 6,
-              color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
-            }}
-          >
-            {t('landing.features.subtitle')}
-          </Typography>
-
-          <Grid container spacing={4}>
-            {features.map((feature) => (
-              <Grid item xs={12} sm={6} md={3} key={feature.key}>
-                <Card 
-                  sx={{ 
-                    height: '100%',
-                    border: feature.highlight 
-                      ? `2px solid ${alpha('#8B5CF6', 0.5)}`
-                      : `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
-                    borderRadius: 3,
-                    transition: 'all 0.3s ease',
-                    position: 'relative',
-                    ...(feature.highlight && {
-                      boxShadow: `0 8px 24px ${alpha('#8B5CF6', 0.2)}`,
-                    }),
-                    '&:hover': {
-                      transform: 'translateY(-4px)',
-                      boxShadow: feature.highlight 
-                        ? `0 20px 40px ${alpha('#8B5CF6', 0.3)}`
-                        : '0 20px 40px rgba(0,0,0,0.1)',
-                    }
-                  }}
-                >
-                  {feature.highlight && (
-                    <Chip 
-                      label="Premium Feature"
-                      size="small"
-                      sx={{
-                        position: 'absolute',
-                        top: 12,
-                        right: 12,
-                        zIndex: 1,
-                        bgcolor: '#8B5CF6',
-                        color: 'white',
-                        fontWeight: 600,
-                        fontSize: '0.7rem'
-                      }}
-                    />
-                  )}
-                  <Box 
-                    sx={{ 
-                      height: 200,
-                      backgroundImage: `url(${feature.image})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      borderRadius: '12px 12px 0 0',
-                    }}
-                  />
-                  <CardContent sx={{ p: 3 }}>
-                    <Box sx={{ mb: 2 }}>
-                      {feature.icon}
-                    </Box>
-                    <Typography 
-                      variant="h6" 
-                      sx={{ 
-                        fontWeight: 700,
-                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                        mb: 1,
-                        letterSpacing: '-0.01em',
-                      }}
-                    >
-                      {t(`landing.features.${feature.key}.title`)}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {t(`landing.features.${feature.key}.desc`)}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        </Box>
-
-        {/* Testimonials Section */}
-        <Box sx={{ mb: 10 }}>
-          <Typography 
-            variant="h2" 
-            sx={{ 
-              fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 800,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              textAlign: 'center',
-              mb: 6,
-              color: isDarkMode ? '#ffffff' : '#1f2937',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {t('landing.testimonials.title')}
-          </Typography>
-
-          <Grid container spacing={4}>
-            {testimonials.map((testimonial) => (
-              <Grid item xs={12} md={4} key={testimonial.key}>
-                <Card 
-                  sx={{ 
-                    p: 4,
+            {caseStudies.map((study, index) => (
+              <Grid item xs={12} md={6} key={study.id}>
+                <Card
+                  sx={{
                     height: '100%',
                     border: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
                     borderRadius: 3,
+                    overflow: 'hidden',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
+                    },
                   }}
                 >
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                    <Avatar 
-                      src={testimonial.avatar}
-                      sx={{ width: 60, height: 60, mr: 2 }}
+                  <Box
+                    sx={{
+                      height: 250,
+                      backgroundImage: `url(${study.image})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      position: 'relative',
+                    }}
+                  />
+                  <CardContent sx={{ p: 4 }}>
+                    <Chip
+                      label={study.industry}
+                      sx={{
+                        mb: 2,
+                        bgcolor: alpha('#06B6D4', 0.1),
+                        color: '#06B6D4',
+                        fontWeight: 600,
+                      }}
                     />
-                    <Box>
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        {t(`landing.testimonials.${testimonial.key}.name`)}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {t(`landing.testimonials.${testimonial.key}.role`)}
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontWeight: 700,
+                        mb: 2,
+                        color: isDarkMode ? '#ffffff' : '#1f2937',
+                      }}
+                    >
+                      Challenge
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                      {study.challenge}
+                    </Typography>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontWeight: 700,
+                        mb: 2,
+                        color: isDarkMode ? '#ffffff' : '#1f2937',
+                      }}
+                    >
+                      Solution
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+                      {study.solution}
+                    </Typography>
+                    <Box
+                      sx={{
+                        p: 2,
+                        borderRadius: 2,
+                        bgcolor: alpha('#10B981', 0.1),
+                        borderLeft: '4px solid #10B981',
+                      }}
+                    >
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          fontWeight: 600,
+                          color: '#10B981',
+                        }}
+                      >
+                        Result: {study.result}
                       </Typography>
                     </Box>
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', mb: 2 }}>
-                    {Array.from({ length: testimonial.rating }).map((_, i) => (
-                      <StarIcon key={i} sx={{ color: '#F59E0B' }} />
-                    ))}
-                  </Box>
-                  
-                  <Typography variant="body1" sx={{ fontStyle: 'italic' }}>
-                    "{t(`landing.testimonials.${testimonial.key}.quote`)}"
-                  </Typography>
+                  </CardContent>
                 </Card>
               </Grid>
             ))}
           </Grid>
-        </Box>
+        </Container>
+      </Box>
 
-        {/* Competitive Advantage Section */}
-        <Box sx={{ mb: 10 }}>
-          <Typography 
-            variant="h2" 
-            sx={{ 
-              fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 800,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              textAlign: 'center',
-              mb: 2,
-              color: isDarkMode ? '#ffffff' : '#1f2937',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Why Choose Kivity?
-          </Typography>
-          
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              textAlign: 'center',
-              mb: 6,
-              color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
-            }}
-          >
-            Built specifically for co-parenting families
-          </Typography>
-
-          <Grid container spacing={4}>
-            <Grid item xs={12} md={4}>
-              <Card sx={{ height: '100%', p: 3, border: `1px solid ${alpha('#8B5CF6', 0.3)}` }}>
-                <Typography 
-                  variant="h5" 
-                  sx={{ 
-                    fontWeight: 700,
-                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                    mb: 2, 
-                    color: '#8B5CF6',
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  Real-Time Co-Parent Sync
-                </Typography>
-                <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-                  Both parents see schedule changes instantly. No more missed pickups or double-booked activities.
-                </Typography>
-                <Chip label="Unique Feature" size="small" sx={{ bgcolor: alpha('#8B5CF6', 0.1), color: '#8B5CF6' }} />
-              </Card>
-            </Grid>
-            <Grid item xs={12} md={4}>
-              <Card sx={{ height: '100%', p: 3, border: `1px solid ${alpha('#06B6D4', 0.3)}` }}>
-                <Typography 
-                  variant="h5" 
-                  sx={{ 
-                    fontWeight: 700,
-                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                    mb: 2, 
-                    color: '#06B6D4',
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  Access Anywhere, No Hardware
-                </Typography>
-                <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-                  Works on your phone, tablet, or computer. No $200+ device purchase required. Start free today.
-                </Typography>
-                <Chip label="Cost Effective" size="small" sx={{ bgcolor: alpha('#06B6D4', 0.1), color: '#06B6D4' }} />
-              </Card>
-            </Grid>
-            <Grid item xs={12} md={4}>
-              <Card sx={{ height: '100%', p: 3, border: `1px solid ${alpha('#10B981', 0.3)}` }}>
-                <Typography 
-                  variant="h5" 
-                  sx={{ 
-                    fontWeight: 700,
-                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                    mb: 2, 
-                    color: '#10B981',
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  Smart Conflict Detection
-                </Typography>
-                <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-                  Automatically detects scheduling conflicts and suggests solutions. Never double-book again.
-                </Typography>
-                <Chip label="AI-Powered" size="small" sx={{ bgcolor: alpha('#10B981', 0.1), color: '#10B981' }} />
-              </Card>
-            </Grid>
-          </Grid>
-        </Box>
-
-        {/* CTA Section */}
-        <Box 
-          sx={{ 
-            textAlign: 'center',
-            py: 8,
-            px: 4,
-            bgcolor: alpha('#06B6D4', 0.05),
-            borderRadius: 4,
-            mb: 8,
-          }}
-        >
-          <Typography 
-            variant="h2" 
-            sx={{ 
-              fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 800,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              mb: 2,
-              color: isDarkMode ? '#ffffff' : '#1f2937',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Start Free. No Hardware Required.
-          </Typography>
-
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              mb: 3,
-              color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
-              maxWidth: '600px',
-              mx: 'auto',
-            }}
-          >
-            Join co-parenting families who've found peace in coordinated scheduling
-          </Typography>
-
-          <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap', mb: 4 }}>
-            <Chip 
-              label="Free to Start"
-              sx={{ 
-                bgcolor: '#10B981',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: '0.9rem',
-                px: 2,
-                py: 1
-              }}
-            />
-            <Chip 
-              label="$4.99 One-Time Premium"
-              sx={{ 
-                bgcolor: '#8B5CF6',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: '0.9rem',
-                px: 2,
-                py: 1
-              }}
-            />
-            <Chip 
-              label="No Hardware Needed"
-              sx={{ 
-                bgcolor: '#06B6D4',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: '0.9rem',
-                px: 2,
-                py: 1
-              }}
-            />
-          </Box>
-
-          <Button
-            variant="contained"
-            size="large"
-            onClick={handleGetStarted}
+      {/* Why Choose Section */}
+      <Container maxWidth="lg" sx={{ py: { xs: 8, md: 12 } }}>
+        <Box sx={{ textAlign: 'center', mb: 8 }}>
+          <Typography
+            variant="h2"
             sx={{
-              px: 6,
-              py: 2,
-              fontSize: '1.2rem',
-              fontWeight: 600,
-              borderRadius: 2,
-              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
-              '&:hover': {
-                transform: 'translateY(-2px)',
-                boxShadow: '0 10px 20px rgba(6, 182, 212, 0.3)',
-              },
-              transition: 'all 0.3s ease',
+              fontSize: { xs: '2rem', md: '3.5rem' },
+              fontWeight: 800,
+              mb: 2,
+              color: isDarkMode ? '#ffffff' : '#1f2937',
+              fontFamily: '"Inter", "Poppins", "SF Pro Display", sans-serif',
+              letterSpacing: '-0.02em',
             }}
           >
-            Get Started Free
-          </Button>
+            Why Partner With Us
+          </Typography>
         </Box>
 
-        {/* Footer */}
-        <Box sx={{ textAlign: 'center', py: 4 }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            {t('landing.footer.tagline')}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('landing.footer.version')}
-          </Typography>
-          
-          <Stack 
-            direction="row" 
-            spacing={3} 
-            justifyContent="center" 
-            sx={{ mt: 2 }}
-          >
-            <Button 
-              component={RouterLink}
-              to="/about" 
-              size="small"
-              color="inherit"
-            >
-              {t('landing.footer.about')}
-            </Button>
-            <Button 
-              href="mailto:support@kivity.app" 
-              size="small"
-              color="inherit"
-            >
-              {t('landing.footer.contact')}
-            </Button>
-            <Button 
-              size="small"
-              color="inherit"
-            >
-              {t('landing.footer.privacy')}
-            </Button>
-          </Stack>
-        </Box>
+        <Grid container spacing={4}>
+          <Grid item xs={12} md={4}>
+            <Box sx={{ textAlign: 'center', p: 3 }}>
+              <Box
+                sx={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: '50%',
+                  bgcolor: alpha('#06B6D4', 0.1),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mx: 'auto',
+                  mb: 3,
+                }}
+              >
+                <LightbulbIcon sx={{ fontSize: 40, color: '#06B6D4' }} />
+              </Box>
+              <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
+                Latest AI Knowledge
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Stay ahead with cutting-edge AI technologies and methodologies applied to your specific industry challenges
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Box sx={{ textAlign: 'center', p: 3 }}>
+              <Box
+                sx={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: '50%',
+                  bgcolor: alpha('#8B5CF6', 0.1),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mx: 'auto',
+                  mb: 3,
+                }}
+              >
+                <WorkIcon sx={{ fontSize: 40, color: '#8B5CF6' }} />
+              </Box>
+              <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
+                Industry Expertise
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Deep understanding of vertical industry challenges with proven solutions across multiple sectors
+              </Typography>
+            </Box>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Box sx={{ textAlign: 'center', p: 3 }}>
+              <Box
+                sx={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: '50%',
+                  bgcolor: alpha('#10B981', 0.1),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mx: 'auto',
+                  mb: 3,
+                }}
+              >
+                <TrendingUpIcon sx={{ fontSize: 40, color: '#10B981' }} />
+              </Box>
+              <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
+                Measurable Results
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                Data-driven approach with clear KPIs and ROI tracking to ensure your investment delivers value
+              </Typography>
+            </Box>
+          </Grid>
+        </Grid>
       </Container>
+
+      {/* CTA Section */}
+      <Box
+        sx={{
+          bgcolor: isDarkMode ? '#1e293b' : '#f8fafc',
+          py: { xs: 8, md: 12 },
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        <Container maxWidth="md">
+          <Box sx={{ textAlign: 'center' }}>
+            <Typography
+              variant="h2"
+              sx={{
+                fontSize: { xs: '2rem', md: '3.5rem' },
+                fontWeight: 800,
+                mb: 3,
+                color: isDarkMode ? '#ffffff' : '#1f2937',
+                fontFamily: '"Inter", "Poppins", "SF Pro Display", sans-serif',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              Ready to Transform Your Business?
+            </Typography>
+            <Typography
+              variant="h6"
+              sx={{
+                mb: 4,
+                color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
+                maxWidth: '600px',
+                mx: 'auto',
+              }}
+            >
+              Let's discuss how AI can solve your specific business challenges and drive measurable results
+            </Typography>
+            <Button
+              variant="contained"
+              size="large"
+              onClick={handleContact}
+              endIcon={<ArrowForwardIcon />}
+              sx={{
+                px: 6,
+                py: 2,
+                fontSize: '1.2rem',
+                fontWeight: 600,
+                borderRadius: 2,
+                background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: '0 10px 30px rgba(6, 182, 212, 0.4)',
+                  background: 'linear-gradient(135deg, #0891b2 0%, #7c3aed 100%)',
+                },
+                transition: 'all 0.3s ease',
+              }}
+            >
+              Schedule Free Consultation
+            </Button>
+          </Box>
+        </Container>
+      </Box>
+
+      {/* Footer */}
+      <Box sx={{ textAlign: 'center', py: 4, borderTop: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}` }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          AI-Powered Business Solutions & Consulting
+        </Typography>
+        <Stack
+          direction="row"
+          spacing={3}
+          justifyContent="center"
+          sx={{ mt: 2 }}
+        >
+          <Button
+            component={RouterLink}
+            to="/about"
+            size="small"
+            color="inherit"
+            sx={{ textTransform: 'none' }}
+          >
+            About
+          </Button>
+          <Button
+            href="mailto:consulting@kivity.app"
+            size="small"
+            color="inherit"
+            sx={{ textTransform: 'none' }}
+          >
+            Contact
+          </Button>
+          <Button
+            size="small"
+            color="inherit"
+            sx={{ textTransform: 'none' }}
+          >
+            Privacy Policy
+          </Button>
+        </Stack>
+      </Box>
     </Box>
   );
 };
