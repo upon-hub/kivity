@@ -167,6 +167,17 @@ const translations = {
     'landing.features.children.title': 'Multiple Kids',
     'landing.features.children.desc': 'Manage all your children in one app',
     
+    // New Features (Phase 2)
+    'landing.newFeatures.title': 'New Features',
+    'landing.newFeatures.subtitle': 'Powerful tools to organize your family life',
+    'landing.newFeatures.badge': 'NEW',
+    'landing.newFeatures.chores.title': 'Chore Chart',
+    'landing.newFeatures.chores.desc': 'Track and reward household chores. Assign tasks to kids with points and schedules.',
+    'landing.newFeatures.tasks.title': 'To-Do Lists',
+    'landing.newFeatures.tasks.desc': 'Manage family tasks with priorities and due dates. Never forget important things again.',
+    'landing.newFeatures.grocery.title': 'Grocery Lists',
+    'landing.newFeatures.grocery.desc': 'Organize shopping with categorized lists. Share with family members and check off items as you shop.',
+    
     // Testimonials
     'landing.testimonials.title': 'What Parents Are Saying',
     'landing.testimonials.sarah.name': 'Sarah Mitchell',
@@ -682,6 +693,17 @@ const translations = {
     'landing.features.sharing.desc': '与伴侣无缝分享日程安排',
     'landing.features.children.title': '多孩管理',
     'landing.features.children.desc': '在一个应用中管理所有孩子',
+    
+    // New Features (Phase 2)
+    'landing.newFeatures.title': '新功能',
+    'landing.newFeatures.subtitle': '强大的工具来组织您的家庭生活',
+    'landing.newFeatures.badge': '新',
+    'landing.newFeatures.chores.title': '家务表',
+    'landing.newFeatures.chores.desc': '跟踪和奖励家务。给孩子分配任务，设置积分和日程安排。',
+    'landing.newFeatures.tasks.title': '待办事项',
+    'landing.newFeatures.tasks.desc': '管理家庭任务，设置优先级和截止日期。再也不会忘记重要的事情。',
+    'landing.newFeatures.grocery.title': '购物清单',
+    'landing.newFeatures.grocery.desc': '用分类清单组织购物。与家人分享，购物时勾选商品。',
     
     // Testimonials
     'landing.testimonials.title': '家长们的反馈',

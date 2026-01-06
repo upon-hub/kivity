@@ -21,6 +21,10 @@ import {
   People as PeopleIcon,
   ChildCare as ChildCareIcon,
   Star as StarIcon,
+  Assignment as AssignmentIcon,
+  CheckCircle as CheckCircleIcon,
+  ShoppingCart as ShoppingCartIcon,
+  NewReleases as NewReleasesIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -75,6 +79,24 @@ const features: Feature[] = [
     key: 'children',
     icon: <ChildCareIcon sx={{ fontSize: 40, color: '#F59E0B' }} />,
     image: 'https://images.unsplash.com/photo-1544776527-6ca31cad9a74?w=400&h=300&fit=crop&auto=format'
+  }
+];
+
+const newFeatures: Feature[] = [
+  {
+    key: 'chores',
+    icon: <AssignmentIcon sx={{ fontSize: 40, color: '#EC4899' }} />,
+    image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=400&h=300&fit=crop&auto=format'
+  },
+  {
+    key: 'tasks',
+    icon: <CheckCircleIcon sx={{ fontSize: 40, color: '#3B82F6' }} />,
+    image: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=400&h=300&fit=crop&auto=format'
+  },
+  {
+    key: 'grocery',
+    icon: <ShoppingCartIcon sx={{ fontSize: 40, color: '#10B981' }} />,
+    image: 'https://images.unsplash.com/photo-1556910096-6f5e72db6803?w=400&h=300&fit=crop&auto=format'
   }
 ];
 
@@ -213,7 +235,93 @@ const ModernLanding: React.FC = () => {
           </Button>
         </Box>
 
-        {/* Features Section */}
+        {/* New Features Section - Highlighted */}
+        <Box sx={{ mb: 10 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <NewReleasesIcon sx={{ fontSize: 32, color: '#EC4899', mr: 1 }} />
+            <Typography 
+              variant="h2" 
+              sx={{ 
+                fontSize: { xs: '2rem', md: '3rem' },
+                fontWeight: 700,
+                textAlign: 'center',
+                color: isDarkMode ? '#ffffff' : '#1f2937',
+              }}
+            >
+              {t('landing.newFeatures.title')}
+            </Typography>
+          </Box>
+          
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              textAlign: 'center',
+              mb: 6,
+              color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
+            }}
+          >
+            {t('landing.newFeatures.subtitle')}
+          </Typography>
+
+          <Grid container spacing={4}>
+            {newFeatures.map((feature) => (
+              <Grid item xs={12} sm={6} md={4} key={feature.key}>
+                <Card 
+                  sx={{ 
+                    height: '100%',
+                    border: `2px solid ${alpha('#EC4899', 0.3)}`,
+                    borderRadius: 3,
+                    transition: 'all 0.3s ease',
+                    position: 'relative',
+                    boxShadow: `0 8px 24px ${alpha('#EC4899', 0.15)}`,
+                    '&:hover': {
+                      transform: 'translateY(-6px)',
+                      boxShadow: `0 20px 40px ${alpha('#EC4899', 0.3)}`,
+                      border: `2px solid ${alpha('#EC4899', 0.6)}`,
+                    }
+                  }}
+                >
+                  <Chip 
+                    label={t('landing.newFeatures.badge')}
+                    size="small"
+                    sx={{
+                      position: 'absolute',
+                      top: 12,
+                      right: 12,
+                      zIndex: 1,
+                      bgcolor: '#EC4899',
+                      color: 'white',
+                      fontWeight: 600,
+                      fontSize: '0.7rem'
+                    }}
+                  />
+                  <Box 
+                    sx={{ 
+                      height: 200,
+                      backgroundImage: `url(${feature.image})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      borderRadius: '12px 12px 0 0',
+                    }}
+                  />
+                  <CardContent sx={{ p: 3 }}>
+                    <Box sx={{ mb: 2 }}>
+                      {feature.icon}
+                    </Box>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                      {t(`landing.newFeatures.${feature.key}.title`)}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {t(`landing.newFeatures.${feature.key}.desc`)}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+
+        {/* Core Features Section */}
         <Box sx={{ mb: 10 }}>
           <Typography 
             variant="h2" 
@@ -471,7 +579,7 @@ const ModernLanding: React.FC = () => {
               }}
             />
             <Chip 
-              label="$4.99/month Premium"
+              label="$4.99 One-Time Premium"
               sx={{ 
                 bgcolor: '#8B5CF6',
                 color: 'white',
