@@ -96,6 +96,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     else if (path.startsWith('/children')) setBottomNavValue('/children');
     else if (path.startsWith('/activities')) setBottomNavValue('/activities');
     else if (path.startsWith('/calendar')) setBottomNavValue('/calendar');
+    else if (path.startsWith('/chores')) setBottomNavValue('/chores');
+    else if (path.startsWith('/tasks')) setBottomNavValue('/tasks');
+    else if (path.startsWith('/grocery')) setBottomNavValue('/grocery');
     else if (path.startsWith('/co-parent-management')) setBottomNavValue('/co-parent-management');
   }, [location.pathname]);
 
@@ -356,6 +359,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               <Tab icon={<ChildCareIcon />} label={t('nav.children')} value="/children" />
               <Tab icon={<SportsIcon />} label={t('nav.activities')} value="/activities" />
               <Tab icon={<CalendarIcon />} label={t('nav.calendar')} value="/calendar" />
+              <Tab icon={<AssignmentIcon />} label="Chores" value="/chores" />
+              <Tab icon={<CheckCircleIcon />} label="Tasks" value="/tasks" />
+              <Tab icon={<ShoppingCartIcon />} label="Grocery" value="/grocery" />
               <Tab icon={<PersonIcon />} label={t('nav.coparents')} value="/co-parent-management" />
             </Tabs>
           </Box>
@@ -689,9 +695,19 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               icon={<CalendarIcon />}
             />
             <BottomNavigationAction
-              label={t('nav.coparents')}
-              value="/co-parent-management"
-              icon={<PersonIcon />}
+              label="Chores"
+              value="/chores"
+              icon={<AssignmentIcon />}
+            />
+            <BottomNavigationAction
+              label="Tasks"
+              value="/tasks"
+              icon={<CheckCircleIcon />}
+            />
+            <BottomNavigationAction
+              label="Grocery"
+              value="/grocery"
+              icon={<ShoppingCartIcon />}
             />
           </BottomNavigation>
         </Paper>
