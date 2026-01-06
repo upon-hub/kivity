@@ -91,9 +91,9 @@ const Tasks: React.FC = () => {
         ]);
         setTasks(tasksData);
         setChildren(childrenData);
-      } catch (error) {
+        } catch (error) {
         console.error('Error loading data:', error);
-        setSnackbar({ open: true, message: 'Failed to load tasks', severity: 'error' });
+        setSnackbar({ open: true, message: t('tasks.failedToLoad'), severity: 'error' });
       } finally {
         setLoading(false);
       }
@@ -149,7 +149,7 @@ const Tasks: React.FC = () => {
 
   const handleSaveTask = async () => {
     if (!user || !currentTask.title) {
-      setSnackbar({ open: true, message: 'Please enter a task title', severity: 'error' });
+      setSnackbar({ open: true, message: t('tasks.taskTitle') + ' ' + t('common.required'), severity: 'error' });
       return;
     }
 
@@ -167,10 +167,10 @@ const Tasks: React.FC = () => {
 
       if (currentTask.id) {
         await updateTask(currentTask.id, taskData);
-        setSnackbar({ open: true, message: 'Task updated successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('tasks.taskUpdated'), severity: 'success' });
       } else {
         await createTask(taskData, user.uid);
-        setSnackbar({ open: true, message: 'Task created successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('tasks.taskCreated'), severity: 'success' });
       }
 
       handleCloseDialog();
@@ -236,7 +236,7 @@ const Tasks: React.FC = () => {
     <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          To-Do Lists
+          {t('tasks.title')}
         </Typography>
         <Button
           variant="contained"
@@ -244,15 +244,15 @@ const Tasks: React.FC = () => {
           onClick={() => handleOpenDialog()}
           sx={{ borderRadius: 2 }}
         >
-          Add Task
+          {t('tasks.addTask')}
         </Button>
       </Box>
 
       <Paper sx={{ mb: 3, borderRadius: 2 }}>
         <Tabs value={activeTab} onChange={(_, newValue) => setActiveTab(newValue)}>
-          <Tab label={`All (${tasks.length})`} />
-          <Tab label={`Pending (${tasks.filter(t => !t.isCompleted).length})`} />
-          <Tab label={`Completed (${tasks.filter(t => t.isCompleted).length})`} />
+          <Tab label={`${t('tasks.all')} (${tasks.length})`} />
+          <Tab label={`${t('tasks.pending')} (${tasks.filter(t => !t.isCompleted).length})`} />
+          <Tab label={`${t('tasks.completed')} (${tasks.filter(t => t.isCompleted).length})`} />
         </Tabs>
       </Paper>
 
@@ -344,7 +344,7 @@ const Tasks: React.FC = () => {
                       }}
                     >
                       {format(new Date(task.dueDate), 'MMM d, yyyy')}
-                      {isOverdue(task.dueDate) && ' (Overdue)'}
+                      {isOverdue(task.dueDate) && ` (${t('tasks.overdue')})`}
                     </Typography>
                   </Box>
                 )}
@@ -378,7 +378,7 @@ const Tasks: React.FC = () => {
         <Paper sx={{ p: 4, textAlign: 'center', mt: 4 }}>
           <AssignmentIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary">
-            {activeTab === 1 ? 'No pending tasks' : activeTab === 2 ? 'No completed tasks' : 'No tasks yet'}
+            {activeTab === 1 ? t('tasks.noPendingTasks') : activeTab === 2 ? t('tasks.noCompletedTasks') : t('tasks.noTasks')}
           </Typography>
           <Button
             variant="contained"
@@ -386,18 +386,18 @@ const Tasks: React.FC = () => {
             onClick={() => handleOpenDialog()}
             sx={{ mt: 2 }}
           >
-            Add Your First Task
+            {t('tasks.addFirstTask')}
           </Button>
         </Paper>
       )}
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{currentTask.id ? 'Edit Task' : 'Add Task'}</DialogTitle>
+        <DialogTitle>{currentTask.id ? t('tasks.editTask') : t('tasks.addTask')}</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
-            label="Task Title"
+            label={t('tasks.taskTitle')}
             value={currentTask.title}
             onChange={(e) => setCurrentTask({ ...currentTask, title: e.target.value })}
             margin="normal"
@@ -405,7 +405,7 @@ const Tasks: React.FC = () => {
           />
           <TextField
             fullWidth
-            label="Description"
+            label={t('tasks.description')}
             value={currentTask.description || ''}
             onChange={(e) => setCurrentTask({ ...currentTask, description: e.target.value })}
             margin="normal"
@@ -413,18 +413,18 @@ const Tasks: React.FC = () => {
             rows={3}
           />
           <FormControl fullWidth margin="normal">
-            <InputLabel>Priority</InputLabel>
+            <InputLabel>{t('tasks.priority')}</InputLabel>
             <Select
               value={currentTask.priority || 'medium'}
               onChange={(e) => setCurrentTask({ ...currentTask, priority: e.target.value as any })}
             >
-              <MenuItem value="low">Low</MenuItem>
-              <MenuItem value="medium">Medium</MenuItem>
-              <MenuItem value="high">High</MenuItem>
+              <MenuItem value="low">{t('tasks.priorityLow')}</MenuItem>
+              <MenuItem value="medium">{t('tasks.priorityMedium')}</MenuItem>
+              <MenuItem value="high">{t('tasks.priorityHigh')}</MenuItem>
             </Select>
           </FormControl>
           <FormControl fullWidth margin="normal">
-            <InputLabel>Assign To</InputLabel>
+            <InputLabel>{t('tasks.assignTo')}</InputLabel>
             <Select
               value={currentTask.assignedToType || 'family'}
               onChange={(e) => {
@@ -436,14 +436,14 @@ const Tasks: React.FC = () => {
                 });
               }}
             >
-              <MenuItem value="family">Family (All)</MenuItem>
-              <MenuItem value="parent">Me (Parent)</MenuItem>
-              <MenuItem value="child">Specific Child</MenuItem>
+              <MenuItem value="family">{t('tasks.familyAll')}</MenuItem>
+              <MenuItem value="parent">{t('tasks.meParent')}</MenuItem>
+              <MenuItem value="child">{t('tasks.specificChild')}</MenuItem>
             </Select>
           </FormControl>
           {currentTask.assignedToType === 'child' && (
             <FormControl fullWidth margin="normal">
-              <InputLabel>Child</InputLabel>
+              <InputLabel>{t('children.name')}</InputLabel>
               <Select
                 value={currentTask.assignedTo || ''}
                 onChange={(e) => setCurrentTask({ ...currentTask, assignedTo: e.target.value })}
@@ -458,7 +458,7 @@ const Tasks: React.FC = () => {
           )}
           <TextField
             fullWidth
-            label="Due Date"
+            label={t('tasks.dueDate')}
             type="date"
             value={currentTask.dueDate || ''}
             onChange={(e) => setCurrentTask({ ...currentTask, dueDate: e.target.value })}
@@ -467,31 +467,31 @@ const Tasks: React.FC = () => {
           />
           <TextField
             fullWidth
-            label="Category (Optional)"
+            label={t('tasks.category')}
             value={currentTask.category || ''}
             onChange={(e) => setCurrentTask({ ...currentTask, category: e.target.value })}
             margin="normal"
-            placeholder="e.g., Shopping, Appointments, School"
+            placeholder={t('tasks.categoryPlaceholder')}
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
+          <Button onClick={handleCloseDialog}>{t('children.cancel')}</Button>
           <Button onClick={handleSaveTask} variant="contained" disabled={loading}>
-            {currentTask.id ? 'Update' : 'Create'}
+            {currentTask.id ? t('common.update') : t('common.create')}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-        <DialogTitle>Delete Task?</DialogTitle>
+        <DialogTitle>{t('tasks.confirmDelete')}</DialogTitle>
         <DialogContent>
-          <Typography>Are you sure you want to delete this task? This action cannot be undone.</Typography>
+          <Typography>{t('tasks.confirmDeleteMessage')}</Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={() => setDeleteDialogOpen(false)}>{t('children.cancel')}</Button>
           <Button onClick={handleDeleteTask} color="error" variant="contained" disabled={loading}>
-            Delete
+            {t('children.delete')}
           </Button>
         </DialogActions>
       </Dialog>

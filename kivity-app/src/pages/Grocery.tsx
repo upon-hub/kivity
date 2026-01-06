@@ -58,15 +58,16 @@ import {
 } from '../services/groceryService';
 import { GroceryList, GroceryItem, CreateGroceryListData, CreateGroceryItemData } from '../types/grocery';
 
+// Note: Categories will be translated in the component using t() function
 const GROCERY_CATEGORIES = [
-  { value: 'produce', label: 'Produce' },
-  { value: 'dairy', label: 'Dairy' },
-  { value: 'meat', label: 'Meat' },
-  { value: 'bakery', label: 'Bakery' },
-  { value: 'frozen', label: 'Frozen' },
-  { value: 'pantry', label: 'Pantry' },
-  { value: 'beverages', label: 'Beverages' },
-  { value: 'other', label: 'Other' }
+  { value: 'produce', labelKey: 'grocery.categoryProduce' },
+  { value: 'dairy', labelKey: 'grocery.categoryDairy' },
+  { value: 'meat', labelKey: 'grocery.categoryMeat' },
+  { value: 'bakery', labelKey: 'grocery.categoryBakery' },
+  { value: 'frozen', labelKey: 'grocery.categoryFrozen' },
+  { value: 'pantry', labelKey: 'grocery.categoryPantry' },
+  { value: 'beverages', labelKey: 'grocery.categoryBeverages' },
+  { value: 'other', labelKey: 'grocery.categoryOther' }
 ];
 
 const Grocery: React.FC = () => {
@@ -100,9 +101,9 @@ const Grocery: React.FC = () => {
         setLoading(true);
         const listsData = await getGroceryLists(user.uid);
         setLists(listsData);
-      } catch (error) {
+        } catch (error) {
         console.error('Error loading data:', error);
-        setSnackbar({ open: true, message: 'Failed to load grocery lists', severity: 'error' });
+        setSnackbar({ open: true, message: t('grocery.failedToLoad'), severity: 'error' });
       } finally {
         setLoading(false);
       }
@@ -134,7 +135,7 @@ const Grocery: React.FC = () => {
 
   const handleSaveList = async () => {
     if (!user || !currentList.name) {
-      setSnackbar({ open: true, message: 'Please enter a list name', severity: 'error' });
+      setSnackbar({ open: true, message: t('grocery.listName') + ' ' + t('common.required'), severity: 'error' });
       return;
     }
 
@@ -149,10 +150,10 @@ const Grocery: React.FC = () => {
 
       if (currentList.id) {
         await updateGroceryList(currentList.id, listData);
-        setSnackbar({ open: true, message: 'List updated successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('grocery.listUpdated'), severity: 'success' });
       } else {
         await createGroceryList(listData, user.uid);
-        setSnackbar({ open: true, message: 'List created successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('grocery.listCreated'), severity: 'success' });
       }
 
       handleCloseListDialog();
@@ -165,15 +166,15 @@ const Grocery: React.FC = () => {
   };
 
   const handleDeleteList = async (listId: string) => {
-    if (!window.confirm('Are you sure you want to delete this list? All items will be deleted.')) return;
+    if (!window.confirm(t('grocery.confirmDeleteList'))) return;
 
     try {
       setLoading(true);
       await deleteGroceryList(listId);
-      setSnackbar({ open: true, message: 'List deleted successfully', severity: 'success' });
+      setSnackbar({ open: true, message: t('grocery.listDeleted'), severity: 'success' });
     } catch (error) {
       console.error('Error deleting list:', error);
-      setSnackbar({ open: true, message: 'Failed to delete list', severity: 'error' });
+      setSnackbar({ open: true, message: t('grocery.failedToDelete'), severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -197,7 +198,7 @@ const Grocery: React.FC = () => {
 
   const handleSaveItem = async () => {
     if (!user || !selectedList || !currentItem.name) {
-      setSnackbar({ open: true, message: 'Please enter an item name', severity: 'error' });
+      setSnackbar({ open: true, message: t('grocery.itemName') + ' ' + t('common.required'), severity: 'error' });
       return;
     }
 
@@ -212,16 +213,16 @@ const Grocery: React.FC = () => {
 
       if (currentItem.id) {
         await updateGroceryItem(currentItem.id, { ...itemData, listId: selectedList.id || '' });
-        setSnackbar({ open: true, message: 'Item updated successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('grocery.itemUpdated'), severity: 'success' });
       } else {
         await addGroceryItem(selectedList.id || '', itemData, user.uid);
-        setSnackbar({ open: true, message: 'Item added successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('grocery.itemAdded'), severity: 'success' });
       }
 
       handleCloseItemDialog();
     } catch (error) {
       console.error('Error saving item:', error);
-      setSnackbar({ open: true, message: 'Failed to save item', severity: 'error' });
+      setSnackbar({ open: true, message: t('grocery.failedToSave'), severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -275,7 +276,7 @@ const Grocery: React.FC = () => {
     <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          Grocery Lists
+          {t('grocery.title')}
         </Typography>
         <Button
           variant="contained"
@@ -283,7 +284,7 @@ const Grocery: React.FC = () => {
           onClick={() => handleOpenListDialog()}
           sx={{ borderRadius: 2 }}
         >
-          New List
+          {t('grocery.newList')}
         </Button>
       </Box>
 
@@ -308,18 +309,18 @@ const Grocery: React.FC = () => {
                         </Typography>
                       )}
                       <Chip
-                        label={`${purchasedCount}/${totalCount} items`}
+                        label={`${purchasedCount}/${totalCount} ${t('grocery.items')}`}
                         size="small"
                         sx={{ mt: 1 }}
                       />
                     </Box>
                     <Box>
-                      <Tooltip title="Edit List">
+                      <Tooltip title={t('grocery.editList')}>
                         <IconButton size="small" onClick={() => handleOpenListDialog(list)}>
                           <EditIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Delete List">
+                      <Tooltip title={t('grocery.deleteList')}>
                         <IconButton
                           size="small"
                           onClick={() => handleDeleteList(list.id || '')}
@@ -338,7 +339,7 @@ const Grocery: React.FC = () => {
                       {Object.entries(itemsByCategory).map(([category, items]) => (
                         <Box key={category} sx={{ mb: 2 }}>
                           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, textTransform: 'capitalize' }}>
-                            {GROCERY_CATEGORIES.find(c => c.value === category)?.label || category}
+                            {GROCERY_CATEGORIES.find(c => c.value === category)?.labelKey ? t(GROCERY_CATEGORIES.find(c => c.value === category)!.labelKey) : category}
                           </Typography>
                           <List dense>
                             {items.map((item) => (
@@ -399,7 +400,7 @@ const Grocery: React.FC = () => {
                     <Box sx={{ textAlign: 'center', py: 4 }}>
                       <AddShoppingCartIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
                       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                        No items yet
+                        {t('grocery.noItems')}
                       </Typography>
                     </Box>
                   )}
@@ -411,7 +412,7 @@ const Grocery: React.FC = () => {
                     startIcon={<AddIcon />}
                     onClick={() => handleOpenItemDialog(list)}
                   >
-                    Add Item
+                    {t('grocery.addItem')}
                   </Button>
                 </Box>
               </Card>
@@ -424,7 +425,7 @@ const Grocery: React.FC = () => {
         <Paper sx={{ p: 4, textAlign: 'center', mt: 4 }}>
           <ShoppingCartIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary">
-            No grocery lists yet
+            {t('grocery.noLists')}
           </Typography>
           <Button
             variant="contained"
@@ -432,18 +433,18 @@ const Grocery: React.FC = () => {
             onClick={() => handleOpenListDialog()}
             sx={{ mt: 2 }}
           >
-            Create Your First List
+            {t('grocery.createFirstList')}
           </Button>
         </Paper>
       )}
 
       {/* List Dialog */}
       <Dialog open={listDialogOpen} onClose={handleCloseListDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{currentList.id ? 'Edit List' : 'New Grocery List'}</DialogTitle>
+        <DialogTitle>{currentList.id ? t('grocery.editList') : t('grocery.newList')}</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
-            label="List Name"
+            label={t('grocery.listName')}
             value={currentList.name}
             onChange={(e) => setCurrentList({ ...currentList, name: e.target.value })}
             margin="normal"
@@ -451,7 +452,7 @@ const Grocery: React.FC = () => {
           />
           <TextField
             fullWidth
-            label="Description (Optional)"
+            label={t('grocery.description')}
             value={currentList.description || ''}
             onChange={(e) => setCurrentList({ ...currentList, description: e.target.value })}
             margin="normal"
@@ -460,20 +461,20 @@ const Grocery: React.FC = () => {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseListDialog}>Cancel</Button>
+          <Button onClick={handleCloseListDialog}>{t('children.cancel')}</Button>
           <Button onClick={handleSaveList} variant="contained" disabled={loading}>
-            {currentList.id ? 'Update' : 'Create'}
+            {currentList.id ? t('common.update') : t('common.create')}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Item Dialog */}
       <Dialog open={itemDialogOpen} onClose={handleCloseItemDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{currentItem.id ? 'Edit Item' : 'Add Item'}</DialogTitle>
+        <DialogTitle>{currentItem.id ? t('grocery.editItem') : t('grocery.addItem')}</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
-            label="Item Name"
+            label={t('grocery.itemName')}
             value={currentItem.name}
             onChange={(e) => setCurrentItem({ ...currentItem, name: e.target.value })}
             margin="normal"
@@ -481,28 +482,28 @@ const Grocery: React.FC = () => {
           />
           <TextField
             fullWidth
-            label="Quantity (Optional)"
+            label={t('grocery.quantity')}
             value={currentItem.quantity || ''}
             onChange={(e) => setCurrentItem({ ...currentItem, quantity: e.target.value })}
             margin="normal"
-            placeholder="e.g., 2 lbs, 1 pack"
+            placeholder={t('grocery.quantityPlaceholder')}
           />
           <FormControl fullWidth margin="normal">
-            <InputLabel>Category</InputLabel>
+            <InputLabel>{t('grocery.category')}</InputLabel>
             <Select
               value={currentItem.category || 'other'}
               onChange={(e) => setCurrentItem({ ...currentItem, category: e.target.value as any })}
             >
               {GROCERY_CATEGORIES.map(cat => (
                 <MenuItem key={cat.value} value={cat.value}>
-                  {cat.label}
+                  {t(cat.labelKey)}
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
           <TextField
             fullWidth
-            label="Notes (Optional)"
+            label={t('grocery.notes')}
             value={currentItem.notes || ''}
             onChange={(e) => setCurrentItem({ ...currentItem, notes: e.target.value })}
             margin="normal"
@@ -511,9 +512,9 @@ const Grocery: React.FC = () => {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseItemDialog}>Cancel</Button>
+          <Button onClick={handleCloseItemDialog}>{t('children.cancel')}</Button>
           <Button onClick={handleSaveItem} variant="contained" disabled={loading}>
-            {currentItem.id ? 'Update' : 'Add'}
+            {currentItem.id ? t('common.update') : t('grocery.addItem')}
           </Button>
         </DialogActions>
       </Dialog>

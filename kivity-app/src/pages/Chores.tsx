@@ -94,9 +94,9 @@ const Chores: React.FC = () => {
         ]);
         setChores(choresData);
         setChildren(childrenData);
-      } catch (error) {
+        } catch (error) {
         console.error('Error loading data:', error);
-        setSnackbar({ open: true, message: 'Failed to load chores', severity: 'error' });
+        setSnackbar({ open: true, message: t('chores.failedToLoad'), severity: 'error' });
       } finally {
         setLoading(false);
       }
@@ -148,7 +148,7 @@ const Chores: React.FC = () => {
 
   const handleSaveChore = async () => {
     if (!user || !currentChore.title) {
-      setSnackbar({ open: true, message: 'Please enter a chore title', severity: 'error' });
+      setSnackbar({ open: true, message: t('chores.choreTitle') + ' ' + t('common.required'), severity: 'error' });
       return;
     }
 
@@ -167,16 +167,16 @@ const Chores: React.FC = () => {
 
       if (currentChore.id) {
         await updateChore(currentChore.id, choreData);
-        setSnackbar({ open: true, message: 'Chore updated successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('chores.choreUpdated'), severity: 'success' });
       } else {
         await createChore(choreData, user.uid);
-        setSnackbar({ open: true, message: 'Chore created successfully', severity: 'success' });
+        setSnackbar({ open: true, message: t('chores.choreCreated'), severity: 'success' });
       }
 
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving chore:', error);
-      setSnackbar({ open: true, message: 'Failed to save chore', severity: 'error' });
+      setSnackbar({ open: true, message: t('chores.failedToSave'), severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -193,7 +193,7 @@ const Chores: React.FC = () => {
       }
     } catch (error) {
       console.error('Error toggling chore completion:', error);
-      setSnackbar({ open: true, message: 'Failed to update chore', severity: 'error' });
+      setSnackbar({ open: true, message: t('chores.failedToSave'), severity: 'error' });
     }
   };
 
@@ -203,12 +203,12 @@ const Chores: React.FC = () => {
     try {
       setLoading(true);
       await deleteChore(choreToDelete);
-      setSnackbar({ open: true, message: 'Chore deleted successfully', severity: 'success' });
+      setSnackbar({ open: true, message: t('chores.choreDeleted'), severity: 'success' });
       setDeleteDialogOpen(false);
       setChoreToDelete(null);
     } catch (error) {
       console.error('Error deleting chore:', error);
-      setSnackbar({ open: true, message: 'Failed to delete chore', severity: 'error' });
+      setSnackbar({ open: true, message: t('chores.failedToDelete'), severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -231,7 +231,7 @@ const Chores: React.FC = () => {
     <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          Chore Chart
+          {t('chores.title')}
         </Typography>
         <Button
           variant="contained"
@@ -239,15 +239,15 @@ const Chores: React.FC = () => {
           onClick={() => handleOpenDialog()}
           sx={{ borderRadius: 2 }}
         >
-          Add Chore
+          {t('chores.addChore')}
         </Button>
       </Box>
 
       <Paper sx={{ mb: 3, borderRadius: 2 }}>
         <Tabs value={activeTab} onChange={(_, newValue) => setActiveTab(newValue)}>
-          <Tab label={`All (${chores.length})`} />
-          <Tab label={`Pending (${chores.filter(c => !c.isCompleted).length})`} />
-          <Tab label={`Completed (${chores.filter(c => c.isCompleted).length})`} />
+          <Tab label={`${t('chores.all')} (${chores.length})`} />
+          <Tab label={`${t('chores.pending')} (${chores.filter(c => !c.isCompleted).length})`} />
+          <Tab label={`${t('chores.completed')} (${chores.filter(c => c.isCompleted).length})`} />
         </Tabs>
       </Paper>
 
@@ -368,7 +368,7 @@ const Chores: React.FC = () => {
         <Paper sx={{ p: 4, textAlign: 'center', mt: 4 }}>
           <AssignmentIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary">
-            {activeTab === 1 ? 'No pending chores' : activeTab === 2 ? 'No completed chores' : 'No chores yet'}
+            {activeTab === 1 ? t('chores.noPendingChores') : activeTab === 2 ? t('chores.noCompletedChores') : t('chores.noChores')}
           </Typography>
           <Button
             variant="contained"
@@ -376,18 +376,18 @@ const Chores: React.FC = () => {
             onClick={() => handleOpenDialog()}
             sx={{ mt: 2 }}
           >
-            Add Your First Chore
+            {t('chores.addFirstChore')}
           </Button>
         </Paper>
       )}
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>{currentChore.id ? 'Edit Chore' : 'Add Chore'}</DialogTitle>
+        <DialogTitle>{currentChore.id ? t('chores.editChore') : t('chores.addChore')}</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
-            label="Chore Title"
+            label={t('chores.choreTitle')}
             value={currentChore.title}
             onChange={(e) => setCurrentChore({ ...currentChore, title: e.target.value })}
             margin="normal"
@@ -395,7 +395,7 @@ const Chores: React.FC = () => {
           />
           <TextField
             fullWidth
-            label="Description"
+            label={t('chores.description')}
             value={currentChore.description || ''}
             onChange={(e) => setCurrentChore({ ...currentChore, description: e.target.value })}
             margin="normal"
@@ -403,20 +403,20 @@ const Chores: React.FC = () => {
             rows={3}
           />
           <FormControl fullWidth margin="normal">
-            <InputLabel>Frequency</InputLabel>
+            <InputLabel>{t('chores.frequency')}</InputLabel>
             <Select
               value={currentChore.frequency || 'weekly'}
               onChange={(e) => setCurrentChore({ ...currentChore, frequency: e.target.value as any })}
             >
-              <MenuItem value="daily">Daily</MenuItem>
-              <MenuItem value="weekly">Weekly</MenuItem>
-              <MenuItem value="monthly">Monthly</MenuItem>
-              <MenuItem value="one-time">One-Time</MenuItem>
+              <MenuItem value="daily">{t('chores.daily')}</MenuItem>
+              <MenuItem value="weekly">{t('chores.weekly')}</MenuItem>
+              <MenuItem value="monthly">{t('chores.monthly')}</MenuItem>
+              <MenuItem value="one-time">{t('chores.oneTime')}</MenuItem>
             </Select>
           </FormControl>
           {currentChore.frequency === 'weekly' && (
             <Box sx={{ mt: 2 }}>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>Days of Week</Typography>
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('chores.daysOfWeek')}</Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {weekDays.map(day => (
                   <FormControlLabel
@@ -441,12 +441,12 @@ const Chores: React.FC = () => {
             </Box>
           )}
           <FormControl fullWidth margin="normal">
-            <InputLabel>Assign To</InputLabel>
+            <InputLabel>{t('chores.assignTo')}</InputLabel>
             <Select
               value={currentChore.childId || ''}
               onChange={(e) => setCurrentChore({ ...currentChore, childId: e.target.value })}
             >
-              <MenuItem value="">Family (All)</MenuItem>
+              <MenuItem value="">{t('chores.familyAll')}</MenuItem>
               {children.map(child => (
                 <MenuItem key={child.id} value={child.id}>
                   {child.name}
@@ -456,7 +456,7 @@ const Chores: React.FC = () => {
           </FormControl>
           <TextField
             fullWidth
-            label="Points (Optional)"
+            label={t('chores.points')}
             type="number"
             value={currentChore.points || 0}
             onChange={(e) => setCurrentChore({ ...currentChore, points: parseInt(e.target.value) || 0 })}
@@ -464,23 +464,23 @@ const Chores: React.FC = () => {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
+          <Button onClick={handleCloseDialog}>{t('children.cancel')}</Button>
           <Button onClick={handleSaveChore} variant="contained" disabled={loading}>
-            {currentChore.id ? 'Update' : 'Create'}
+            {currentChore.id ? t('common.update') : t('common.create')}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-        <DialogTitle>Delete Chore?</DialogTitle>
+        <DialogTitle>{t('chores.confirmDelete')}</DialogTitle>
         <DialogContent>
-          <Typography>Are you sure you want to delete this chore? This action cannot be undone.</Typography>
+          <Typography>{t('chores.confirmDeleteMessage')}</Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={() => setDeleteDialogOpen(false)}>{t('children.cancel')}</Button>
           <Button onClick={handleDeleteChore} color="error" variant="contained" disabled={loading}>
-            Delete
+            {t('children.delete')}
           </Button>
         </DialogActions>
       </Dialog>

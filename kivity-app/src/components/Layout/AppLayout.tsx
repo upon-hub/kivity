@@ -271,9 +271,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     { text: t('nav.children'), icon: <ChildCareIcon />, path: '/children' },
     { text: t('nav.activities'), icon: <SportsIcon />, path: '/activities' },
     { text: t('nav.calendar'), icon: <CalendarIcon />, path: '/calendar' },
-    { text: 'Chores', icon: <AssignmentIcon />, path: '/chores' },
-    { text: 'Tasks', icon: <CheckCircleIcon />, path: '/tasks' },
-    { text: 'Grocery', icon: <ShoppingCartIcon />, path: '/grocery' },
+    { text: t('nav.chores'), icon: <AssignmentIcon />, path: '/chores' },
+    { text: t('nav.tasks'), icon: <CheckCircleIcon />, path: '/tasks' },
+    { text: t('nav.grocery'), icon: <ShoppingCartIcon />, path: '/grocery' },
     { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
     { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
   ];
@@ -359,9 +359,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               <Tab icon={<ChildCareIcon />} label={t('nav.children')} value="/children" />
               <Tab icon={<SportsIcon />} label={t('nav.activities')} value="/activities" />
               <Tab icon={<CalendarIcon />} label={t('nav.calendar')} value="/calendar" />
-              <Tab icon={<AssignmentIcon />} label="Chores" value="/chores" />
-              <Tab icon={<CheckCircleIcon />} label="Tasks" value="/tasks" />
-              <Tab icon={<ShoppingCartIcon />} label="Grocery" value="/grocery" />
+              <Tab icon={<AssignmentIcon />} label={t('nav.chores')} value="/chores" />
+              <Tab icon={<CheckCircleIcon />} label={t('nav.tasks')} value="/tasks" />
+              <Tab icon={<ShoppingCartIcon />} label={t('nav.grocery')} value="/grocery" />
               <Tab icon={<PersonIcon />} label={t('nav.coparents')} value="/co-parent-management" />
             </Tabs>
           </Box>
@@ -695,17 +695,17 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               icon={<CalendarIcon />}
             />
             <BottomNavigationAction
-              label="Chores"
+              label={t('nav.chores')}
               value="/chores"
               icon={<AssignmentIcon />}
             />
             <BottomNavigationAction
-              label="Tasks"
+              label={t('nav.tasks')}
               value="/tasks"
               icon={<CheckCircleIcon />}
             />
             <BottomNavigationAction
-              label="Grocery"
+              label={t('nav.grocery')}
               value="/grocery"
               icon={<ShoppingCartIcon />}
             />
