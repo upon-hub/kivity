@@ -69,11 +69,25 @@ try {
   }
 }
 
-// Temporarily disable service worker to troubleshoot blank page issues
-// If you want your app to work offline and load faster, you can change
-// unregister() to register() below. Note this comes with some pitfalls.
-// Learn more about service workers: https://cra.link/PWA
-serviceWorkerRegistration.unregister();
+// Register service worker for offline support and caching
+// This enables offline functionality and improves performance
+if (process.env.NODE_ENV === 'production') {
+  serviceWorkerRegistration.register({
+    onSuccess: (registration) => {
+      console.log('[Service Worker] Registered successfully:', registration);
+    },
+    onUpdate: (registration) => {
+      console.log('[Service Worker] Update available:', registration);
+      // Optionally notify user about update
+      if (window.confirm('New version available! Reload to update?')) {
+        window.location.reload();
+      }
+    }
+  });
+} else {
+  // Unregister in development to avoid caching issues
+  serviceWorkerRegistration.unregister();
+}
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

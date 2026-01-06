@@ -1,49 +1,91 @@
-const CACHE_NAME = 'kivity-v1.0.0';
+const CACHE_NAME = 'kivity-v1.10.9';
+const STATIC_CACHE = 'kivity-static-v1.10.9';
+const DYNAMIC_CACHE = 'kivity-dynamic-v1.10.9';
+const MAX_CACHE_SIZE = 50 * 1024 * 1024; // 50MB
+
+// Static assets to cache immediately
 const urlsToCache = [
   '/',
-  '/static/js/bundle.js',
-  '/static/css/main.css',
+  '/index.html',
+  '/manifest.json',
   '/logo.png',
   '/logo.svg',
-  '/manifest.json'
+  '/favicon.ico',
+  '/static/css/main.css',
+  '/static/js/main.js'
 ];
 
 // Install event - cache resources
 self.addEventListener('install', (event) => {
+  console.log('[Service Worker] Installing...');
   event.waitUntil(
-    caches.open(CACHE_NAME)
+    caches.open(STATIC_CACHE)
       .then((cache) => {
-        console.log('Opened cache');
-        return cache.addAll(urlsToCache);
+        console.log('[Service Worker] Caching static assets');
+        return cache.addAll(urlsToCache).catch((error) => {
+          console.error('[Service Worker] Failed to cache some assets:', error);
+        });
+      })
+      .then(() => {
+        // Force activation of new service worker
+        return self.skipWaiting();
       })
   );
 });
 
-// Fetch event - serve from cache when offline
+// Fetch event - serve from cache when offline (Network First, Cache Fallback)
 self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  // Skip non-GET requests
+  if (request.method !== 'GET') {
+    return;
+  }
+
+  // Skip Firebase and external API calls (they handle offline themselves)
+  if (url.hostname.includes('firebase') || 
+      url.hostname.includes('googleapis.com') ||
+      url.hostname.includes('paypal.com')) {
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request)
+    // Try network first
+    fetch(request)
       .then((response) => {
-        // Return cached version or fetch from network
-        if (response) {
-          return response;
+        // Clone the response
+        const responseToCache = response.clone();
+
+        // Cache successful responses
+        if (response.status === 200) {
+          caches.open(DYNAMIC_CACHE).then((cache) => {
+            cache.put(request, responseToCache);
+          });
         }
-        
-        return fetch(event.request).then((response) => {
-          // Check if we received a valid response
-          if (!response || response.status !== 200 || response.type !== 'basic') {
-            return response;
+
+        return response;
+      })
+      .catch(() => {
+        // Network failed, try cache
+        return caches.match(request).then((cachedResponse) => {
+          if (cachedResponse) {
+            return cachedResponse;
           }
 
-          // Clone the response
-          const responseToCache = response.clone();
+          // If it's a navigation request and we have index.html cached
+          if (request.mode === 'navigate') {
+            return caches.match('/index.html');
+          }
 
-          caches.open(CACHE_NAME)
-            .then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-
-          return response;
+          // Return offline page or empty response
+          return new Response('Offline', {
+            status: 503,
+            statusText: 'Service Unavailable',
+            headers: new Headers({
+              'Content-Type': 'text/plain'
+            })
+          });
         });
       })
   );
@@ -51,19 +93,46 @@ self.addEventListener('fetch', (event) => {
 
 // Activate event - clean up old caches
 self.addEventListener('activate', (event) => {
+  console.log('[Service Worker] Activating...');
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('Deleting old cache:', cacheName);
+          // Delete old caches
+          if (cacheName !== STATIC_CACHE && 
+              cacheName !== DYNAMIC_CACHE && 
+              cacheName !== CACHE_NAME) {
+            console.log('[Service Worker] Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
         })
       );
+    }).then(() => {
+      // Clean up cache if it exceeds size limit
+      return cleanupCache();
+    }).then(() => {
+      // Take control of all pages
+      return self.clients.claim();
     })
   );
 });
+
+// Clean up cache if it exceeds size limit
+async function cleanupCache() {
+  try {
+    const cache = await caches.open(DYNAMIC_CACHE);
+    const keys = await cache.keys();
+    
+    // If cache is too large, remove oldest entries
+    if (keys.length > 100) {
+      const toDelete = keys.slice(0, keys.length - 100);
+      await Promise.all(toDelete.map(key => cache.delete(key)));
+      console.log('[Service Worker] Cleaned up cache, removed', toDelete.length, 'entries');
+    }
+  } catch (error) {
+    console.error('[Service Worker] Cache cleanup failed:', error);
+  }
+}
 
 // Background sync for offline actions
 self.addEventListener('sync', (event) => {

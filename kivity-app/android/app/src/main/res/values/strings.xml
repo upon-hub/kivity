@@ -5,4 +5,13 @@
     <string name="package_name">app.kivity.mobile</string>
     <string name="custom_url_scheme">app.kivity.mobile</string>
     <string name="app_description">Transform family chaos into harmony. The smart family activity manager that brings peace to your busy life. Coordinate schedules, manage multiple children, and share seamlessly with co-parents. Join 1000+ organized families today!</string>
+    
+    <!-- Google Play Store metadata -->
+    <string name="privacy_policy_url">https://kivity-anz.web.app/privacy</string>
+    <string name="terms_of_service_url">https://kivity-anz.web.app/terms</string>
+    <string name="support_email">support@kivity.app</string>
+    <string name="website_url">https://kivity-anz.web.app</string>
+    
+    <!-- Content rating: Everyone (suitable for all ages) -->
+    <string name="content_rating">Everyone</string>
 </resources>
