@@ -49,7 +49,7 @@ const docToChild = (doc: any): Child => {
 
   // Sanitize interests array
   const interests = Array.isArray(data?.interests)
-    ? data.interests.filter(interest => typeof interest === 'string' && interest.trim() !== '')
+    ? data.interests.filter((interest: any) => typeof interest === 'string' && interest.trim() !== '')
     : [];
 
   return {

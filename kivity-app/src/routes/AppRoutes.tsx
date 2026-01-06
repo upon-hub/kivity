@@ -24,10 +24,14 @@ const PremiumUpgrade = React.lazy(() => import('../pages/PremiumUpgrade'));
 const PaymentHistory = React.lazy(() => import('../pages/PaymentHistory'));
 const AcceptInvitation = React.lazy(() => import('../pages/AcceptInvitation'));
 const CoParentManagement = React.lazy(() => import('../pages/CoParentManagement'));
+const Chores = React.lazy(() => import('../pages/Chores'));
+const Tasks = React.lazy(() => import('../pages/Tasks'));
+const Grocery = React.lazy(() => import('../pages/Grocery'));
 const DatabaseDebug = React.lazy(() => import('../pages/DatabaseDebug'));
 const DataRecoveryTool = React.lazy(() => import('../debug/DataRecoveryTool'));
 const DatabaseDebugTool = React.lazy(() => import('../debug/DatabaseDebugTool'));
 const SafariDebugTool = React.lazy(() => import('../debug/SafariDebugTool'));
+const ChildrenPageDiagnostic = React.lazy(() => import('../debug/ChildrenPageDiagnostic'));
 const SystemAdmin = React.lazy(() => import('../pages/SystemAdmin'));
 const AdminTools = React.lazy(() => import('../pages/AdminTools'));
 const AdminDebug = React.lazy(() => import('../pages/AdminDebug'));
@@ -154,9 +158,10 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           } 
         />
         
-        {/* Legal Pages - Always public */}
+        {/* Public Information Pages */}
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/about" element={<About />} />
 
         {/* OAuth Callback Routes - Public */}
         <Route path="/auth/google/callback" element={<GoogleCalendarCallback />} />
@@ -214,6 +219,36 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           } 
         />
         <Route 
+          path="/chores" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <Chores />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/tasks" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <Tasks />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/grocery" 
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <Grocery />
+              </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
           path="/settings" 
           element={
             <ProtectedRoute>
@@ -239,16 +274,6 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             <ProtectedRoute>
               <AppLayout>
                 <CalendarIntegration />
-              </AppLayout>
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/about" 
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <About />
               </AppLayout>
             </ProtectedRoute>
           } 
@@ -339,9 +364,21 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         />
         
         {/* Safari Debug Tool Route - Public access for troubleshooting */}
-        <Route 
-          path="/debug-safari" 
-          element={<SafariDebugTool />} 
+        <Route
+          path="/debug-safari"
+          element={<SafariDebugTool />}
+        />
+
+        {/* Children Page Diagnostic Tool */}
+        <Route
+          path="/debug-children"
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <ChildrenPageDiagnostic />
+              </AppLayout>
+            </ProtectedRoute>
+          }
         />
 
         {/* System Admin Route - Should be protected by admin role in a real app */}
@@ -375,15 +412,21 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         />
 
         {/* Admin Portal Route - Comprehensive administration portal */}
-        <Route 
-          path="/admin-portal" 
+        <Route
+          path="/admin-portal"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <AdminPortal />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
+        />
+
+        {/* Admin shortcut - Redirect to Admin Portal */}
+        <Route
+          path="/admin"
+          element={<Navigate to="/admin-portal" replace />}
         />
 
         {/* Debug Route */}

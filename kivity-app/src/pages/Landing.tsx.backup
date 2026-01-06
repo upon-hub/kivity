@@ -1,0 +1,1141 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Box,
+  Button,
+  Container,
+  Typography,
+  Grid,
+  Card,
+  CardContent,
+  Avatar,
+  useTheme,
+  useMediaQuery,
+  alpha,
+} from '@mui/material';
+import {
+  CalendarMonth as CalendarIcon,
+  Notifications as NotificationsIcon,
+  People as PeopleIcon,
+  ChildCare as ChildCareIcon,
+  Star as StarIcon,
+} from '@mui/icons-material';
+import { Link as RouterLink } from 'react-router-dom';
+import Logo from '../components/Logo';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import { useLanguage } from '../contexts/LanguageContext';
+
+// Modern, relevant testimonials with better photos
+const testimonials = [
+  {
+    key: 'sarah',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face&auto=format',
+    rating: 5
+  },
+  {
+    key: 'david', 
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&h=150&fit=crop&crop=face&auto=format',
+    rating: 5
+  },
+  {
+    key: 'emma',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&h=150&fit=crop&crop=face&auto=format', 
+    rating: 5
+  }
+];
+
+// Modern feature set
+const features = [
+  {
+    key: 'calendar',
+    icon: <CalendarIcon sx={{ fontSize: 40, color: '#06B6D4' }} />,
+    image: 'https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=400&h=300&fit=crop&auto=format'
+  },
+  {
+    key: 'reminders', 
+    icon: <NotificationsIcon sx={{ fontSize: 40, color: '#10B981' }} />,
+    image: 'https://images.unsplash.com/photo-1551836022-deb4988cc6c0?w=400&h=300&fit=crop&auto=format'
+  },
+  {
+    key: 'sharing',
+    icon: <PeopleIcon sx={{ fontSize: 40, color: '#8B5CF6' }} />, 
+    image: 'https://images.unsplash.com/photo-1609220136736-443140cffec6?w=400&h=300&fit=crop&auto=format'
+  },
+  {
+    key: 'children',
+    icon: <ChildCareIcon sx={{ fontSize: 40, color: '#F59E0B' }} />,
+    image: 'https://images.unsplash.com/photo-1544776527-6ca31cad9a74?w=400&h=300&fit=crop&auto=format'
+  }
+];
+
+const painPoints = [
+  {
+    icon: <ScheduleIcon fontSize="large" sx={{ color: '#EF4444' }} />,
+    title: "Schedule Chaos",
+    description: "Juggling multiple calendars, missed pickups, and constant confusion about who goes where when.",
+    image: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=400&h=300&fit=crop",
+    emotion: "😰"
+  },
+  {
+    icon: <Groups fontSize="large" sx={{ color: '#F59E0B' }} />,
+    title: "Co-Parent Drama",
+    description: "Poor communication leads to conflicts, missed information, and stressed children caught in the middle.",
+    image: "https://images.unsplash.com/photo-1551836022-deb4988cc6c0?w=400&h=300&fit=crop",
+    emotion: "😔"
+  },
+  {
+    icon: <TimeIcon fontSize="large" sx={{ color: '#DC2626' }} />,
+    title: "Time Overwhelm",
+    description: "Feeling like there's never enough time, always rushing, and struggling to balance work and family.",
+    image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=400&h=300&fit=crop",
+    emotion: "😵"
+  }
+];
+
+const solutions = [
+  {
+    icon: <MagicIcon fontSize="large" sx={{ color: '#10B981' }} />,
+    title: "Effortless Organization",
+    description: "AI-powered scheduling that automatically prevents conflicts and optimizes your family's time.",
+    image: "https://images.unsplash.com/photo-1609220136736-443140cffec6?w=400&h=300&fit=crop",
+    emotion: "✨"
+  },
+  {
+    icon: <HeartIcon fontSize="large" sx={{ color: '#EC4899' }} />,
+    title: "Peaceful Co-Parenting",
+    description: "Transparent communication tools that put children first and reduce parental stress.",
+    image: "https://images.unsplash.com/photo-1511895426328-dc8714191300?w=400&h=300&fit=crop",
+    emotion: "💖"
+  },
+  {
+    icon: <HappyIcon fontSize="large" sx={{ color: '#8B5CF6' }} />,
+    title: "Family Harmony",
+    description: "More quality time together, less stress, and children who feel secure and loved.",
+    image: "https://images.unsplash.com/photo-1475503572774-15a45e5d60b9?w=400&h=300&fit=crop",
+    emotion: "😊"
+  }
+];
+
+const features = [
+  {
+    icon: <CalendarIcon sx={{ color: '#06B6D4' }} />,
+    title: "Visual Family Calendar",
+    description: "Beautiful, intuitive calendar that the whole family can understand at a glance",
+    benefit: "No more 'What time is soccer?'"
+  },
+  {
+    icon: <PeopleIcon sx={{ color: '#3B82F6' }} />,
+    title: "Real-Time Co-Parent Sync",
+    description: "Instant updates between households with transparent communication",
+    benefit: "Peace instead of drama"
+  },
+  {
+    icon: <NotificationsIcon sx={{ color: '#F472B6' }} />,
+    title: "Smart Parent Reminders",
+    description: "Gentle notifications that help you stay on top of your children's lives",
+    benefit: "Be the parent you want to be"
+  },
+  {
+    icon: <CheckCircleIcon sx={{ color: '#10B981' }} />,
+    title: "Conflict Prevention",
+    description: "AI that spots scheduling conflicts before they become family disasters",
+    benefit: "Prevent meltdowns before they happen"
+  }
+];
+
+const LandingPage: React.FC = () => {
+  const theme = useTheme();
+  const navigate = useNavigate();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isDarkMode = theme.palette.mode === 'dark';
+  const { t } = useLanguage();
+
+  const liquidGradient = {
+    background: isDarkMode 
+      ? 'linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #f5576c, #4facfe, #00f2fe)'
+      : 'linear-gradient(-45deg, #ff9a9e, #fecfef, #fecfef, #84fab0, #8fd3f4, #a8edea)',
+    backgroundSize: '400% 400%',
+    animation: `${liquidWave} 15s ease-in-out infinite`,
+  };
+
+  const glassmorphism = {
+    background: isDarkMode 
+      ? 'rgba(255, 255, 255, 0.1)'
+      : 'rgba(255, 255, 255, 0.7)',
+    backdropFilter: 'blur(20px)',
+    borderRadius: '24px',
+    border: `1px solid ${alpha(theme.palette.common.white, isDarkMode ? 0.2 : 0.3)}`,
+    boxShadow: isDarkMode 
+      ? '0 8px 32px rgba(0, 0, 0, 0.3)'
+      : '0 8px 32px rgba(0, 0, 0, 0.1)',
+  };
+
+  const liquidBlob = {
+    position: 'absolute' as const,
+    background: isDarkMode 
+      ? `linear-gradient(45deg, ${alpha('#3b82f6', 0.1)}, ${alpha('#8b5cf6', 0.1)})`
+      : `linear-gradient(45deg, ${alpha('#3b82f6', 0.05)}, ${alpha('#8b5cf6', 0.05)})`,
+    borderRadius: '60% 40% 30% 70% / 60% 30% 70% 40%',
+    animation: `${floatingBlob} 6s ease-in-out infinite`,
+  };
+
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
+        background: isDarkMode 
+          ? 'linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #f5576c, #4facfe, #00f2fe)'
+          : 'linear-gradient(-45deg, #ff9a9e, #fecfef, #fecfef, #84fab0, #8fd3f4, #a8edea)',
+        backgroundSize: '400% 400%',
+        animation: `${liquidWave} 15s ease-in-out infinite`,
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Floating liquid blobs */}
+      <Box sx={{ 
+        ...liquidBlob, 
+        width: '300px', 
+        height: '300px', 
+        top: '10%', 
+        right: '10%', 
+        zIndex: 0,
+        animationDelay: '0s'
+      }} />
+      <Box sx={{ 
+        ...liquidBlob, 
+        width: '200px', 
+        height: '200px', 
+        bottom: '20%', 
+        left: '5%', 
+        zIndex: 0,
+        animationDelay: '2s'
+      }} />
+      <Box sx={{ 
+        ...liquidBlob, 
+        width: '150px', 
+        height: '150px', 
+        top: '60%', 
+        right: '20%', 
+        zIndex: 0,
+        animationDelay: '4s'
+      }} />
+
+      {/* Hero Section - Parent's Journey */}
+      <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1, pt: 4 }}>
+        <Box sx={{ 
+          py: { xs: 5, md: 6 }, 
+          minHeight: '60vh', 
+          display: 'flex', 
+          alignItems: 'center',
+          position: 'relative',
+          overflow: 'hidden',
+        }}>
+          <Grid container spacing={6} alignItems="center">
+            <Grid item xs={12} md={6}>
+              <Fade in timeout={1000}>
+                <Box>
+                  <Box sx={{ mb: 4 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'center', md: 'flex-start' }, gap: 2, mb: 2 }}>
+                      <Logo variant="large" color={isDarkMode ? "#0A84FF" : "#007AFF"} />
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: { xs: 'center', md: 'flex-start' } }}>
+                      <Chip 
+                        label="Trusted by 8,500+ Families" 
+                        sx={{ 
+                          background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+                          color: 'white', 
+                          fontWeight: 'bold',
+                          fontSize: { xs: '0.8rem', md: '0.9rem' },
+                          border: '1px solid rgba(255, 255, 255, 0.2)',
+                          boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)',
+                          px: { xs: 2, md: 3 },
+                          py: { xs: 0.5, md: 1 },
+                        }}
+                      />
+                    </Box>
+                  </Box>
+                  
+                                     <Typography 
+                     variant="h1" 
+                     component="h1" 
+                     sx={{ 
+                       fontWeight: 900,
+                       fontSize: { xs: '2.5rem', sm: '3.5rem', md: '4.5rem' },
+                       lineHeight: 1.1,
+                       mb: 3,
+                       color: isDarkMode ? '#ffffff' : '#1e293b',
+                       textShadow: isDarkMode ? '0 2px 10px rgba(0,0,0,0.5)' : '0 2px 10px rgba(0,0,0,0.1)',
+                       textAlign: { xs: 'center', md: 'left' },
+                     }}
+                   >
+                     Parenting Just Got 
+                     <br />
+                     <span style={{ 
+                       background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+                       backgroundClip: 'text',
+                       WebkitBackgroundClip: 'text',
+                       WebkitTextFillColor: 'transparent',
+                     }}>
+                       Easier
+                     </span>
+                   </Typography>
+
+                                     <Typography 
+                     variant="h5" 
+                     sx={{ 
+                       mb: 4, 
+                       color: isDarkMode ? alpha('#FFFFFF', 0.9) : '#475569',
+                       fontWeight: 400,
+                       lineHeight: 1.6,
+                       textAlign: { xs: 'center', md: 'left' },
+                     }}
+                   >
+                    Transform family chaos into harmony. Kivity helps real parents coordinate schedules, 
+                    reduce stress, and focus on what matters most - creating beautiful memories with your children.
+                  </Typography>
+
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} justifyContent="center" sx={{ mb: 3 }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  onClick={() => navigate('/register')}
+                  sx={{
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    borderRadius: '50px',
+                    py: 2,
+                    px: 6,
+                    fontSize: '1.2rem',
+                    fontWeight: 'bold',
+                    textTransform: 'none',
+                    boxShadow: '0 15px 35px rgba(102, 126, 234, 0.4)',
+                    '&:hover': {
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 20px 45px rgba(102, 126, 234, 0.6)',
+                    },
+                    transition: 'all 0.3s ease',
+                  }}
+                >
+                  Start Your Free Journey
+                </Button>
+                
+                <Button
+                  variant="outlined"
+                  size="large"
+                  onClick={() => navigate('/login')}
+                  sx={{
+                    borderColor: isDarkMode ? '#667eea' : '#667eea',
+                    color: isDarkMode ? '#667eea' : '#667eea',
+                    borderRadius: '50px',
+                    py: 2,
+                    px: 6,
+                    fontSize: '1.2rem',
+                    fontWeight: 'bold',
+                    textTransform: 'none',
+                    border: '2px solid',
+                    '&:hover': {
+                      borderColor: '#764ba2',
+                      color: '#764ba2',
+                      background: 'rgba(102, 126, 234, 0.05)',
+                      transform: 'translateY(-2px)',
+                    },
+                    transition: 'all 0.3s ease',
+                  }}
+                >
+                  Already have an account? Login
+                </Button>
+                  </Stack>
+
+                  {/* Rating moved below button with proper spacing */}
+                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', mt: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box sx={{ display: 'flex', gap: 0.5 }}>
+                        {[1, 2, 3, 4].map((star) => (
+                          <Box
+                            key={star}
+                            sx={{
+                              width: 16,
+                              height: 16,
+                              background: 'linear-gradient(45deg, #FFD700, #FFA500)',
+                              borderRadius: '50%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '0.7rem',
+                              color: 'white',
+                              fontWeight: 'bold',
+                            }}
+                          >
+                            ★
+                          </Box>
+                        ))}
+                        <Box
+                          sx={{
+                            width: 16,
+                            height: 16,
+                            background: 'linear-gradient(45deg, #FFD700 70%, #E0E0E0 70%)',
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.7rem',
+                            color: 'white',
+                            fontWeight: 'bold',
+                          }}
+                        >
+                          ★
+                        </Box>
+                      </Box>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          color: isDarkMode ? '#E2E8F0' : '#475569',
+                          fontWeight: 600,
+                          ml: 1,
+                        }}
+                      >
+                        4.7/5 from real parents
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Box>
+              </Fade>
+            </Grid>
+
+            <Grid item xs={12} md={6}>
+              <Slide direction="left" in timeout={1200}>
+                <Box sx={{ position: 'relative' }}>
+                  <Card sx={{ 
+                    background: 'transparent',
+                    border: 'none',
+                    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.1)',
+                    overflow: 'hidden',
+                    transform: 'rotate(-2deg)',
+                    borderRadius: '16px',
+                    '&:hover': { transform: 'rotate(0deg)' },
+                    transition: 'transform 0.5s ease',
+                  }}>
+                    <Box
+                      component="img"
+                      src="https://images.unsplash.com/photo-1511895426328-dc8714191300?w=600&h=400&fit=crop"
+                      alt="Happy family using Kivity app together"
+                      sx={{
+                        width: '100%',
+                        height: '400px',
+                        objectFit: 'cover',
+                        filter: 'brightness(1.1) saturate(1.2)',
+                        borderRadius: '16px',
+                      }}
+                    />
+                    <Box sx={{ 
+                      position: 'absolute',
+                      bottom: 20,
+                      left: 20,
+                      right: 20,
+                      background: 'rgba(0, 0, 0, 0.6)',
+                      backdropFilter: 'blur(10px)',
+                      borderRadius: '12px',
+                      p: 2,
+                    }}>
+                      <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 'bold', mb: 1 }}>
+                        "Life-changing for our family!"
+                      </Typography>
+                      <Typography variant="body2" sx={{ color: '#E0E0E0' }}>
+                        - The Johnsons
+                      </Typography>
+                    </Box>
+                  </Card>
+                </Box>
+              </Slide>
+            </Grid>
+          </Grid>
+        </Box>
+
+        {/* Compact Problem-Solution Section */}
+        <Box sx={{ py: { xs: 3, md: 4 }, position: 'relative' }}>
+          <Container maxWidth="lg">
+            <Box sx={{ textAlign: 'center', mb: 3 }}>
+              <Typography 
+                variant="h2" 
+                component="h2"
+                sx={{ 
+                  fontWeight: 800,
+                  fontSize: { xs: '1.6rem', md: '2.2rem' },
+                  mb: 1.5,
+                  color: isDarkMode ? '#FFFFFF' : '#1D1D1F',
+                }}
+              >
+                From 
+                <span style={{ 
+                  background: 'linear-gradient(135deg, #EF4444 0%, #F59E0B 100%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}>
+                  {" "}Chaos
+                </span>
+                {" "}to{" "}
+                <span style={{ 
+                  background: 'linear-gradient(135deg, #10B981 0%, #EC4899 100%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}>
+                  Harmony
+                </span>
+              </Typography>
+              <Typography 
+                variant="body1" 
+                sx={{ 
+                  color: isDarkMode ? alpha('#FFFFFF', 0.75) : alpha('#000000', 0.65),
+                  maxWidth: '500px',
+                  mx: 'auto',
+                  lineHeight: 1.5,
+                  fontSize: { xs: '0.95rem', md: '1.1rem' },
+                }}
+              >
+                We understand your struggles and have the solutions
+              </Typography>
+            </Box>
+
+            {/* Problem vs Solution Grid */}
+            <Grid container spacing={2} sx={{ mb: 3 }}>
+              {/* Problems Column */}
+              <Grid item xs={12} md={6}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    textAlign: 'center',
+                    mb: 2,
+                    color: '#EF4444',
+                    fontWeight: 'bold',
+                    fontSize: { xs: '1.1rem', md: '1.3rem' },
+                  }}
+                >
+                  😰 Your Current Reality
+                </Typography>
+                <Grid container spacing={1.5}>
+                  {painPoints.map((pain, index) => (
+                    <Grid item xs={12} key={index}>
+                      <Fade in timeout={500 + index * 100}>
+                        <Card sx={{ 
+                          p: 2,
+                          background: isDarkMode 
+                            ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(245, 158, 11, 0.08) 100%)'
+                            : 'linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(245, 158, 11, 0.05) 100%)',
+                          backdropFilter: 'blur(10px)',
+                          borderRadius: '12px',
+                          border: `1px solid ${alpha('#EF4444', 0.2)}`,
+                          boxShadow: '0 2px 8px rgba(239, 68, 68, 0.1)',
+                          transition: 'all 0.3s ease',
+                          '&:hover': {
+                            transform: 'translateX(-4px)',
+                            boxShadow: '0 4px 12px rgba(239, 68, 68, 0.15)',
+                          },
+                        }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Box sx={{ 
+                              p: 1,
+                              backgroundColor: alpha('#EF4444', 0.15),
+                              borderRadius: '8px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              minWidth: '40px',
+                              minHeight: '40px',
+                            }}>
+                              <Typography sx={{ fontSize: '1.5rem' }}>{pain.emotion}</Typography>
+                            </Box>
+                            <Box sx={{ flex: 1 }}>
+                              <Typography 
+                                variant="subtitle2" 
+                                sx={{ 
+                                  fontWeight: 'bold', 
+                                  color: isDarkMode ? '#FFFFFF' : '#1a365d',
+                                  mb: 0.5,
+                                  fontSize: '0.9rem',
+                                }}
+                              >
+                                {pain.title}
+                              </Typography>
+                              <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                  color: isDarkMode ? alpha('#FFFFFF', 0.8) : alpha('#000000', 0.7),
+                                  fontSize: '0.8rem',
+                                  lineHeight: 1.4,
+                                }}
+                              >
+                                {pain.description}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </Card>
+                      </Fade>
+                    </Grid>
+                  ))}
+                </Grid>
+              </Grid>
+
+              {/* Solutions Column */}
+              <Grid item xs={12} md={6}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    textAlign: 'center',
+                    mb: 2,
+                    color: '#10B981',
+                    fontWeight: 'bold',
+                    fontSize: { xs: '1.1rem', md: '1.3rem' },
+                  }}
+                >
+                  ✨ Your New Reality
+                </Typography>
+                <Grid container spacing={1.5}>
+                  {solutions.map((solution, index) => (
+                    <Grid item xs={12} key={index}>
+                      <Fade in timeout={800 + index * 100}>
+                        <Card sx={{ 
+                          p: 2,
+                          background: isDarkMode 
+                            ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(236, 72, 153, 0.08) 100%)'
+                            : 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(236, 72, 153, 0.05) 100%)',
+                          backdropFilter: 'blur(10px)',
+                          borderRadius: '12px',
+                          border: `1px solid ${alpha('#10B981', 0.2)}`,
+                          boxShadow: '0 2px 8px rgba(16, 185, 129, 0.1)',
+                          transition: 'all 0.3s ease',
+                          '&:hover': {
+                            transform: 'translateX(4px)',
+                            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.15)',
+                          },
+                        }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Box sx={{ 
+                              p: 1,
+                              backgroundColor: alpha('#10B981', 0.15),
+                              borderRadius: '8px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              minWidth: '40px',
+                              minHeight: '40px',
+                            }}>
+                              <Typography sx={{ fontSize: '1.5rem' }}>{solution.emotion}</Typography>
+                            </Box>
+                            <Box sx={{ flex: 1 }}>
+                              <Typography 
+                                variant="subtitle2" 
+                                sx={{ 
+                                  fontWeight: 'bold', 
+                                  color: isDarkMode ? '#FFFFFF' : '#1a365d',
+                                  mb: 0.5,
+                                  fontSize: '0.9rem',
+                                }}
+                              >
+                                {solution.title}
+                              </Typography>
+                              <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                  color: isDarkMode ? alpha('#FFFFFF', 0.8) : alpha('#000000', 0.7),
+                                  fontSize: '0.8rem',
+                                  lineHeight: 1.4,
+                                }}
+                              >
+                                {solution.description}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </Card>
+                      </Fade>
+                    </Grid>
+                  ))}
+                </Grid>
+              </Grid>
+            </Grid>
+          </Container>
+        </Box>
+
+        {/* Compact Features Section */}
+        <Box sx={{ py: { xs: 3, md: 4 } }}>
+          <Container maxWidth="lg">
+            <Box sx={{ textAlign: 'center', mb: 3 }}>
+              <Typography 
+                variant="h3" 
+                component="h2"
+                sx={{ 
+                  fontWeight: 800,
+                  fontSize: { xs: '1.6rem', md: '2.2rem' },
+                  mb: 2,
+                  color: isDarkMode ? '#FFFFFF' : '#1D1D1F',
+                }}
+              >
+                Features That 
+                <span style={{ 
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}>
+                  {" "}Actually Work
+                </span>
+              </Typography>
+            </Box>
+
+            <Grid container spacing={2}>
+              {features.map((feature, index) => (
+                <Grid item xs={12} sm={6} md={3} key={index}>
+                  <Fade in timeout={500 + index * 100}>
+                    <Card sx={{ 
+                      background: isDarkMode 
+                        ? 'rgba(255, 255, 255, 0.05)'
+                        : 'rgba(255, 255, 255, 0.6)',
+                      backdropFilter: 'blur(15px)',
+                      borderRadius: '12px',
+                      border: `1px solid ${alpha(theme.palette.common.white, isDarkMode ? 0.1 : 0.2)}`,
+                      boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+                      height: '200px',
+                      p: 2,
+                      textAlign: 'center',
+                      '&:hover': {
+                        transform: 'translateY(-3px)',
+                        boxShadow: '0 6px 20px rgba(0,0,0,0.12)',
+                      },
+                      transition: 'all 0.3s ease',
+                    }}>
+                      <Box sx={{ 
+                        width: 48, 
+                        height: 48, 
+                        mx: 'auto', 
+                        mb: 1.5,
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                        {React.cloneElement(feature.icon, { sx: { color: 'white', fontSize: '1.5rem' } })}
+                      </Box>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1, color: isDarkMode ? '#FFFFFF' : '#1D1D1F', fontSize: '0.95rem' }}>
+                        {feature.title}
+                      </Typography>
+                      <Typography variant="body2" sx={{ mb: 1, color: isDarkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.6), fontSize: '0.8rem', lineHeight: 1.3 }}>
+                        {feature.description}
+                      </Typography>
+                      <Typography variant="caption" sx={{ 
+                        fontWeight: 'bold', 
+                        color: '#667eea',
+                        fontSize: '0.75rem',
+                        fontStyle: 'italic',
+                      }}>
+                        {feature.benefit}
+                      </Typography>
+                    </Card>
+                  </Fade>
+                </Grid>
+              ))}
+            </Grid>
+          </Container>
+        </Box>
+
+        {/* Compact Testimonials Section */}
+        <Box sx={{ py: { xs: 3, md: 4 } }}>
+          <Container maxWidth="lg">
+            <Box sx={{ textAlign: 'center', mb: 3 }}>
+              <Typography 
+                variant="h3" 
+                component="h2"
+                sx={{ 
+                  fontWeight: 800,
+                  fontSize: { xs: '1.6rem', md: '2.2rem' },
+                  mb: 2,
+                  color: isDarkMode ? '#FFFFFF' : '#1D1D1F',
+                }}
+              >
+                Real Parents, 
+                <span style={{ 
+                  background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}>
+                  {" "}Real Stories
+                </span>
+              </Typography>
+            </Box>
+
+            <Grid container spacing={2}>
+              {parentStories.map((story, index) => (
+                <Grid item xs={12} md={4} key={index}>
+                  <Fade in timeout={600 + index * 150}>
+                    <Card sx={{ 
+                      background: isDarkMode 
+                        ? 'rgba(255, 255, 255, 0.05)'
+                        : 'rgba(255, 255, 255, 0.6)',
+                      backdropFilter: 'blur(15px)',
+                      borderRadius: '12px',
+                      border: `1px solid ${alpha(theme.palette.common.white, isDarkMode ? 0.1 : 0.2)}`,
+                      boxShadow: '0 2px 12px rgba(0,0,0,0.08)',
+                      height: '220px',
+                      p: 3,
+                      '&:hover': {
+                        transform: 'translateY(-3px)',
+                        boxShadow: '0 6px 20px rgba(0,0,0,0.12)',
+                      },
+                      transition: 'all 0.3s ease',
+                    }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                        <Avatar 
+                          src={story.avatar} 
+                          sx={{ width: 48, height: 48, mr: 1.5 }}
+                        />
+                        <Box>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: isDarkMode ? '#FFFFFF' : '#1D1D1F', fontSize: '0.9rem' }}>
+                            {story.name}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: isDarkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.6), fontSize: '0.75rem' }}>
+                            {story.role}
+                          </Typography>
+                          <Box sx={{ display: 'flex', mt: 0.5 }}>
+                            {[...Array(story.rating)].map((_, i) => (
+                              <StarIcon key={i} sx={{ color: '#FFD700', fontSize: '0.9rem' }} />
+                            ))}
+                          </Box>
+                        </Box>
+                      </Box>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          fontStyle: 'italic',
+                          lineHeight: 1.4,
+                          color: isDarkMode ? alpha('#FFFFFF', 0.85) : alpha('#000000', 0.75),
+                          fontSize: '0.85rem',
+                          '"&:before"': { content: '"""' },
+                          '"&:after"': { content: '"""' },
+                        }}
+                      >
+                        "{story.quote}"
+                      </Typography>
+                    </Card>
+                  </Fade>
+                </Grid>
+              ))}
+            </Grid>
+          </Container>
+        </Box>
+
+        {/* Compact CTA Section */}
+        <Box sx={{ py: { xs: 3, md: 4 }, mb: 2 }}>
+          <Container maxWidth="md">
+            <Box
+              sx={{
+                background: isDarkMode 
+                  ? 'rgba(255, 255, 255, 0.05)'
+                  : 'rgba(255, 255, 255, 0.7)',
+                backdropFilter: 'blur(10px)',
+                borderRadius: '20px',
+                p: { xs: 4, md: 6 },
+                textAlign: 'center',
+                border: `1px solid ${alpha(theme.palette.common.white, isDarkMode ? 0.1 : 0.2)}`,
+                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+              }}
+            >
+              <Typography 
+                variant="h3" 
+                sx={{ 
+                  fontWeight: 'bold', 
+                  mb: 3,
+                  fontSize: { xs: '1.8rem', md: '2.5rem' },
+                  color: isDarkMode ? '#FFFFFF' : '#000000',
+                }}
+              >
+                Ready to Transform Your Family Life?
+              </Typography>
+              
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  mb: 4, 
+                  color: isDarkMode ? alpha('#FFFFFF', 0.8) : alpha('#000000', 0.7),
+                  maxWidth: '600px',
+                  mx: 'auto',
+                  lineHeight: 1.6,
+                }}
+              >
+                Join thousands of families who've found peace, organization, and more quality time together. Start your free journey today - no credit card required.
+              </Typography>
+
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} justifyContent="center" sx={{ mb: 4 }}>
+                <Box
+                  component="button"
+                  onClick={() => navigate('/register')}
+                  sx={{
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '50px',
+                    px: 4,
+                    py: 2,
+                    fontSize: '1.2rem',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    boxShadow: '0 8px 25px rgba(102, 126, 234, 0.3)',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 12px 35px rgba(102, 126, 234, 0.4)',
+                    },
+                  }}
+                >
+                  Start Free Today
+                </Box>
+                
+                <Box
+                  component="button"
+                  onClick={() => navigate('/login')}
+                  sx={{
+                    background: 'transparent',
+                    color: isDarkMode ? '#667eea' : '#667eea',
+                    border: '2px solid #667eea',
+                    borderRadius: '50px',
+                    px: 4,
+                    py: 2,
+                    fontSize: '1.1rem',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      background: 'rgba(102, 126, 234, 0.1)',
+                      transform: 'translateY(-2px)',
+                    },
+                  }}
+                >
+                  Login
+                </Box>
+              </Stack>
+
+              {/* Stats */}
+              <Grid container spacing={4} justifyContent="center">
+                <Grid item xs={4}>
+                  <Typography variant="h5" sx={{ fontWeight: 'bold', color: '#667eea' }}>
+                    8,500+
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#000000', 0.6) }}>
+                    Happy Families
+                  </Typography>
+                </Grid>
+                <Grid item xs={4}>
+                  <Typography variant="h5" sx={{ fontWeight: 'bold', color: '#e91e63' }}>
+                    4.7★
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#000000', 0.6) }}>
+                    Parent Rating
+                  </Typography>
+                </Grid>
+                <Grid item xs={4}>
+                  <Typography variant="h5" sx={{ fontWeight: 'bold', color: '#4caf50' }}>
+                    Free
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#000000', 0.6) }}>
+                    Forever Plan
+                  </Typography>
+                </Grid>
+              </Grid>
+            </Box>
+          </Container>
+        </Box>
+
+        {/* Integrated Footer */}
+        <Box sx={{ py: { xs: 2, md: 3 }, mt: 1 }}>
+          <Container maxWidth="lg">
+            <Box
+              component="footer"
+              sx={{
+                background: isDarkMode 
+                  ? 'rgba(255, 255, 255, 0.03)'
+                  : 'rgba(255, 255, 255, 0.5)',
+                backdropFilter: 'blur(15px)',
+                borderRadius: '16px',
+                p: { xs: 3, md: 4 },
+                border: `1px solid ${alpha(isDarkMode ? '#FFFFFF' : '#000000', 0.08)}`,
+                boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+              }}
+            >
+              <Grid container spacing={3} justifyContent="space-between" alignItems="flex-start">
+                <Grid item xs={12} md={4}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                    <Logo variant="small" color={isDarkMode ? "#0A84FF" : "#007AFF"} />
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 'bold',
+                        color: isDarkMode ? '#FFFFFF' : '#1e293b',
+                      }}
+                    >
+                      Kivity
+                    </Typography>
+                  </Box>
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      color: isDarkMode ? alpha('#FFFFFF', 0.75) : alpha('#000000', 0.65),
+                      lineHeight: 1.5,
+                      mb: 2,
+                      fontSize: '0.9rem',
+                    }}
+                  >
+                    Making family life easier, one schedule at a time. Transform chaos into harmony with smart parenting tools.
+                  </Typography>
+                  <Typography 
+                    variant="caption" 
+                    sx={{ 
+                      color: isDarkMode ? alpha('#FFFFFF', 0.5) : alpha('#000000', 0.45),
+                      fontSize: '0.75rem',
+                    }}
+                  >
+                    v 1.2.3 - Built with ❤️ for families everywhere
+                  </Typography>
+                </Grid>
+                
+                <Grid item xs={12} md={3}>
+                  <Box sx={{ textAlign: { xs: 'left', md: 'center' } }}>
+                    <Typography 
+                      variant="subtitle2" 
+                      sx={{ 
+                        fontWeight: 'bold', 
+                        mb: 2,
+                        color: isDarkMode ? '#FFFFFF' : '#1e293b',
+                        fontSize: '0.9rem',
+                      }}
+                    >
+                      Quick Links
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <Link 
+                        component={RouterLink} 
+                        to="/about" 
+                        sx={{ 
+                          color: isDarkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.6),
+                          textDecoration: 'none',
+                          fontSize: '0.85rem',
+                          '&:hover': {
+                            color: isDarkMode ? '#0A84FF' : '#007AFF',
+                            textDecoration: 'underline',
+                          },
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        About Us
+                      </Link>
+                      <Link 
+                        component={RouterLink} 
+                        to="/privacy" 
+                        sx={{ 
+                          color: isDarkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.6),
+                          textDecoration: 'none',
+                          fontSize: '0.85rem',
+                          '&:hover': {
+                            color: isDarkMode ? '#0A84FF' : '#007AFF',
+                            textDecoration: 'underline',
+                          },
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        Privacy Policy
+                      </Link>
+                      <Link 
+                        component={RouterLink} 
+                        to="/terms" 
+                        sx={{ 
+                          color: isDarkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.6),
+                          textDecoration: 'none',
+                          fontSize: '0.85rem',
+                          '&:hover': {
+                            color: isDarkMode ? '#0A84FF' : '#007AFF',
+                            textDecoration: 'underline',
+                          },
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        Terms of Service
+                      </Link>
+                    </Box>
+                  </Box>
+                </Grid>
+
+                <Grid item xs={12} md={4}>
+                  <Box sx={{ textAlign: { xs: 'left', md: 'right' } }}>
+                    <Typography 
+                      variant="subtitle2" 
+                      sx={{ 
+                        fontWeight: 'bold', 
+                        mb: 2,
+                        color: isDarkMode ? '#FFFFFF' : '#1e293b',
+                        fontSize: '0.9rem',
+                      }}
+                    >
+                      Get Started
+                    </Typography>
+                    <Button
+                      variant="contained"
+                      onClick={() => navigate('/register')}
+                      sx={{
+                        background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+                        borderRadius: '25px',
+                        py: 1.2,
+                        px: 2.5,
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        textTransform: 'none',
+                        boxShadow: '0 3px 12px rgba(59, 130, 246, 0.3)',
+                        '&:hover': {
+                          transform: 'translateY(-1px)',
+                          boxShadow: '0 5px 16px rgba(59, 130, 246, 0.4)',
+                        },
+                        transition: 'all 0.3s ease',
+                      }}
+                    >
+                      Start Free Today
+                    </Button>
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        mt: 1.5,
+                        color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#000000', 0.5),
+                        fontSize: '0.8rem',
+                      }}
+                    >
+                      No credit card required
+                    </Typography>
+                  </Box>
+                </Grid>
+              </Grid>
+
+              <Box 
+                sx={{ 
+                  mt: 3, 
+                  pt: 3, 
+                  borderTop: `1px solid ${alpha(theme.palette.common.white, isDarkMode ? 0.12 : 0.15)}`,
+                  textAlign: 'center',
+                }}
+              >
+                <Typography 
+                  variant="body2" 
+                  sx={{ 
+                    color: isDarkMode ? alpha('#FFFFFF', 0.5) : alpha('#000000', 0.45),
+                    fontSize: '0.8rem',
+                  }}
+                >
+                  © {new Date().getFullYear()} Kivity - Child Activity Manager. All rights reserved.
+                </Typography>
+              </Box>
+            </Box>
+          </Container>
+        </Box>
+      </Container>
+    </Box>
+  );
+};
+
+export default LandingPage; 

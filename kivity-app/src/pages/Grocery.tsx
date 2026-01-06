@@ -1,0 +1,532 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Typography,
+  Button,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Chip,
+  Snackbar,
+  Alert,
+  useTheme,
+  useMediaQuery,
+  CircularProgress,
+  Checkbox,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemIcon,
+  ListItemSecondaryAction,
+  Divider,
+  Tooltip,
+  alpha
+} from '@mui/material';
+import {
+  Add as AddIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  ShoppingCart as ShoppingCartIcon,
+  CheckCircle as CheckCircleIcon,
+  RadioButtonUnchecked as UncheckedIcon,
+  AddShoppingCart as AddShoppingCartIcon
+} from '@mui/icons-material';
+import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import { 
+  createGroceryList, 
+  getGroceryLists, 
+  updateGroceryList, 
+  deleteGroceryList,
+  addGroceryItem,
+  updateGroceryItem,
+  deleteGroceryItem,
+  markItemPurchased,
+  markItemUnpurchased,
+  subscribeToGroceryLists
+} from '../services/groceryService';
+import { GroceryList, GroceryItem, CreateGroceryListData, CreateGroceryItemData } from '../types/grocery';
+
+const GROCERY_CATEGORIES = [
+  { value: 'produce', label: 'Produce' },
+  { value: 'dairy', label: 'Dairy' },
+  { value: 'meat', label: 'Meat' },
+  { value: 'bakery', label: 'Bakery' },
+  { value: 'frozen', label: 'Frozen' },
+  { value: 'pantry', label: 'Pantry' },
+  { value: 'beverages', label: 'Beverages' },
+  { value: 'other', label: 'Other' }
+];
+
+const Grocery: React.FC = () => {
+  const { user } = useAuth();
+  const { t } = useLanguage();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isDarkMode = theme.palette.mode === 'dark';
+
+  const [lists, setLists] = useState<GroceryList[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [listDialogOpen, setListDialogOpen] = useState(false);
+  const [itemDialogOpen, setItemDialogOpen] = useState(false);
+  const [selectedList, setSelectedList] = useState<GroceryList | null>(null);
+  const [currentList, setCurrentList] = useState<Partial<GroceryList>>({
+    name: '',
+    description: ''
+  });
+  const [currentItem, setCurrentItem] = useState<Partial<GroceryItem>>({
+    name: '',
+    quantity: '',
+    category: 'other'
+  });
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
+
+  useEffect(() => {
+    if (!user) return;
+
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        const listsData = await getGroceryLists(user.uid);
+        setLists(listsData);
+      } catch (error) {
+        console.error('Error loading data:', error);
+        setSnackbar({ open: true, message: 'Failed to load grocery lists', severity: 'error' });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+
+    // Subscribe to real-time updates
+    const unsubscribe = subscribeToGroceryLists(user.uid, (updatedLists) => {
+      setLists(updatedLists);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
+  const handleOpenListDialog = (list?: GroceryList) => {
+    if (list) {
+      setCurrentList(list);
+    } else {
+      setCurrentList({ name: '', description: '' });
+    }
+    setListDialogOpen(true);
+  };
+
+  const handleCloseListDialog = () => {
+    setListDialogOpen(false);
+    setCurrentList({ name: '', description: '' });
+  };
+
+  const handleSaveList = async () => {
+    if (!user || !currentList.name) {
+      setSnackbar({ open: true, message: 'Please enter a list name', severity: 'error' });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const listData: CreateGroceryListData = {
+        name: currentList.name,
+        description: currentList.description || '',
+        sharedWith: currentList.sharedWith || [],
+        isActive: true
+      };
+
+      if (currentList.id) {
+        await updateGroceryList(currentList.id, listData);
+        setSnackbar({ open: true, message: 'List updated successfully', severity: 'success' });
+      } else {
+        await createGroceryList(listData, user.uid);
+        setSnackbar({ open: true, message: 'List created successfully', severity: 'success' });
+      }
+
+      handleCloseListDialog();
+    } catch (error) {
+      console.error('Error saving list:', error);
+      setSnackbar({ open: true, message: 'Failed to save list', severity: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteList = async (listId: string) => {
+    if (!window.confirm('Are you sure you want to delete this list? All items will be deleted.')) return;
+
+    try {
+      setLoading(true);
+      await deleteGroceryList(listId);
+      setSnackbar({ open: true, message: 'List deleted successfully', severity: 'success' });
+    } catch (error) {
+      console.error('Error deleting list:', error);
+      setSnackbar({ open: true, message: 'Failed to delete list', severity: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenItemDialog = (list: GroceryList, item?: GroceryItem) => {
+    setSelectedList(list);
+    if (item) {
+      setCurrentItem(item);
+    } else {
+      setCurrentItem({ name: '', quantity: '', category: 'other' });
+    }
+    setItemDialogOpen(true);
+  };
+
+  const handleCloseItemDialog = () => {
+    setItemDialogOpen(false);
+    setSelectedList(null);
+    setCurrentItem({ name: '', quantity: '', category: 'other' });
+  };
+
+  const handleSaveItem = async () => {
+    if (!user || !selectedList || !currentItem.name) {
+      setSnackbar({ open: true, message: 'Please enter an item name', severity: 'error' });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const itemData: CreateGroceryItemData = {
+        name: currentItem.name,
+        quantity: currentItem.quantity || '',
+        category: currentItem.category || 'other',
+        notes: currentItem.notes || ''
+      };
+
+      if (currentItem.id) {
+        await updateGroceryItem(currentItem.id, { ...itemData, listId: selectedList.id || '' });
+        setSnackbar({ open: true, message: 'Item updated successfully', severity: 'success' });
+      } else {
+        await addGroceryItem(selectedList.id || '', itemData, user.uid);
+        setSnackbar({ open: true, message: 'Item added successfully', severity: 'success' });
+      }
+
+      handleCloseItemDialog();
+    } catch (error) {
+      console.error('Error saving item:', error);
+      setSnackbar({ open: true, message: 'Failed to save item', severity: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleItemPurchased = async (item: GroceryItem, listId: string) => {
+    if (!user) return;
+
+    try {
+      if (item.isPurchased) {
+        await markItemUnpurchased(item.id || '', listId);
+      } else {
+        await markItemPurchased(item.id || '', listId, user.uid);
+      }
+    } catch (error) {
+      console.error('Error toggling item:', error);
+      setSnackbar({ open: true, message: 'Failed to update item', severity: 'error' });
+    }
+  };
+
+  const handleDeleteItem = async (itemId: string, listId: string) => {
+    try {
+      await deleteGroceryItem(itemId, listId);
+      setSnackbar({ open: true, message: 'Item deleted successfully', severity: 'success' });
+    } catch (error) {
+      console.error('Error deleting item:', error);
+      setSnackbar({ open: true, message: 'Failed to delete item', severity: 'error' });
+    }
+  };
+
+  const getItemsByCategory = (items: GroceryItem[]) => {
+    const grouped: Record<string, GroceryItem[]> = {};
+    items.forEach(item => {
+      if (!grouped[item.category]) {
+        grouped[item.category] = [];
+      }
+      grouped[item.category].push(item);
+    });
+    return grouped;
+  };
+
+  if (loading && lists.length === 0) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700 }}>
+          Grocery Lists
+        </Typography>
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
+          onClick={() => handleOpenListDialog()}
+          sx={{ borderRadius: 2 }}
+        >
+          New List
+        </Button>
+      </Box>
+
+      <Grid container spacing={3}>
+        {lists.map((list) => {
+          const itemsByCategory = getItemsByCategory(list.items || []);
+          const purchasedCount = (list.items || []).filter(i => i.isPurchased).length;
+          const totalCount = (list.items || []).length;
+
+          return (
+            <Grid item xs={12} md={6} key={list.id}>
+              <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                <CardContent sx={{ flexGrow: 1 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                    <Box>
+                      <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
+                        {list.name}
+                      </Typography>
+                      {list.description && (
+                        <Typography variant="body2" color="text.secondary">
+                          {list.description}
+                        </Typography>
+                      )}
+                      <Chip
+                        label={`${purchasedCount}/${totalCount} items`}
+                        size="small"
+                        sx={{ mt: 1 }}
+                      />
+                    </Box>
+                    <Box>
+                      <Tooltip title="Edit List">
+                        <IconButton size="small" onClick={() => handleOpenListDialog(list)}>
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete List">
+                        <IconButton
+                          size="small"
+                          onClick={() => handleDeleteList(list.id || '')}
+                          sx={{ color: 'error.main' }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
+                  </Box>
+
+                  <Divider sx={{ my: 2 }} />
+
+                  {list.items && list.items.length > 0 ? (
+                    <Box>
+                      {Object.entries(itemsByCategory).map(([category, items]) => (
+                        <Box key={category} sx={{ mb: 2 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, textTransform: 'capitalize' }}>
+                            {GROCERY_CATEGORIES.find(c => c.value === category)?.label || category}
+                          </Typography>
+                          <List dense>
+                            {items.map((item) => (
+                              <ListItem
+                                key={item.id}
+                                sx={{
+                                  bgcolor: item.isPurchased ? alpha('#10B981', 0.05) : 'transparent',
+                                  borderRadius: 1,
+                                  mb: 0.5
+                                }}
+                              >
+                                <ListItemIcon>
+                                  <Checkbox
+                                    checked={item.isPurchased}
+                                    onChange={() => handleToggleItemPurchased(item, list.id || '')}
+                                    icon={<UncheckedIcon />}
+                                    checkedIcon={<CheckCircleIcon sx={{ color: '#10B981' }} />}
+                                  />
+                                </ListItemIcon>
+                                <ListItemText
+                                  primary={
+                                    <Typography
+                                      sx={{
+                                        textDecoration: item.isPurchased ? 'line-through' : 'none',
+                                        opacity: item.isPurchased ? 0.6 : 1
+                                      }}
+                                    >
+                                      {item.name}
+                                      {item.quantity && ` (${item.quantity})`}
+                                    </Typography>
+                                  }
+                                  secondary={item.notes}
+                                />
+                                <ListItemSecondaryAction>
+                                  <IconButton
+                                    edge="end"
+                                    size="small"
+                                    onClick={() => handleOpenItemDialog(list, item)}
+                                  >
+                                    <EditIcon fontSize="small" />
+                                  </IconButton>
+                                  <IconButton
+                                    edge="end"
+                                    size="small"
+                                    onClick={() => handleDeleteItem(item.id || '', list.id || '')}
+                                    sx={{ color: 'error.main' }}
+                                  >
+                                    <DeleteIcon fontSize="small" />
+                                  </IconButton>
+                                </ListItemSecondaryAction>
+                              </ListItem>
+                            ))}
+                          </List>
+                        </Box>
+                      ))}
+                    </Box>
+                  ) : (
+                    <Box sx={{ textAlign: 'center', py: 4 }}>
+                      <AddShoppingCartIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        No items yet
+                      </Typography>
+                    </Box>
+                  )}
+                </CardContent>
+                <Box sx={{ p: 2, pt: 0 }}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<AddIcon />}
+                    onClick={() => handleOpenItemDialog(list)}
+                  >
+                    Add Item
+                  </Button>
+                </Box>
+              </Card>
+            </Grid>
+          );
+        })}
+      </Grid>
+
+      {lists.length === 0 && (
+        <Paper sx={{ p: 4, textAlign: 'center', mt: 4 }}>
+          <ShoppingCartIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
+          <Typography variant="h6" color="text.secondary">
+            No grocery lists yet
+          </Typography>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => handleOpenListDialog()}
+            sx={{ mt: 2 }}
+          >
+            Create Your First List
+          </Button>
+        </Paper>
+      )}
+
+      {/* List Dialog */}
+      <Dialog open={listDialogOpen} onClose={handleCloseListDialog} maxWidth="sm" fullWidth>
+        <DialogTitle>{currentList.id ? 'Edit List' : 'New Grocery List'}</DialogTitle>
+        <DialogContent>
+          <TextField
+            fullWidth
+            label="List Name"
+            value={currentList.name}
+            onChange={(e) => setCurrentList({ ...currentList, name: e.target.value })}
+            margin="normal"
+            required
+          />
+          <TextField
+            fullWidth
+            label="Description (Optional)"
+            value={currentList.description || ''}
+            onChange={(e) => setCurrentList({ ...currentList, description: e.target.value })}
+            margin="normal"
+            multiline
+            rows={2}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCloseListDialog}>Cancel</Button>
+          <Button onClick={handleSaveList} variant="contained" disabled={loading}>
+            {currentList.id ? 'Update' : 'Create'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Item Dialog */}
+      <Dialog open={itemDialogOpen} onClose={handleCloseItemDialog} maxWidth="sm" fullWidth>
+        <DialogTitle>{currentItem.id ? 'Edit Item' : 'Add Item'}</DialogTitle>
+        <DialogContent>
+          <TextField
+            fullWidth
+            label="Item Name"
+            value={currentItem.name}
+            onChange={(e) => setCurrentItem({ ...currentItem, name: e.target.value })}
+            margin="normal"
+            required
+          />
+          <TextField
+            fullWidth
+            label="Quantity (Optional)"
+            value={currentItem.quantity || ''}
+            onChange={(e) => setCurrentItem({ ...currentItem, quantity: e.target.value })}
+            margin="normal"
+            placeholder="e.g., 2 lbs, 1 pack"
+          />
+          <FormControl fullWidth margin="normal">
+            <InputLabel>Category</InputLabel>
+            <Select
+              value={currentItem.category || 'other'}
+              onChange={(e) => setCurrentItem({ ...currentItem, category: e.target.value as any })}
+            >
+              {GROCERY_CATEGORIES.map(cat => (
+                <MenuItem key={cat.value} value={cat.value}>
+                  {cat.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          <TextField
+            fullWidth
+            label="Notes (Optional)"
+            value={currentItem.notes || ''}
+            onChange={(e) => setCurrentItem({ ...currentItem, notes: e.target.value })}
+            margin="normal"
+            multiline
+            rows={2}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleCloseItemDialog}>Cancel</Button>
+          <Button onClick={handleSaveItem} variant="contained" disabled={loading}>
+            {currentItem.id ? 'Update' : 'Add'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
+      </Snackbar>
+    </Box>
+  );
+};
+
+export default Grocery;

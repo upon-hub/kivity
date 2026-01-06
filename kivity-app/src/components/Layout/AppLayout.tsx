@@ -23,6 +23,14 @@ import {
   Menu,
   MenuItem,
   Tooltip,
+  BottomNavigation,
+  BottomNavigationAction,
+  Paper,
+  Fab,
+  InputBase,
+  alpha,
+  Slide,
+  Fade,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -36,6 +44,12 @@ import {
   Info as InfoIcon,
   Notifications as NotificationsIcon,
   Logout as LogoutIcon,
+  Add as AddIcon,
+  Search as SearchIcon,
+  Close as CloseIcon,
+  Assignment as AssignmentIcon,
+  CheckCircle as CheckCircleIcon,
+  ShoppingCart as ShoppingCartIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from './UserAvatar';
@@ -62,12 +76,90 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
-  // Close menu when location changes
+  // Phase 2 UX Revolution states
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [bottomNavValue, setBottomNavValue] = useState('/dashboard');
+
+  // Close menu and drawer when location changes
   useEffect(() => {
     setAnchorEl(null);
+    if (isMobile) {
+      setMobileOpen(false);
+    }
+  }, [location.pathname, isMobile]);
+
+  // Sync bottom navigation with current route
+  useEffect(() => {
+    const path = location.pathname;
+    if (path.startsWith('/dashboard')) setBottomNavValue('/dashboard');
+    else if (path.startsWith('/children')) setBottomNavValue('/children');
+    else if (path.startsWith('/activities')) setBottomNavValue('/activities');
+    else if (path.startsWith('/calendar')) setBottomNavValue('/calendar');
+    else if (path.startsWith('/co-parent-management')) setBottomNavValue('/co-parent-management');
   }, [location.pathname]);
 
+  // Search handlers
+  const handleSearchOpen = useCallback(() => {
+    setSearchOpen(true);
+  }, []);
+
+  const handleSearchClose = useCallback(() => {
+    setSearchOpen(false);
+    setSearchQuery('');
+  }, []);
+
+  const handleSearchSubmit = useCallback((e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      // Navigate to activities page with search query
+      navigate(`/activities?search=${encodeURIComponent(searchQuery.trim())}`);
+      handleSearchClose();
+    }
+  }, [searchQuery, navigate, handleSearchClose]);
+
+  // Quick add handler
+  const handleQuickAdd = useCallback(() => {
+    // Navigate to activities page with add dialog open
+    navigate('/activities?action=add');
+  }, [navigate]);
+
+  // Bottom navigation handler
+  const handleBottomNavChange = useCallback((_event: React.SyntheticEvent, newValue: string) => {
+    setBottomNavValue(newValue);
+    navigate(newValue);
+  }, [navigate]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ctrl+K or Cmd+K to open search
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+      // ESC to close search
+      if (e.key === 'Escape' && searchOpen) {
+        setSearchOpen(false);
+        setSearchQuery('');
+      }
+      // Ctrl+N or Cmd+N to quick add (when not in input)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'n' && !searchOpen) {
+        const activeElement = document.activeElement;
+        if (activeElement?.tagName !== 'INPUT' && activeElement?.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          handleQuickAdd();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [searchOpen, handleQuickAdd]);
+
   const handleDrawerToggle = useCallback(() => {
+    // Always close menu when toggling drawer
+    setAnchorEl(null);
     setMobileOpen(!mobileOpen);
   }, [mobileOpen]);
 
@@ -82,6 +174,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   const handleTabChange = useCallback((_event: React.SyntheticEvent, newPath: string) => {
     console.log('Navigating to path:', newPath);
+    // Close menu and drawer before navigation
+    setAnchorEl(null);
+    setMobileOpen(false);
     navigate(newPath);
   }, [navigate]);
 
@@ -105,40 +200,67 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   const handleNavClick = useCallback((path: string) => {
     console.log('Clicked navigation item:', path);
-    navigate(path);
-    if (isMobile) {
-      setMobileOpen(false);
-    }
-  }, [navigate, isMobile]);
+    // Immediately close drawer and menu
+    setMobileOpen(false);
+    setAnchorEl(null);
+    // Small delay to ensure drawer closes before navigation
+    setTimeout(() => {
+      navigate(path);
+    }, 50);
+  }, [navigate]);
 
   const handleOpenUserMenu = useCallback((event: React.MouseEvent<HTMLElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    // Close drawer when opening user menu
+    setMobileOpen(false);
     setAnchorEl(event.currentTarget);
   }, []);
 
   const handleCloseUserMenu = useCallback(() => {
+    // Force close menu and clear all states
     setAnchorEl(null);
+    setMobileOpen(false);
   }, []);
 
   const handleProfileClick = useCallback(() => {
+    // Force close menu immediately
     setAnchorEl(null);
-    navigate('/profile');
+    setMobileOpen(false);
+    // Add delay to ensure menu closes before navigation
+    setTimeout(() => {
+      navigate('/profile');
+    }, 100);
   }, [navigate]);
 
   const handleSettingsClick = useCallback(() => {
+    // Force close menu immediately
     setAnchorEl(null);
-    navigate('/settings');
+    setMobileOpen(false);
+    // Add delay to ensure menu closes before navigation
+    setTimeout(() => {
+      navigate('/settings');
+    }, 100);
   }, [navigate]);
 
   const handleAboutClick = useCallback(() => {
+    // Force close menu immediately
     setAnchorEl(null);
-    navigate('/about');
+    setMobileOpen(false);
+    // Add delay to ensure menu closes before navigation
+    setTimeout(() => {
+      navigate('/about');
+    }, 100);
   }, [navigate]);
 
   const handleLogoutClick = useCallback(() => {
+    // Force close menu immediately
     setAnchorEl(null);
-    handleLogout();
+    setMobileOpen(false);
+    // Add small delay before logout
+    setTimeout(() => {
+      handleLogout();
+    }, 100);
   }, [handleLogout]);
 
   const navigationItems = [
@@ -146,6 +268,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     { text: t('nav.children'), icon: <ChildCareIcon />, path: '/children' },
     { text: t('nav.activities'), icon: <SportsIcon />, path: '/activities' },
     { text: t('nav.calendar'), icon: <CalendarIcon />, path: '/calendar' },
+    { text: 'Chores', icon: <AssignmentIcon />, path: '/chores' },
+    { text: 'Tasks', icon: <CheckCircleIcon />, path: '/tasks' },
+    { text: 'Grocery', icon: <ShoppingCartIcon />, path: '/grocery' },
     { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
     { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
   ];
@@ -237,12 +362,28 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           
           {/* User profile and settings section */}
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
+            {/* Global Search Button */}
+            <Tooltip title="Search activities (Ctrl+K)">
+              <IconButton
+                onClick={handleSearchOpen}
+                sx={{
+                  color: theme.palette.text.secondary,
+                  '&:hover': {
+                    color: theme.palette.primary.main,
+                    backgroundColor: alpha(theme.palette.primary.main, 0.1),
+                  }
+                }}
+              >
+                <SearchIcon />
+              </IconButton>
+            </Tooltip>
+
             <Tooltip title="Toggle Dark/Light Mode">
               <ThemeToggle />
             </Tooltip>
-            
+
             <LanguageToggle />
-            
+
             <Tooltip title="Account settings">
               <IconButton onClick={handleOpenUserMenu} sx={{ p: 0, ml: 1 }}>
                 <Avatar alt={user?.displayName || 'User'} src={userProfile?.photoURL || user?.photoURL || ''}>
@@ -267,6 +408,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             }}
             open={Boolean(anchorEl)}
             onClose={handleCloseUserMenu}
+            transitionDuration={200}
             slotProps={{
               paper: {
                 elevation: 3,
@@ -294,6 +436,12 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                   },
                 },
               },
+            }}
+            BackdropProps={{
+              sx: {
+                backgroundColor: 'transparent',
+              },
+              onClick: handleCloseUserMenu,
             }}
           >
             <MenuItem onClick={handleProfileClick}>
@@ -340,21 +488,24 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           onClose={handleDrawerToggle}
           ModalProps={{
             keepMounted: true, // Better open performance on mobile.
+            // Properly clear backdrop on close
+            BackdropProps: {
+              sx: {
+                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+              },
+            },
+            // Force backdrop to unmount when drawer closes
+            onBackdropClick: handleDrawerToggle,
           }}
+          transitionDuration={300}
           sx={{
             display: { xs: 'block', md: 'none' },
             '& .MuiDrawer-paper': {
               boxSizing: 'border-box',
               width: drawerWidth,
-              // Ensure no backdrop blur on mobile drawer
               backdropFilter: 'none',
               WebkitBackdropFilter: 'none',
             },
-            // Remove backdrop blur from modal
-            '& .MuiModal-backdrop': {
-              backdropFilter: 'none',
-              WebkitBackdropFilter: 'none',
-            }
           }}
         >
           {drawer}
@@ -392,7 +543,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             p: 1,
             mt: '56px',
             width: '100%',
-            ml: 0
+            ml: 0,
+            pb: '80px', // Extra padding for bottom navigation + FAB
           })
         }}
       >
@@ -400,6 +552,172 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         {children}
       </Box>
       <Footer />
+
+      {/* Global Search Overlay */}
+      <Fade in={searchOpen}>
+        <Box
+          sx={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: alpha(theme.palette.background.default, 0.95),
+            zIndex: theme.zIndex.modal + 1,
+            display: searchOpen ? 'flex' : 'none',
+            flexDirection: 'column',
+            alignItems: 'center',
+            pt: { xs: 8, sm: 10 },
+          }}
+          onClick={handleSearchClose}
+        >
+          <Paper
+            component="form"
+            onSubmit={handleSearchSubmit}
+            onClick={(e) => e.stopPropagation()}
+            sx={{
+              p: '4px 8px',
+              display: 'flex',
+              alignItems: 'center',
+              width: { xs: '90%', sm: '600px', md: '700px' },
+              borderRadius: '16px',
+              boxShadow: theme.shadows[8],
+              backgroundColor: theme.palette.background.paper,
+            }}
+          >
+            <SearchIcon sx={{ color: theme.palette.text.secondary, ml: 1 }} />
+            <InputBase
+              sx={{
+                ml: 2,
+                flex: 1,
+                fontSize: { xs: '1rem', sm: '1.2rem' },
+                '& input': {
+                  padding: '12px 0',
+                }
+              }}
+              placeholder="Search activities... (e.g., 'soccer next week', 'Emma's dance')"
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Typography
+              variant="caption"
+              sx={{
+                px: 1,
+                py: 0.5,
+                borderRadius: 1,
+                backgroundColor: alpha(theme.palette.text.secondary, 0.1),
+                color: theme.palette.text.secondary,
+                display: { xs: 'none', sm: 'block' },
+                mr: 1,
+              }}
+            >
+              ESC to close
+            </Typography>
+            <IconButton onClick={handleSearchClose} size="small">
+              <CloseIcon />
+            </IconButton>
+          </Paper>
+          <Typography
+            variant="body2"
+            sx={{
+              mt: 2,
+              color: theme.palette.text.secondary,
+              textAlign: 'center',
+            }}
+          >
+            Press Enter to search or ESC to close
+          </Typography>
+        </Box>
+      </Fade>
+
+      {/* Mobile Bottom Navigation Bar */}
+      {isSmallScreen && (
+        <Paper
+          sx={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: theme.zIndex.appBar,
+            borderTop: `1px solid ${theme.palette.divider}`,
+            backgroundColor: theme.palette.background.paper,
+            pb: 'env(safe-area-inset-bottom)',
+          }}
+          elevation={8}
+        >
+          <BottomNavigation
+            value={bottomNavValue}
+            onChange={handleBottomNavChange}
+            showLabels
+            sx={{
+              height: 56,
+              '& .MuiBottomNavigationAction-root': {
+                minWidth: 'auto',
+                padding: '6px 0',
+                color: theme.palette.text.secondary,
+                '&.Mui-selected': {
+                  color: theme.palette.primary.main,
+                },
+              },
+              '& .MuiBottomNavigationAction-label': {
+                fontSize: '0.65rem',
+                '&.Mui-selected': {
+                  fontSize: '0.7rem',
+                },
+              },
+            }}
+          >
+            <BottomNavigationAction
+              label={t('nav.dashboard')}
+              value="/dashboard"
+              icon={<DashboardIcon />}
+            />
+            <BottomNavigationAction
+              label={t('nav.children')}
+              value="/children"
+              icon={<ChildCareIcon />}
+            />
+            <BottomNavigationAction
+              label={t('nav.activities')}
+              value="/activities"
+              icon={<SportsIcon />}
+            />
+            <BottomNavigationAction
+              label={t('nav.calendar')}
+              value="/calendar"
+              icon={<CalendarIcon />}
+            />
+            <BottomNavigationAction
+              label={t('nav.coparents')}
+              value="/co-parent-management"
+              icon={<PersonIcon />}
+            />
+          </BottomNavigation>
+        </Paper>
+      )}
+
+      {/* Floating Action Button for Quick Add */}
+      {isSmallScreen && (
+        <Fab
+          color="primary"
+          aria-label="quick add activity"
+          onClick={handleQuickAdd}
+          sx={{
+            position: 'fixed',
+            bottom: { xs: 72, sm: 80 }, // Above bottom nav
+            right: 16,
+            zIndex: theme.zIndex.speedDial,
+            boxShadow: theme.shadows[6],
+            '&:hover': {
+              transform: 'scale(1.1)',
+            },
+            transition: 'transform 0.2s ease-in-out',
+          }}
+        >
+          <AddIcon />
+        </Fab>
+      )}
     </Box>
   );
 };

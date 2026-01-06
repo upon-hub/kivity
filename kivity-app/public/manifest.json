@@ -17,7 +17,7 @@
     }
   ],
   "start_url": "/",
-  "display": "standalone",
+  "display": "browser",
   "theme_color": "#06B6D4",
   "background_color": "#ffffff",
   "orientation": "portrait-primary",

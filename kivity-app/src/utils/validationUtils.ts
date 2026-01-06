@@ -265,7 +265,7 @@ export const validateRecurrence = (recurrence: any): ValidationResult => {
   const pattern = validPatterns.includes(recurrence.pattern) ? recurrence.pattern : 'weekly';
 
   const days = Array.isArray(recurrence.days)
-    ? recurrence.days.filter(day => typeof day === 'string' && day.trim() !== '')
+    ? recurrence.days.filter((day: any) => typeof day === 'string' && day.trim() !== '')
     : [];
 
   const interval = typeof recurrence.interval === 'number' && recurrence.interval > 0

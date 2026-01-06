@@ -11,7 +11,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 2000,
       launchAutoHide: true,
-      backgroundColor: "#1890FF",
+      backgroundColor: "#06B6D4",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
       showSpinner: false,
@@ -20,14 +20,14 @@ const config: CapacitorConfig = {
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#1890FF'
+      backgroundColor: '#06B6D4'
     },
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"]
     },
     LocalNotifications: {
       smallIcon: "ic_stat_icon_config_sample",
-      iconColor: "#1890FF"
+      iconColor: "#06B6D4"
     },
     Keyboard: {
       resize: 'body',

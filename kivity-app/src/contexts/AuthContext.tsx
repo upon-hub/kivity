@@ -32,7 +32,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<UserCredential>;
   updateUserDisplayName: (displayName: string) => Promise<void>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
-  updateUserProfile: (data: {firstName?: string, lastName?: string}) => Promise<void>;
+  updateUserProfile: (data: {firstName?: string, lastName?: string, photoURL?: string}) => Promise<void>;
   refreshUserData: () => Promise<void>;
   signup: (email: string, password: string, displayName: string) => Promise<UserCredential>;
   isAuthenticated: boolean;
@@ -324,8 +324,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
   
-  // Update user profile data (first name, last name)
-  const updateUserProfile = async (data: {firstName?: string, lastName?: string}) => {
+  // Update user profile data (first name, last name, photo URL)
+  const updateUserProfile = async (data: {firstName?: string, lastName?: string, photoURL?: string}) => {
     try {
       if (authState.user) {
         // Check if profile exists
@@ -335,12 +335,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             firstName: data.firstName || '',
             lastName: data.lastName || '',
             email: authState.user.email || '',
-            photoURL: authState.user.photoURL || '',
+            photoURL: data.photoURL !== undefined ? data.photoURL : (authState.user.photoURL || ''),
             createdAt: new Date().toISOString(),
           });
         } else {
           // Update existing Firestore profile
           await updateUserData(authState.user.uid, data);
+        }
+
+        // Update Firebase Auth profile if photoURL is provided
+        if (data.photoURL !== undefined && authState.user) {
+          await updateProfile(authState.user, { photoURL: data.photoURL });
         }
         
         // Update display name in Firebase Auth

@@ -12,6 +12,7 @@ export interface UserProfile {
   displayName?: string;
   photoURL?: string;
   isPremium?: boolean;
+  premiumUpgradeDate?: any; // Firebase Timestamp
   isAdmin?: boolean;     // System administrator role
   isSiteAdmin?: boolean; // Site administrator role (highest level)
   createdAt?: string;

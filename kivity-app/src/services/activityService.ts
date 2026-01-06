@@ -1,21 +1,22 @@
-import { 
-  db, 
-  collection, 
-  doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  getDocs, 
-  getDoc, 
-  query, 
-  where, 
-  orderBy, 
+import {
+  db,
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  getDocs,
+  getDoc,
+  query,
+  where,
+  orderBy,
   limit
 } from '../config/firebase';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 import { QueryDocumentSnapshot } from 'firebase/firestore';
 import { getUserProfile } from '../services/userService';
 import { getSharedChildren } from '../services/coParentService';
+import { logger } from '../utils/logger';
 
 const COLLECTION_NAME = 'activities';
 
@@ -24,7 +25,7 @@ const COLLECTION_NAME = 'activities';
  */
 const docToActivity = (doc: any): Activity => {
   const data = doc.data();
-  console.log('Raw activity data from Firestore:', data);
+  logger.debug('Raw activity data from Firestore', { docId: doc.id, data });
 
   // Sanitize and validate data from Firestore
   const title = typeof data?.title === 'string' ? data.title.trim() : '';
@@ -40,7 +41,7 @@ const docToActivity = (doc: any): Activity => {
 
   // Sanitize children array
   const children = Array.isArray(data?.children)
-    ? data.children.filter(id => typeof id === 'string' && id.trim() !== '')
+    ? data.children.filter((id: any) => typeof id === 'string' && id.trim() !== '')
     : [];
 
   // Sanitize status
@@ -61,14 +62,14 @@ const docToActivity = (doc: any): Activity => {
       recurrence = {
         pattern: data.recurrence.pattern,
         days: Array.isArray(data.recurrence.days)
-          ? data.recurrence.days.filter(day => typeof day === 'string')
+          ? data.recurrence.days.filter((day: any) => typeof day === 'string')
           : [],
         interval: typeof data.recurrence.interval === 'number' && data.recurrence.interval > 0
           ? data.recurrence.interval : 1,
         endDate: typeof data.recurrence.endDate === 'string' ? data.recurrence.endDate.trim() : ''
       };
     }
-    console.log('Processed recurrence data from Firestore:', recurrence);
+    logger.debug('Processed recurrence data from Firestore', { recurrence });
   }
 
   return {
@@ -132,7 +133,7 @@ const sanitizeActivityData = (activityData: CreateActivityData, userId: string):
 
   // Sanitize children array
   const children = Array.isArray(activityData.children)
-    ? activityData.children.filter(id => typeof id === 'string' && id.trim() !== '')
+    ? activityData.children.filter((id: any) => typeof id === 'string' && id.trim() !== '')
     : [];
 
   if (children.length === 0) {
@@ -154,7 +155,7 @@ const sanitizeActivityData = (activityData: CreateActivityData, userId: string):
     if (validPatterns.includes(rec.pattern)) {
       recurrence = {
         pattern: rec.pattern,
-        days: Array.isArray(rec.days) ? rec.days.filter(day => typeof day === 'string') : [],
+        days: Array.isArray(rec.days) ? rec.days.filter((day: any) => typeof day === 'string') : [],
         interval: typeof rec.interval === 'number' && rec.interval > 0 ? rec.interval : 1,
         endDate: typeof rec.endDate === 'string' ? rec.endDate.trim() : ''
       };
@@ -185,8 +186,7 @@ const sanitizeActivityData = (activityData: CreateActivityData, userId: string):
  * Create a new activity
  */
 export const createActivity = async (activityData: CreateActivityData, userId: string): Promise<Activity> => {
-  console.log('Creating activity with data:', activityData);
-  console.log('Creating activity for userId:', userId);
+  logger.debug('Creating activity', { activityData, userId });
 
   try {
     // Validate user ID
@@ -220,12 +220,12 @@ export const createActivity = async (activityData: CreateActivityData, userId: s
       createdAt: now,
       updatedAt: now
     };
-    
-    console.log('Data being saved to Firestore:', dataToSave);
-    
+
+    logger.debug('Saving activity to Firestore', { dataToSave });
+
     const activityRef = await addDoc(collection(db, 'activities'), dataToSave);
-    
-    console.log('Activity created successfully with ID:', activityRef.id);
+
+    logger.debug('Activity created successfully', { activityId: activityRef.id });
     
     // Return a properly shaped Activity object with all required fields
     const newActivity: Activity = {
@@ -252,12 +252,11 @@ export const createActivity = async (activityData: CreateActivityData, userId: s
 
     return newActivity;
   } catch (error: any) {
-    console.error('Error creating activity:', error);
-    
+    logger.error('Error creating activity', error);
+
     // Provide more detailed error information
     if (error?.code) {
-      console.error('Firebase error code:', error.code);
-      console.error('Firebase error message:', error.message);
+      logger.error('Firebase error details', error, { code: error.code, message: error.message });
       
       if (error.code === 'permission-denied') {
         throw new Error('Permission denied: You do not have access to create activities. Please check your login status.');
@@ -278,17 +277,17 @@ export const createActivity = async (activityData: CreateActivityData, userId: s
  */
 export const getActivities = async (userId: string): Promise<Activity[]> => {
   try {
-    console.log('Getting activities for userId:', userId);
+    logger.debug('Getting activities for user', { userId });
     // Use the imported collection function
     const activitiesRef = collection(db, COLLECTION_NAME);
     const q = query(activitiesRef, where("parentId", "==", userId));
     const querySnapshot = await getDocs(q);
-    console.log('Query snapshot received, docs count:', querySnapshot.docs.length);
+    logger.debug('Query snapshot received', { docsCount: querySnapshot.docs.length, userId });
     const activities = querySnapshot.docs.map(docToActivity);
-    console.log('Activities count:', activities.length);
+    logger.debug('Activities fetched', { count: activities.length, userId });
     return activities;
   } catch (error) {
-    console.error('Error getting activities:', error);
+    logger.error('Error getting activities', error, { userId });
     return [];
   }
 };
@@ -298,21 +297,21 @@ export const getActivities = async (userId: string): Promise<Activity[]> => {
  */
 export const getActivitiesByChild = async (childId: string): Promise<Activity[]> => {
   try {
-    console.log(`[getActivitiesByChild] Getting activities for childId: ${childId}`);
+    logger.debug('Getting activities for child', { childId });
     const activitiesRef = collection(db, COLLECTION_NAME);
-    
+
     // Query for activities where childId is the direct ID
     const qDirect = query(activitiesRef, where("childId", "==", childId));
     const directSnapshot = await getDocs(qDirect);
-    console.log(`[getActivitiesByChild] Found ${directSnapshot.docs.length} activities where childId is direct for ${childId}`);
+    logger.debug('Found direct activities for child', { childId, count: directSnapshot.docs.length });
     const directActivities = directSnapshot.docs.map(docToActivity);
-    
+
     // Query for activities where childId is in the 'children' array
     const qMulti = query(activitiesRef, where("children", "array-contains", childId));
     const multiSnapshot = await getDocs(qMulti);
-    console.log(`[getActivitiesByChild] Found ${multiSnapshot.docs.length} activities where ${childId} is in children array`);
+    logger.debug('Found multi-child activities', { childId, count: multiSnapshot.docs.length });
     const multiActivities = multiSnapshot.docs.map(docToActivity);
-    
+
     const allActivitiesMap = new Map<string, Activity>();
     directActivities.forEach(act => allActivitiesMap.set(act.id, act));
     multiActivities.forEach(act => {
@@ -320,12 +319,16 @@ export const getActivitiesByChild = async (childId: string): Promise<Activity[]>
         allActivitiesMap.set(act.id, act);
       }
     });
-    
+
     const combinedActivities = Array.from(allActivitiesMap.values());
-    console.log(`[getActivitiesByChild] Total unique activities for child ${childId}: ${combinedActivities.length}. Activities:`, JSON.stringify(combinedActivities.map(a => ({id: a.id, title: a.title, parentId: a.parentId, childId: a.childId, children: a.children})), null, 2));
+    logger.debug('Total unique activities for child', {
+      childId,
+      totalCount: combinedActivities.length,
+      activities: combinedActivities.map(a => ({ id: a.id, title: a.title, parentId: a.parentId }))
+    });
     return combinedActivities;
   } catch (error) {
-    console.error(`[getActivitiesByChild] Error getting activities by child ${childId}:`, error);
+    logger.error('Error getting activities by child', error, { childId });
     return [];
   }
 };
@@ -344,7 +347,7 @@ export const getActivity = async (id: string): Promise<Activity | null> => {
     
     return null;
   } catch (error) {
-    console.error('Error getting activity:', error);
+    logger.error('Error getting activity', error, { activityId: id });
     return null;
   }
 };
@@ -353,23 +356,26 @@ export const getActivity = async (id: string): Promise<Activity | null> => {
  * Update a activity
  */
 export const updateActivity = async (activityId: string, activityData: UpdateActivityData): Promise<Activity> => {
-  console.log('Updating activity with ID:', activityId, 'Data:', JSON.stringify(activityData, null, 2));
-  
+  logger.debug('Updating activity', { activityId, activityData });
+
   try {
     // Create a clean copy of the data to update
     let dataToUpdate: any = JSON.parse(JSON.stringify(activityData));
-    
+
     // Handle recurrence data to ensure endDate is properly preserved
     if (dataToUpdate.isRecurring && dataToUpdate.recurrence) {
-      console.log('Processing recurrence data for Firestore update:', typeof dataToUpdate.recurrence, dataToUpdate.recurrence);
-      
+      logger.debug('Processing recurrence data for Firestore update', {
+        type: typeof dataToUpdate.recurrence,
+        recurrence: dataToUpdate.recurrence
+      });
+
       // Ensure we have a proper recurrence object
       if (typeof dataToUpdate.recurrence === 'string') {
         try {
           dataToUpdate.recurrence = JSON.parse(dataToUpdate.recurrence);
-          console.log('Successfully parsed recurrence from string:', dataToUpdate.recurrence);
+          logger.debug('Successfully parsed recurrence from string', { recurrence: dataToUpdate.recurrence });
         } catch (e) {
-          console.error('Error parsing recurrence JSON:', e);
+          logger.error('Error parsing recurrence JSON', e);
           // Create a default recurrence object if parsing fails
           dataToUpdate.recurrence = {
             pattern: 'weekly',
@@ -391,23 +397,25 @@ export const updateActivity = async (activityId: string, activityData: UpdateAct
       } else {
         // Make sure endDate exists in the recurrence object
         if (!('endDate' in dataToUpdate.recurrence)) {
-          console.log('Adding missing endDate field to recurrence object');
+          logger.debug('Adding missing endDate field to recurrence object');
           dataToUpdate.recurrence.endDate = '';
         } else if (dataToUpdate.recurrence.endDate === null || dataToUpdate.recurrence.endDate === undefined) {
-          console.log('Replacing null/undefined endDate with empty string');
+          logger.debug('Replacing null/undefined endDate with empty string');
           dataToUpdate.recurrence.endDate = '';
         } else if (typeof dataToUpdate.recurrence.endDate !== 'string') {
-          console.warn('Converting non-string endDate to string:', dataToUpdate.recurrence.endDate);
+          logger.warn('Converting non-string endDate to string', { endDate: dataToUpdate.recurrence.endDate });
           dataToUpdate.recurrence.endDate = String(dataToUpdate.recurrence.endDate);
         }
       }
-      
-      console.log('Final recurrence object for Firestore:', dataToUpdate.recurrence);
-      console.log('endDate present in recurrence?', 'endDate' in dataToUpdate.recurrence);
-      console.log('endDate value:', dataToUpdate.recurrence.endDate);
+
+      logger.debug('Final recurrence object for Firestore', {
+        recurrence: dataToUpdate.recurrence,
+        hasEndDate: 'endDate' in dataToUpdate.recurrence,
+        endDateValue: dataToUpdate.recurrence.endDate
+      });
     }
-    
-    console.log('Final data structure being sent to Firestore:', JSON.stringify(dataToUpdate, null, 2));
+
+    logger.debug('Final data structure being sent to Firestore', { dataToUpdate });
     
     // Update the document in Firestore
     const activityRef = doc(db, 'activities', activityId);
@@ -415,8 +423,8 @@ export const updateActivity = async (activityId: string, activityData: UpdateAct
       ...dataToUpdate,
       updatedAt: new Date().toISOString()
     });
-    
-    console.log('Activity updated successfully in Firestore');
+
+    logger.debug('Activity updated successfully in Firestore', { activityId });
     
     // Get the current activity to ensure we return a properly shaped object
     const activityDoc = await getDoc(activityRef);
@@ -457,7 +465,7 @@ export const updateActivity = async (activityId: string, activityData: UpdateAct
       notes: dataToUpdate.notes || ''
     };
   } catch (error) {
-    console.error('Error updating activity:', error);
+    logger.error('Error updating activity', error, { activityId });
     throw error;
   }
 };
@@ -501,8 +509,8 @@ export const deleteActivityById = async (id: string): Promise<void> => {
 // Helper to convert Firestore document to Activity
 const convertDocToActivity = (doc: QueryDocumentSnapshot): Activity => {
   const data = doc.data();
-  console.log('Converting doc to activity:', doc.id, data);
-  
+  logger.debug('Converting doc to activity', { docId: doc.id, data });
+
   // Process recurrence data more carefully if it exists
   let recurrence = null;
   if (data.isRecurring && data.recurrence) {
@@ -513,7 +521,7 @@ const convertDocToActivity = (doc: QueryDocumentSnapshot): Activity => {
       interval: data.recurrence?.interval || 1,
       endDate: data.recurrence?.endDate || '' // Keep endDate exactly as stored
     };
-    console.log('Processed recurrence data in convertDocToActivity:', recurrence);
+    logger.debug('Processed recurrence data in convertDocToActivity', { recurrence });
   }
   
   return {
@@ -544,32 +552,36 @@ const convertDocToActivity = (doc: QueryDocumentSnapshot): Activity => {
  */
 export const getAllAccessibleActivities = async (userId: string): Promise<Activity[]> => {
   try {
-    console.log(`[getAllAccessibleActivities] Getting all accessible activities for userId: ${userId}`);
-    
+    logger.debug('Getting all accessible activities for user', { userId });
+
     // 1. Get user's own activities (where parentId is userId)
     const userActivities = await getActivities(userId); // getActivities already logs sufficiently
-    console.log(`[getAllAccessibleActivities] User's own activities (parentId === ${userId}): ${userActivities.length}`, JSON.stringify(userActivities.map(a=> ({id: a.id, title: a.title})), null, 2));
-    
+    logger.debug('User\'s own activities fetched', {
+      userId,
+      count: userActivities.length,
+      activities: userActivities.map(a => ({ id: a.id, title: a.title }))
+    });
+
     const userProfile = await getUserProfile(userId);
     if (!userProfile) {
-      console.log(`[getAllAccessibleActivities] No user profile found for ${userId}, returning only own activities.`);
+      logger.debug('No user profile found, returning only own activities', { userId });
       return userActivities;
     }
-    console.log(`[getAllAccessibleActivities] User profile for ${userId}:`, JSON.stringify(userProfile, null, 2));
+    logger.debug('User profile fetched', { userId, userProfile });
 
     // General co-parent logic
     if (!userProfile.coParents || userProfile.coParents.length === 0) {
-      console.log(`[getAllAccessibleActivities] No coParents found for ${userProfile.email}. Returning only own activities.`);
+      logger.debug('No coParents found, returning only own activities', { email: userProfile.email });
       return userActivities;
     }
-    console.log(`[getAllAccessibleActivities] Processing ${userProfile.coParents.length} coParent entries for ${userProfile.email}.`);
+    logger.debug('Processing coParent entries', { email: userProfile.email, coParentCount: userProfile.coParents.length });
 
     let allSharedActivities: Activity[] = [];
     for (const coParent of userProfile.coParents) {
       if (coParent.sharedChildren && coParent.sharedChildren.length > 0) {
-        console.log(`[getAllAccessibleActivities] CoParent ${coParent.email} shares children:`, coParent.sharedChildren);
+        logger.debug('CoParent shares children', { coParentEmail: coParent.email, sharedChildren: coParent.sharedChildren });
         for (const childId of coParent.sharedChildren) {
-          console.log(`[getAllAccessibleActivities] Fetching activities for shared child ID: ${childId} (shared via ${coParent.email})`);
+          logger.debug('Fetching activities for shared child', { childId, sharedVia: coParent.email });
           const childActivities = await getActivitiesByChild(childId);
           
           // Mark activities as shared if they're not owned by the current user
@@ -588,10 +600,10 @@ export const getAllAccessibleActivities = async (userId: string): Promise<Activi
           allSharedActivities = allSharedActivities.concat(markedActivities);
         }
       } else {
-        console.log(`[getAllAccessibleActivities] CoParent ${coParent.email} has no shared children listed.`);
+        logger.debug('CoParent has no shared children listed', { coParentEmail: coParent.email });
       }
     }
-    console.log(`[getAllAccessibleActivities] Total activities fetched from all shared children: ${allSharedActivities.length}`);
+    logger.debug('Total activities fetched from all shared children', { count: allSharedActivities.length });
 
     const finalActivities = [...userActivities];
     allSharedActivities.forEach(sharedAct => {
@@ -600,11 +612,20 @@ export const getAllAccessibleActivities = async (userId: string): Promise<Activi
       }
     });
 
-    console.log(`[getAllAccessibleActivities] Total accessible activities for ${userProfile.email}: ${finalActivities.length} (Own: ${userActivities.length}, Shared: ${allSharedActivities.length - userActivities.filter(ua => allSharedActivities.some(sa => sa.id === ua.id)).length} unique shared). Returning.`);
-    console.log(`[getAllAccessibleActivities] Final list for ${userProfile.email}:`, JSON.stringify(finalActivities.map(a => ({id: a.id, title: a.title, parentId: a.parentId, isShared: a.isShared, sharedBy: a.sharedBy})), null, 2));
+    const uniqueSharedCount = allSharedActivities.length - userActivities.filter(ua => allSharedActivities.some(sa => sa.id === ua.id)).length;
+    logger.debug('Total accessible activities', {
+      email: userProfile.email,
+      totalCount: finalActivities.length,
+      ownCount: userActivities.length,
+      uniqueSharedCount
+    });
+    logger.debug('Final accessible activities list', {
+      email: userProfile.email,
+      activities: finalActivities.map(a => ({ id: a.id, title: a.title, parentId: a.parentId, isShared: a.isShared, sharedBy: a.sharedBy }))
+    });
     return finalActivities;
   } catch (error) {
-    console.error('[getAllAccessibleActivities] Error:', error);
+    logger.error('Error getting all accessible activities', error, { userId });
     return [];
   }
 }; 

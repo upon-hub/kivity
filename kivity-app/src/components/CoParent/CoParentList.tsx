@@ -198,9 +198,16 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
 
   return (
     <Box sx={{ width: '100%' }}>
-      <Paper elevation={2} sx={{ p: 2 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h6">
+      <Paper elevation={2} sx={{ p: { xs: 1.5, sm: 2 } }}>
+        <Box sx={{
+          display: 'flex',
+          flexDirection: { xs: 'row', sm: 'row' },
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          mb: 2,
+          gap: 1
+        }}>
+          <Typography variant={isMobile ? "subtitle1" : "h6"} sx={{ fontWeight: 'bold' }}>
             {t('coparent.list.title')}
           </Typography>
 
@@ -210,7 +217,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
               onClick={handleRefresh}
               disabled={loading}
               title={t('coparent.list.refreshButton')}
-              sx={{ mr: 1 }}
+              size={isMobile ? 'small' : 'medium'}
             >
               <RefreshIcon />
             </IconButton>
@@ -223,12 +230,16 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
               <ListItem
                 key={coParent.userId}
                 secondaryAction={
-                  <Box>
+                  <Box sx={{
+                    display: 'flex',
+                    gap: { xs: 0.5, sm: 1 },
+                    flexWrap: 'nowrap'
+                  }}>
                     <IconButton
                       edge="end"
                       aria-label="edit"
                       onClick={() => openEdit(coParent)}
-                      sx={{ mr: 1 }}
+                      size={isMobile ? 'small' : 'medium'}
                     >
                       <EditIcon />
                     </IconButton>
@@ -236,16 +247,21 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                       edge="end"
                       aria-label="delete"
                       onClick={() => openDelete(coParent)}
+                      size={isMobile ? 'small' : 'medium'}
                     >
                       <DeleteIcon />
                     </IconButton>
                   </Box>
                 }
-                sx={{ 
-                  mb: 1, 
+                sx={{
+                  mb: 1,
                   bgcolor: 'background.paper',
                   borderRadius: 1,
-                  boxShadow: 1
+                  boxShadow: 1,
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'flex-start', sm: 'center' },
+                  py: { xs: 1.5, sm: 1 },
+                  px: { xs: 1.5, sm: 2 }
                 }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
@@ -340,13 +356,24 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
             )}
           </Box>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseEdit}>{t('coparent.list.cancelButton')}</Button>
+        <DialogActions sx={{
+          flexDirection: { xs: 'column-reverse', sm: 'row' },
+          gap: { xs: 1, sm: 0 },
+          px: { xs: 2, sm: 3 },
+          pb: { xs: 2, sm: 2 }
+        }}>
+          <Button
+            onClick={handleCloseEdit}
+            fullWidth={isMobile}
+          >
+            {t('coparent.list.cancelButton')}
+          </Button>
           <Button
             onClick={handleEditSharedChildren}
             color="primary"
             variant="contained"
             disabled={loading}
+            fullWidth={isMobile}
           >
             {t('coparent.list.saveButton')}
           </Button>
@@ -361,13 +388,24 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
             {`${t('coparent.list.removeConfirm')} ${selectedCoParent?.name}?`}
           </DialogContentText>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseDelete}>{t('coparent.list.cancelButton')}</Button>
+        <DialogActions sx={{
+          flexDirection: { xs: 'column-reverse', sm: 'row' },
+          gap: { xs: 1, sm: 0 },
+          px: { xs: 2, sm: 3 },
+          pb: { xs: 2, sm: 2 }
+        }}>
+          <Button
+            onClick={handleCloseDelete}
+            fullWidth={isMobile}
+          >
+            {t('coparent.list.cancelButton')}
+          </Button>
           <Button
             onClick={handleRemoveCoParent}
             color="error"
             variant="contained"
             disabled={loading}
+            fullWidth={isMobile}
           >
             {t('coparent.list.removeButton')}
           </Button>

@@ -470,6 +470,160 @@ Created by Kivity App
 
     return results;
   }
+
+  /**
+   * Generate ICS (iCalendar) content for mobile calendar import
+   */
+  generateICSContent(activities: Activity[], children: Child[]): string {
+    const formatICSDate = (date: Date): string => {
+      return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    };
+    
+    const icsLines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Kivity App//Family Activity Manager//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:Kivity Family Activities',
+      'X-WR-CALDESC:Family activities and schedules from Kivity App'
+    ];
+    
+    activities.forEach(activity => {
+      const child = children.find(c => c.id === activity.childId);
+      if (!child) return;
+      
+      const startDateTime = new Date(`${activity.date}T${activity.startTime}`);
+      const endDateTime = new Date(`${activity.date}T${activity.endTime}`);
+      const createdAt = new Date();
+      
+      icsLines.push(...[
+        'BEGIN:VEVENT',
+        `UID:kivity-${activity.id}@kivity.app`,
+        `DTSTART:${formatICSDate(startDateTime)}`,
+        `DTEND:${formatICSDate(endDateTime)}`,
+        `DTSTAMP:${formatICSDate(createdAt)}`,
+        `SUMMARY:${activity.title} - ${child.name}`,
+        `DESCRIPTION:Child: ${child.name}${activity.location ? `\nLocation: ${activity.location}` : ''}${activity.notes ? `\nNotes: ${activity.notes}` : ''}\n\nCreated by Kivity App - https://kivity.app`,
+        activity.location ? `LOCATION:${activity.location}` : '',
+        `CATEGORIES:${child.name},Children Activities,Kivity`,
+        'STATUS:CONFIRMED',
+        'TRANSP:OPAQUE',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT30M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Reminder: Activity starts in 30 minutes',
+        'END:VALARM',
+        'END:VEVENT'
+      ].filter(line => line.length > 0));
+    });
+    
+    icsLines.push('END:VCALENDAR');
+    return icsLines.join('\r\n');
+  }
+
+  /**
+   * Download ICS file for mobile import
+   */
+  downloadICSFile(activities: Activity[], children: Child[], filename: string = 'kivity_activities.ics'): void {
+    const icsContent = this.generateICSContent(activities, children);
+    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  /**
+   * Create mobile-friendly share URLs for popular calendar apps
+   */
+  createMobileShareUrls(activity: Activity, child: Child): {
+    google: string;
+    outlook: string;
+    apple: string;
+    ics: string;
+  } {
+    const startDateTime = new Date(`${activity.date}T${activity.startTime}`);
+    const endDateTime = new Date(`${activity.date}T${activity.endTime}`);
+    
+    // Format for Google Calendar URL
+    const formatGoogleDate = (date: Date): string => {
+      return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    };
+    
+    // Google Calendar URL
+    const googleUrl = new URL('https://calendar.google.com/calendar/render');
+    googleUrl.searchParams.set('action', 'TEMPLATE');
+    googleUrl.searchParams.set('text', `${activity.title} - ${child.name}`);
+    googleUrl.searchParams.set('dates', `${formatGoogleDate(startDateTime)}/${formatGoogleDate(endDateTime)}`);
+    googleUrl.searchParams.set('details', `Child: ${child.name}${activity.location ? `\nLocation: ${activity.location}` : ''}${activity.notes ? `\nNotes: ${activity.notes}` : ''}\n\nCreated by Kivity App`);
+    if (activity.location) {
+      googleUrl.searchParams.set('location', activity.location);
+    }
+    
+    // Outlook.com URL
+    const outlookUrl = new URL('https://outlook.live.com/calendar/0/deeplink/compose');
+    outlookUrl.searchParams.set('subject', `${activity.title} - ${child.name}`);
+    outlookUrl.searchParams.set('startdt', startDateTime.toISOString());
+    outlookUrl.searchParams.set('enddt', endDateTime.toISOString());
+    outlookUrl.searchParams.set('body', `Child: ${child.name}${activity.location ? `\nLocation: ${activity.location}` : ''}${activity.notes ? `\nNotes: ${activity.notes}` : ''}\n\nCreated by Kivity App`);
+    if (activity.location) {
+      outlookUrl.searchParams.set('location', activity.location);
+    }
+    
+    // Apple Calendar (webcal protocol for iOS)
+    const icsContent = this.generateICSContent([activity], [child]);
+    const icsBlob = new Blob([icsContent], { type: 'text/calendar' });
+    const icsUrl = URL.createObjectURL(icsBlob);
+    
+    return {
+      google: googleUrl.toString(),
+      outlook: outlookUrl.toString(),
+      apple: icsUrl.replace('blob:', 'webcal://kivity.app/calendar/'),
+      ics: icsUrl
+    };
+  }
+
+  /**
+   * Detect mobile platform and provide appropriate calendar integration
+   */
+  getMobileCalendarIntegration(activity: Activity, child: Child): {
+    platform: 'ios' | 'android' | 'desktop';
+    primaryAction: string;
+    secondaryActions: string[];
+    urls: { google: string; outlook: string; apple: string; ics: string };
+  } {
+    const userAgent = navigator.userAgent;
+    const urls = this.createMobileShareUrls(activity, child);
+    
+    if (/iPad|iPhone|iPod/.test(userAgent)) {
+      return {
+        platform: 'ios',
+        primaryAction: 'Add to Apple Calendar',
+        secondaryActions: ['Add to Google Calendar', 'Download .ics File'],
+        urls
+      };
+    } else if (/Android/.test(userAgent)) {
+      return {
+        platform: 'android',
+        primaryAction: 'Add to Google Calendar',
+        secondaryActions: ['Add to Outlook', 'Download .ics File'],
+        urls
+      };
+    } else {
+      return {
+        platform: 'desktop',
+        primaryAction: 'Download .ics File',
+        secondaryActions: ['Add to Google Calendar', 'Add to Outlook'],
+        urls
+      };
+    }
+  }
 }
 
 // Export singleton instance

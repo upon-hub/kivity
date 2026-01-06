@@ -1,8 +1,18 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Box, Paper, Typography, Grid, List, ListItem, ListItemText, ListItemIcon, useMediaQuery, useTheme } from '@mui/material';
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  Box, 
+  Paper, 
+  Typography, 
+  Grid, 
+  List, 
+  ListItem, 
+  ListItemText, 
+  ListItemIcon, 
+  useMediaQuery, 
+  useTheme 
+} from '@mui/material';
 import { Event as EventIcon } from '@mui/icons-material';
-import { CalendarActivity } from '../../pages/Calendar';
-import { format, startOfWeek, endOfWeek, addDays, isWithinInterval, parseISO, addWeeks } from 'date-fns';
+import { format, startOfWeek, endOfWeek, addDays, isWithinInterval } from 'date-fns';
 import { Activity } from '../../types/activity';
 import { Child } from '../../types/child';
 import FullCalendar from '@fullcalendar/react';
@@ -10,382 +20,369 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import { CalendarOptions } from '@fullcalendar/core';
-
-interface CalendarEvent {
-  id: string;
-  title: string;
-  start: string;
-  end: string;
-  backgroundColor?: string;
-  borderColor?: string;
-  textColor?: string;
-  extendedProps: {
-    childId?: string;
-    location?: string;
-    notes?: string;
-    childName?: string;
-    isRecurring?: boolean;
-    recurrence?: {
-      pattern: 'daily' | 'weekly' | 'monthly';
-      days?: string[];
-      interval?: number;
-      endDate?: string;
-    };
-  };
-}
-
-// Format date to YYYY-MM-DD
-const formatDateKey = (date: Date): string => {
-  return date.toISOString().split('T')[0];
-};
-
-// Format date for display (e.g., "Monday, January 1, 2023")
-const formatDateForDisplay = (date: Date): string => {
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  });
-};
-
-const SimpleCalendar: React.FC<{ 
-  selectedDate: Date, 
-  onDateSelect: (date: Date) => void,
-  activities: CalendarActivity[]
-}> = ({ selectedDate, onDateSelect, activities }) => {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const [currentMonth, setCurrentMonth] = useState(new Date(selectedDate));
-  
-  // Get the current month and year
-  const year = currentMonth.getFullYear();
-  const month = currentMonth.getMonth();
-  
-  // Get first day of the month
-  const firstDayOfMonth = new Date(year, month, 1);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  
-  // Calculate the day of week the first day falls on (0 = Sunday, 6 = Saturday)
-  const startingDayOfWeek = firstDayOfMonth.getDay();
-  
-  // Calculate days from previous month to show
-  const daysFromPrevMonth = startingDayOfWeek;
-  
-  // Days of the week headers
-  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  
-  // Helper to navigate to previous/next month
-  const navigateMonth = (increment: number) => {
-    const newMonth = new Date(currentMonth);
-    newMonth.setMonth(newMonth.getMonth() + increment);
-    setCurrentMonth(newMonth);
-  };
-  
-  // Generate calendar days
-  const calendarDays: (Date | null)[] = [];
-  
-  // Add blank cells for days from previous month
-  for (let i = 0; i < daysFromPrevMonth; i++) {
-    calendarDays.push(null);
-  }
-  
-  // Add days of current month
-  for (let i = 1; i <= daysInMonth; i++) {
-    calendarDays.push(new Date(year, month, i));
-  }
-
-  // Check if a date has activities
-  const hasActivities = (date: Date) => {
-    return activities.some(activity => {
-      const activityDate = new Date(activity.date);
-      return activityDate.getDate() === date.getDate() && 
-             activityDate.getMonth() === date.getMonth() && 
-             activityDate.getFullYear() === date.getFullYear();
-    });
-  };
-  
-  return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography 
-          variant="button" 
-          onClick={() => navigateMonth(-1)} 
-          sx={{ 
-            cursor: 'pointer',
-            px: 1,
-            py: 0.5,
-            borderRadius: 1,
-            '&:hover': {
-              backgroundColor: 'action.hover'
-            }
-          }}
-        >
-          ◀ Prev
-        </Typography>
-        <Typography variant="h6">
-          {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-        </Typography>
-        <Typography 
-          variant="button" 
-          onClick={() => navigateMonth(1)} 
-          sx={{ 
-            cursor: 'pointer',
-            px: 1,
-            py: 0.5,
-            borderRadius: 1,
-            '&:hover': {
-              backgroundColor: 'action.hover'
-            }
-          }}
-        >
-          Next ▶
-        </Typography>
-      </Box>
-      
-      <Grid container spacing={isMobile ? 0.5 : 1}>
-        {/* Weekday headers */}
-        {weekdays.map(day => (
-          <Grid item xs={12/7} key={`header-${day}`} sx={{ textAlign: 'center' }}>
-            <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
-              {day}
-            </Typography>
-          </Grid>
-        ))}
-        
-        {/* Calendar days */}
-        {calendarDays.map((day, index) => {
-          if (day === null) {
-            return (
-              <Grid item xs={12/7} key={`empty-${index}`} sx={{ textAlign: 'center' }}>
-                <Box sx={{ py: 1, opacity: 0.3 }}></Box>
-              </Grid>
-            );
-          }
-          
-          const isSelected = day.toDateString() === selectedDate.toDateString();
-          const isToday = day.toDateString() === new Date().toDateString();
-          const dayHasActivities = hasActivities(day);
-          
-          return (
-            <Grid item xs={12/7} key={`day-${day.getDate()}`} sx={{ textAlign: 'center' }}>
-              <Box 
-                onClick={() => onDateSelect(day)}
-                sx={{ 
-                  position: 'relative',
-                  py: 1, 
-                  cursor: 'pointer',
-                  borderRadius: '50%',
-                  width: isMobile ? 28 : 36,
-                  height: isMobile ? 28 : 36,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  mx: 'auto',
-                  backgroundColor: isSelected ? 'primary.main' : isToday ? 'action.selected' : 'transparent',
-                  color: isSelected ? 'white' : 'inherit',
-                  '&:hover': {
-                    backgroundColor: !isSelected ? 'action.hover' : 'primary.dark',
-                  }
-                }}
-              >
-                {day.getDate()}
-                {dayHasActivities && (
-                  <Box sx={{ 
-                    position: 'absolute',
-                    bottom: 2,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: 4,
-                    height: 4,
-                    borderRadius: '50%',
-                    backgroundColor: isSelected ? 'white' : 'primary.main',
-                  }} />
-                )}
-              </Box>
-            </Grid>
-          );
-        })}
-      </Grid>
-    </Box>
-  );
-};
+import { useCalendarEvents, CalendarActivity } from '../../hooks/useCalendarEvents';
+import { SimpleCalendar } from './SimpleCalendar';
+import { formatDateForDisplay, formatDateKey } from '../../utils/calendarUtils';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CalendarViewProps {
-  activities: Activity[];
-  children: Child[];
-  onEventClick?: (event: any) => void;
-  currentViewType: 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay' | 'listWeek';
+  activities: CalendarActivity[];
+  childProfiles: Child[];
+  onEventClick?: (eventInfo: any) => void;
+  onDateClick?: (dateInfo: any) => void;
+  onEventDrop?: (eventInfo: any) => void;
+  viewMode?: 'month' | 'week' | 'day' | 'list' | 'simple';
+  selectedDate?: Date;
 }
 
-// Helper function to safely parse a date string in multiple formats
-const parseDateSafely = (dateStr: string | undefined | null): Date | null => {
-  if (!dateStr || dateStr.trim() === '') return null;
-  
-  try {
-    // Try to handle DD/MM/YYYY format
-    if (dateStr.includes('/')) {
-      const [day, month, year] = dateStr.split('/');
-      // Create date as YYYY-MM-DD format for proper parsing
-      const isoDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-      const date = new Date(isoDate);
-      if (!isNaN(date.getTime())) {
-        return date;
-      }
-    }
-    
-    // Try standard ISO format (YYYY-MM-DD)
-    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const date = new Date(dateStr);
-      if (!isNaN(date.getTime())) {
-        return date;
-      }
-    }
-    
-    // Last resort - try native Date parsing
-    const date = new Date(dateStr);
-    if (!isNaN(date.getTime())) {
-      return date;
-    }
-    
-    return null;
-  } catch (e) {
-    console.error('Error parsing date:', e, dateStr);
-    return null;
-  }
-};
-
-const CalendarView: React.FC<CalendarViewProps> = ({ activities, children, onEventClick, currentViewType }) => {
+export const CalendarView: React.FC<CalendarViewProps> = ({
+  activities,
+  childProfiles,
+  onEventClick,
+  onDateClick,
+  onEventDrop,
+  viewMode = 'month',
+  selectedDate = new Date()
+}) => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const calendarRef = useRef<FullCalendar>(null);
+  const [currentDate, setCurrentDate] = useState(selectedDate);
+  const { t } = useLanguage();
 
-  const processActivities = (activities: Activity[], childProfiles: Child[]): CalendarEvent[] => {
-    return activities.map(activity => {
-      const startDate = parseDateSafely(activity.date as unknown as string);
-      if (!startDate) {
-        // Handle invalid date if necessary, perhaps skip this event or log an error
-        console.error("Invalid date for activity:", activity.title, activity.date);
-        // Fallback to a clearly invalid date or skip
-        return null; 
-      }
+  // Convert activities to calendar events
+  const calendarEvents = useCalendarEvents(activities, childProfiles);
 
-      const startDateTime = `${format(startDate, 'yyyy-MM-dd')}T${activity.startTime || '00:00:00'}`;
-      const endDateTime = `${format(startDate, 'yyyy-MM-dd')}T${activity.endTime || '23:59:59'}`;
-      
-      let eventColor = theme.palette.primary.main; // Default color
-      let eventBorderColor = theme.palette.primary.dark; // Default border color
-
-      // Prioritize activity.childId if available (single child for the activity)
-      if (activity.childId) {
-        const child = childProfiles.find(c => c.id === activity.childId);
-        if (child && child.colorCode) {
-          eventColor = child.colorCode;
-          eventBorderColor = child.colorCode; // Or a darker shade if preferred
-        }
-      } 
-      // Fallback to activity.children array if childId is not present
-      else if (activity.children && activity.children.length > 0) {
-        // For multiple children, let's use the color of the first child for now
-        // or a default/mixed color strategy can be implemented later
-        const firstChildId = activity.children[0];
-        const child = childProfiles.find(c => c.id === firstChildId);
-        if (child && child.colorCode) {
-          eventColor = child.colorCode;
-          eventBorderColor = child.colorCode;
-        }
-      } else if (activity.color) { // Fallback to activity.color if no child association
-        eventColor = activity.color;
-        eventBorderColor = activity.color;
-      }
-
-      return {
-        id: activity.id,
-        title: activity.title,
-        start: startDateTime,
-        end: endDateTime,
-        backgroundColor: eventColor,
-        borderColor: eventBorderColor,
-        textColor: theme.palette.getContrastText(eventColor),
-        extendedProps: {
-          childId: activity.childId,
-          location: activity.location,
-          notes: activity.notes,
-          childName: activity.childName, // This might need to be derived from childProfiles if not directly on activity
-          isRecurring: activity.isRecurring,
-          recurrence: activity.recurrence,
-        },
-      };
-    }).filter(event => event !== null) as CalendarEvent[]; // Filter out nulls from invalid dates
+  // Determine the initial view based on viewMode
+  const getInitialView = () => {
+    if (viewMode === 'day') {
+      return isMobile ? 'timeGridDay' : 'timeGridDay';
+    } else if (viewMode === 'week') {
+      return isMobile ? 'timeGridWeek' : 'timeGridWeek';
+    } else {
+      return isMobile ? 'dayGridMonth' : 'dayGridMonth';
+    }
   };
 
-  const calendarEvents = useMemo(() => processActivities(activities, children), [activities, children]);
+  // Update calendar view when viewMode changes
+  useEffect(() => {
+    if (calendarRef.current) {
+      const calendarApi = calendarRef.current.getApi();
+      const newView = getInitialView();
+      calendarApi.changeView(newView);
+    }
+  }, [viewMode, isMobile]);
 
+  // Get activities for selected date (for list view)
+  const getActivitiesForDate = (date: Date) => {
+    const dateKey = formatDateKey(date);
+    return activities.filter(activity => {
+      const activityDateKey = formatDateKey(new Date(activity.date));
+      return activityDateKey === dateKey;
+    });
+  };
+
+  // Get activities for current week (for agenda view)
+  const getWeekActivities = (date: Date) => {
+    const weekStart = startOfWeek(date);
+    const weekEnd = endOfWeek(date);
+    
+    return activities.filter(activity => {
+      const activityDate = new Date(activity.date);
+      return isWithinInterval(activityDate, { start: weekStart, end: weekEnd });
+    });
+  };
+
+  // Calendar configuration
   const calendarOptions: CalendarOptions = {
     plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
-    initialView: currentViewType, // Set by parent
-    headerToolbar: currentViewType === 'dayGridMonth' ? {
-      left: 'prev,next today',
+    headerToolbar: isMobile ? {
+      left: 'prev,next',
       center: 'title',
-      right: '' // Remove the month button for month view
+      right: viewMode === 'month' ? 'today' : 'today,dayGridMonth,timeGridWeek,timeGridDay'
     } : {
-      left: 'prev,next today',
+      left: 'prev,next',
       center: 'title',
-      right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' // Standard buttons otherwise
+      right: viewMode === 'month' ? 'today' : 'today,dayGridMonth,timeGridWeek,timeGridDay'
     },
-    events: calendarEvents,
+    initialView: getInitialView(),
     editable: true,
     selectable: true,
+    selectMirror: true,
+    dayMaxEvents: isMobile ? 2 : 4,
+    weekends: true,
+    events: calendarEvents,
     eventClick: onEventClick,
-    height: 'auto', // Adjust height to fit content or set a specific value
-    // aspectRatio: 1.8, // Adjust as needed, or use height
-    eventDisplay: 'block', // Ensures events are rendered as blocks
-    displayEventTime: currentViewType !== 'dayGridMonth', // Hide time for month view
-    
-    // Time slot configuration for normal business hours
-    slotMinTime: '06:00:00', // Start at 6 AM
-    slotMaxTime: '22:00:00', // End at 10 PM
-    slotDuration: '00:30:00', // 30-minute slots
-    slotLabelInterval: '01:00:00', // Show time labels every hour
+    dateClick: onDateClick,
+    eventDrop: onEventDrop,
+    height: 'auto',
+    aspectRatio: isMobile ? 1.0 : 1.35,
+    eventDisplay: 'block',
+    displayEventTime: true,
+    eventTimeFormat: {
+      hour: 'numeric',
+      minute: '2-digit',
+      omitZeroMinute: false,
+      meridiem: 'short'
+    },
     slotLabelFormat: {
       hour: 'numeric',
       minute: '2-digit',
-      meridiem: 'short' // Use AM/PM format
+      omitZeroMinute: false,
+      meridiem: 'short'  
     },
-    
-    // Business hours highlighting (optional)
-    businessHours: {
-      daysOfWeek: [1, 2, 3, 4, 5, 6, 0], // Monday through Sunday
-      startTime: '07:00',
-      endTime: '20:00'
-    },
-    
-    // Scroll time to start the view at a reasonable hour
-    scrollTime: '08:00:00',
-    
-    // Enable all-day slot for activities without specific times
-    allDaySlot: true,
-    allDayText: 'All Day',
-    
-    // eventOverlap: false, // Prevent events from overlapping, might need custom logic for your desired stacked view
-    // eventOrder: ['start', '-duration', 'allDay', 'title'], // Example event order
-
-    // To handle concurrent activities better in week view, we might need eventContent or specific slot rendering.
-    // For now, FullCalendar's default stacking in timeGridWeek should provide some separation.
-    // We can refine this later if needed.
-  };
-  
-  // Effect to change view when currentViewType prop changes
-  useEffect(() => {
-    if (calendarRef.current) {
-      calendarRef.current.getApi().changeView(currentViewType);
+    dayHeaderFormat: isMobile ? { weekday: 'short' } : { weekday: 'long' },
+    eventClassNames: 'custom-event',
+    eventContent: (eventInfo) => {
+      const { event } = eventInfo;
+      const childName = event.extendedProps.childName;
+      
+      return (
+        <Box sx={{ p: 0.5, overflow: 'hidden' }}>
+          <Typography variant="caption" sx={{ 
+            fontWeight: 600, 
+            lineHeight: 1.2,
+            display: 'block',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis'
+          }}>
+            {event.title}
+          </Typography>
+          {childName && (
+            <Typography variant="caption" sx={{ 
+              fontSize: '0.7rem',
+              opacity: 0.9,
+              display: 'block',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden', 
+              textOverflow: 'ellipsis'
+            }}>
+              {childName}
+            </Typography>
+          )}
+        </Box>
+      );
     }
-  }, [currentViewType]);
+  };
+
+  // Handle date selection in simple calendar
+  const handleDateSelect = (date: Date) => {
+    setCurrentDate(date);
+    if (onDateClick) {
+      onDateClick({ date, dateStr: format(date, 'yyyy-MM-dd') });
+    }
+  };
+
+  // Render simple calendar view
+  if (viewMode === 'simple') {
+    return (
+      <Grid container spacing={3}>
+        <Grid item xs={12} md={8}>
+          <Paper sx={{ p: 2, borderRadius: '12px' }}>
+            <SimpleCalendar
+              selectedDate={currentDate}
+              onDateSelect={handleDateSelect}
+              activities={activities}
+            />
+          </Paper>
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Paper sx={{ p: 2, borderRadius: '12px' }}>
+            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+              {formatDateForDisplay(currentDate)}
+            </Typography>
+            <DayActivityList activities={getActivitiesForDate(currentDate)} />
+          </Paper>
+        </Grid>
+      </Grid>
+    );
+  }
+
+  // Render list view
+  if (viewMode === 'list') {
+    const weekActivities = getWeekActivities(currentDate);
+    return (
+      <Paper sx={{ p: 3, borderRadius: '12px' }}>
+        <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+          {t('calendar.weekOf')} {format(startOfWeek(currentDate), 'MMMM d, yyyy')}
+        </Typography>
+        <WeekActivityList activities={weekActivities} />
+      </Paper>
+    );
+  }
+
+  // Render full calendar view
+  return (
+    <Paper 
+      sx={{ 
+        p: { xs: 1, sm: 2 }, 
+        borderRadius: '12px',
+        '& .fc': {
+          '& .fc-toolbar': {
+            flexDirection: isMobile ? 'column' : 'row',
+            gap: isMobile ? 1 : 0,
+            marginBottom: '1rem'
+          },
+          '& .fc-toolbar-title': {
+            fontSize: '1.5rem',
+            fontWeight: 600,
+            color: theme.palette.primary.main
+          },
+          '& .fc-button': {
+            textTransform: 'none',
+            borderRadius: '6px',
+            fontWeight: 500,
+            fontSize: '0.75rem',
+            padding: '4px 8px',
+            minHeight: '28px',
+            lineHeight: 1.2,
+            backgroundColor: 'transparent',
+            borderColor: theme.palette.primary.main,
+            color: theme.palette.primary.main,
+            '&:hover': {
+              backgroundColor: 'rgba(33, 150, 243, 0.08)',
+              borderColor: theme.palette.primary.main,
+            },
+            '&:disabled': {
+              borderColor: 'rgba(33, 150, 243, 0.3)',
+              color: 'rgba(33, 150, 243, 0.5)',
+              backgroundColor: 'transparent'
+            },
+            '&.fc-button-active': {
+              backgroundColor: theme.palette.primary.main,
+              borderColor: theme.palette.primary.main,
+              color: 'white',
+              '&:hover': {
+                backgroundColor: theme.palette.primary.dark,
+              }
+            }
+          },
+          '& .fc-prev-button, & .fc-next-button': {
+            minWidth: '28px',
+            padding: '4px'
+          },
+          '& .fc-today-button': {
+            padding: '4px 12px',
+            minWidth: '48px'
+          },
+          '& .fc-event': {
+            borderRadius: '6px',
+            border: 'none',
+            fontSize: '0.75rem',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease'
+          },
+          '& .fc-daygrid-event': {
+            borderRadius: '4px',
+            margin: '1px',
+            '&:hover': {
+              transform: 'translateY(-1px)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)'
+            }
+          },
+          '& .fc-day-today': {
+            backgroundColor: theme.palette.mode === 'dark' 
+              ? 'rgba(33, 150, 243, 0.1)' 
+              : 'rgba(33, 150, 243, 0.05)',
+            '& .fc-daygrid-day-number': {
+              color: theme.palette.primary.main,
+              fontWeight: 600
+            }
+          }
+        }
+      }}
+    >
+      <FullCalendar
+        ref={calendarRef}
+        {...calendarOptions}
+      />
+    </Paper>
+  );
+};
+
+// Component for displaying activities in a day
+const DayActivityList: React.FC<{ activities: CalendarActivity[] }> = ({ activities }) => {
+  const { t } = useLanguage();
+  
+  if (activities.length === 0) {
+    return (
+      <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+        {t('calendar.noActivitiesScheduled')}
+      </Typography>
+    );
+  }
 
   return (
-    <Box sx={{ position: 'relative' }}>
-      <FullCalendar ref={calendarRef} {...calendarOptions} />
+    <List sx={{ p: 0 }}>
+      {activities.map((activity) => (
+        <ListItem key={activity.id} sx={{ px: 0 }}>
+          <ListItemIcon sx={{ minWidth: 36 }}>
+            <EventIcon fontSize="small" color="primary" />
+          </ListItemIcon>
+          <ListItemText
+            primary={activity.title}
+            secondary={`${activity.startTime} - ${activity.endTime}${activity.location ? ` • ${activity.location}` : ''}`}
+            primaryTypographyProps={{ fontWeight: 500, fontSize: '0.9rem' }}
+            secondaryTypographyProps={{ fontSize: '0.8rem' }}
+          />
+        </ListItem>
+      ))}
+    </List>
+  );
+};
+
+// Component for displaying activities in a week
+const WeekActivityList: React.FC<{ activities: CalendarActivity[] }> = ({ activities }) => {
+  const { t } = useLanguage();
+  
+  if (activities.length === 0) {
+    return (
+      <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+        {t('calendar.noActivitiesThisWeek')}
+      </Typography>
+    );
+  }
+
+  // Group activities by day
+  const activitiesByDay = activities.reduce((acc, activity) => {
+    const dateKey = formatDateKey(new Date(activity.date));
+    if (!acc[dateKey]) {
+      acc[dateKey] = [];
+    }
+    acc[dateKey].push(activity);
+    return acc;
+  }, {} as Record<string, CalendarActivity[]>);
+
+  return (
+    <Box>
+      {Object.entries(activitiesByDay).map(([dateKey, dayActivities]) => {
+        const date = new Date(dateKey);
+        return (
+          <Box key={dateKey} sx={{ mb: 3 }}>
+            <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+              {formatDateForDisplay(date)}
+            </Typography>
+            <List sx={{ p: 0 }}>
+              {dayActivities.map((activity) => (
+                <ListItem key={activity.id} sx={{ px: 0, py: 0.5 }}>
+                  <ListItemIcon sx={{ minWidth: 32 }}>
+                    <EventIcon fontSize="small" color="primary" />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={activity.title}
+                    secondary={`${activity.startTime} - ${activity.endTime}${activity.location ? ` • ${activity.location}` : ''}`}
+                    primaryTypographyProps={{ fontWeight: 500, fontSize: '0.875rem' }}
+                    secondaryTypographyProps={{ fontSize: '0.75rem' }}
+                  />
+                </ListItem>
+              ))}
+            </List>
+          </Box>
+        );
+      })}
     </Box>
   );
 };
 
-export default CalendarView; 
+export default CalendarView;

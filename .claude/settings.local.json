@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run build-force:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(npm run build:*)",
+      "Bash(firebase deploy:*)",
+      "WebFetch(domain:kivity-anz.web.app)",
+      "Bash(firebase hosting:releases:*)",
+      "Bash(npx cap sync:*)",
+      "Bash(keytool:*)",
+      "Bash(./gradlew:*)",
+      "Bash(ls:*)",
+      "Bash(export ANDROID_HOME=\"$LOCALAPPDATA/Android/Sdk\")",
+      "Bash(firebase functions:config:get:*)",
+      "Bash(firebase use:*)",
+      "Bash(firebase projects:list:*)",
+      "Bash(cat:*)",
+      "Bash(firebase functions:config:set:*)",
+      "Bash(echo:*)",
+      "Bash(node:*)",
+      "Bash(npm run build-force:deploy:*)",
+      "Bash(npm run build-force:deploy:firebase:*)",
+      "Bash(git log:*)",
+      "Bash(npm run:*)",
+      "Bash(set NODE_OPTIONS=--max_old_space_size=4096)",
+      "Bash(firebase hosting:releases:list:*)",
+      "Bash(firebase hosting:channel:list:*)",
+      "WebFetch(domain:kivity.app)",
+      "Bash(curl:*)",
+      "Bash(dir \"C:\\repo\\kivity\\kivity-app\\src\" /s /b)",
+      "Bash(npm ls:*)",
+      "Bash(dir /s \"C:\\repo\\kivity\\kivity-app\\src\\*.tsx\")",
+      "Bash(npx -q bundle-phobia --json)",
+      "Bash(npm audit:*)",
+      "Bash(firebase hosting:sites:list:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

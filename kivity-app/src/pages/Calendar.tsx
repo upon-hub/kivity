@@ -1028,6 +1028,64 @@ const Calendar: React.FC = (): React.ReactElement => {
     }
   };
 
+  // Handle event drag and drop for rescheduling
+  const handleEventDrop = async (info: any) => {
+    try {
+      console.log('Event dropped:', info);
+
+      // Extract the activity ID from the event
+      let eventId: string | undefined;
+      if (info.event && info.event.id) {
+        eventId = info.event.id.split('-')[0]; // Extract the original activity ID
+      }
+
+      if (!eventId) {
+        console.warn('Unable to extract activity ID from dropped event');
+        info.revert(); // Revert the drag if we can't identify the activity
+        return;
+      }
+
+      // Get the new date from the dropped event
+      const newDate = info.event.start;
+      if (!newDate) {
+        console.warn('No new date found for dropped event');
+        info.revert();
+        return;
+      }
+
+      // Format the new date
+      const year = newDate.getFullYear();
+      const month = String(newDate.getMonth() + 1).padStart(2, '0');
+      const day = String(newDate.getDate()).padStart(2, '0');
+      const formattedDate = `${year}-${month}-${day}`;
+
+      console.log(`Rescheduling activity ${eventId} to ${formattedDate}`);
+
+      // Update the activity in Firestore
+      await updateActivity(eventId, { date: formattedDate });
+
+      // Update local state
+      setActivities(prev =>
+        prev.map(activity =>
+          activity.id === eventId
+            ? { ...activity, date: formattedDate }
+            : activity
+        )
+      );
+
+      // Show success message
+      setSnackbarMessage(`Activity rescheduled to ${format(newDate, 'MMM d, yyyy')}`);
+      setSnackbarSeverity('success');
+      setSnackbarOpen(true);
+    } catch (error) {
+      console.error('Error handling event drop:', error);
+      info.revert(); // Revert the drag on error
+      setSnackbarMessage('Failed to reschedule activity. Please try again.');
+      setSnackbarSeverity('error');
+      setSnackbarOpen(true);
+    }
+  };
+
   // Handle input changes in the activity form
   const handleActivityInputChange = (name: string, value: string) => {
     if (!currentActivity) return;
@@ -1234,98 +1292,135 @@ const Calendar: React.FC = (): React.ReactElement => {
 
   return (
     <Box sx={{
-      p: isMobile ? 1 : 2,
+      p: isMobile ? 1.5 : 3,
       backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#f5f5f5',
       minHeight: '100vh',
       color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
       display: 'flex',
       flexDirection: 'column'
     }}>
-      <Typography variant="h5" gutterBottom>{t('calendar.title')}</Typography>
+      {/* Enhanced Header */}
+      <Box sx={{ mb: 3 }}>
+        <Typography 
+          variant="h4" 
+          sx={{ 
+            fontWeight: 700,
+            mb: 1,
+            background: theme.palette.mode === 'dark' 
+              ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+              : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text',
+            fontSize: { xs: '1.75rem', sm: '2rem', md: '2.25rem' }
+          }}
+        >
+          {t('calendar.title')}
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+          Manage and view all your family activities in one place
+        </Typography>
+      </Box>
       
-      <Box sx={{ 
-        display: 'flex', 
-        gap: 2, 
-        mb: 2,
-        alignItems: 'center',
-        flexWrap: 'wrap'
-      }}>
-        <ToggleButtonGroup
-          value={activeTab}
-          exclusive
-          onChange={handleTabChange}
-          aria-label="calendar view"
-          sx={{
-            backgroundColor: theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.1)' : 'rgba(33, 150, 243, 0.05)',
-            borderRadius: '12px',
-            padding: '4px',
-            '& .MuiToggleButton-root': {
-              color: theme.palette.mode === 'dark' ? '#EAEAEA' : 'text.primary',
-              borderColor: 'transparent',
-              borderRadius: '8px !important',
-              fontWeight: 500,
-              textTransform: 'none',
-              fontSize: '0.875rem',
-              padding: '8px 16px',
-              margin: '2px',
-              '&:hover': {
-                backgroundColor: theme.palette.mode === 'dark' 
-                  ? 'rgba(33, 150, 243, 0.2)' 
-                  : 'rgba(33, 150, 243, 0.1)',
-                borderColor: 'transparent'
-              },
-              '&.Mui-selected': {
-                backgroundColor: theme.palette.primary.main,
-                color: 'white',
+      {/* Enhanced Controls Bar */}
+      <Paper 
+        elevation={0}
+        sx={{ 
+          p: 2,
+          mb: 3,
+          backgroundColor: theme.palette.mode === 'dark' ? '#1e1e1e' : '#ffffff',
+          borderRadius: 3,
+          boxShadow: theme.palette.mode === 'dark' 
+            ? '0 2px 8px rgba(0, 0, 0, 0.3)'
+            : '0 2px 8px rgba(0, 0, 0, 0.08)'
+        }}
+      >
+        <Box sx={{ 
+          display: 'flex', 
+          gap: 2, 
+          alignItems: 'center',
+          flexWrap: 'wrap'
+        }}>
+          <ToggleButtonGroup
+            value={activeTab}
+            exclusive
+            onChange={handleTabChange}
+            aria-label="calendar view"
+            sx={{
+              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(102, 126, 234, 0.15)' : 'rgba(102, 126, 234, 0.08)',
+              borderRadius: '12px',
+              padding: '4px',
+              '& .MuiToggleButton-root': {
+                color: theme.palette.mode === 'dark' ? '#EAEAEA' : 'text.primary',
                 borderColor: 'transparent',
+                borderRadius: '8px !important',
+                fontWeight: 600,
+                textTransform: 'none',
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                padding: { xs: '6px 12px', sm: '8px 16px' },
+                margin: '2px',
+                transition: 'all 0.2s ease',
                 '&:hover': {
-                  backgroundColor: theme.palette.primary.dark,
-                  borderColor: 'transparent'
+                  backgroundColor: theme.palette.mode === 'dark' 
+                    ? 'rgba(102, 126, 234, 0.25)' 
+                    : 'rgba(102, 126, 234, 0.15)',
+                  borderColor: 'transparent',
+                  transform: 'translateY(-1px)'
+                },
+                '&.Mui-selected': {
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  color: 'white',
+                  borderColor: 'transparent',
+                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.4)',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
+                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.5)',
+                  }
                 }
               }
-            }
-          }}
-        >
-          <ToggleButton value={0} aria-label="daily view">
-            {t('calendar.daily')}
-          </ToggleButton>
-          <ToggleButton value={1} aria-label="weekly view">
-            {t('calendar.weekly')}
-          </ToggleButton>
-          <ToggleButton value={2} aria-label="monthly view">
-            {t('calendar.monthly')}
-          </ToggleButton>
-        </ToggleButtonGroup>
+            }}
+          >
+            <ToggleButton value={0} aria-label="daily view">
+              {t('calendar.daily')}
+            </ToggleButton>
+            <ToggleButton value={1} aria-label="weekly view">
+              {t('calendar.weekly')}
+            </ToggleButton>
+            <ToggleButton value={2} aria-label="monthly view">
+              {t('calendar.monthly')}
+            </ToggleButton>
+          </ToggleButtonGroup>
 
-        <Box sx={{ flexGrow: 1 }} />
+          <Box sx={{ flexGrow: 1 }} />
 
-        <Button
-          variant="contained"
-          startIcon={<PdfIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
-          onClick={() => setShowPDF(true)}
-          size={isMobile ? 'small' : 'medium'}
-          sx={{
-            borderRadius: 2,
-            fontWeight: 600,
-            textTransform: 'none',
-            fontSize: isMobile ? '0.8rem' : '0.875rem',
-            px: isMobile ? 2 : 2.5,
-            py: isMobile ? 0.75 : 1,
-            boxShadow: '0 2px 8px rgba(33, 150, 243, 0.25)',
-            backgroundColor: 'primary.main',
-            color: 'white',
-            whiteSpace: 'nowrap',
-            '&:hover': {
-              backgroundColor: 'primary.dark',
-              boxShadow: '0 4px 12px rgba(33, 150, 243, 0.35)',
-              transform: 'translateY(-1px)',
-            },
-            transition: 'all 0.2s ease'
-          }}
-        >
-          {isMobile ? 'PDF' : t('calendar.exportPDF')}
-        </Button>
-      </Box>
+          <Button
+            variant="contained"
+            startIcon={<PdfIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
+            onClick={() => setShowPDF(true)}
+            size={isMobile ? 'small' : 'medium'}
+            sx={{
+              borderRadius: 2,
+              fontWeight: 600,
+              textTransform: 'none',
+              fontSize: isMobile ? '0.8rem' : '0.875rem',
+              px: isMobile ? 2 : 2.5,
+              py: isMobile ? 0.75 : 1,
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              color: 'white',
+              whiteSpace: 'nowrap',
+              boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
+              '&:hover': {
+                background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
+                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)',
+                transform: 'translateY(-1px)',
+              },
+              transition: 'all 0.2s ease'
+            }}
+          >
+            {isMobile ? 'PDF' : t('calendar.exportPDF')}
+          </Button>
+        </Box>
+      </Paper>
 
       <Box sx={{
         flexGrow: 1,
@@ -1336,12 +1431,14 @@ const Calendar: React.FC = (): React.ReactElement => {
       }}>
         {activeTab === 0 && (
           <Paper sx={{ 
-            p: isMobile ? 1 : 2, 
-            minHeight: '400px',
-            backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff',
+            p: isMobile ? 2 : 3, 
+            minHeight: '500px',
+            backgroundColor: theme.palette.mode === 'dark' ? '#1e1e1e' : '#ffffff',
+            borderRadius: 3,
             boxShadow: theme.palette.mode === 'dark' 
-              ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-              : '0 4px 20px rgba(0, 0, 0, 0.05)'
+              ? '0 4px 20px rgba(0, 0, 0, 0.3)'
+              : '0 4px 20px rgba(0, 0, 0, 0.08)',
+            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`
           }}>
             {/* Header: Date and Navigation */}
             <Box sx={{ 
@@ -1929,26 +2026,44 @@ const Calendar: React.FC = (): React.ReactElement => {
           console.log('[Calendar] Monthly view - passing calendarActivities:', calendarActivities.length, calendarActivities);
           return (
             <Paper sx={{
-              p: isMobile ? 1 : 2,
-              minHeight: '400px',
-              backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#ffffff',
+              p: isMobile ? 2 : 3,
+              minHeight: '600px',
+              backgroundColor: theme.palette.mode === 'dark' ? '#1e1e1e' : '#ffffff',
+              borderRadius: 3,
               boxShadow: theme.palette.mode === 'dark' 
-                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-                : '0 4px 20px rgba(0, 0, 0, 0.05)',
+                ? '0 4px 20px rgba(0, 0, 0, 0.3)'
+                : '0 4px 20px rgba(0, 0, 0, 0.08)',
+              border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
               '& .fc-theme-standard .fc-scrollgrid, & .fc-theme-standard td, & .fc-theme-standard th': {
-                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : undefined
+                borderColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.12)'
               },
               '& .fc-day': {
-                backgroundColor: theme.palette.mode === 'dark' ? '#121212' : undefined
+                backgroundColor: theme.palette.mode === 'dark' ? '#1e1e1e' : '#ffffff',
+                transition: 'background-color 0.2s ease',
+                '&:hover': {
+                  backgroundColor: theme.palette.mode === 'dark' ? '#2a2a2a' : '#f5f5f5'
+                }
               },
               '& .fc-day-other': {
-                backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : undefined
+                backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : '#fafafa'
+              },
+              '& .fc-event': {
+                borderRadius: '6px',
+                border: 'none',
+                padding: '2px 4px',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                '&:hover': {
+                  transform: 'scale(1.02)',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)'
+                }
               }
             }}>
-              <CalendarView 
-                activities={calendarActivities} 
+              <CalendarView
+                activities={calendarActivities}
                 childProfiles={children}
                 onEventClick={handleEventClick}
+                onEventDrop={handleEventDrop}
               />
             </Paper>
           );

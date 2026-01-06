@@ -1,14 +1,17 @@
 import { SxProps, Theme } from '@mui/system';
 
-// Optimized glassmorphism utility styles - more subtle, better performance
+// Optimized glassmorphism utility styles - mobile-first, performance optimized
 export const glassmorphismStyles = {
-  // Primary glass effect - subtle and readable
+  // Primary glass effect - mobile optimized
   primary: (theme: Theme): SxProps<Theme> => ({
     background: theme.palette.mode === 'light'
-      ? 'rgba(255, 255, 255, 0.85)'  // More opaque for better readability
-      : 'rgba(28, 28, 30, 0.9)',
-    backdropFilter: 'blur(12px)',  // Reduced blur for better performance
-    WebkitBackdropFilter: 'blur(12px)',
+      ? 'rgba(255, 255, 255, 0.95)'  // Higher opacity for mobile clarity
+      : 'rgba(28, 28, 30, 0.95)',
+    // Conditionally apply backdrop filter - disabled on mobile for performance
+    ...(window.innerWidth > 768 && {
+      backdropFilter: 'blur(8px)',  // Reduced blur for better performance
+      WebkitBackdropFilter: 'blur(8px)',
+    }),
     border: `1px solid ${theme.palette.mode === 'light' 
       ? 'rgba(255, 255, 255, 0.3)' 
       : 'rgba(255, 255, 255, 0.15)'}`,
@@ -19,13 +22,16 @@ export const glassmorphismStyles = {
     transition: 'all 0.2s ease-out',  // Faster, simpler transition
   }),
 
-  // Secondary glass effect - very subtle
+  // Secondary glass effect - mobile optimized
   secondary: (theme: Theme): SxProps<Theme> => ({
     background: theme.palette.mode === 'light'
-      ? 'rgba(255, 255, 255, 0.7)'
-      : 'rgba(255, 255, 255, 0.08)',
-    backdropFilter: 'blur(8px)',
-    WebkitBackdropFilter: 'blur(8px)',
+      ? 'rgba(255, 255, 255, 0.9)'
+      : 'rgba(255, 255, 255, 0.1)',
+    // Disable backdrop filter on mobile
+    ...(window.innerWidth > 768 && {
+      backdropFilter: 'blur(6px)',
+      WebkitBackdropFilter: 'blur(6px)',
+    }),
     border: `1px solid ${theme.palette.mode === 'light' 
       ? 'rgba(255, 255, 255, 0.4)' 
       : 'rgba(255, 255, 255, 0.12)'}`,
@@ -98,13 +104,16 @@ export const glassmorphismStyles = {
     transition: 'all 0.3s ease-out',
   }),
 
-  // Navigation glass effect - optimized
+  // Navigation glass effect - mobile optimized
   navigation: (theme: Theme): SxProps<Theme> => ({
     background: theme.palette.mode === 'light'
-      ? 'rgba(255, 255, 255, 0.95)'  // High opacity for readability
-      : 'rgba(28, 28, 30, 0.95)',
-    backdropFilter: 'blur(20px)',
-    WebkitBackdropFilter: 'blur(20px)',
+      ? 'rgba(255, 255, 255, 0.98)'  // Higher opacity for mobile
+      : 'rgba(28, 28, 30, 0.98)',
+    // Reduce blur significantly on mobile
+    ...(window.innerWidth > 768 && {
+      backdropFilter: 'blur(10px)',
+      WebkitBackdropFilter: 'blur(10px)',
+    }),
     borderBottom: `1px solid ${theme.palette.mode === 'light' 
       ? 'rgba(0, 0, 0, 0.05)' 
       : 'rgba(255, 255, 255, 0.1)'}`,

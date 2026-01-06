@@ -99,7 +99,7 @@ const sanitizeRecurrence = (recurrence: any) => {
   const pattern = validPatterns.includes(recurrence.pattern) ? recurrence.pattern : 'weekly';
 
   const days = Array.isArray(recurrence.days)
-    ? recurrence.days.filter(day => typeof day === 'string' && day.length > 0)
+    ? recurrence.days.filter((day: any) => typeof day === 'string' && day.length > 0)
     : [];
 
   const interval = typeof recurrence.interval === 'number' && recurrence.interval > 0
@@ -167,7 +167,7 @@ export const generateRecurringDates = (
     const current = new Date(weekStart);
     let count = 0;
     while (current <= endDate && count < 500) { // Safety limit
-      sanitizedRecurrence.days.forEach(dayName => {
+      sanitizedRecurrence.days.forEach((dayName: any) => {
         if (typeof dayName === 'string') {
           const dayNum = dayMapping[dayName.toLowerCase()];
           if (dayNum !== undefined) {

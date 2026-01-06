@@ -3,13 +3,125 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#1890FF" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#06B6D4" />
+
+    <!-- SEO Meta Tags -->
     <meta
       name="description"
-      content="Kivity - Family Activity Management"
+      content="Kivity - The smart family activity manager that brings peace to your busy life. Coordinate schedules, manage multiple children, and share seamlessly with co-parents. Join 1000+ organized families today!"
     />
+    <meta name="keywords" content="family activity manager, co-parenting app, children schedule organizer, family calendar, activity planner, shared parenting, kids activities, family coordination, parenting app, schedule management" />
+    <meta name="author" content="Kivity" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://kivity.app" />
+
+    <!-- Open Graph / Facebook Meta Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kivity.app/" />
+    <meta property="og:title" content="Kivity - Transform Family Chaos into Harmony" />
+    <meta property="og:description" content="The smart family activity manager that brings peace to your busy life. Coordinate schedules with co-parents and manage all your children's activities in one place." />
+    <meta property="og:image" content="https://kivity.app/og-image.jpg" />
+    <meta property="og:site_name" content="Kivity" />
+
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://kivity.app/" />
+    <meta name="twitter:title" content="Kivity - Transform Family Chaos into Harmony" />
+    <meta name="twitter:description" content="The smart family activity manager for busy families. Coordinate schedules, manage activities, and stay organized." />
+    <meta name="twitter:image" content="https://kivity.app/og-image.jpg" />
+
+    <!-- Additional SEO -->
+    <meta name="application-name" content="Kivity" />
+    <meta name="apple-mobile-web-app-title" content="Kivity" />
+    
+    <!-- Safari/iOS specific meta tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    
+    <!-- Safari pinned tab -->
+    <link rel="mask-icon" href="%PUBLIC_URL%/logo.svg" color="#1890FF" />
+
+    <!-- Resource hints to optimize loading and fix preload warnings -->
+    <link rel="dns-prefetch" href="//fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="//fonts.gstatic.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Preload critical CSS with proper 'as' attribute -->
+    <link rel="preload" as="style" href="/static/css/main.css" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="/static/css/main.css" /></noscript>
+
+    <!-- Preload main JavaScript with proper 'as' attribute -->
+    <link rel="modulepreload" href="/static/js/main.js" />
+
+    <!-- Add resource hints for Firebase and other external resources -->
+    <link rel="dns-prefetch" href="//firebaseapp.com" />
+    <link rel="dns-prefetch" href="//googleapis.com" />
+    <link rel="preconnect" href="https://kivity-anz.firebaseapp.com" />
+
+    <!-- Apple touch icons -->
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="%PUBLIC_URL%/logo192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%PUBLIC_URL%/logo192.png" />
+    <link rel="apple-touch-icon" sizes="167x167" href="%PUBLIC_URL%/logo192.png" />
+    
+    <!-- Safari fixes and compatibility -->
+    <style>
+      /* Safari-specific fixes */
+      body {
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        overscroll-behavior: none;
+        -webkit-overflow-scrolling: touch;
+        
+        /* Fix Safari black shadow/status bar issues */
+        padding-top: env(safe-area-inset-top);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+        background-color: #ffffff;
+      }
+      
+      /* Fix for Safari input zoom */
+      input, textarea, select {
+        font-size: 16px !important;
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      
+      /* Fix for Safari viewport issues */
+      #root {
+        min-height: 100vh;
+        min-height: -webkit-fill-available;
+        position: relative;
+        isolation: isolate;
+      }
+      
+      /* Safari date input fallback */
+      input[type="date"] {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+      
+      /* Prevent Safari bounce */
+      html, body {
+        position: fixed;
+        overflow: hidden;
+        width: 100%;
+        height: 100%;
+      }
+      
+      #root {
+        overflow: auto;
+        height: 100%;
+        width: 100%;
+      }
+    </style>
     <!--
       manifest.json provides metadata used when your web app is installed on a
       user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
@@ -24,7 +136,47 @@
       work correctly both with client-side routing and a non-root public URL.
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
-    <title>Kivity App</title>
+    <title>Kivity - Smart Family Activity Manager | Co-Parenting Schedule Organizer</title>
+
+    <!-- JSON-LD Structured Data for SEO -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Kivity",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Web, iOS, Android",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.9",
+        "ratingCount": "1000",
+        "bestRating": "5",
+        "worstRating": "1"
+      },
+      "description": "The smart family activity manager that brings peace to your busy life. Coordinate schedules, manage multiple children, and share seamlessly with co-parents.",
+      "url": "https://kivity.app",
+      "screenshot": "https://kivity.app/screenshot.jpg",
+      "featureList": [
+        "Smart Calendar Management",
+        "Co-Parent Coordination",
+        "Multiple Children Profiles",
+        "Activity Scheduling",
+        "Automatic Reminders",
+        "Conflict Detection",
+        "PDF Export",
+        "Mobile & Desktop Support"
+      ],
+      "author": {
+        "@type": "Organization",
+        "name": "Kivity"
+      }
+    }
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

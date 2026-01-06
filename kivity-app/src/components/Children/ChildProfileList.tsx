@@ -30,7 +30,7 @@ interface ChildProfileListProps {
   onViewSchedule: (childId: string) => void;
 }
 
-const ChildProfileList: React.FC<ChildProfileListProps> = ({
+const ChildProfileList = React.memo<ChildProfileListProps>(({
   children,
   onEdit,
   onDelete,
@@ -76,10 +76,31 @@ const ChildProfileList: React.FC<ChildProfileListProps> = ({
             }}
           >
             <CardContent>
+              {/* Avatar Section */}
+              <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                <Avatar
+                  src={child.photoURL || undefined}
+                  alt={child.name}
+                  sx={{
+                    width: 60,
+                    height: 60,
+                    mr: 2,
+                    border: '3px solid',
+                    borderColor: child.colorCode || theme.palette.primary.main,
+                    fontSize: '1.5rem'
+                  }}
+                >
+                  {!child.photoURL && child.name ? child.name[0].toUpperCase() : '?'}
+                </Avatar>
+                <Box sx={{ flexGrow: 1 }}>
+                  <Typography variant="h6" component="h2" gutterBottom>
+                    {child.name}
+                  </Typography>
+                </Box>
+              </Box>
+
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Typography variant="h6" component="h2" gutterBottom>
-                  {child.name}
-                </Typography>
+                <Box sx={{ flexGrow: 1 }}></Box>
                 <Box>
                   <IconButton
                     size="small"
@@ -162,6 +183,8 @@ const ChildProfileList: React.FC<ChildProfileListProps> = ({
       ))}
     </Grid>
   );
-};
+});
+
+ChildProfileList.displayName = 'ChildProfileList';
 
 export default ChildProfileList; 

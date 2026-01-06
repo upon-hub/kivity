@@ -166,7 +166,7 @@ const CoParentDiagnostics: React.FC = () => {
       
       const sentInvitations = sentInvitationsSnapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data() as any
       })) as CoParentInvitation[];
       
       // Check for invitations where current user is recipient
@@ -180,7 +180,7 @@ const CoParentDiagnostics: React.FC = () => {
       
       const receivedInvitations = receivedInvitationsSnapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data() as any
       })) as CoParentInvitation[];
       
       // Combine and filter invitations
@@ -272,7 +272,7 @@ const CoParentDiagnostics: React.FC = () => {
       
       const sentInvitations = sentInvitationsSnapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data() as any
       })) as CoParentInvitation[];
       
       const receivedInvitationsQuery = query(
@@ -285,7 +285,7 @@ const CoParentDiagnostics: React.FC = () => {
       
       const receivedInvitations = receivedInvitationsSnapshot.docs.map(doc => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data() as any
       })) as CoParentInvitation[];
       
       const allInvitations: CoParentInvitation[] = [...sentInvitations, ...receivedInvitations];

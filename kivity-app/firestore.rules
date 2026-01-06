@@ -228,6 +228,104 @@ service cloud.firestore {
       );
     }
 
+    // 匹配activityConflicts集合
+    match /activityConflicts/{conflictId} {
+      // 允许用户读取和管理自己的活动冲突
+      allow read, write: if isLoggedIn() && (
+        resource.data.userId == request.auth.uid ||
+        request.resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 匹配notificationPreferences集合
+    match /notificationPreferences/{userId} {
+      // 允许用户读取和管理自己的通知偏好设置
+      // Document ID must match user ID for security
+      allow read, write: if isLoggedIn() && (
+        userId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 匹配notificationLogs集合
+    match /notificationLogs/{logId} {
+      // 允许用户读取自己的通知日志，只能由系统创建
+      allow read: if isLoggedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // 允许系统和用户创建通知日志
+      allow create: if isLoggedIn() && (
+        request.resource.data.userId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // 只有管理员可以删除通知日志（用于清理）
+      allow delete: if isAdmin();
+
+      // 禁止更新通知日志（日志应该是不可变的）
+      allow update: if false;
+    }
+
+    // 匹配chores集合 (Phase 2: Chore Chart Feature)
+    match /chores/{choreId} {
+      allow read: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isLoggedIn() &&
+                    request.resource.data.parentId == request.auth.uid;
+      allow update, delete: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 匹配tasks集合 (Phase 2: To-Do Lists Feature)
+    match /tasks/{taskId} {
+      allow read: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isLoggedIn() &&
+                    request.resource.data.parentId == request.auth.uid;
+      allow update, delete: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 匹配groceryLists集合 (Phase 2: Grocery Lists Feature)
+    match /groceryLists/{listId} {
+      allow read: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        (resource.data.sharedWith != null && request.auth.uid in resource.data.sharedWith) ||
+        isAdmin()
+      );
+      allow create: if isLoggedIn() &&
+                    request.resource.data.parentId == request.auth.uid;
+      allow update, delete: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 匹配groceryItems集合 (Phase 2: Grocery Lists Feature)
+    match /groceryItems/{itemId} {
+      allow read: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isLoggedIn() &&
+                    request.resource.data.parentId == request.auth.uid;
+      allow update, delete: if isLoggedIn() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
     // 匹配adminAuditLogs集合 (Admin Audit Trail)
     // ✅ GDPR Article 30 + ISO 27001 A.12.4 (Audit Logging) compliant
     // This collection stores all admin actions for compliance and security monitoring

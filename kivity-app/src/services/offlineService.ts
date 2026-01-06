@@ -39,32 +39,46 @@ export const getOfflineData = (): OfflineData | null => {
   }
 };
 
+// Debounced save to reduce localStorage operations
+let saveTimeout: NodeJS.Timeout | null = null;
+let pendingSaveData: Partial<OfflineData> | null = null;
+
 /**
- * Save data for offline use
+ * Save data for offline use (optimized with debouncing)
  */
 export const saveOfflineData = (data: Partial<OfflineData>): void => {
-  try {
-    const existingData = getOfflineData() || {
-      activities: [],
-      children: [],
-      lastSync: new Date().toISOString(),
-      pendingChanges: []
-    };
-    
-    const updatedData = {
-      ...existingData,
-      ...data,
-      lastSync: new Date().toISOString()
-    };
-    
-    localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(updatedData));
-  } catch (error) {
-    console.error('Error saving offline data:', error);
+  // Batch multiple save operations
+  pendingSaveData = pendingSaveData ? { ...pendingSaveData, ...data } : data;
+  
+  if (saveTimeout) {
+    clearTimeout(saveTimeout);
   }
+  
+  saveTimeout = setTimeout(() => {
+    try {
+      const existingData = getOfflineData() || {
+        activities: [],
+        children: [],
+        lastSync: new Date().toISOString(),
+        pendingChanges: []
+      };
+      
+      const updatedData = {
+        ...existingData,
+        ...pendingSaveData!,
+        lastSync: new Date().toISOString()
+      };
+      
+      localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(updatedData));
+      pendingSaveData = null;
+    } catch (error) {
+      // Silently handle localStorage errors
+    }
+  }, 100); // Debounce by 100ms
 };
 
 /**
- * Add a pending change to the sync queue
+ * Add a pending change to the sync queue (optimized)
  */
 export const addPendingChange = (change: Omit<PendingChange, 'id' | 'timestamp'>): void => {
   try {
@@ -76,11 +90,13 @@ export const addPendingChange = (change: Omit<PendingChange, 'id' | 'timestamp'>
     
     const offlineData = getOfflineData();
     if (offlineData) {
-      offlineData.pendingChanges.push(pendingChange);
-      saveOfflineData(offlineData);
+      // Use the debounced save instead of immediate save
+      saveOfflineData({ 
+        pendingChanges: [...offlineData.pendingChanges, pendingChange] 
+      });
     }
   } catch (error) {
-    console.error('Error adding pending change:', error);
+    // Silently handle errors
   }
 };
 
@@ -140,7 +156,6 @@ export const registerServiceWorker = async (): Promise<void> => {
   if ('serviceWorker' in navigator) {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');
-      console.log('Service Worker registered successfully:', registration);
       
       // Listen for updates
       registration.addEventListener('updatefound', () => {
@@ -157,7 +172,7 @@ export const registerServiceWorker = async (): Promise<void> => {
         }
       });
     } catch (error) {
-      console.error('Service Worker registration failed:', error);
+      // Silently handle service worker errors
     }
   }
 };

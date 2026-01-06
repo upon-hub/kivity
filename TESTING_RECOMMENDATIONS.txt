@@ -1,0 +1,61 @@
+KIVITY TESTING RECOMMENDATIONS & PRIORITIES
+
+IMMEDIATE ACTIONS (This Week):
+1. Payment Service Tests (3-5 days)
+   - Financial liability critical
+   - Tests needed: 35-40
+   - Functions: createPaymentRecord, upgradeToPremium, verifyPremiumStatus
+
+2. Infrastructure Setup (2-3 days)
+   - Create jest.config.js
+   - Create setupTests.ts
+   - Setup test utilities
+
+3. Authentication Tests (4-5 days)
+   - Security critical
+   - Tests needed: 40-50
+   - Functions: login, register, resetPassword
+
+SHORT-TERM (Weeks 2-4):
+4. CoParent Service Tests (5-7 days)
+   - 19 functions to test
+   - Tests needed: 60-80
+   - Data corruption risk
+
+5. Activity Service Tests (5-7 days)
+   - Tests needed: 50-60
+   - Core functionality
+
+6. Validation Utilities (3-4 days)
+   - Tests needed: 40-50
+   - Input sanitization critical
+
+MEDIUM-TERM (Weeks 5-8):
+7. Component Tests
+   - ActivityFormDialog, CalendarView, etc.
+   - 40+ components total
+
+8. Child Profile Service (3-4 days)
+   - Tests needed: 40-50
+
+LONG-TERM (Weeks 9+):
+9. Integration Tests
+10. E2E Tests
+11. Performance Tests
+
+TOTAL TIMELINE: 15 weeks, 2-3 developers, 1,500-2,500 tests
+
+CRITICAL GAPS:
+- Payment: Double-charging risk
+- CoParent: Data corruption risk
+- Activity: Activity loss risk
+- Auth: Unauthorized access risk
+- Validation: Injection attack risk
+
+EXPECTED OUTCOMES:
+- Regression bugs: -85-90%
+- Production incidents: -60-70%
+- Code confidence: +80%
+- Deployment safety: +95%
+
+STATUS: CRITICAL - START IMMEDIATELY

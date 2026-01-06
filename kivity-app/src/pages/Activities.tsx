@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   Box, 
   Typography, 
@@ -41,11 +42,12 @@ import {
   Avatar,
   Switch,
   Badge,
-  Tooltip
+  Tooltip,
+  InputAdornment
 } from '@mui/material';
-import { 
-  Add as AddIcon, 
-  Edit as EditIcon, 
+import {
+  Add as AddIcon,
+  Edit as EditIcon,
   Delete as DeleteIcon,
   Close as CloseIcon,
   CalendarMonth as CalendarIcon,
@@ -59,7 +61,18 @@ import {
   DarkMode as DarkModeIcon,
   Settings as SettingsIcon,
   Dashboard as DashboardIcon,
-  People as PeopleIcon
+  People as PeopleIcon,
+  ContentCopy as CopyIcon,
+  ViewModule as ViewModuleIcon,
+  ViewList as ViewListIcon,
+  ViewComfy as ViewComfyIcon,
+  Search as SearchIcon,
+  Clear as ClearIcon,
+  CheckBox as CheckBoxIcon,
+  CheckBoxOutlineBlank as CheckBoxOutlineBlankIcon,
+  SelectAll as SelectAllIcon,
+  DeleteSweep as DeleteSweepIcon,
+  DateRange as DateRangeIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
@@ -83,6 +96,8 @@ import dayjs from 'dayjs';
 import { format, parse } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 import ActivityFormDialog from '../components/ActivityFormDialog';
+import ActivityCard from '../components/Cards/ActivityCard';
+import { ActivityCardSkeleton } from '../components/Cards/CardSkeleton';
 import { doc, getDoc, updateDoc, deleteDoc } from '../config/firebase';
 import { db } from '../config/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
@@ -282,15 +297,17 @@ const Activities: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
-  
+  const [searchParams, setSearchParams] = useSearchParams();
+
   // Use the theme mode from Material UI instead of a separate state
   const isDarkMode = theme.palette.mode === 'dark';
-  
+
   // State variables - Initialize arrays as empty arrays
   const [activities, setActivities] = useState<Activity[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
   const [openAddDialog, setOpenAddDialog] = useState(false);
   const [openEditDialog, setOpenEditDialog] = useState(false);
+  const [searchText, setSearchText] = useState('');
   const [currentActivity, setCurrentActivity] = useState<ActivityState>({
     id: '',
     title: '',
@@ -322,6 +339,13 @@ const Activities: React.FC = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
   const [filterAnchorEl, setFilterAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'compact' | 'list'>('grid');
+
+  // Batch operations state
+  const [batchMode, setBatchMode] = useState(false);
+  const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
+  const [batchRescheduleDialogOpen, setBatchRescheduleDialogOpen] = useState(false);
+  const [batchRescheduleDate, setBatchRescheduleDate] = useState(getCurrentDate());
 
   // New activity state matching updated Activity interface
   const [newActivity, setNewActivity] = useState<CreateActivityData>({
@@ -384,6 +408,25 @@ const Activities: React.FC = () => {
   useEffect(() => {
     fetchData();
   }, [user]);
+
+  // Handle URL parameters for search and quick-add
+  useEffect(() => {
+    const searchQuery = searchParams.get('search');
+    const action = searchParams.get('action');
+
+    // Set search text from URL parameter
+    if (searchQuery) {
+      setSearchText(searchQuery);
+    }
+
+    // Auto-open add dialog if action=add
+    if (action === 'add' && !loading && children.length >= 0) {
+      handleAddDialogOpen();
+      // Clear the action parameter after opening dialog
+      searchParams.delete('action');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, loading]);
 
   // Children state tracking (optimized)
   useEffect(() => {
@@ -508,14 +551,17 @@ const Activities: React.FC = () => {
         date: sanitizedDate
       }));
     } else if (name === 'location') {
-      const sanitizedLocation = typeof value === 'string' ? value.trim() : '';
+      // Preserve spaces in location (addresses often have spaces)
+      const sanitizedLocation = typeof value === 'string' ? value : '';
       console.log(`Setting location to: ${sanitizedLocation}`);
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
         location: sanitizedLocation
       }));
     } else if (name === 'title') {
-      const sanitizedTitle = typeof value === 'string' ? value.trim() : '';
+      // Don't trim title during input - allow spaces while typing
+      // Trimming will happen during validation on submit
+      const sanitizedTitle = typeof value === 'string' ? value : '';
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
         title: sanitizedTitle
@@ -811,7 +857,7 @@ const Activities: React.FC = () => {
 
   const handleDeleteActivity = async () => {
     if (!activityToDelete) return;
-    
+
     try {
       setLoading(true);
       await deleteActivity(activityToDelete);
@@ -827,8 +873,174 @@ const Activities: React.FC = () => {
     }
   };
 
+  const handleCopyActivity = (activity: Activity) => {
+    console.log('Copying activity:', activity);
+
+    // Create a copy of the activity with today's date and current time
+    const copiedActivity: ActivityState = {
+      ...activity,
+      id: '', // Clear ID so it creates a new activity
+      title: `${activity.title} (Copy)`, // Add (Copy) suffix to distinguish
+      date: getCurrentDate(), // Set to today
+      startTime: getCurrentTime(), // Set to current time
+      endTime: getCurrentTime(), // Set to current time
+      status: 'pending', // Reset status to pending
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    console.log('Opening add dialog with copied activity:', copiedActivity);
+    setCurrentActivity(copiedActivity);
+    setOpenAddDialog(true);
+
+    setSnackbar({
+      open: true,
+      message: 'Activity copied! You can now edit and save it.',
+      severity: 'info'
+    });
+  };
+
   const handleCloseSnackbar = () => {
     setSnackbar({ ...snackbar, open: false });
+  };
+
+  // Batch operations handlers
+  const toggleBatchMode = () => {
+    setBatchMode(!batchMode);
+    setSelectedActivities([]);
+  };
+
+  const toggleActivitySelection = (activityId: string) => {
+    setSelectedActivities(prev =>
+      prev.includes(activityId)
+        ? prev.filter(id => id !== activityId)
+        : [...prev, activityId]
+    );
+  };
+
+  const selectAllActivities = () => {
+    if (selectedActivities.length === filteredActivities.length) {
+      setSelectedActivities([]);
+    } else {
+      setSelectedActivities(filteredActivities.map(a => a.id));
+    }
+  };
+
+  const handleBatchDelete = async () => {
+    if (selectedActivities.length === 0) return;
+
+    try {
+      setLoading(true);
+      for (const activityId of selectedActivities) {
+        await deleteActivity(activityId);
+      }
+      setActivities(prev => prev.filter(a => !selectedActivities.includes(a.id)));
+      setSnackbar({
+        open: true,
+        message: `Successfully deleted ${selectedActivities.length} activities.`,
+        severity: 'success'
+      });
+      setSelectedActivities([]);
+      setBatchMode(false);
+    } catch (error) {
+      console.error('Batch delete error:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error deleting activities. Please try again.',
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBatchReschedule = async () => {
+    if (selectedActivities.length === 0 || !batchRescheduleDate) return;
+
+    try {
+      setLoading(true);
+      const updatedActivities = [...activities];
+
+      for (const activityId of selectedActivities) {
+        const activityIndex = updatedActivities.findIndex(a => a.id === activityId);
+        if (activityIndex !== -1) {
+          const activity = updatedActivities[activityIndex];
+          await updateActivity(activityId, { date: batchRescheduleDate });
+          updatedActivities[activityIndex] = { ...activity, date: batchRescheduleDate };
+        }
+      }
+
+      setActivities(updatedActivities);
+      setSnackbar({
+        open: true,
+        message: `Successfully rescheduled ${selectedActivities.length} activities to ${formatDateForDisplay(batchRescheduleDate)}.`,
+        severity: 'success'
+      });
+      setSelectedActivities([]);
+      setBatchMode(false);
+      setBatchRescheduleDialogOpen(false);
+    } catch (error) {
+      console.error('Batch reschedule error:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error rescheduling activities. Please try again.',
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBatchCopy = async () => {
+    if (selectedActivities.length === 0) return;
+
+    try {
+      setLoading(true);
+      const newActivities: Activity[] = [];
+
+      for (const activityId of selectedActivities) {
+        const activity = activities.find(a => a.id === activityId);
+        if (activity) {
+          const newActivityData: CreateActivityData = {
+            title: `${activity.title} (Copy)`,
+            description: activity.description || '',
+            parentId: user?.uid || '',
+            childId: activity.childId || '',
+            children: activity.children || [],
+            startTime: activity.startTime,
+            endTime: activity.endTime,
+            date: activity.date,
+            status: 'pending',
+            color: activity.color || '#2196f3',
+            isRecurring: false,
+            recurrence: null,
+            isCompleted: false,
+            notes: activity.notes || '',
+            location: activity.location || ''
+          };
+          const newActivity = await createActivity(newActivityData, user?.uid || '');
+          newActivities.push(newActivity);
+        }
+      }
+
+      setActivities(prev => [...newActivities, ...prev]);
+      setSnackbar({
+        open: true,
+        message: `Successfully copied ${selectedActivities.length} activities.`,
+        severity: 'success'
+      });
+      setSelectedActivities([]);
+      setBatchMode(false);
+    } catch (error) {
+      console.error('Batch copy error:', error);
+      setSnackbar({
+        open: true,
+        message: 'Error copying activities. Please try again.',
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Clean up orphaned activities
@@ -938,31 +1150,70 @@ const Activities: React.FC = () => {
     return matchedChildren;
   };
 
-  // Optimized activity filtering
+  // Optimized activity filtering with search support
   const filteredActivities = useMemo(() => {
     // Ensure activities is always an array
     const safeActivities = Array.isArray(activities) ? activities : [];
-    
-    if (selectedFilter === 'all') {
-      return safeActivities;
-    }
-    
-    // Special case: if selectedFilter is 'no-child', show activities without children
-    if (selectedFilter === 'no-child') {
-      return safeActivities.filter(activity => 
-        !activity.childId && (!activity.children || activity.children.length === 0)
-      );
-    }
-    
-    return safeActivities.filter(activity => {
-      // Check if the activity's single childId matches
-      if (activity.childId === selectedFilter) {
-        return true;
+
+    // First apply child filter
+    let filtered = safeActivities;
+
+    if (selectedFilter !== 'all') {
+      // Special case: if selectedFilter is 'no-child', show activities without children
+      if (selectedFilter === 'no-child') {
+        filtered = safeActivities.filter(activity =>
+          !activity.childId && (!activity.children || activity.children.length === 0)
+        );
+      } else {
+        filtered = safeActivities.filter(activity => {
+          // Check if the activity's single childId matches
+          if (activity.childId === selectedFilter) {
+            return true;
+          }
+          // Check if the selected child is in the activity's children array
+          return activity.children?.includes(selectedFilter) || false;
+        });
       }
-      // Check if the selected child is in the activity's children array
-      return activity.children?.includes(selectedFilter) || false;
-    });
-  }, [activities, selectedFilter]);
+    }
+
+    // Apply search text filter
+    if (searchText.trim()) {
+      const searchLower = searchText.toLowerCase().trim();
+
+      filtered = filtered.filter(activity => {
+        // Search in title
+        if (activity.title?.toLowerCase().includes(searchLower)) return true;
+
+        // Search in description
+        if (activity.description?.toLowerCase().includes(searchLower)) return true;
+
+        // Search in location
+        if (activity.location?.toLowerCase().includes(searchLower)) return true;
+
+        // Search in notes
+        if (activity.notes?.toLowerCase().includes(searchLower)) return true;
+
+        // Search in date (formatted)
+        const dateStr = formatDateForDisplay(activity.date);
+        if (dateStr.includes(searchText)) return true;
+
+        // Search in child names
+        const activityChildIds = activity.children?.length
+          ? activity.children
+          : activity.childId ? [activity.childId] : [];
+
+        const childNames = activityChildIds
+          .map(childId => children.find(c => c.id === childId)?.name || '')
+          .join(' ').toLowerCase();
+
+        if (childNames.includes(searchLower)) return true;
+
+        return false;
+      });
+    }
+
+    return filtered;
+  }, [activities, selectedFilter, searchText, children]);
 
   // Count activities without children assigned
   const orphanedActivitiesCount = useMemo(() => {
@@ -1175,7 +1426,7 @@ const Activities: React.FC = () => {
           >
             {t('activities.title')}
           </Typography>
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} alignItems="center">
             {!isMobile && (
               <Button
                 variant="contained"
@@ -1197,10 +1448,153 @@ const Activities: React.FC = () => {
                 {t('activities.addActivity')}
               </Button>
             )}
-            <IconButton 
-              onClick={handleFilterClick} 
+
+            {/* View Mode Toggle */}
+            {!isMobile && (
+              <Box sx={{
+                display: 'flex',
+                gap: 0.5,
+                backgroundColor: alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
+                borderRadius: '10px',
+                padding: '4px'
+              }}>
+                <Tooltip title="Grid View" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewMode('grid')}
+                    sx={{
+                      color: viewMode === 'grid' ? '#06B6D4' : (isDarkMode ? '#9CA3AF' : '#666666'),
+                      backgroundColor: viewMode === 'grid' ? alpha('#06B6D4', isDarkMode ? 0.2 : 0.15) : 'transparent',
+                      borderRadius: '8px',
+                      '&:hover': {
+                        backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                      }
+                    }}
+                  >
+                    <ViewModuleIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Compact View" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewMode('compact')}
+                    sx={{
+                      color: viewMode === 'compact' ? '#06B6D4' : (isDarkMode ? '#9CA3AF' : '#666666'),
+                      backgroundColor: viewMode === 'compact' ? alpha('#06B6D4', isDarkMode ? 0.2 : 0.15) : 'transparent',
+                      borderRadius: '8px',
+                      '&:hover': {
+                        backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                      }
+                    }}
+                  >
+                    <ViewComfyIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="List View" arrow>
+                  <IconButton
+                    size="small"
+                    onClick={() => setViewMode('list')}
+                    sx={{
+                      color: viewMode === 'list' ? '#06B6D4' : (isDarkMode ? '#9CA3AF' : '#666666'),
+                      backgroundColor: viewMode === 'list' ? alpha('#06B6D4', isDarkMode ? 0.2 : 0.15) : 'transparent',
+                      borderRadius: '8px',
+                      '&:hover': {
+                        backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                      }
+                    }}
+                  >
+                    <ViewListIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+            )}
+
+            {/* Batch Mode Toggle */}
+            <Tooltip title={batchMode ? "Exit Batch Mode" : "Batch Operations"} arrow>
+              <IconButton
+                onClick={toggleBatchMode}
+                size={isMobile ? "small" : "medium"}
+                sx={{
+                  color: batchMode ? '#FF5722' : (isDarkMode ? '#9CA3AF' : '#666666'),
+                  backgroundColor: batchMode
+                    ? alpha('#FF5722', isDarkMode ? 0.2 : 0.15)
+                    : alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
+                  borderRadius: '10px',
+                  padding: '8px',
+                  '&:hover': {
+                    backgroundColor: batchMode
+                      ? alpha('#FF5722', isDarkMode ? 0.25 : 0.2)
+                      : alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                  }
+                }}
+              >
+                <SelectAllIcon />
+              </IconButton>
+            </Tooltip>
+
+            {/* Search Input Field */}
+            <TextField
+              size="small"
+              placeholder={isMobile ? "Search..." : "Search activities..."}
+              value={searchText}
+              onChange={(e) => {
+                setSearchText(e.target.value);
+                // Update URL if search text changes
+                if (e.target.value) {
+                  searchParams.set('search', e.target.value);
+                } else {
+                  searchParams.delete('search');
+                }
+                setSearchParams(searchParams, { replace: true });
+              }}
+              sx={{
+                width: { xs: 140, sm: 200, md: 250 },
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: '12px',
+                  backgroundColor: isDarkMode ? alpha('#ffffff', 0.05) : alpha('#000000', 0.03),
+                  '& fieldset': {
+                    borderColor: isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000000', 0.1),
+                  },
+                  '&:hover fieldset': {
+                    borderColor: alpha('#06B6D4', 0.5),
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: '#06B6D4',
+                  }
+                },
+                '& .MuiInputBase-input': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  padding: '8px 12px',
+                }
+              }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontSize: '1.2rem' }} />
+                  </InputAdornment>
+                ),
+                endAdornment: searchText && (
+                  <InputAdornment position="end">
+                    <IconButton
+                      size="small"
+                      onClick={() => {
+                        setSearchText('');
+                        searchParams.delete('search');
+                        setSearchParams(searchParams, { replace: true });
+                      }}
+                      sx={{ padding: '2px' }}
+                    >
+                      <ClearIcon sx={{ fontSize: '1rem' }} />
+                    </IconButton>
+                  </InputAdornment>
+                )
+              }}
+            />
+
+            <IconButton
+              onClick={handleFilterClick}
               size={isMobile ? "small" : "medium"}
-              sx={{ 
+              sx={{
                 color: isDarkMode ? '#9CA3AF' : '#666666',
                 backgroundColor: alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
                 borderRadius: '10px',
@@ -1294,6 +1688,102 @@ const Activities: React.FC = () => {
           )}
         </Menu>
       </Paper>
+
+      {/* Batch Action Toolbar */}
+      {batchMode && (
+        <Paper
+          sx={{
+            p: 2,
+            mb: 2,
+            borderRadius: '14px',
+            backgroundColor: alpha('#FF5722', isDarkMode ? 0.1 : 0.05),
+            border: `2px solid ${alpha('#FF5722', 0.3)}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 2
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#FF5722' }}>
+              {selectedActivities.length} selected
+            </Typography>
+            <Button
+              size="small"
+              startIcon={<SelectAllIcon />}
+              onClick={selectAllActivities}
+              sx={{ textTransform: 'none' }}
+            >
+              {selectedActivities.length === filteredActivities.length ? 'Deselect All' : 'Select All'}
+            </Button>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<DateRangeIcon />}
+              onClick={() => setBatchRescheduleDialogOpen(true)}
+              disabled={selectedActivities.length === 0}
+              sx={{
+                textTransform: 'none',
+                borderColor: '#06B6D4',
+                color: '#06B6D4',
+                '&:hover': {
+                  borderColor: '#0891B2',
+                  backgroundColor: alpha('#06B6D4', 0.1)
+                }
+              }}
+            >
+              Reschedule
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<CopyIcon />}
+              onClick={handleBatchCopy}
+              disabled={selectedActivities.length === 0}
+              sx={{
+                textTransform: 'none',
+                borderColor: '#10B981',
+                color: '#10B981',
+                '&:hover': {
+                  borderColor: '#059669',
+                  backgroundColor: alpha('#10B981', 0.1)
+                }
+              }}
+            >
+              Copy
+            </Button>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<DeleteSweepIcon />}
+              onClick={handleBatchDelete}
+              disabled={selectedActivities.length === 0}
+              sx={{
+                textTransform: 'none',
+                borderColor: '#EF4444',
+                color: '#EF4444',
+                '&:hover': {
+                  borderColor: '#DC2626',
+                  backgroundColor: alpha('#EF4444', 0.1)
+                }
+              }}
+            >
+              Delete
+            </Button>
+            <Button
+              size="small"
+              variant="text"
+              onClick={toggleBatchMode}
+              sx={{ textTransform: 'none', color: theme.palette.text.secondary }}
+            >
+              Cancel
+            </Button>
+          </Box>
+        </Paper>
+      )}
 
       {filteredActivities.length === 0 && !loading && (
         <Paper sx={{ 
@@ -1475,11 +1965,40 @@ const Activities: React.FC = () => {
               </Box>
             </Paper>
           )}
-          
-          <Grid container spacing={isMobile ? 2 : 3}>
-            {filteredActivities.map((activity) => (
-              <Grid item xs={12} sm={6} lg={4} key={activity.id}>
-                <Card sx={{ 
+
+          {/* Grid View - Using optimized ActivityCard component */}
+          {viewMode === 'grid' && (
+            <Grid container spacing={isMobile ? 2 : 3}>
+              {loading && filteredActivities.length === 0 ? (
+                <Grid item xs={12}>
+                  <ActivityCardSkeleton count={6} />
+                </Grid>
+              ) : (
+                filteredActivities.map((activity) => (
+                  <Grid item xs={12} sm={6} lg={4} key={activity.id}>
+                    <ActivityCard
+                      activity={activity}
+                      children={children}
+                      onEdit={handleEditDialogOpen}
+                      onDelete={openDeleteDialog}
+                      onCopy={handleCopyActivity}
+                      onClick={handleEditDialogOpen}
+                      isSelected={selectedActivities.includes(activity.id || '')}
+                      onSelect={toggleActivitySelection}
+                      batchMode={batchMode}
+                    />
+                  </Grid>
+                ))
+              )}
+            </Grid>
+          )}
+
+          {/* Legacy Grid View - Keeping for reference but replaced above */}
+          {false && viewMode === 'grid-legacy' && (
+            <Grid container spacing={isMobile ? 2 : 3}>
+              {filteredActivities.map((activity) => (
+                <Grid item xs={12} sm={6} lg={4} key={activity.id}>
+                  <Card sx={{ 
                   position: 'relative',
                   borderRadius: '16px',
                   background: isDarkMode 
@@ -1502,15 +2021,45 @@ const Activities: React.FC = () => {
                   }
                 }}>
                   <CardContent sx={{ flexGrow: 1, pb: 1 }}>
+                    {/* Batch Mode Checkbox */}
+                    {batchMode && (
+                      <Box sx={{ position: 'absolute', top: 8, left: 8, zIndex: 10 }}>
+                        <IconButton
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleActivitySelection(activity.id);
+                          }}
+                          sx={{
+                            backgroundColor: selectedActivities.includes(activity.id)
+                              ? alpha('#FF5722', 0.9)
+                              : alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
+                            color: selectedActivities.includes(activity.id) ? '#fff' : theme.palette.text.secondary,
+                            '&:hover': {
+                              backgroundColor: selectedActivities.includes(activity.id)
+                                ? '#FF5722'
+                                : alpha(isDarkMode ? '#ffffff' : '#000000', 0.2)
+                            }
+                          }}
+                        >
+                          {selectedActivities.includes(activity.id) ? (
+                            <CheckBoxIcon fontSize="small" />
+                          ) : (
+                            <CheckBoxOutlineBlankIcon fontSize="small" />
+                          )}
+                        </IconButton>
+                      </Box>
+                    )}
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                      <Typography 
-                        variant="h6" 
-                        component="h2" 
-                        sx={{ 
+                      <Typography
+                        variant="h6"
+                        component="h2"
+                        sx={{
                           fontWeight: 'bold',
                           fontSize: { xs: '1.1rem', sm: '1.25rem' },
                           color: isDarkMode ? '#FFFFFF' : '#333333',
                           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                          ml: batchMode ? 4 : 0
                         }}
                       >
                         {activity.title}
@@ -1757,52 +2306,396 @@ const Activities: React.FC = () => {
                     </Box>
                   </CardContent>
                   
-                  <CardActions sx={{ 
+                  <CardActions sx={{
                     display: 'flex',
                     justifyContent: 'flex-end',
                     p: 1.5,
                     pt: 0
                   }}>
-                    <IconButton 
-                      size="small" 
-                      onClick={() => handleEditDialogOpen(activity)}
-                      sx={{ 
-                        color: '#3B82F6',
-                        fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                        backgroundColor: isDarkMode ? alpha('#3B82F6', 0.1) : alpha('#3B82F6', 0.05),
-                        borderRadius: '10px',
-                        padding: '8px',
-                        '&:hover': {
-                          backgroundColor: isDarkMode ? alpha('#3B82F6', 0.2) : alpha('#3B82F6', 0.1),
-                        },
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      <EditIcon />
-                    </IconButton>
-                    <IconButton 
-                      size="small" 
-                      onClick={() => openDeleteDialog(activity.id)}
-                      sx={{ 
-                        color: '#F472B6',
-                        fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                        backgroundColor: isDarkMode ? alpha('#F472B6', 0.1) : alpha('#F472B6', 0.05),
-                        borderRadius: '10px',
-                        marginLeft: '8px',
-                        padding: '8px',
-                        '&:hover': {
-                          backgroundColor: isDarkMode ? alpha('#F472B6', 0.2) : alpha('#F472B6', 0.1),
-                        },
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      <DeleteIcon />
-                    </IconButton>
+                    <Tooltip title="Copy Activity" arrow>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleCopyActivity(activity)}
+                        sx={{
+                          color: '#10B981',
+                          fontSize: { xs: '1.1rem', sm: '1.2rem' },
+                          backgroundColor: isDarkMode ? alpha('#10B981', 0.1) : alpha('#10B981', 0.05),
+                          borderRadius: '10px',
+                          padding: '8px',
+                          '&:hover': {
+                            backgroundColor: isDarkMode ? alpha('#10B981', 0.2) : alpha('#10B981', 0.1),
+                          },
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        <CopyIcon />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Edit Activity" arrow>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleEditDialogOpen(activity)}
+                        sx={{
+                          color: '#3B82F6',
+                          fontSize: { xs: '1.1rem', sm: '1.2rem' },
+                          backgroundColor: isDarkMode ? alpha('#3B82F6', 0.1) : alpha('#3B82F6', 0.05),
+                          borderRadius: '10px',
+                          marginLeft: '8px',
+                          padding: '8px',
+                          '&:hover': {
+                            backgroundColor: isDarkMode ? alpha('#3B82F6', 0.2) : alpha('#3B82F6', 0.1),
+                          },
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        <EditIcon />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Delete Activity" arrow>
+                      <IconButton
+                        size="small"
+                        onClick={() => openDeleteDialog(activity.id)}
+                        sx={{
+                          color: '#F472B6',
+                          fontSize: { xs: '1.1rem', sm: '1.2rem' },
+                          backgroundColor: isDarkMode ? alpha('#F472B6', 0.1) : alpha('#F472B6', 0.05),
+                          borderRadius: '10px',
+                          marginLeft: '8px',
+                          padding: '8px',
+                          '&:hover': {
+                            backgroundColor: isDarkMode ? alpha('#F472B6', 0.2) : alpha('#F472B6', 0.1),
+                          },
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    </Tooltip>
                   </CardActions>
                 </Card>
               </Grid>
             ))}
           </Grid>
+          )}
+
+          {/* Compact View - Using optimized ActivityCard component */}
+          {viewMode === 'compact' && (
+            <Grid container spacing={2}>
+              {loading && filteredActivities.length === 0 ? (
+                <Grid item xs={12}>
+                  <ActivityCardSkeleton count={8} compact />
+                </Grid>
+              ) : (
+                filteredActivities.map((activity) => (
+                  <Grid item xs={12} sm={6} md={4} lg={3} key={activity.id}>
+                    <ActivityCard
+                      activity={activity}
+                      children={children}
+                      onEdit={handleEditDialogOpen}
+                      onDelete={openDeleteDialog}
+                      onCopy={handleCopyActivity}
+                      onClick={handleEditDialogOpen}
+                      isSelected={selectedActivities.includes(activity.id || '')}
+                      onSelect={toggleActivitySelection}
+                      batchMode={batchMode}
+                      compact
+                    />
+                  </Grid>
+                ))
+              )}
+            </Grid>
+          )}
+
+          {/* Legacy Compact View - Keeping for reference */}
+          {false && viewMode === 'compact-legacy' && (
+            <Grid container spacing={2}>
+              {filteredActivities.map((activity) => {
+                const activityChildren = getActivityChildren(activity);
+                return (
+                  <Grid item xs={12} sm={6} md={4} lg={3} key={activity.id}>
+                    <Card sx={{
+                      position: 'relative',
+                      borderRadius: '12px',
+                      background: isDarkMode ? '#121212' : '#ffffff',
+                      boxShadow: isDarkMode
+                        ? `0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.2)}`
+                        : `0 4px 12px rgba(0, 0, 0, 0.04), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.1)}`,
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      transition: 'all 0.2s ease',
+                      '&:hover': {
+                        transform: 'translateY(-2px)',
+                        boxShadow: isDarkMode
+                          ? `0 6px 16px rgba(0, 0, 0, 0.3), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.3)}`
+                          : `0 6px 16px rgba(0, 0, 0, 0.08), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.15)}`,
+                      }
+                    }}>
+                      <CardContent sx={{ p: 1.5, pb: 0.5, flexGrow: 1 }}>
+                        {/* Title and Status */}
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
+                          <Typography variant="subtitle2" sx={{
+                            fontWeight: 600,
+                            fontSize: '0.95rem',
+                            color: isDarkMode ? '#FFFFFF' : '#333333',
+                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            lineHeight: 1.3
+                          }}>
+                            {activity.title}
+                          </Typography>
+                        </Box>
+
+                        {/* Children chips - compact */}
+                        {activityChildren.length > 0 && (
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 0.75 }}>
+                            {activityChildren.map(child => (
+                              <Chip
+                                key={child.id}
+                                label={child.name}
+                                size="small"
+                                sx={{
+                                  height: '20px',
+                                  fontSize: '0.7rem',
+                                  bgcolor: alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.2 : 0.1),
+                                  border: `1px solid ${alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.4 : 0.2)}`,
+                                  color: isDarkMode ? '#FFFFFF' : '#333333',
+                                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                                }}
+                              />
+                            ))}
+                          </Box>
+                        )}
+
+                        {/* Date and Time - compact */}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
+                          <CalendarIcon sx={{ fontSize: '0.9rem', color: '#06B6D4' }} />
+                          <Typography variant="caption" sx={{
+                            color: isDarkMode ? '#9CA3AF' : '#666666',
+                            fontSize: '0.75rem',
+                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                          }}>
+                            {formatDateForDisplay(activity.date)}
+                          </Typography>
+                        </Box>
+
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <ScheduleIcon sx={{ fontSize: '0.9rem', color: '#06B6D4' }} />
+                          <Typography variant="caption" sx={{
+                            color: isDarkMode ? '#9CA3AF' : '#666666',
+                            fontSize: '0.75rem',
+                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                          }}>
+                            {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
+                          </Typography>
+                        </Box>
+                      </CardContent>
+
+                      {/* Compact action buttons */}
+                      <CardActions sx={{ p: 0.75, pt: 0, justifyContent: 'flex-end', gap: 0.5 }}>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleCopyActivity(activity)}
+                          sx={{
+                            color: '#10B981',
+                            fontSize: '0.9rem',
+                            padding: '4px',
+                            backgroundColor: alpha('#10B981', isDarkMode ? 0.1 : 0.05),
+                            borderRadius: '6px',
+                            '&:hover': { backgroundColor: alpha('#10B981', isDarkMode ? 0.2 : 0.1) },
+                          }}
+                        >
+                          <CopyIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleEditDialogOpen(activity)}
+                          sx={{
+                            color: '#3B82F6',
+                            fontSize: '0.9rem',
+                            padding: '4px',
+                            backgroundColor: alpha('#3B82F6', isDarkMode ? 0.1 : 0.05),
+                            borderRadius: '6px',
+                            '&:hover': { backgroundColor: alpha('#3B82F6', isDarkMode ? 0.2 : 0.1) },
+                          }}
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => openDeleteDialog(activity.id)}
+                          sx={{
+                            color: '#F472B6',
+                            fontSize: '0.9rem',
+                            padding: '4px',
+                            backgroundColor: alpha('#F472B6', isDarkMode ? 0.1 : 0.05),
+                            borderRadius: '6px',
+                            '&:hover': { backgroundColor: alpha('#F472B6', isDarkMode ? 0.2 : 0.1) },
+                          }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </CardActions>
+                    </Card>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          )}
+
+          {/* List View - Ultra-compact single-line items */}
+          {viewMode === 'list' && (
+            <Paper sx={{
+              borderRadius: '14px',
+              backgroundColor: isDarkMode ? '#121212' : '#ffffff',
+              boxShadow: isDarkMode
+                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+                : '0 4px 20px rgba(0, 0, 0, 0.05)',
+              overflow: 'hidden'
+            }}>
+              {filteredActivities.map((activity, index) => {
+                const activityChildren = getActivityChildren(activity);
+                return (
+                  <Box key={activity.id}>
+                    <Box sx={{
+                      p: 1.5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 2,
+                      transition: 'background 0.2s ease',
+                      borderLeft: `3px solid ${activity.color || '#06B6D4'}`,
+                      '&:hover': {
+                        backgroundColor: alpha(activity.color || '#06B6D4', isDarkMode ? 0.08 : 0.04),
+                      }
+                    }}>
+                      {/* Activity Emoji */}
+                      <Typography sx={{ fontSize: '1.5rem', minWidth: '32px', textAlign: 'center' }}>
+                        {getActivityEmoji(activity.title)}
+                      </Typography>
+
+                      {/* Activity Title and Children */}
+                      <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+                        <Typography variant="body2" sx={{
+                          fontWeight: 600,
+                          fontSize: '0.95rem',
+                          color: isDarkMode ? '#FFFFFF' : '#333333',
+                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                          mb: activityChildren.length > 0 ? 0.3 : 0,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          {activity.title}
+                        </Typography>
+                        {activityChildren.length > 0 && (
+                          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                            {activityChildren.map(child => (
+                              <Chip
+                                key={child.id}
+                                label={child.name}
+                                size="small"
+                                sx={{
+                                  height: '18px',
+                                  fontSize: '0.65rem',
+                                  bgcolor: alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.2 : 0.1),
+                                  border: `1px solid ${alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.4 : 0.2)}`,
+                                  color: isDarkMode ? '#FFFFFF' : '#333333',
+                                }}
+                              />
+                            ))}
+                          </Box>
+                        )}
+                      </Box>
+
+                      {/* Date */}
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: '110px' }}>
+                        <CalendarIcon sx={{ fontSize: '1rem', color: '#06B6D4' }} />
+                        <Typography variant="caption" sx={{
+                          color: isDarkMode ? '#9CA3AF' : '#666666',
+                          fontSize: '0.8rem',
+                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                        }}>
+                          {formatDateForDisplay(activity.date)}
+                        </Typography>
+                      </Box>
+
+                      {/* Time */}
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: '140px' }}>
+                        <ScheduleIcon sx={{ fontSize: '1rem', color: '#06B6D4' }} />
+                        <Typography variant="caption" sx={{
+                          color: isDarkMode ? '#9CA3AF' : '#666666',
+                          fontSize: '0.8rem',
+                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                        }}>
+                          {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
+                        </Typography>
+                      </Box>
+
+                      {/* Status Badge */}
+                      <Chip
+                        label={activity.status === 'completed' ? "Done" : "Pending"}
+                        size="small"
+                        sx={{
+                          height: '22px',
+                          fontSize: '0.7rem',
+                          minWidth: '70px',
+                          bgcolor: activity.status === 'completed'
+                            ? alpha('#10B981', isDarkMode ? 0.2 : 0.1)
+                            : alpha('#F59E0B', isDarkMode ? 0.2 : 0.1),
+                          color: activity.status === 'completed' ? '#10B981' : '#F59E0B',
+                          border: `1px solid ${activity.status === 'completed'
+                            ? alpha('#10B981', isDarkMode ? 0.4 : 0.2)
+                            : alpha('#F59E0B', isDarkMode ? 0.4 : 0.2)}`,
+                          fontWeight: 500,
+                        }}
+                      />
+
+                      {/* Action Buttons */}
+                      <Box sx={{ display: 'flex', gap: 0.5 }}>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleCopyActivity(activity)}
+                          sx={{
+                            color: '#10B981',
+                            padding: '6px',
+                            '&:hover': { backgroundColor: alpha('#10B981', isDarkMode ? 0.1 : 0.05) },
+                          }}
+                        >
+                          <CopyIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleEditDialogOpen(activity)}
+                          sx={{
+                            color: '#3B82F6',
+                            padding: '6px',
+                            '&:hover': { backgroundColor: alpha('#3B82F6', isDarkMode ? 0.1 : 0.05) },
+                          }}
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => openDeleteDialog(activity.id)}
+                          sx={{
+                            color: '#F472B6',
+                            padding: '6px',
+                            '&:hover': { backgroundColor: alpha('#F472B6', isDarkMode ? 0.1 : 0.05) },
+                          }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Box>
+                    </Box>
+
+                    {/* Divider between items */}
+                    {index < filteredActivities.length - 1 && (
+                      <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)' }} />
+                    )}
+                  </Box>
+                );
+              })}
+            </Paper>
+          )}
         </>
       )}
 
@@ -1929,6 +2822,71 @@ const Activities: React.FC = () => {
             }}
           >
             Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Batch Reschedule Dialog */}
+      <Dialog
+        open={batchRescheduleDialogOpen}
+        onClose={() => setBatchRescheduleDialogOpen(false)}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            backgroundColor: isDarkMode ? '#1E1E1E' : '#ffffff',
+            backgroundImage: 'none',
+            minWidth: { xs: '90%', sm: '400px' }
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          fontWeight: 600,
+          fontSize: '1.25rem',
+          color: theme.palette.text.primary
+        }}>
+          Reschedule {selectedActivities.length} Activities
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Select a new date for the selected activities. This will update all {selectedActivities.length} activities.
+          </Typography>
+          <TextField
+            fullWidth
+            type="date"
+            label="New Date"
+            value={batchRescheduleDate}
+            onChange={(e) => setBatchRescheduleDate(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '12px',
+              }
+            }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ p: 3, gap: 1 }}>
+          <Button
+            onClick={() => setBatchRescheduleDialogOpen(false)}
+            sx={{
+              textTransform: 'none',
+              color: theme.palette.text.secondary
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleBatchReschedule}
+            disabled={loading}
+            startIcon={<DateRangeIcon />}
+            sx={{
+              background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
+              borderRadius: '10px',
+              textTransform: 'none',
+              fontWeight: 500
+            }}
+          >
+            {loading ? 'Rescheduling...' : 'Reschedule'}
           </Button>
         </DialogActions>
       </Dialog>

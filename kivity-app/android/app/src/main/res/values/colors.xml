@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary brand color - Cyan theme matching web app -->
+    <color name="colorPrimary">#06B6D4</color>
+    <color name="colorPrimaryDark">#0891B2</color>
+    <color name="colorAccent">#8B5CF6</color>
+
+    <!-- Status bar and splash screen -->
+    <color name="statusBarColor">#06B6D4</color>
+    <color name="splashBackground">#06B6D4</color>
+
+    <!-- Additional theme colors -->
+    <color name="backgroundColor">#FFFFFF</color>
+    <color name="textPrimary">#1F2937</color>
+    <color name="textSecondary">#6B7280</color>
+
+    <!-- Icon launcher background -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

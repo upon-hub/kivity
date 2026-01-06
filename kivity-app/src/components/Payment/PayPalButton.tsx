@@ -44,6 +44,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   // For development/testing: sandbox ID
   // For production: your live PayPal client ID
   const paypalClientId = process.env.REACT_APP_PAYPAL_CLIENT_ID || "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
+  const isClientIdConfigured = paypalClientId && paypalClientId !== "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
 
   const createPayPalOrder = httpsCallable(functions, 'createPayPalOrder');
   const capturePayPalPayment = httpsCallable(functions, 'capturePayPalPayment');
@@ -149,6 +150,51 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
       <Alert severity="warning">
         Please log in to upgrade to Premium
       </Alert>
+    );
+  }
+
+  // Show configuration error if PayPal client ID is not set
+  if (!isClientIdConfigured) {
+    return (
+      <Box>
+        <Alert severity="error" sx={{ mb: 2 }}>
+          <Typography variant="h6" gutterBottom>
+            Payment System Configuration Required
+          </Typography>
+          <Typography variant="body2" paragraph>
+            PayPal payment integration is not yet configured for this environment. 
+            The PayPal client ID needs to be set up by the administrator.
+          </Typography>
+          <Typography variant="body2" paragraph>
+            <strong>For users:</strong> Please contact support at support@kivity.app to process your premium upgrade.
+          </Typography>
+          <Typography variant="body2">
+            <strong>For administrators:</strong> Set the REACT_APP_PAYPAL_CLIENT_ID environment variable with your PayPal client ID.
+          </Typography>
+        </Alert>
+        
+        <Box sx={{ textAlign: 'center', p: 3, border: '2px dashed #ccc', borderRadius: 2 }}>
+          <Typography variant="h6" color="text.secondary" gutterBottom>
+            💳 PayPal Payment Button
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            (Temporarily unavailable - configuration required)
+          </Typography>
+          <Box sx={{ mt: 2 }}>
+            <Button 
+              variant="contained" 
+              color="primary" 
+              disabled
+              sx={{ mr: 2 }}
+            >
+              Pay with PayPal - $4.99 NZD
+            </Button>
+          </Box>
+          <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
+            Please contact support to process your upgrade manually
+          </Typography>
+        </Box>
+      </Box>
     );
   }
 

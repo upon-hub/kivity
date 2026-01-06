@@ -1,0 +1,606 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogContent,
+  Typography,
+  TextField,
+  Stepper,
+  Step,
+  StepLabel,
+  Paper,
+  Grid,
+  Avatar,
+  Chip,
+  alpha,
+  useTheme,
+  useMediaQuery,
+  LinearProgress,
+  IconButton,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Stack,
+  Fade,
+} from '@mui/material';
+import {
+  ChildCare as ChildIcon,
+  Event as EventIcon,
+  Celebration as CelebrationIcon,
+  ArrowForward as NextIcon,
+  ArrowBack as BackIcon,
+  Close as CloseIcon,
+  CheckCircle as CheckIcon,
+} from '@mui/icons-material';
+import Confetti from 'react-confetti';
+import { useAuth } from '../contexts/AuthContext';
+import { createChildProfile } from '../services/childProfileService';
+import { createActivity } from '../services/activityService';
+import { Child } from '../types/child';
+
+interface OnboardingWizardProps {
+  open: boolean;
+  onClose: () => void;
+  onComplete: () => void;
+}
+
+const childColors = [
+  '#06B6D4', // Cyan
+  '#8B5CF6', // Purple
+  '#F59E0B', // Amber
+  '#10B981', // Emerald
+  '#EC4899', // Pink
+  '#3B82F6', // Blue
+];
+
+const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
+  open,
+  onClose,
+  onComplete,
+}) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const { user } = useAuth();
+  const [activeStep, setActiveStep] = useState(0);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  // Child form state
+  const [childData, setChildData] = useState({
+    name: '',
+    age: '',
+    gender: 'other' as 'male' | 'female' | 'other',
+    colorCode: childColors[0],
+  });
+
+  // Activity form state
+  const [activityData, setActivityData] = useState({
+    title: '',
+    date: new Date().toISOString().split('T')[0],
+    startTime: '15:00',
+    endTime: '16:00',
+    location: '',
+  });
+
+  // Created child reference
+  const [createdChild, setCreatedChild] = useState<Child | null>(null);
+
+  const steps = [
+    {
+      label: 'Add Your Child',
+      icon: <ChildIcon />,
+      description: 'Create your first child profile',
+    },
+    {
+      label: 'Schedule Activity',
+      icon: <EventIcon />,
+      description: 'Add your first activity',
+    },
+    {
+      label: 'You\'re Ready!',
+      icon: <CelebrationIcon />,
+      description: 'Start managing your family schedule',
+    },
+  ];
+
+  const handleNext = async () => {
+    if (activeStep === 0) {
+      // Save child
+      await handleSaveChild();
+    } else if (activeStep === 1) {
+      // Save activity
+      await handleSaveActivity();
+    } else {
+      // Complete onboarding
+      onComplete();
+    }
+  };
+
+  const handleBack = () => {
+    setActiveStep((prev) => prev - 1);
+  };
+
+  const handleSaveChild = async () => {
+    if (!user || !childData.name.trim()) return;
+
+    setLoading(true);
+    try {
+      const newChildData = {
+        name: childData.name.trim(),
+        age: childData.age ? parseInt(childData.age) : undefined,
+        gender: childData.gender,
+        colorCode: childData.colorCode,
+        interests: [],
+      };
+
+      const createdChildResult = await createChildProfile(newChildData, user.uid);
+      setCreatedChild(createdChildResult);
+      setActiveStep(1);
+    } catch (error) {
+      console.error('Error creating child:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveActivity = async () => {
+    if (!user || !createdChild || !activityData.title.trim()) return;
+
+    setLoading(true);
+    try {
+      const newActivity = {
+        title: activityData.title.trim(),
+        date: activityData.date,
+        startTime: activityData.startTime,
+        endTime: activityData.endTime,
+        location: activityData.location.trim(),
+        childId: createdChild.id,
+        children: [createdChild.id],
+        isRecurring: false,
+        status: 'confirmed' as const,
+        colorCode: createdChild.colorCode,
+        description: '',
+        notes: '',
+      };
+
+      await createActivity(newActivity, user.uid);
+      setActiveStep(2);
+      setShowConfetti(true);
+      setTimeout(() => setShowConfetti(false), 5000);
+    } catch (error) {
+      console.error('Error creating activity:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSkip = () => {
+    onComplete();
+  };
+
+  const isNextDisabled = () => {
+    if (loading) return true;
+    if (activeStep === 0) return !childData.name.trim();
+    if (activeStep === 1) return !activityData.title.trim();
+    return false;
+  };
+
+  const renderStepContent = () => {
+    switch (activeStep) {
+      case 0:
+        return (
+          <Fade in timeout={500}>
+            <Box>
+              <Typography variant="h5" sx={{ mb: 1, fontWeight: 700, textAlign: 'center' }}>
+                Let's add your first child
+              </Typography>
+              <Typography color="text.secondary" sx={{ mb: 4, textAlign: 'center' }}>
+                Create a profile to start organizing their activities
+              </Typography>
+
+              <Stack spacing={3}>
+                <TextField
+                  fullWidth
+                  label="Child's Name"
+                  value={childData.name}
+                  onChange={(e) => setChildData({ ...childData, name: e.target.value })}
+                  placeholder="Enter child's name"
+                  autoFocus
+                />
+
+                <TextField
+                  fullWidth
+                  label="Age (optional)"
+                  type="number"
+                  value={childData.age}
+                  onChange={(e) => setChildData({ ...childData, age: e.target.value })}
+                  placeholder="Enter age"
+                  inputProps={{ min: 0, max: 18 }}
+                />
+
+                <FormControl fullWidth>
+                  <InputLabel>Gender (optional)</InputLabel>
+                  <Select
+                    value={childData.gender}
+                    label="Gender (optional)"
+                    onChange={(e) =>
+                      setChildData({
+                        ...childData,
+                        gender: e.target.value as 'male' | 'female' | 'other',
+                      })
+                    }
+                  >
+                    <MenuItem value="male">Male</MenuItem>
+                    <MenuItem value="female">Female</MenuItem>
+                    <MenuItem value="other">Other</MenuItem>
+                  </Select>
+                </FormControl>
+
+                <Box>
+                  <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+                    Choose a Color
+                  </Typography>
+                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                    {childColors.map((color) => (
+                      <Avatar
+                        key={color}
+                        sx={{
+                          bgcolor: color,
+                          width: 40,
+                          height: 40,
+                          cursor: 'pointer',
+                          border:
+                            childData.colorCode === color
+                              ? '3px solid #1976d2'
+                              : '3px solid transparent',
+                          transition: 'all 0.2s',
+                          '&:hover': {
+                            transform: 'scale(1.1)',
+                          },
+                        }}
+                        onClick={() => setChildData({ ...childData, colorCode: color })}
+                      >
+                        {childData.colorCode === color && (
+                          <CheckIcon sx={{ fontSize: 20, color: 'white' }} />
+                        )}
+                      </Avatar>
+                    ))}
+                  </Stack>
+                </Box>
+              </Stack>
+            </Box>
+          </Fade>
+        );
+
+      case 1:
+        return (
+          <Fade in timeout={500}>
+            <Box>
+              <Typography variant="h5" sx={{ mb: 1, fontWeight: 700, textAlign: 'center' }}>
+                Schedule your first activity
+              </Typography>
+              <Typography color="text.secondary" sx={{ mb: 4, textAlign: 'center' }}>
+                Add an upcoming activity for {createdChild?.name}
+              </Typography>
+
+              <Stack spacing={3}>
+                <TextField
+                  fullWidth
+                  label="Activity Title"
+                  value={activityData.title}
+                  onChange={(e) => setActivityData({ ...activityData, title: e.target.value })}
+                  placeholder="e.g., Soccer Practice, Doctor Appointment"
+                  autoFocus
+                />
+
+                <TextField
+                  fullWidth
+                  label="Date"
+                  type="date"
+                  value={activityData.date}
+                  onChange={(e) => setActivityData({ ...activityData, date: e.target.value })}
+                  InputLabelProps={{ shrink: true }}
+                />
+
+                <Grid container spacing={2}>
+                  <Grid item xs={6}>
+                    <TextField
+                      fullWidth
+                      label="Start Time"
+                      type="time"
+                      value={activityData.startTime}
+                      onChange={(e) =>
+                        setActivityData({ ...activityData, startTime: e.target.value })
+                      }
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  </Grid>
+                  <Grid item xs={6}>
+                    <TextField
+                      fullWidth
+                      label="End Time"
+                      type="time"
+                      value={activityData.endTime}
+                      onChange={(e) =>
+                        setActivityData({ ...activityData, endTime: e.target.value })
+                      }
+                      InputLabelProps={{ shrink: true }}
+                    />
+                  </Grid>
+                </Grid>
+
+                <TextField
+                  fullWidth
+                  label="Location (optional)"
+                  value={activityData.location}
+                  onChange={(e) => setActivityData({ ...activityData, location: e.target.value })}
+                  placeholder="e.g., School, Park, Doctor's Office"
+                />
+
+                {/* Quick Templates */}
+                <Box>
+                  <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+                    Quick Templates
+                  </Typography>
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                    {[
+                      'Soccer Practice',
+                      'School Event',
+                      'Doctor Appointment',
+                      'Birthday Party',
+                      'Music Lesson',
+                    ].map((template) => (
+                      <Chip
+                        key={template}
+                        label={template}
+                        onClick={() =>
+                          setActivityData({ ...activityData, title: template })
+                        }
+                        sx={{
+                          cursor: 'pointer',
+                          '&:hover': { bgcolor: alpha('#06B6D4', 0.1) },
+                        }}
+                      />
+                    ))}
+                  </Stack>
+                </Box>
+              </Stack>
+            </Box>
+          </Fade>
+        );
+
+      case 2:
+        return (
+          <Fade in timeout={500}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Box
+                sx={{
+                  width: 100,
+                  height: 100,
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mx: 'auto',
+                  mb: 3,
+                  boxShadow: '0 10px 30px rgba(16, 185, 129, 0.3)',
+                }}
+              >
+                <CelebrationIcon sx={{ fontSize: 50, color: 'white' }} />
+              </Box>
+
+              <Typography variant="h4" sx={{ mb: 2, fontWeight: 700 }}>
+                You're All Set!
+              </Typography>
+
+              <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+                You've successfully created your first child profile and scheduled your first
+                activity. Your family schedule is now organized!
+              </Typography>
+
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 3,
+                  borderRadius: 2,
+                  bgcolor: alpha('#06B6D4', 0.05),
+                  border: `1px solid ${alpha('#06B6D4', 0.2)}`,
+                  mb: 3,
+                }}
+              >
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
+                  What's Next?
+                </Typography>
+                <Stack spacing={1} alignItems="flex-start">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
+                    <Typography variant="body2">
+                      Add more children to your family
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
+                    <Typography variant="body2">
+                      Schedule recurring activities
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
+                    <Typography variant="body2">
+                      Invite co-parents to collaborate
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
+                    <Typography variant="body2">
+                      Export your schedule to PDF
+                    </Typography>
+                  </Box>
+                </Stack>
+              </Paper>
+            </Box>
+          </Fade>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      fullScreen={isMobile}
+      PaperProps={{
+        sx: {
+          borderRadius: isMobile ? 0 : 3,
+          overflow: 'hidden',
+        },
+      }}
+    >
+      {showConfetti && (
+        <Confetti
+          width={window.innerWidth}
+          height={window.innerHeight}
+          recycle={false}
+          numberOfPieces={200}
+        />
+      )}
+
+      {/* Header */}
+      <Box
+        sx={{
+          p: 2,
+          background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+          color: 'white',
+          position: 'relative',
+        }}
+      >
+        <IconButton
+          onClick={onClose}
+          sx={{
+            position: 'absolute',
+            right: 8,
+            top: 8,
+            color: 'white',
+          }}
+        >
+          <CloseIcon />
+        </IconButton>
+
+        <Typography variant="h6" sx={{ fontWeight: 600, textAlign: 'center' }}>
+          Welcome to Kivity!
+        </Typography>
+        <Typography variant="body2" sx={{ textAlign: 'center', opacity: 0.9 }}>
+          Let's get you set up in under 2 minutes
+        </Typography>
+      </Box>
+
+      {/* Progress */}
+      <LinearProgress
+        variant="determinate"
+        value={((activeStep + 1) / steps.length) * 100}
+        sx={{
+          height: 6,
+          bgcolor: alpha('#06B6D4', 0.1),
+          '& .MuiLinearProgress-bar': {
+            background: 'linear-gradient(90deg, #06B6D4, #8B5CF6)',
+          },
+        }}
+      />
+
+      {/* Stepper */}
+      <Box sx={{ p: 2, bgcolor: alpha('#06B6D4', 0.02) }}>
+        <Stepper activeStep={activeStep} alternativeLabel>
+          {steps.map((step, index) => (
+            <Step key={step.label}>
+              <StepLabel
+                StepIconProps={{
+                  sx: {
+                    '&.Mui-active': { color: '#06B6D4' },
+                    '&.Mui-completed': { color: '#10B981' },
+                  },
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: index === activeStep ? 600 : 400,
+                    display: { xs: 'none', sm: 'block' },
+                  }}
+                >
+                  {step.label}
+                </Typography>
+              </StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+      </Box>
+
+      {/* Content */}
+      <DialogContent sx={{ p: 3, minHeight: 400 }}>
+        {renderStepContent()}
+      </DialogContent>
+
+      {/* Actions */}
+      <Box
+        sx={{
+          p: 2,
+          borderTop: `1px solid ${theme.palette.divider}`,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        <Box>
+          {activeStep > 0 && activeStep < 2 && (
+            <Button
+              onClick={handleBack}
+              startIcon={<BackIcon />}
+              disabled={loading}
+            >
+              Back
+            </Button>
+          )}
+        </Box>
+
+        <Stack direction="row" spacing={1}>
+          {activeStep < 2 && (
+            <Button
+              variant="text"
+              onClick={handleSkip}
+              disabled={loading}
+              sx={{ color: 'text.secondary' }}
+            >
+              Skip Setup
+            </Button>
+          )}
+          <Button
+            variant="contained"
+            onClick={handleNext}
+            disabled={isNextDisabled()}
+            endIcon={activeStep < 2 ? <NextIcon /> : null}
+            sx={{
+              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+              px: 3,
+            }}
+          >
+            {loading
+              ? 'Saving...'
+              : activeStep === 2
+              ? 'Go to Dashboard'
+              : 'Continue'}
+          </Button>
+        </Stack>
+      </Box>
+    </Dialog>
+  );
+};
+
+export default OnboardingWizard;

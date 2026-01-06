@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Kivity</string>
+    <string name="app_name">Kivity - Family Activity Manager</string>
     <string name="title_activity_main">Kivity</string>
     <string name="package_name">app.kivity.mobile</string>
     <string name="custom_url_scheme">app.kivity.mobile</string>
+    <string name="app_description">Transform family chaos into harmony. The smart family activity manager that brings peace to your busy life. Coordinate schedules, manage multiple children, and share seamlessly with co-parents. Join 1000+ organized families today!</string>
 </resources>

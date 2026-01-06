@@ -43,7 +43,8 @@ import {
   Schedule as ScheduleIcon,
   Notifications as NotificationsIcon,
   Link as LinkIcon,
-  LinkOff as UnlinkIcon
+  LinkOff as UnlinkIcon,
+  Download as DownloadIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -205,6 +206,44 @@ const CalendarIntegration: React.FC = () => {
     }
   };
 
+  const handleMobileExport = async () => {
+    try {
+      setLoading(true);
+
+      // Get all activities and children
+      const activities = await getAllAccessibleActivities(user?.uid || '');
+      const children = await getAllAccessibleChildProfiles(user?.uid || '');
+
+      if (activities.length === 0) {
+        setSnackbar({
+          open: true,
+          message: 'No activities to export',
+          severity: 'info'
+        });
+        return;
+      }
+
+      // Download ICS file for mobile import
+      const filename = `kivity_family_calendar_${new Date().toISOString().split('T')[0]}.ics`;
+      calendarIntegrationService.downloadICSFile(activities, children, filename);
+
+      setSnackbar({
+        open: true,
+        message: `📱 Calendar file downloaded! You can now import it to your mobile calendar app.`,
+        severity: 'success'
+      });
+
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: `Failed to export calendar: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleCloseSnackbar = () => {
     setSnackbar(prev => ({ ...prev, open: false }));
   };
@@ -307,27 +346,50 @@ const CalendarIntegration: React.FC = () => {
           />
         </Box>
 
-        {connectedProvidersCount > 0 && (
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          {connectedProvidersCount > 0 && (
+            <Button
+              variant="contained"
+              startIcon={<SyncIcon />}
+              onClick={handleBulkExport}
+              disabled={loading || !syncSettings.enabled}
+              sx={{
+                background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
+                borderRadius: '12px',
+                fontWeight: 500,
+                textTransform: 'none',
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
+                '&:hover': {
+                  boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
+                }
+              }}
+            >
+              {loading ? <CircularProgress size={20} /> : 'Export to Connected Calendars'}
+            </Button>
+          )}
+          
           <Button
-            variant="contained"
-            startIcon={<SyncIcon />}
-            onClick={handleBulkExport}
-            disabled={loading || !syncSettings.enabled}
+            variant="outlined"
+            startIcon={<DownloadIcon />}
+            onClick={handleMobileExport}
+            disabled={loading}
             sx={{
-              background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
+              borderColor: '#10B981',
+              color: '#10B981',
               borderRadius: '12px',
               fontWeight: 500,
               textTransform: 'none',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
               '&:hover': {
-                boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
+                borderColor: '#059669',
+                backgroundColor: alpha('#10B981', 0.05)
               }
             }}
           >
-            {loading ? <CircularProgress size={20} /> : 'Export All Activities'}
+            Download Mobile Calendar File
           </Button>
-        )}
+        </Box>
       </Paper>
 
       {/* Calendar Providers */}

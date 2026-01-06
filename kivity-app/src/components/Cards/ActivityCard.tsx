@@ -1,0 +1,305 @@
+import React, { memo } from 'react';
+import {
+  Card,
+  CardContent,
+  CardActions,
+  Typography,
+  Box,
+  Chip,
+  IconButton,
+  Avatar,
+  Tooltip,
+  alpha,
+  useTheme,
+  useMediaQuery
+} from '@mui/material';
+import {
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  ContentCopy as CopyIcon,
+  LocationOn as LocationIcon,
+  Schedule as ScheduleIcon,
+  People as PeopleIcon,
+  CheckCircle as CheckCircleIcon
+} from '@mui/icons-material';
+import { Activity } from '../../types/activity';
+import { Child } from '../../types/child';
+import { format } from 'date-fns';
+
+interface ActivityCardProps {
+  activity: Activity;
+  children: Child[];
+  onEdit: (activity: Activity) => void;
+  onDelete: (id: string) => void;
+  onCopy: (activity: Activity) => void;
+  onClick?: (activity: Activity) => void;
+  isSelected?: boolean;
+  onSelect?: (id: string) => void;
+  batchMode?: boolean;
+  compact?: boolean;
+}
+
+const ActivityCard: React.FC<ActivityCardProps> = memo(({
+  activity,
+  children,
+  onEdit,
+  onDelete,
+  onCopy,
+  onClick,
+  isSelected = false,
+  onSelect,
+  batchMode = false,
+  compact = false
+}) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+
+  // Get child names for display
+  const childNames = React.useMemo(() => {
+    if (activity.children && activity.children.length > 0) {
+      return activity.children
+        .map(childId => children.find(c => c.id === childId)?.name)
+        .filter(Boolean)
+        .join(', ');
+    }
+    if (activity.childId) {
+      const child = children.find(c => c.id === activity.childId);
+      return child?.name || 'Unknown';
+    }
+    return 'No child assigned';
+  }, [activity.children, activity.childId, children]);
+
+  // Get child colors for display
+  const childColors = React.useMemo(() => {
+    if (activity.children && activity.children.length > 0) {
+      return activity.children
+        .map(childId => children.find(c => c.id === childId)?.colorCode)
+        .filter(Boolean) as string[];
+    }
+    if (activity.childId) {
+      const child = children.find(c => c.id === activity.childId);
+      return child?.colorCode ? [child.colorCode] : [];
+    }
+    return [];
+  }, [activity.children, activity.childId, children]);
+
+  const activityColor = activity.color || activity.colorCode || '#1976d2';
+  const isDark = theme.palette.mode === 'dark';
+
+  // Format date and time
+  const formattedDate = activity.date 
+    ? format(new Date(activity.date), isMobile ? 'MMM d' : 'MMM d, yyyy')
+    : 'No date';
+  
+  const timeRange = activity.startTime && activity.endTime
+    ? `${activity.startTime} - ${activity.endTime}`
+    : activity.startTime || 'No time';
+
+  const handleCardClick = () => {
+    if (batchMode && onSelect) {
+      onSelect(activity.id || '');
+    } else if (onClick) {
+      onClick(activity);
+    }
+  };
+
+  return (
+    <Card
+      onClick={handleCardClick}
+      sx={{
+        mb: compact ? 1 : 2,
+        cursor: onClick || (batchMode && onSelect) ? 'pointer' : 'default',
+        transition: 'all 0.2s ease-in-out',
+        border: isSelected 
+          ? `2px solid ${theme.palette.primary.main}`
+          : `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+        backgroundColor: isSelected
+          ? alpha(theme.palette.primary.main, 0.1)
+          : isDark ? '#1e1e1e' : '#ffffff',
+        boxShadow: isSelected
+          ? `0 4px 12px ${alpha(theme.palette.primary.main, 0.3)}`
+          : '0 2px 8px rgba(0, 0, 0, 0.1)',
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.15)',
+          borderColor: activityColor
+        },
+        position: 'relative',
+        overflow: 'visible'
+      }}
+    >
+      {/* Color indicator bar */}
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 4,
+          backgroundColor: activityColor,
+          borderRadius: '4px 4px 0 0'
+        }}
+      />
+
+      <CardContent sx={{ pt: 3, pb: compact ? 1.5 : 2, px: compact ? 1.5 : 2 }}>
+        {/* Header with title and status */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
+          <Typography
+            variant={compact ? 'subtitle1' : 'h6'}
+            sx={{
+              fontWeight: 600,
+              color: isDark ? '#ffffff' : '#1a1a1a',
+              flex: 1,
+              mr: 1,
+              lineHeight: 1.3,
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden'
+            }}
+          >
+            {activity.title}
+          </Typography>
+          
+          {activity.status === 'confirmed' && (
+            <Chip
+              icon={<CheckCircleIcon sx={{ fontSize: 16 }} />}
+              label={compact ? '' : 'Confirmed'}
+              size="small"
+              color="success"
+              sx={{ height: 24, fontSize: '0.7rem' }}
+            />
+          )}
+        </Box>
+
+        {/* Child info with avatars */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
+          <PeopleIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+            {childColors.slice(0, 3).map((color, idx) => (
+              <Avatar
+                key={idx}
+                sx={{
+                  width: 20,
+                  height: 20,
+                  bgcolor: color,
+                  fontSize: '0.7rem',
+                  border: `1px solid ${isDark ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.8)'}`
+                }}
+              >
+                {childNames.split(',')[idx]?.charAt(0).toUpperCase() || '?'}
+              </Avatar>
+            ))}
+            {childColors.length > 3 && (
+              <Chip
+                label={`+${childColors.length - 3}`}
+                size="small"
+                sx={{ height: 20, fontSize: '0.65rem', minWidth: 24 }}
+              />
+            )}
+          </Box>
+          <Typography variant="body2" sx={{ color: 'text.secondary', ml: 0.5 }}>
+            {childNames}
+          </Typography>
+        </Box>
+
+        {/* Date and time */}
+        <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 1.5, mb: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <ScheduleIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+              {formattedDate}
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <ScheduleIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {timeRange}
+            </Typography>
+          </Box>
+        </Box>
+
+        {/* Location */}
+        {activity.location && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+            <LocationIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary',
+                display: '-webkit-box',
+                WebkitLineClamp: 1,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden'
+              }}
+            >
+              {activity.location}
+            </Typography>
+          </Box>
+        )}
+
+        {/* Recurring indicator */}
+        {activity.isRecurring && (
+          <Chip
+            label="Recurring"
+            size="small"
+            sx={{
+              height: 20,
+              fontSize: '0.65rem',
+              bgcolor: alpha(activityColor, 0.2),
+              color: activityColor,
+              border: `1px solid ${alpha(activityColor, 0.3)}`
+            }}
+          />
+        )}
+      </CardContent>
+
+      {/* Actions */}
+      {!batchMode && (
+        <CardActions sx={{ px: compact ? 1.5 : 2, pb: compact ? 1 : 1.5, pt: 0, justifyContent: 'flex-end' }}>
+          <Tooltip title="Copy">
+            <IconButton
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCopy(activity);
+              }}
+              sx={{ color: 'text.secondary' }}
+            >
+              <CopyIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Edit">
+            <IconButton
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(activity);
+              }}
+              sx={{ color: 'text.secondary' }}
+            >
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Delete">
+            <IconButton
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(activity.id || '');
+              }}
+              sx={{ color: 'error.main' }}
+            >
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </CardActions>
+      )}
+    </Card>
+  );
+});
+
+ActivityCard.displayName = 'ActivityCard';
+
+export default ActivityCard;

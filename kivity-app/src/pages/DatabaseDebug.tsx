@@ -1,8 +1,9 @@
 import React from 'react';
 import { Box, Typography, Container, Divider, Button } from '@mui/material';
-import FirebasePermissionFixer from '../debug/FirebasePermissionFixer';
-import FirebaseConfigChecker from '../debug/FirebaseConfigChecker';
-import FirestoreRulesChecker from '../debug/FirestoreRulesChecker';
+// import FirebasePermissionFixer from '../debug/FirebasePermissionFixer';
+// import FirebaseConfigChecker from '../debug/FirebaseConfigChecker';
+// import FirestoreRulesChecker from '../debug/FirestoreRulesChecker';
+import NotificationServiceTest from '../debug/NotificationServiceTest';
 import { useNavigate } from 'react-router-dom';
 
 const DatabaseDebug: React.FC = () => {
@@ -31,16 +32,22 @@ const DatabaseDebug: React.FC = () => {
         <Divider sx={{ mb: 3 }} />
         
         {/* Core Firebase Configuration Checker */}
-        <FirebaseConfigChecker />
+        {/* <FirebaseConfigChecker /> */}
         
         {/* Firestore Rules Tester */}
-        <FirestoreRulesChecker />
+        {/* <FirestoreRulesChecker /> */}
+        
+        <Typography variant="h5" sx={{ mt: 4, mb: 2 }}>
+          Notification Service Testing
+        </Typography>
+        
+        <NotificationServiceTest />
         
         <Typography variant="h5" sx={{ mt: 4, mb: 2 }}>
           Permission Testing Tools
         </Typography>
         
-        <FirebasePermissionFixer />
+        {/* <FirebasePermissionFixer /> */}
       </Box>
     </Container>
   );

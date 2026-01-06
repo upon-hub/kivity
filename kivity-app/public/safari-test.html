@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>Safari Test - Kivity</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            -webkit-text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border-left: 4px solid #4CAF50;
+        }
+        .test-section.error {
+            border-left-color: #f44336;
+        }
+        .test-section.warning {
+            border-left-color: #ff9800;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .log {
+            background: #000;
+            color: #00ff00;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status.pass { background: #4CAF50; }
+        .status.fail { background: #f44336; }
+        .status.warn { background: #ff9800; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Safari Compatibility Test</h1>
+        <p>This page tests Safari/iPhone compatibility step by step to isolate the blank screen issue.</p>
+        
+        <div class="test-section" id="basic-test">
+            <h3>1. Basic JavaScript <span class="status" id="basic-status">Testing...</span></h3>
+            <p>Testing basic JavaScript execution...</p>
+            <div id="basic-result"></div>
+        </div>
+
+        <div class="test-section" id="es6-test">
+            <h3>2. ES6 Features <span class="status" id="es6-status">Testing...</span></h3>
+            <p>Testing ES6 features that might break on older Safari...</p>
+            <div id="es6-result"></div>
+        </div>
+
+        <div class="test-section" id="date-test">
+            <h3>3. Date Parsing <span class="status" id="date-status">Testing...</span></h3>
+            <p>Testing date parsing compatibility...</p>
+            <div id="date-result"></div>
+        </div>
+
+        <div class="test-section" id="storage-test">
+            <h3>4. Local Storage <span class="status" id="storage-status">Testing...</span></h3>
+            <p>Testing local storage availability...</p>
+            <div id="storage-result"></div>
+        </div>
+
+        <div class="test-section" id="fetch-test">
+            <h3>5. Network Requests <span class="status" id="fetch-status">Testing...</span></h3>
+            <p>Testing network connectivity...</p>
+            <div id="fetch-result"></div>
+            <button onclick="testFetch()">Test Network</button>
+        </div>
+
+        <div class="test-section" id="firebase-test">
+            <h3>6. Firebase CDN <span class="status" id="firebase-status">Testing...</span></h3>
+            <p>Testing Firebase SDK loading...</p>
+            <div id="firebase-result"></div>
+            <button onclick="testFirebase()">Test Firebase</button>
+        </div>
+
+        <div class="test-section" id="react-test">
+            <h3>7. React CDN <span class="status" id="react-status">Testing...</span></h3>
+            <p>Testing React loading...</p>
+            <div id="react-result"></div>
+            <button onclick="testReact()">Test React</button>
+        </div>
+
+        <div class="test-section">
+            <h3>Actions</h3>
+            <button onclick="clearAllData()">Clear All Data</button>
+            <button onclick="downloadLog()">Download Log</button>
+            <button onclick="goToApp()">Go to App</button>
+        </div>
+
+        <div class="log" id="debug-log"></div>
+    </div>
+
+    <script>
+        // Global test state
+        const testResults = {};
+        const debugLog = [];
+
+        function log(message) {
+            const timestamp = new Date().toISOString();
+            const logMessage = `[${timestamp}] ${message}`;
+            debugLog.push(logMessage);
+            const logElement = document.getElementById('debug-log');
+            logElement.textContent = debugLog.join('\n');
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(logMessage);
+        }
+
+        function updateStatus(testId, status, message) {
+            const statusElement = document.getElementById(testId + '-status');
+            const resultElement = document.getElementById(testId + '-result');
+            const sectionElement = document.getElementById(testId);
+            
+            statusElement.textContent = status === 'pass' ? 'PASS' : status === 'fail' ? 'FAIL' : 'WARN';
+            statusElement.className = 'status ' + status;
+            
+            if (message) {
+                resultElement.innerHTML = `<p>${message}</p>`;
+            }
+            
+            if (status === 'fail') {
+                sectionElement.classList.add('error');
+            } else if (status === 'warn') {
+                sectionElement.classList.add('warning');
+            }
+            
+            testResults[testId] = { status, message };
+            log(`${testId.toUpperCase()}: ${status} - ${message || ''}`);
+        }
+
+        // Test 1: Basic JavaScript
+        function testBasic() {
+            try {
+                const userAgent = navigator.userAgent;
+                const isSafari = /Safari/.test(userAgent) && !/Chrome/.test(userAgent);
+                const isIOS = /iPad|iPhone|iPod/.test(userAgent);
+                
+                const info = `
+                    User Agent: ${userAgent}<br>
+                    Safari: ${isSafari ? 'Yes' : 'No'}<br>
+                    iOS: ${isIOS ? 'Yes' : 'No'}<br>
+                    Screen: ${screen.width}x${screen.height}<br>
+                    Window: ${window.innerWidth}x${window.innerHeight}
+                `;
+                
+                updateStatus('basic', 'pass', info);
+            } catch (error) {
+                updateStatus('basic', 'fail', `Error: ${error.message}`);
+            }
+        }
+
+        // Test 2: ES6 Features
+        function testES6() {
+            const tests = [];
+            
+            try {
+                // Arrow functions
+                const arrow = () => 'arrow';
+                tests.push('Arrow functions: ✓');
+                
+                // Template literals
+                const template = `template ${arrow()}`;
+                tests.push('Template literals: ✓');
+                
+                // Const/Let
+                const constVar = 'const';
+                let letVar = 'let';
+                tests.push('Const/Let: ✓');
+                
+                // Destructuring
+                const [a, b] = [1, 2];
+                const {length} = 'test';
+                tests.push('Destructuring: ✓');
+                
+                // Spread operator
+                const arr = [1, 2, 3];
+                const spread = [...arr];
+                tests.push('Spread operator: ✓');
+                
+                // Promises
+                new Promise(resolve => resolve());
+                tests.push('Promises: ✓');
+                
+                // Classes
+                class TestClass {}
+                tests.push('Classes: ✓');
+                
+                updateStatus('es6', 'pass', tests.join('<br>'));
+            } catch (error) {
+                updateStatus('es6', 'fail', `Error: ${error.message}<br>Passed: ${tests.join('<br>')}`);
+            }
+        }
+
+        // Test 3: Date Parsing
+        function testDateParsing() {
+            const tests = [];
+            const testDates = [
+                '2023-12-25',
+                '2023-12-25T10:30:00',
+                '2023-12-25T10:30:00Z',
+                '12/25/2023',
+                '25/12/2023'
+            ];
+            
+            testDates.forEach(dateStr => {
+                try {
+                    const date = new Date(dateStr);
+                    tests.push(`"${dateStr}": ${isNaN(date.getTime()) ? '❌ Invalid' : '✓ Valid'}`);
+                } catch (error) {
+                    tests.push(`"${dateStr}": ❌ Error - ${error.message}`);
+                }
+            });
+            
+            updateStatus('date', tests.some(t => t.includes('❌')) ? 'warn' : 'pass', tests.join('<br>'));
+        }
+
+        // Test 4: Local Storage
+        function testStorage() {
+            const tests = [];
+            
+            try {
+                // Test localStorage
+                localStorage.setItem('test', 'value');
+                const retrieved = localStorage.getItem('test');
+                localStorage.removeItem('test');
+                tests.push(`localStorage: ${retrieved === 'value' ? '✓' : '❌'}`);
+                
+                // Test sessionStorage
+                sessionStorage.setItem('test', 'value');
+                const sessionRetrieved = sessionStorage.getItem('test');
+                sessionStorage.removeItem('test');
+                tests.push(`sessionStorage: ${sessionRetrieved === 'value' ? '✓' : '❌'}`);
+                
+                // Test indexedDB
+                tests.push(`indexedDB: ${'indexedDB' in window ? '✓' : '❌'}`);
+                
+                updateStatus('storage', 'pass', tests.join('<br>'));
+            } catch (error) {
+                updateStatus('storage', 'fail', `Error: ${error.message}`);
+            }
+        }
+
+        // Test 5: Network
+        function testFetch() {
+            updateStatus('fetch', 'warn', 'Testing...');
+            
+            fetch('https://jsonplaceholder.typicode.com/posts/1')
+                .then(response => response.json())
+                .then(data => {
+                    updateStatus('fetch', 'pass', `Network test successful. Title: "${data.title}"`);
+                })
+                .catch(error => {
+                    updateStatus('fetch', 'fail', `Network error: ${error.message}`);
+                });
+        }
+
+        // Test 6: Firebase
+        function testFirebase() {
+            updateStatus('firebase', 'warn', 'Loading Firebase...');
+            
+            const script = document.createElement('script');
+            script.src = 'https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js';
+            script.onload = () => {
+                updateStatus('firebase', 'pass', 'Firebase SDK loaded successfully');
+            };
+            script.onerror = () => {
+                updateStatus('firebase', 'fail', 'Failed to load Firebase SDK');
+            };
+            document.head.appendChild(script);
+        }
+
+        // Test 7: React
+        function testReact() {
+            updateStatus('react', 'warn', 'Loading React...');
+            
+            const script = document.createElement('script');
+            script.src = 'https://unpkg.com/react@18/umd/react.production.min.js';
+            script.onload = () => {
+                updateStatus('react', 'pass', 'React loaded successfully');
+            };
+            script.onerror = () => {
+                updateStatus('react', 'fail', 'Failed to load React');
+            };
+            document.head.appendChild(script);
+        }
+
+        // Utility functions
+        function clearAllData() {
+            try {
+                localStorage.clear();
+                sessionStorage.clear();
+                
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.getRegistrations().then(registrations => {
+                        registrations.forEach(registration => registration.unregister());
+                    });
+                }
+                
+                if ('caches' in window) {
+                    caches.keys().then(names => {
+                        names.forEach(name => caches.delete(name));
+                    });
+                }
+                
+                log('All data cleared successfully');
+                alert('All data cleared. Please reload the page.');
+            } catch (error) {
+                log(`Error clearing data: ${error.message}`);
+            }
+        }
+
+        function downloadLog() {
+            const logContent = debugLog.join('\n');
+            const blob = new Blob([logContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `safari-test-log-${new Date().toISOString().slice(0, 19)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function goToApp() {
+            window.location.href = '/';
+        }
+
+        // Run tests automatically
+        window.onload = function() {
+            log('Starting Safari compatibility tests...');
+            
+            setTimeout(() => {
+                testBasic();
+                testES6();
+                testDateParsing();
+                testStorage();
+            }, 100);
+        };
+
+        // Global error handler
+        window.onerror = function(message, source, lineno, colno, error) {
+            log(`Global Error: ${message} at ${source}:${lineno}:${colno}`);
+            return false;
+        };
+
+        window.addEventListener('unhandledrejection', function(event) {
+            log(`Unhandled Promise Rejection: ${event.reason}`);
+        });
+    </script>
+</body>
+</html> 

@@ -25,7 +25,10 @@ import {
   ListItemText,
   Chip,
   CircularProgress,
-  AlertTitle
+  AlertTitle,
+  Stack,
+  Grid,
+  Tooltip
 } from '@mui/material';
 import {
   Notifications as NotificationsIcon,
@@ -39,7 +42,10 @@ import {
   CalendarMonth as CalendarIcon,
   PhoneAndroid as MobileIcon,
   Download as DownloadIcon,
-  Share as ShareIcon
+  Share as ShareIcon,
+  Vibration as VibrationIcon,
+  VolumeUp as SoundIcon,
+  Badge as BadgeIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -49,9 +55,12 @@ import {
   requestNotificationPermission,
   downloadCalendarFile,
   createMobileCalendarShareUrl,
-  type NotificationPreferences
+  type NotificationPreferences,
+  type QuietHours
 } from '../services/notificationService';
 import { testEmailConfiguration } from '../services/emailService';
+import QuietHoursConfig from '../components/Notifications/QuietHoursConfig';
+import NotificationHistory from '../components/Notifications/NotificationHistory';
 
 const NotificationSettings: React.FC = () => {
   const theme = useTheme();
@@ -68,7 +77,16 @@ const NotificationSettings: React.FC = () => {
     weeklyDigest: true,
     mobileCalendarIntegration: true,
     autoDownloadICS: false,
-    showCalendarActions: true
+    showCalendarActions: true,
+    quietHours: {
+      enabled: false,
+      startTime: '22:00',
+      endTime: '08:00',
+      days: []
+    },
+    notificationSounds: true,
+    vibration: true,
+    badgeCount: true
   });
   
   const [loading, setLoading] = useState(true);
@@ -121,7 +139,16 @@ const NotificationSettings: React.FC = () => {
           weeklyDigest: true,
           mobileCalendarIntegration: true,
           autoDownloadICS: false,
-          showCalendarActions: true
+          showCalendarActions: true,
+          quietHours: {
+            enabled: false,
+            startTime: '22:00',
+            endTime: '08:00',
+            days: []
+          },
+          notificationSounds: true,
+          vibration: true,
+          badgeCount: true
         });
         
         setSnackbar({
@@ -213,6 +240,10 @@ const NotificationSettings: React.FC = () => {
 
   const handleCloseSnackbar = () => {
     setSnackbar(prev => ({ ...prev, open: false }));
+  };
+
+  const handleQuietHoursChange = async (quietHours: QuietHours) => {
+    await handlePreferenceChange('quietHours', quietHours);
   };
 
   const handleTestEmail = async () => {
@@ -871,6 +902,217 @@ const NotificationSettings: React.FC = () => {
           )}
         </List>
       </Paper>
+
+      {/* Notification Preferences */}
+      <Card sx={{
+        borderRadius: '16px',
+        background: isDarkMode
+          ? alpha('#1E293B', 0.6)
+          : alpha('#FFFFFF', 0.9),
+        backdropFilter: 'blur(20px)',
+        border: `1px solid ${isDarkMode ? alpha('#06B6D4', 0.2) : alpha('#06B6D4', 0.1)}`,
+        boxShadow: isDarkMode
+          ? '0 8px 32px rgba(0, 0, 0, 0.4)'
+          : '0 4px 24px rgba(0, 0, 0, 0.06)',
+        mb: 3,
+        transition: 'all 0.3s ease',
+        '&:hover': {
+          boxShadow: isDarkMode
+            ? '0 12px 40px rgba(6, 182, 212, 0.2)'
+            : '0 8px 32px rgba(6, 182, 212, 0.15)',
+          transform: 'translateY(-2px)'
+        }
+      }}>
+        <CardContent sx={{ p: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
+            <Box
+              sx={{
+                p: 1.5,
+                borderRadius: '12px',
+                background: isDarkMode
+                  ? alpha('#3B82F6', 0.2)
+                  : alpha('#3B82F6', 0.1),
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            >
+              <SettingsIcon sx={{ color: '#3B82F6', fontSize: '1.5rem' }} />
+            </Box>
+            <Box>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 600,
+                  color: isDarkMode ? '#FFFFFF' : '#1E293B',
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                }}
+              >
+                Notification Preferences
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#1E293B', 0.6),
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                }}
+              >
+                Customize notification behavior
+              </Typography>
+            </Box>
+          </Box>
+
+          <Stack spacing={2}>
+            <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              p: 2,
+              borderRadius: '12px',
+              backgroundColor: isDarkMode ? alpha('#FFFFFF', 0.05) : alpha('#000000', 0.02),
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                backgroundColor: isDarkMode ? alpha('#FFFFFF', 0.08) : alpha('#000000', 0.04)
+              }
+            }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <SoundIcon sx={{ color: '#F59E0B', fontSize: '1.5rem' }} />
+                <Box>
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      fontWeight: 500,
+                      color: isDarkMode ? '#FFFFFF' : '#1E293B',
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                    }}
+                  >
+                    Notification Sounds
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#1E293B', 0.6),
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                    }}
+                  >
+                    Play sound when notifications arrive
+                  </Typography>
+                </Box>
+              </Box>
+              <Switch
+                checked={preferences.notificationSounds}
+                onChange={(e) => handlePreferenceChange('notificationSounds', e.target.checked)}
+                color="primary"
+                disabled={saving}
+              />
+            </Box>
+
+            <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              p: 2,
+              borderRadius: '12px',
+              backgroundColor: isDarkMode ? alpha('#FFFFFF', 0.05) : alpha('#000000', 0.02),
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                backgroundColor: isDarkMode ? alpha('#FFFFFF', 0.08) : alpha('#000000', 0.04)
+              }
+            }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <VibrationIcon sx={{ color: '#8B5CF6', fontSize: '1.5rem' }} />
+                <Box>
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      fontWeight: 500,
+                      color: isDarkMode ? '#FFFFFF' : '#1E293B',
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                    }}
+                  >
+                    Vibration
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#1E293B', 0.6),
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                    }}
+                  >
+                    Vibrate on mobile notifications
+                  </Typography>
+                </Box>
+              </Box>
+              <Switch
+                checked={preferences.vibration}
+                onChange={(e) => handlePreferenceChange('vibration', e.target.checked)}
+                color="primary"
+                disabled={saving}
+              />
+            </Box>
+
+            <Box sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              p: 2,
+              borderRadius: '12px',
+              backgroundColor: isDarkMode ? alpha('#FFFFFF', 0.05) : alpha('#000000', 0.02),
+              transition: 'all 0.2s ease',
+              '&:hover': {
+                backgroundColor: isDarkMode ? alpha('#FFFFFF', 0.08) : alpha('#000000', 0.04)
+              }
+            }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <BadgeIcon sx={{ color: '#EF4444', fontSize: '1.5rem' }} />
+                <Box>
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      fontWeight: 500,
+                      color: isDarkMode ? '#FFFFFF' : '#1E293B',
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                    }}
+                  >
+                    Badge Count
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: isDarkMode ? alpha('#FFFFFF', 0.6) : alpha('#1E293B', 0.6),
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
+                    }}
+                  >
+                    Show unread count on app icon
+                  </Typography>
+                </Box>
+              </Box>
+              <Switch
+                checked={preferences.badgeCount}
+                onChange={(e) => handlePreferenceChange('badgeCount', e.target.checked)}
+                color="primary"
+                disabled={saving}
+              />
+            </Box>
+          </Stack>
+        </CardContent>
+      </Card>
+
+      {/* Quiet Hours */}
+      <Box sx={{ mb: 3 }}>
+        <QuietHoursConfig
+          quietHours={preferences.quietHours}
+          onChange={handleQuietHoursChange}
+          disabled={saving}
+        />
+      </Box>
+
+      {/* Notification History */}
+      {user?.uid && (
+        <Box sx={{ mb: 3 }}>
+          <NotificationHistory userId={user.uid} />
+        </Box>
+      )}
 
       {/* Status Summary */}
       <Card sx={{

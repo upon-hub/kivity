@@ -35,7 +35,16 @@ import {
   Schedule as ScheduleIcon,
   LocationOn as LocationIcon,
   Person as PersonIcon,
-  Notes as NotesIcon
+  Notes as NotesIcon,
+  Bookmark as TemplateIcon,
+  SportsBasketball as SportsIcon,
+  School as SchoolIcon,
+  LocalHospital as MedicalIcon,
+  Celebration as SocialIcon,
+  MusicNote as MusicIcon,
+  Palette as ArtIcon,
+  DirectionsRun as FitnessIcon,
+  Church as ReligiousIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -175,6 +184,161 @@ const normalizeDate = (dateStr: string): string => {
   }
 };
 
+// Activity templates for quick creation
+interface ActivityTemplate {
+  id: string;
+  name: string;
+  icon: React.ReactNode;
+  color: string;
+  defaultTitle: string;
+  defaultDuration: number; // in minutes
+  defaultLocation?: string;
+  defaultNotes?: string;
+  category: string;
+}
+
+const ACTIVITY_TEMPLATES: ActivityTemplate[] = [
+  {
+    id: 'soccer',
+    name: 'Soccer Practice',
+    icon: <SportsIcon />,
+    color: '#4CAF50',
+    defaultTitle: 'Soccer Practice',
+    defaultDuration: 90,
+    defaultLocation: 'Sports Field',
+    category: 'Sports'
+  },
+  {
+    id: 'basketball',
+    name: 'Basketball',
+    icon: <SportsIcon />,
+    color: '#FF9800',
+    defaultTitle: 'Basketball Practice',
+    defaultDuration: 60,
+    defaultLocation: 'Gymnasium',
+    category: 'Sports'
+  },
+  {
+    id: 'swimming',
+    name: 'Swimming',
+    icon: <FitnessIcon />,
+    color: '#03A9F4',
+    defaultTitle: 'Swimming Lesson',
+    defaultDuration: 45,
+    defaultLocation: 'Pool',
+    category: 'Sports'
+  },
+  {
+    id: 'school',
+    name: 'School Day',
+    icon: <SchoolIcon />,
+    color: '#3F51B5',
+    defaultTitle: 'School',
+    defaultDuration: 360,
+    defaultLocation: 'School',
+    category: 'Education'
+  },
+  {
+    id: 'tutoring',
+    name: 'Tutoring',
+    icon: <SchoolIcon />,
+    color: '#9C27B0',
+    defaultTitle: 'Tutoring Session',
+    defaultDuration: 60,
+    defaultNotes: 'Subject: ',
+    category: 'Education'
+  },
+  {
+    id: 'homework',
+    name: 'Homework',
+    icon: <SchoolIcon />,
+    color: '#795548',
+    defaultTitle: 'Homework Time',
+    defaultDuration: 60,
+    defaultLocation: 'Home',
+    category: 'Education'
+  },
+  {
+    id: 'doctor',
+    name: 'Doctor Visit',
+    icon: <MedicalIcon />,
+    color: '#F44336',
+    defaultTitle: 'Doctor Appointment',
+    defaultDuration: 60,
+    defaultLocation: 'Medical Center',
+    defaultNotes: 'Reason: ',
+    category: 'Medical'
+  },
+  {
+    id: 'dentist',
+    name: 'Dentist',
+    icon: <MedicalIcon />,
+    color: '#E91E63',
+    defaultTitle: 'Dentist Appointment',
+    defaultDuration: 45,
+    defaultLocation: 'Dental Clinic',
+    category: 'Medical'
+  },
+  {
+    id: 'playdate',
+    name: 'Playdate',
+    icon: <SocialIcon />,
+    color: '#FFEB3B',
+    defaultTitle: 'Playdate',
+    defaultDuration: 120,
+    defaultNotes: 'With: ',
+    category: 'Social'
+  },
+  {
+    id: 'birthday',
+    name: 'Birthday Party',
+    icon: <SocialIcon />,
+    color: '#FF5722',
+    defaultTitle: 'Birthday Party',
+    defaultDuration: 180,
+    defaultNotes: 'Birthday of: ',
+    category: 'Social'
+  },
+  {
+    id: 'music',
+    name: 'Music Lesson',
+    icon: <MusicIcon />,
+    color: '#673AB7',
+    defaultTitle: 'Music Lesson',
+    defaultDuration: 30,
+    defaultNotes: 'Instrument: ',
+    category: 'Arts'
+  },
+  {
+    id: 'art',
+    name: 'Art Class',
+    icon: <ArtIcon />,
+    color: '#00BCD4',
+    defaultTitle: 'Art Class',
+    defaultDuration: 60,
+    category: 'Arts'
+  },
+  {
+    id: 'dance',
+    name: 'Dance Class',
+    icon: <FitnessIcon />,
+    color: '#E040FB',
+    defaultTitle: 'Dance Class',
+    defaultDuration: 60,
+    defaultLocation: 'Dance Studio',
+    category: 'Arts'
+  },
+  {
+    id: 'religious',
+    name: 'Religious Activity',
+    icon: <ReligiousIcon />,
+    color: '#607D8B',
+    defaultTitle: 'Religious Service',
+    defaultDuration: 90,
+    category: 'Religious'
+  }
+];
+
 interface ActivityFormDialogProps {
   open: boolean;
   onClose: () => void;
@@ -210,6 +374,33 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [showTemplates, setShowTemplates] = useState(isAdd); // Show templates by default for new activities
+
+  // Apply template to activity
+  const applyTemplate = (template: ActivityTemplate) => {
+    handleInputChange('title', template.defaultTitle);
+    handleSelectChange('color', template.color);
+
+    if (template.defaultLocation) {
+      handleInputChange('location', template.defaultLocation);
+    }
+
+    if (template.defaultNotes) {
+      handleInputChange('notes', template.defaultNotes);
+    }
+
+    // Calculate end time based on duration
+    const startTime = activity.startTime || getCurrentTime();
+    const [hours, minutes] = startTime.split(':').map(Number);
+    const startMinutes = hours * 60 + minutes;
+    const endMinutes = startMinutes + template.defaultDuration;
+    const endHours = Math.floor(endMinutes / 60) % 24;
+    const endMins = endMinutes % 60;
+    const endTime = `${String(endHours).padStart(2, '0')}:${String(endMins).padStart(2, '0')}`;
+    handleInputChange('endTime', endTime);
+
+    setShowTemplates(false); // Hide templates after selection
+  };
 
   useEffect(() => {
     if (children.length === 0) {
@@ -356,10 +547,10 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
       </DialogTitle>
       <DialogContent>
         {errorMessage && (
-          <Alert 
-            severity="warning" 
-            sx={{ 
-              mb: 2, 
+          <Alert
+            severity="warning"
+            sx={{
+              mb: 2,
               backgroundColor: alpha(theme.palette.warning.main, 0.1),
               color: theme.palette.warning.dark,
               border: `1px solid ${alpha(theme.palette.warning.main, 0.2)}`,
@@ -371,7 +562,82 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             {errorMessage}
           </Alert>
         )}
-        
+
+        {/* Activity Templates Section - Only show for new activities */}
+        {isAdd && (
+          <Box sx={{ mb: 3 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                mb: 2
+              }}
+            >
+              <Typography
+                variant="subtitle2"
+                sx={{
+                  color: theme.palette.text.secondary,
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1
+                }}
+              >
+                <TemplateIcon sx={{ fontSize: '1.2rem' }} />
+                Quick Start Templates
+              </Typography>
+              <Button
+                size="small"
+                onClick={() => setShowTemplates(!showTemplates)}
+                sx={{
+                  textTransform: 'none',
+                  color: theme.palette.primary.main,
+                  fontSize: '0.8rem'
+                }}
+              >
+                {showTemplates ? 'Hide Templates' : 'Show Templates'}
+              </Button>
+            </Box>
+
+            {showTemplates && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 1,
+                  p: 2,
+                  backgroundColor: alpha(theme.palette.primary.main, 0.04),
+                  borderRadius: '12px',
+                  border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`
+                }}
+              >
+                {ACTIVITY_TEMPLATES.map((template) => (
+                  <Chip
+                    key={template.id}
+                    icon={template.icon as React.ReactElement}
+                    label={template.name}
+                    onClick={() => applyTemplate(template)}
+                    sx={{
+                      backgroundColor: alpha(template.color, 0.15),
+                      color: template.color,
+                      fontWeight: 500,
+                      '&:hover': {
+                        backgroundColor: alpha(template.color, 0.25),
+                        transform: 'scale(1.05)'
+                      },
+                      '& .MuiChip-icon': {
+                        color: template.color
+                      },
+                      transition: 'all 0.2s ease'
+                    }}
+                  />
+                ))}
+              </Box>
+            )}
+          </Box>
+        )}
+
         <Box component="form" sx={{ mt: 2 }}>
           <TextField
             required
@@ -444,24 +710,44 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
           />
           
           <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel sx={{ 
-              color: theme.palette.text.secondary,
-              '&.Mui-focused': {
-                color: theme.palette.primary.main,
-              },
-            }}>Assign Children *</InputLabel>
+            <InputLabel
+              id="assign-children-label"
+              sx={{
+                color: theme.palette.text.secondary,
+                '&.Mui-focused': {
+                  color: theme.palette.primary.main,
+                },
+                // Ensure label doesn't overlap with content
+                '&.MuiInputLabel-shrink': {
+                  transform: 'translate(14px, -9px) scale(0.75)',
+                  backgroundColor: theme.palette.background.paper,
+                  padding: '0 4px',
+                },
+              }}
+            >
+              Assign Children *
+            </InputLabel>
             <Select
+              labelId="assign-children-label"
+              label="Assign Children *"
               multiple
               value={Array.isArray(activity.children) ? activity.children : []}
               onChange={(e: SelectChangeEvent<string[]>) => handleSelectChange('children', e.target.value)}
               renderValue={(selected: unknown) => (
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                <Box sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 0.5,
+                  minHeight: '1.4375em', // Ensure minimum height to prevent layout shift
+                  alignItems: 'center'
+                }}>
                   {(selected as string[]).map((childId: string) => {
                     const child = children.find(c => c.id === childId);
                     return (
                       <Chip
                         key={childId}
                         label={child?.name || 'Child'}
+                        size="small"
                         sx={{
                           bgcolor: alpha(child?.colorCode || theme.palette.primary.main, 0.2),
                           border: `1px solid ${alpha(child?.colorCode || theme.palette.primary.main, 0.5)}`,
@@ -469,6 +755,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                           fontWeight: 500,
                           borderRadius: '8px',
                           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                          height: '24px', // Fixed height to prevent overflow
                         }}
                       />
                     );

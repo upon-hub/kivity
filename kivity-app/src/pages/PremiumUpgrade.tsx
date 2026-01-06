@@ -75,17 +75,22 @@ const PremiumUpgrade: React.FC = () => {
     {
       id: 'pricing',
       question: 'How much does Premium cost?',
-      answer: 'Premium costs $4.99 NZD as a one-time payment. This gives you lifetime access to all premium features with no recurring fees or subscriptions.'
+      answer: 'Premium costs $4.99/month - less than a coffee! Compare that to hardware calendar solutions that cost $200-400+ one-time. No hardware purchase needed, and you can cancel anytime.'
     },
     {
       id: 'features',
       question: 'What features do I get with Premium?',
-      answer: 'Premium includes unlimited children profiles (vs 2 in free), co-parent coordination, calendar sync with Google/Outlook/Apple, advanced notifications, conflict detection, and priority support.'
+      answer: 'Premium includes unlimited children profiles (vs 1 in free), real-time co-parent coordination across households, ability to invite and collaborate with other caregivers, shared activity management, advanced conflict detection, and priority support. Note: All other features like recurring activities, PDF exports, and batch operations are available to all users.'
     },
     {
       id: 'coparent',
       question: 'How does co-parent coordination work?',
-      answer: 'You can invite other caregivers to view and manage your children\'s schedules. They can see activities, add events, and coordinate pickup/drop-offs seamlessly.'
+      answer: 'You can invite other caregivers (ex-partners, grandparents, etc.) to view and manage your children\'s schedules in real-time. Both parents see schedule changes instantly, coordinate pickup/drop-offs seamlessly, and stay synchronized across different households. This is a unique feature that hardware calendar solutions cannot provide.'
+    },
+    {
+      id: 'vs-hardware',
+      question: 'How does Kivity compare to hardware calendar devices?',
+      answer: 'Kivity is software-based, so you can access it anywhere on any device - no $200+ hardware purchase needed. More importantly, Kivity is built specifically for co-parenting families with real-time sync between households, which hardware solutions cannot provide. Plus, at $4.99/month vs $200-400 one-time, it\'s more cost-effective and flexible.'
     },
     {
       id: 'payment',
@@ -169,9 +174,32 @@ const PremiumUpgrade: React.FC = () => {
           >
             Upgrade to Premium
           </Typography>
-          <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto', mb: 3 }}>
-            Enhance your family management experience with premium features designed to make coordination easier
+          <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto', mb: 2 }}>
+            The only calendar built for co-parenting families. Real-time sync across households.
           </Typography>
+          
+          {/* Competitive Advantage Alert */}
+          <Alert 
+            severity="info" 
+            sx={{ 
+              maxWidth: 800, 
+              mx: 'auto', 
+              mb: 3,
+              borderRadius: 2,
+              bgcolor: alpha('#06B6D4', 0.1),
+              border: `1px solid ${alpha('#06B6D4', 0.3)}`
+            }}
+          >
+            <Typography variant="body1" sx={{ fontWeight: 600, mb: 1 }}>
+              Why Kivity vs Hardware Calendar Devices?
+            </Typography>
+            <Typography variant="body2" component="div">
+              <Box component="span" sx={{ fontWeight: 600 }}>• No $200-400 hardware purchase</Box> - Works on devices you already own<br/>
+              <Box component="span" sx={{ fontWeight: 600 }}>• Access anywhere</Box> - Phone, tablet, computer (not just home)<br/>
+              <Box component="span" sx={{ fontWeight: 600 }}>• Co-parenting built-in</Box> - Real-time sync between households (hardware can't do this)<br/>
+              <Box component="span" sx={{ fontWeight: 600 }}>• $4.99/month</Box> vs $200+ one-time - More flexible, less upfront cost
+            </Typography>
+          </Alert>
           
           {/* Enhanced Free vs Premium Comparison Table */}
           <Card sx={{ 
@@ -217,7 +245,7 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <Typography color="warning.main" variant="h6">⚠️</Typography>
                       </ListItemIcon>
-                      <ListItemText 
+                      <ListItemText
                         primary="Up to 2 children only"
                         primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
                       />
@@ -226,8 +254,8 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <Typography color="success.main" variant="h6">✅</Typography>
                       </ListItemIcon>
-                      <ListItemText 
-                        primary="Basic activity management"
+                      <ListItemText
+                        primary="Full activity management"
                         primaryTypographyProps={{ variant: 'body1' }}
                       />
                     </ListItem>
@@ -235,8 +263,35 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <Typography color="success.main" variant="h6">✅</Typography>
                       </ListItemIcon>
-                      <ListItemText 
-                        primary="Simple calendar view"
+                      <ListItemText
+                        primary="Recurring activities & templates"
+                        primaryTypographyProps={{ variant: 'body1' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="success.main" variant="h6">✅</Typography>
+                      </ListItemIcon>
+                      <ListItemText
+                        primary="Full calendar views & PDF export"
+                        primaryTypographyProps={{ variant: 'body1' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="success.main" variant="h6">✅</Typography>
+                      </ListItemIcon>
+                      <ListItemText
+                        primary="Smart conflict detection"
+                        primaryTypographyProps={{ variant: 'body1' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <Typography color="success.main" variant="h6">✅</Typography>
+                      </ListItemIcon>
+                      <ListItemText
+                        primary="Batch operations & drag-drop"
                         primaryTypographyProps={{ variant: 'body1' }}
                       />
                     </ListItem>
@@ -244,35 +299,8 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <Typography color="error.main" variant="h6">❌</Typography>
                       </ListItemIcon>
-                      <ListItemText 
+                      <ListItemText
                         primary="No co-parent sharing"
-                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
-                      />
-                    </ListItem>
-                    <ListItem disablePadding sx={{ py: 1 }}>
-                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
-                        <Typography color="error.main" variant="h6">❌</Typography>
-                      </ListItemIcon>
-                      <ListItemText 
-                        primary="No calendar sync"
-                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
-                      />
-                    </ListItem>
-                    <ListItem disablePadding sx={{ py: 1 }}>
-                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
-                        <Typography color="error.main" variant="h6">❌</Typography>
-                      </ListItemIcon>
-                      <ListItemText 
-                        primary="Basic notifications only"
-                        primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
-                      />
-                    </ListItem>
-                    <ListItem disablePadding sx={{ py: 1 }}>
-                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
-                        <Typography color="error.main" variant="h6">❌</Typography>
-                      </ListItemIcon>
-                      <ListItemText 
-                        primary="Standard support"
                         primaryTypographyProps={{ variant: 'body1', color: 'text.secondary' }}
                       />
                     </ListItem>
@@ -331,26 +359,8 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <CheckCircleIcon color="success" sx={{ fontSize: '1.5rem' }} />
                       </ListItemIcon>
-                      <ListItemText 
-                        primary="Unlimited children"
-                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium' }}
-                      />
-                    </ListItem>
-                    <ListItem disablePadding sx={{ py: 1 }}>
-                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
-                        <CheckCircleIcon color="success" sx={{ fontSize: '1.5rem' }} />
-                      </ListItemIcon>
-                      <ListItemText 
-                        primary="Advanced activity management"
-                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium' }}
-                      />
-                    </ListItem>
-                    <ListItem disablePadding sx={{ py: 1 }}>
-                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
-                        <CheckCircleIcon color="success" sx={{ fontSize: '1.5rem' }} />
-                      </ListItemIcon>
-                      <ListItemText 
-                        primary="Full calendar features"
+                      <ListItemText
+                        primary="Everything in Free tier"
                         primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium' }}
                       />
                     </ListItem>
@@ -358,7 +368,16 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
                       </ListItemIcon>
-                      <ListItemText 
+                      <ListItemText
+                        primary="Unlimited children profiles"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
+                      </ListItemIcon>
+                      <ListItemText
                         primary="Co-parent coordination"
                         primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
                       />
@@ -367,8 +386,8 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
                       </ListItemIcon>
-                      <ListItemText 
-                        primary="Calendar sync (Google, Outlook, Apple)"
+                      <ListItemText
+                        primary="Invite co-parents to collaborate"
                         primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
                       />
                     </ListItem>
@@ -376,8 +395,8 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
                       </ListItemIcon>
-                      <ListItemText 
-                        primary="Smart notifications & conflict alerts"
+                      <ListItemText
+                        primary="Shared activity management"
                         primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
                       />
                     </ListItem>
@@ -385,7 +404,16 @@ const PremiumUpgrade: React.FC = () => {
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
                         <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
                       </ListItemIcon>
-                      <ListItemText 
+                      <ListItemText
+                        primary="Cross-household synchronization"
+                        primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
+                      />
+                    </ListItem>
+                    <ListItem disablePadding sx={{ py: 1 }}>
+                      <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
+                        <StarIcon sx={{ fontSize: '1.5rem', color: 'primary.main' }} />
+                      </ListItemIcon>
+                      <ListItemText
                         primary="Priority support"
                         primaryTypographyProps={{ variant: 'body1', fontWeight: 'medium', color: 'primary.main' }}
                       />

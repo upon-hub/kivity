@@ -33,6 +33,7 @@ import { db } from '../config/firebase';
 import { Child } from '../types/child';
 import { getChildProfiles } from '../services/childProfileService';
 import { getUserProfile } from '../services/userService';
+import { cleanupOrphanedChildrenAccess } from '../services/coParentService';
 
 const AdminCoParentTool: React.FC = () => {
   const { user } = useAuth();
@@ -45,7 +46,8 @@ const AdminCoParentTool: React.FC = () => {
   const [childId, setChildId] = useState('');
   
   const [children, setChildren] = useState<Child[]>([]);
-  const [mode, setMode] = useState<'create' | 'remove'>('create');
+  const [mode, setMode] = useState<'create' | 'remove' | 'cleanup'>('create');
+  const [cleanupEmail, setCleanupEmail] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -74,8 +76,31 @@ const AdminCoParentTool: React.FC = () => {
     setOriginalParentEmail('');
     setCoParentEmail('');
     setChildId('');
+    setCleanupEmail('');
     setError(null);
     setSuccess(null);
+  };
+
+  const handleCleanupOrphanedAccess = async () => {
+    if (!cleanupEmail) {
+      setError('Email is required for cleanup');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await cleanupOrphanedChildrenAccess(cleanupEmail);
+      setSuccess(`Successfully cleaned up orphaned children access for ${cleanupEmail}`);
+      resetForm();
+    } catch (error: any) {
+      console.error('Error cleaning up orphaned access:', error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleFixCoParentRelationship = async () => {
@@ -367,51 +392,82 @@ const AdminCoParentTool: React.FC = () => {
           variant={mode === 'remove' ? 'contained' : 'outlined'} 
           color="error"
           onClick={() => setMode('remove')}
+          sx={{ mr: 1 }}
         >
           Remove Relationship
         </Button>
+        <Button 
+          variant={mode === 'cleanup' ? 'contained' : 'outlined'} 
+          color="warning"
+          onClick={() => setMode('cleanup')}
+        >
+          Cleanup Orphaned Access
+        </Button>
       </Box>
       
-      <TextField
-        fullWidth
-        label="Original Parent Email"
-        value={originalParentEmail}
-        onChange={(e) => setOriginalParentEmail(e.target.value)}
-        margin="normal"
-        required
-        disabled={loading}
-      />
-      
-      <TextField
-        fullWidth
-        label="Co-Parent Email"
-        value={coParentEmail}
-        onChange={(e) => setCoParentEmail(e.target.value)}
-        margin="normal"
-        required
-        disabled={loading}
-      />
-      
-      <FormControl fullWidth margin="normal">
-        <InputLabel id="child-select-label">Child</InputLabel>
-        <Select
-          labelId="child-select-label"
-          value={childId}
-          label="Child"
-          onChange={(e) => setChildId(e.target.value)}
-          disabled={loading}
-          required
-        >
-          <MenuItem value="">
-            <em>Select a child</em>
-          </MenuItem>
-          {children.map((child) => (
-            <MenuItem key={child.id} value={child.id}>
-              {child.name}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+      {mode === 'cleanup' ? (
+        <>
+          <Alert severity="info" sx={{ mb: 2 }}>
+            This tool cleans up orphaned children access for users who still see shared children 
+            after co-parent relationships have been removed. Enter the email of the user who 
+            needs their access cleaned up.
+          </Alert>
+          <TextField
+            fullWidth
+            label="User Email to Clean Up"
+            value={cleanupEmail}
+            onChange={(e) => setCleanupEmail(e.target.value)}
+            margin="normal"
+            required
+            disabled={loading}
+            placeholder="onfunday@gmail.com"
+            helperText="Email of the user who still sees orphaned shared children"
+          />
+        </>
+      ) : (
+        <>
+          <TextField
+            fullWidth
+            label="Original Parent Email"
+            value={originalParentEmail}
+            onChange={(e) => setOriginalParentEmail(e.target.value)}
+            margin="normal"
+            required
+            disabled={loading}
+          />
+          
+          <TextField
+            fullWidth
+            label="Co-Parent Email"
+            value={coParentEmail}
+            onChange={(e) => setCoParentEmail(e.target.value)}
+            margin="normal"
+            required
+            disabled={loading}
+          />
+          
+          <FormControl fullWidth margin="normal">
+            <InputLabel id="child-select-label">Child</InputLabel>
+            <Select
+              labelId="child-select-label"
+              value={childId}
+              label="Child"
+              onChange={(e) => setChildId(e.target.value)}
+              disabled={loading}
+              required
+            >
+              <MenuItem value="">
+                <em>Select a child</em>
+              </MenuItem>
+              {children.map((child) => (
+                <MenuItem key={child.id} value={child.id}>
+                  {child.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </>
+      )}
       
       <Box sx={{ mt: 3, display: 'flex', justifyContent: 'space-between' }}>
         <Button 
@@ -423,12 +479,12 @@ const AdminCoParentTool: React.FC = () => {
         </Button>
         <Button 
           variant="contained" 
-          color={mode === 'create' ? 'primary' : 'error'}
-          onClick={handleFixCoParentRelationship}
-          disabled={loading || !originalParentEmail || !coParentEmail || !childId}
+          color={mode === 'create' ? 'primary' : mode === 'remove' ? 'error' : 'warning'}
+          onClick={mode === 'cleanup' ? handleCleanupOrphanedAccess : handleFixCoParentRelationship}
+          disabled={loading || (mode === 'cleanup' ? !cleanupEmail : (!originalParentEmail || !coParentEmail || !childId))}
           startIcon={loading ? <CircularProgress size={24} /> : null}
         >
-          {mode === 'create' ? 'Create Relationship' : 'Remove Relationship'}
+          {mode === 'create' ? 'Create Relationship' : mode === 'remove' ? 'Remove Relationship' : 'Clean Up Access'}
         </Button>
       </Box>
     </Paper>

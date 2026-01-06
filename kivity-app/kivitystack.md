@@ -169,8 +169,7 @@ Total: ~$77-87/month
 // 10k users -> 100k users scaling
 Year 1: $50/month
 Year 2: $200/month  
-Year 3: $500/month
-Year 5: $1500/month
+
 
 // Benefits at scale
 ✅ Single vendor relationship
@@ -181,10 +180,6 @@ Year 5: $1500/month
 #### **Multi-Service Stack Growth:**
 ```typescript
 // Complexity increases exponentially
-Year 1: $87/month
-Year 2: $300/month (multiple service tiers)
-Year 3: $750/month (coordination overhead)
-Year 5: $2000/month (enterprise tiers + integration costs)
 
 // Hidden costs
 ❌ DevOps management time

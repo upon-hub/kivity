@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   Box, 
   Grid, 
@@ -50,14 +50,21 @@ import { useDashboardData } from '../hooks/useDashboardData';
 import { useActivityFilters } from '../hooks/useActivityFilters';
 import { TodayActivities } from '../components/Dashboard/TodayActivities';
 import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
+import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
+import { ActivityStatsCard } from '../components/Dashboard/ActivityStatsCard';
+import OnboardingWizard from '../components/OnboardingWizard';
 
 const Dashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
-  
+
+  // Onboarding state
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
   // Consolidated state
   const [uiState, setUiState] = useState({
     isOffline: !isOnline(),
@@ -65,26 +72,59 @@ const Dashboard: React.FC = () => {
     isInitialized: false,
     safariFixApplied: false,
     renderError: null as string | null,
-    notificationPermission: typeof window !== 'undefined' && window.Notification ? 
+    notificationPermission: typeof window !== 'undefined' && window.Notification ?
       window.Notification.permission : 'default' as NotificationPermission
   });
 
   // Use optimized data hook
   const { children, activities: firestoreActivities, loading, error } = useDashboardData(user, uiState.isOffline);
 
+  // Check if user needs onboarding (no children and first time)
+  useEffect(() => {
+    if (!loading && user && children.length === 0 && firestoreActivities.length === 0) {
+      const hasCompletedOnboarding = localStorage.getItem(`kivity_onboarding_${user.uid}`);
+      if (!hasCompletedOnboarding) {
+        // Delay slightly to allow page to render first
+        const timer = setTimeout(() => setShowOnboarding(true), 1000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [loading, user, children.length, firestoreActivities.length]);
+
+  const handleOnboardingComplete = () => {
+    if (user) {
+      localStorage.setItem(`kivity_onboarding_${user.uid}`, 'true');
+    }
+    setShowOnboarding(false);
+    // Refresh the page to load new data
+    window.location.reload();
+  };
+
   // Notification state - separate to avoid unnecessary re-renders
   const [notifications, setNotifications] = useState({
     pendingReminders: [] as SmartReminder[],
     conflicts: [] as ConflictDetection[],
-    dismissedConflicts: [] as string[]
+    dismissedConflicts: [] as string[],
+    showCoparentCTA: true
   });
+  
+  // Check if co-parent CTA was dismissed
+  useEffect(() => {
+    if (user) {
+      const dismissed = localStorage.getItem('coparent_cta_dismissed');
+      if (dismissed) {
+        setNotifications(prev => ({ ...prev, showCoparentCTA: false }));
+      }
+    }
+  }, [user]);
 
   // Use activity filters hook
-  const { uiActivities, getTodayActivities, getUpcomingActivities } = useActivityFilters(firestoreActivities);
+  const { uiActivities, getTodayActivities, getUpcomingActivities, getActivityStats } = useActivityFilters(firestoreActivities, children);
 
   // Get filtered activities
   const todayActivities = getTodayActivities(uiActivities);
   const upcomingActivities = getUpcomingActivities(uiActivities);
+  const activityStats = getActivityStats(firestoreActivities, children);
 
   // Optimized Safari/mobile detection (run once)
   useEffect(() => {
@@ -139,7 +179,7 @@ const Dashboard: React.FC = () => {
         setNotifications(prev => ({
           ...prev,
           pendingReminders,
-          conflicts: conflicts.filter(c => !prev.dismissedConflicts.includes(c.id))
+          conflicts: conflicts.filter(c => c.id && !prev.dismissedConflicts.includes(c.id))
         }));
       } catch (error) {
         console.error('Error loading notifications:', error);
@@ -251,6 +291,51 @@ const Dashboard: React.FC = () => {
         </Box>
 
       </Box>
+
+      {/* Co-Parenting CTA Banner */}
+      {userProfile && !userProfile.isPremium && notifications.showCoparentCTA && (
+        <Alert 
+          severity="info" 
+          sx={{ 
+            mb: 3, 
+            borderRadius: '12px',
+            bgcolor: alpha('#8B5CF6', 0.1),
+            border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
+            '& .MuiAlert-icon': {
+              color: '#8B5CF6'
+            }
+          }}
+          action={
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <Button
+                size="small"
+                variant="contained"
+                onClick={() => navigate('/co-parent-management')}
+                sx={{
+                  bgcolor: '#8B5CF6',
+                  '&:hover': { bgcolor: '#7C3AED' }
+                }}
+              >
+                Learn More
+              </Button>
+              <IconButton
+                size="small"
+                onClick={() => {
+                  localStorage.setItem('coparent_cta_dismissed', 'true');
+                  setNotifications(prev => ({ ...prev, showCoparentCTA: false }));
+                }}
+              >
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          }
+        >
+          <AlertTitle sx={{ fontWeight: 600, color: '#8B5CF6' }}>
+            Unlock Co-Parent Coordination
+          </AlertTitle>
+          Real-time schedule sync between households. Both parents see changes instantly. No hardware required - access anywhere on any device.
+        </Alert>
+      )}
 
       {/* Conflicts Alert */}
       {notifications.conflicts.length > 0 && (
@@ -398,9 +483,25 @@ const Dashboard: React.FC = () => {
             </Paper>
           </Grid>
 
+          {/* Weekly Statistics */}
+          <Grid item xs={12}>
+            <ActivityStatsCard
+              stats={activityStats}
+              t={t}
+            />
+          </Grid>
+
+          {/* What's Next? Countdown Timer */}
+          <Grid item xs={12}>
+            <NextActivityCountdown
+              activities={uiActivities}
+              children={children}
+            />
+          </Grid>
+
           {/* Today's Activities */}
           <Grid item xs={12} md={6}>
-            <TodayActivities 
+            <TodayActivities
               activities={todayActivities}
               loading={loading}
               t={t}
@@ -409,7 +510,7 @@ const Dashboard: React.FC = () => {
 
           {/* Upcoming Activities */}
           <Grid item xs={12} md={6}>
-            <UpcomingActivities 
+            <UpcomingActivities
               activities={upcomingActivities}
               loading={loading}
               t={t}
@@ -418,6 +519,13 @@ const Dashboard: React.FC = () => {
         </Grid>
       )}
     </Box>
+
+    {/* Onboarding Wizard for new users */}
+    <OnboardingWizard
+      open={showOnboarding}
+      onClose={() => setShowOnboarding(false)}
+      onComplete={handleOnboardingComplete}
+    />
     </>
   );
 };
