@@ -308,7 +308,15 @@ const ModernLanding: React.FC = () => {
                     <Box sx={{ mb: 2 }}>
                       {feature.icon}
                     </Box>
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 700,
+                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                        mb: 1,
+                        letterSpacing: '-0.01em',
+                      }}
+                    >
                       {t(`landing.newFeatures.${feature.key}.title`)}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
@@ -327,10 +335,12 @@ const ModernLanding: React.FC = () => {
             variant="h2" 
             sx={{ 
               fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 700,
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               textAlign: 'center',
               mb: 2,
               color: isDarkMode ? '#ffffff' : '#1f2937',
+              letterSpacing: '-0.02em',
             }}
           >
             {t('landing.features.title')}
@@ -399,7 +409,15 @@ const ModernLanding: React.FC = () => {
                     <Box sx={{ mb: 2 }}>
                       {feature.icon}
                     </Box>
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 700,
+                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                        mb: 1,
+                        letterSpacing: '-0.01em',
+                      }}
+                    >
                       {t(`landing.features.${feature.key}.title`)}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
@@ -418,10 +436,12 @@ const ModernLanding: React.FC = () => {
             variant="h2" 
             sx={{ 
               fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 700,
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               textAlign: 'center',
               mb: 6,
               color: isDarkMode ? '#ffffff' : '#1f2937',
+              letterSpacing: '-0.02em',
             }}
           >
             {t('landing.testimonials.title')}
@@ -474,10 +494,12 @@ const ModernLanding: React.FC = () => {
             variant="h2" 
             sx={{ 
               fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 700,
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               textAlign: 'center',
               mb: 2,
               color: isDarkMode ? '#ffffff' : '#1f2937',
+              letterSpacing: '-0.02em',
             }}
           >
             Why Choose Kivity?
@@ -497,7 +519,16 @@ const ModernLanding: React.FC = () => {
           <Grid container spacing={4}>
             <Grid item xs={12} md={4}>
               <Card sx={{ height: '100%', p: 3, border: `1px solid ${alpha('#8B5CF6', 0.3)}` }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, mb: 2, color: '#8B5CF6' }}>
+                <Typography 
+                  variant="h5" 
+                  sx={{ 
+                    fontWeight: 700,
+                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                    mb: 2, 
+                    color: '#8B5CF6',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
                   Real-Time Co-Parent Sync
                 </Typography>
                 <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
@@ -508,7 +539,16 @@ const ModernLanding: React.FC = () => {
             </Grid>
             <Grid item xs={12} md={4}>
               <Card sx={{ height: '100%', p: 3, border: `1px solid ${alpha('#06B6D4', 0.3)}` }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, mb: 2, color: '#06B6D4' }}>
+                <Typography 
+                  variant="h5" 
+                  sx={{ 
+                    fontWeight: 700,
+                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                    mb: 2, 
+                    color: '#06B6D4',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
                   Access Anywhere, No Hardware
                 </Typography>
                 <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
@@ -519,7 +559,16 @@ const ModernLanding: React.FC = () => {
             </Grid>
             <Grid item xs={12} md={4}>
               <Card sx={{ height: '100%', p: 3, border: `1px solid ${alpha('#10B981', 0.3)}` }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, mb: 2, color: '#10B981' }}>
+                <Typography 
+                  variant="h5" 
+                  sx={{ 
+                    fontWeight: 700,
+                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                    mb: 2, 
+                    color: '#10B981',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
                   Smart Conflict Detection
                 </Typography>
                 <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
@@ -546,9 +595,11 @@ const ModernLanding: React.FC = () => {
             variant="h2" 
             sx={{ 
               fontSize: { xs: '2rem', md: '3rem' },
-              fontWeight: 700,
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               mb: 2,
               color: isDarkMode ? '#ffffff' : '#1f2937',
+              letterSpacing: '-0.02em',
             }}
           >
             Start Free. No Hardware Required.

@@ -54,10 +54,16 @@ const Logo: React.FC<LogoProps> = ({
           variant="h4"
           component="span"
           sx={{ 
-            fontWeight: 'bold',
+            fontWeight: 800,
             fontSize: styles.fontSize,
-            letterSpacing: 1,
-            color: 'primary.main',
+            letterSpacing: '-0.02em',
+            fontFamily: '"Inter", "SF Pro Display", "Poppins", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+            background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+            backgroundClip: 'text',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            textFillColor: 'transparent',
+            lineHeight: 1.2,
           }}
         >
           Kivity

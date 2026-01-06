@@ -111,14 +111,16 @@ const About: React.FC = () => {
           <Typography
             variant="h3"
             component="h1"
-            fontWeight="bold"
             sx={{
+              fontWeight: 800,
               mb: 2,
-              background: 'linear-gradient(45deg, #06B6D4, #3B82F6)',
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
               backgroundClip: 'text',
               textFillColor: 'transparent',
               WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent'
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.02em',
             }}
           >
             About Kivity
@@ -188,7 +190,15 @@ const About: React.FC = () => {
         >
           <Box sx={{ textAlign: 'center', mb: 4 }}>
             <HeartIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
-            <Typography variant="h4" gutterBottom fontWeight="bold">
+            <Typography 
+              variant="h4" 
+              gutterBottom 
+              sx={{ 
+                fontWeight: 800,
+                fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                letterSpacing: '-0.01em',
+              }}
+            >
               Our Mission
             </Typography>
           </Box>
@@ -227,7 +237,17 @@ const About: React.FC = () => {
 
         {/* Core Values */}
         <Box sx={{ mb: 6 }}>
-          <Typography variant="h4" gutterBottom sx={{ textAlign: 'center', mb: 4, fontWeight: 'bold' }}>
+          <Typography 
+            variant="h4" 
+            gutterBottom 
+            sx={{ 
+              textAlign: 'center', 
+              mb: 4, 
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              letterSpacing: '-0.01em',
+            }}
+          >
             Our Core Values
           </Typography>
           
@@ -248,7 +268,16 @@ const About: React.FC = () => {
                     <Box sx={{ mb: 2 }}>
                       {value.icon}
                     </Box>
-                    <Typography variant="h6" component="h3" gutterBottom fontWeight="bold">
+                    <Typography 
+                      variant="h6" 
+                      component="h3" 
+                      gutterBottom 
+                      sx={{ 
+                        fontWeight: 700,
+                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                        letterSpacing: '-0.01em',
+                      }}
+                    >
                       {value.title}
                     </Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
@@ -263,7 +292,17 @@ const About: React.FC = () => {
 
         {/* Key Features */}
         <Paper sx={{ p: 4, mb: 6, borderRadius: '16px' }}>
-          <Typography variant="h4" gutterBottom sx={{ textAlign: 'center', mb: 4, fontWeight: 'bold' }}>
+          <Typography 
+            variant="h4" 
+            gutterBottom 
+            sx={{ 
+              textAlign: 'center', 
+              mb: 4, 
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              letterSpacing: '-0.01em',
+            }}
+          >
             What Makes Kivity Special
           </Typography>
           
@@ -338,7 +377,9 @@ const About: React.FC = () => {
             sx={{ 
               textAlign: 'center', 
               mb: 4, 
-              fontWeight: 'bold',
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              letterSpacing: '-0.01em',
               color: isDarkMode ? '#F9FAFB !important' : 'inherit'
             }}
           >
@@ -349,8 +390,12 @@ const About: React.FC = () => {
             <Grid item xs={12} sm={3}>
               <Typography
                 variant="h3"
-                fontWeight="bold"
-                sx={{ color: isDarkMode ? '#06B6D4 !important' : 'primary.main' }}
+                sx={{ 
+                  fontWeight: 800,
+                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  letterSpacing: '-0.02em',
+                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
+                }}
               >
                 1,000+
               </Typography>
@@ -364,8 +409,12 @@ const About: React.FC = () => {
             <Grid item xs={12} sm={3}>
               <Typography
                 variant="h3"
-                fontWeight="bold"
-                sx={{ color: isDarkMode ? '#06B6D4 !important' : 'primary.main' }}
+                sx={{ 
+                  fontWeight: 800,
+                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  letterSpacing: '-0.02em',
+                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
+                }}
               >
                 15,000+
               </Typography>
@@ -379,8 +428,12 @@ const About: React.FC = () => {
             <Grid item xs={12} sm={3}>
               <Typography
                 variant="h3"
-                fontWeight="bold"
-                sx={{ color: isDarkMode ? '#06B6D4 !important' : 'primary.main' }}
+                sx={{ 
+                  fontWeight: 800,
+                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  letterSpacing: '-0.02em',
+                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
+                }}
               >
                 4.9★
               </Typography>
@@ -394,8 +447,12 @@ const About: React.FC = () => {
             <Grid item xs={12} sm={3}>
               <Typography
                 variant="h3"
-                fontWeight="bold"
-                sx={{ color: isDarkMode ? '#06B6D4 !important' : 'primary.main' }}
+                sx={{ 
+                  fontWeight: 800,
+                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  letterSpacing: '-0.02em',
+                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
+                }}
               >
                 95%
               </Typography>
@@ -411,7 +468,17 @@ const About: React.FC = () => {
 
         {/* Combined Team & Contact Section */}
         <Paper sx={{ p: 4, mb: 4, borderRadius: '16px' }}>
-          <Typography variant="h4" gutterBottom sx={{ textAlign: 'center', mb: 4, fontWeight: 'bold' }}>
+          <Typography 
+            variant="h4" 
+            gutterBottom 
+            sx={{ 
+              textAlign: 'center', 
+              mb: 4, 
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              letterSpacing: '-0.01em',
+            }}
+          >
             Our Team & Contact
           </Typography>
           
@@ -419,7 +486,16 @@ const About: React.FC = () => {
             {/* Team Side */}
             <Grid item xs={12} md={6}>
               <Box sx={{ textAlign: 'center', mb: { xs: 4, md: 0 }, pr: { md: 2 } }}>
-                <Typography variant="h5" gutterBottom fontWeight="bold" color="primary.main">
+                <Typography 
+                  variant="h5" 
+                  gutterBottom 
+                  sx={{ 
+                    fontWeight: 800,
+                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                    color: 'primary.main',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
                   👥 Meet the Team
                 </Typography>
                 {teamMembers.map((member, index) => (
@@ -437,7 +513,14 @@ const About: React.FC = () => {
                       >
                         {member.avatar}
                       </Avatar>
-                      <Typography variant="h6" gutterBottom fontWeight="bold">
+                      <Typography 
+                        variant="h6" 
+                        gutterBottom 
+                        sx={{ 
+                          fontWeight: 700,
+                          fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                        }}
+                      >
                         {member.name}
                       </Typography>
                       <Typography variant="body2" color="primary.main" gutterBottom>
@@ -461,7 +544,16 @@ const About: React.FC = () => {
             <Grid item xs={12} md={6}>
               <Box sx={{ textAlign: 'center', pl: { md: 2 } }}>
                 <SupportIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
-                <Typography variant="h5" gutterBottom fontWeight="bold" color="primary.main">
+                <Typography 
+                  variant="h5" 
+                  gutterBottom 
+                  sx={{ 
+                    fontWeight: 800,
+                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                    color: 'primary.main',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
                   💬 Get in Touch
                 </Typography>
                 <Typography variant="body1" paragraph sx={{ mb: 3 }}>

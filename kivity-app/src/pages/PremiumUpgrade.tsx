@@ -162,14 +162,16 @@ const PremiumUpgrade: React.FC = () => {
           <Typography 
             variant="h3" 
             component="h1"
-            fontWeight="bold"
             sx={{ 
+              fontWeight: 800,
               mb: 2,
-              background: 'linear-gradient(45deg, #2196f3, #8e24aa)',
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
               backgroundClip: 'text',
               textFillColor: 'transparent',
               WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent'
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.02em',
             }}
           >
             Upgrade to Premium
@@ -190,7 +192,14 @@ const PremiumUpgrade: React.FC = () => {
               border: `1px solid ${alpha('#06B6D4', 0.3)}`
             }}
           >
-            <Typography variant="body1" sx={{ fontWeight: 600, mb: 1 }}>
+            <Typography 
+              variant="body1" 
+              sx={{ 
+                fontWeight: 700,
+                mb: 1,
+                fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              }}
+            >
               Why Kivity vs Hardware Calendar Devices?
             </Typography>
             <Typography variant="body2" component="div">
@@ -216,7 +225,16 @@ const PremiumUpgrade: React.FC = () => {
               p: 2,
               textAlign: 'center'
             }}>
-              <Typography variant="h4" fontWeight="bold" color="text.primary" gutterBottom>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontWeight: 800,
+                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  color: 'text.primary',
+                  letterSpacing: '-0.01em',
+                }}
+                gutterBottom
+              >
                 Free vs Premium Comparison
               </Typography>
               <Typography variant="body1" color="text.secondary">
@@ -229,10 +247,26 @@ const PremiumUpgrade: React.FC = () => {
               <Grid item xs={12} md={6}>
                 <Box sx={{ p: {xs: 2, md: 4}, borderRight: { md: '1px solid' }, borderColor: 'divider', height: '100%' }}>
                   <Box sx={{ textAlign: 'center', mb: 3 }}>
-                    <Typography variant="h5" fontWeight="bold" color="text.primary">
+                    <Typography 
+                      variant="h5" 
+                      sx={{ 
+                        fontWeight: 700,
+                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                        color: 'text.primary',
+                      }}
+                    >
                       Free Plan
                     </Typography>
-                    <Typography variant="h3" fontWeight="bold" color="text.primary" sx={{ my: 1 }}>
+                    <Typography 
+                      variant="h3" 
+                      sx={{ 
+                        fontWeight: 800,
+                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                        color: 'text.primary',
+                        my: 1,
+                        letterSpacing: '-0.02em',
+                      }}
+                    >
                       $0
                     </Typography>
                     <Typography variant="body1" color="text.secondary">
@@ -335,14 +369,39 @@ const PremiumUpgrade: React.FC = () => {
                   
                   <Box sx={{ textAlign: 'center', mb: 3, mt: isMobile ? 3 : 0 }}>
                     <StarIcon sx={{ fontSize: 48, color: 'primary.main', mb: 1 }} />
-                    <Typography variant="h5" component="h2" fontWeight="bold" color="primary.main">
+                    <Typography 
+                      variant="h5" 
+                      component="h2" 
+                      sx={{ 
+                        fontWeight: 800,
+                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                        color: 'primary.main',
+                        letterSpacing: '-0.01em',
+                      }}
+                    >
                       Premium
                     </Typography>
-                    <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+                    <Typography 
+                      variant="body1" 
+                      color="text.secondary" 
+                      sx={{ 
+                        mb: 2,
+                        fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                      }}
+                    >
                       Everything you need for seamless family coordination
                     </Typography>
                     <Box sx={{ mb: 2 }}>
-                      <Typography variant="h3" component="span" fontWeight="bold" color="primary.main">
+                      <Typography 
+                        variant="h3" 
+                        component="span" 
+                        sx={{ 
+                          fontWeight: 800,
+                          fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                          color: 'primary.main',
+                          letterSpacing: '-0.02em',
+                        }}
+                      >
                         $4.99
                       </Typography>
                       <Typography variant="h6" component="span" color="text.secondary" sx={{ ml: 1 }}>
@@ -427,7 +486,16 @@ const PremiumUpgrade: React.FC = () => {
           {/* PayPal Button Section - MOVED & CENTERED */}
           <Paper elevation={3} sx={{ p: {xs:2, md:4}, mt: 4, mb: 6, borderRadius: '16px', maxWidth: 600, mx: 'auto' }}>
             <Box sx={{ width: '100%', textAlign: 'center' }}>
-              <Typography variant="h5" fontWeight="bold" gutterBottom sx={{ mb: 2 }}>
+              <Typography 
+                variant="h5" 
+                sx={{ 
+                  fontWeight: 800,
+                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  letterSpacing: '-0.01em',
+                  mb: 2,
+                }}
+                gutterBottom
+              >
                 Ready to Go Premium?
               </Typography>
               <Typography variant="h6" gutterBottom sx={{ mb: 3 }}>
@@ -494,7 +562,17 @@ const PremiumUpgrade: React.FC = () => {
 
         {/* FAQ Section */}
         <Box sx={{ mt: 8, mb: 4 }}>
-          <Typography variant="h4" gutterBottom sx={{ textAlign: 'center', mb: 4, fontWeight: 'bold' }}>
+          <Typography 
+            variant="h4" 
+            gutterBottom 
+            sx={{ 
+              textAlign: 'center', 
+              mb: 4, 
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              letterSpacing: '-0.01em',
+            }}
+          >
             <HelpIcon sx={{ mr: 2, verticalAlign: 'middle' }} />
             Frequently Asked Questions
           </Typography>
@@ -539,7 +617,15 @@ const PremiumUpgrade: React.FC = () => {
         {/* Security & Trust */}
         <Paper sx={{ p: 4, mt: 6, borderRadius: '16px', textAlign: 'center' }}>
           <SecurityIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
-          <Typography variant="h5" gutterBottom fontWeight="bold">
+          <Typography 
+            variant="h5" 
+            gutterBottom 
+            sx={{ 
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              letterSpacing: '-0.01em',
+            }}
+          >
             Secure & Trusted
           </Typography>
           <Typography variant="body1" paragraph sx={{ maxWidth: 600, mx: 'auto' }}>

@@ -278,13 +278,15 @@ const Dashboard: React.FC = () => {
           <Typography
             variant={isMobile ? "h5" : "h4"}
             sx={{
-              fontWeight: 700,
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               background: isDarkMode
-                ? 'linear-gradient(45deg, #ffffff, #e0e0e0)'
-                : 'linear-gradient(45deg, #1976d2, #42a5f5)',
+                ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+                : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
+              letterSpacing: '-0.02em',
             }}
           >
             {t('dashboard.welcome')}

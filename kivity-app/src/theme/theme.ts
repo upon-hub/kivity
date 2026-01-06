@@ -52,10 +52,11 @@ const appleColors = {
 const baseTheme: ThemeOptions = {
   typography: {
     fontFamily: [
+      '"Inter"',
+      '"SF Pro Display"',
+      '"Poppins"',
       '-apple-system',
       'BlinkMacSystemFont',
-      '"SF Pro Display"',
-      '"SF Pro Text"',
       'system-ui',
       'Roboto',
       '"Helvetica Neue"',
