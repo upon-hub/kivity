@@ -70,14 +70,22 @@ export const createTask = async (taskData: CreateTaskData, userId: string): Prom
  */
 export const getTasks = async (userId: string): Promise<Task[]> => {
   try {
+    // Get all tasks first, then sort in memory to avoid index requirement for optional dueDate
     const q = query(
       collection(db, TASKS_COLLECTION),
-      where('parentId', '==', userId),
-      orderBy('dueDate', 'asc')
+      where('parentId', '==', userId)
     );
 
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(docToTask);
+    const tasks = querySnapshot.docs.map(docToTask);
+    
+    // Sort in memory: tasks with dueDate first (sorted by date), then tasks without dueDate
+    return tasks.sort((a, b) => {
+      if (!a.dueDate && !b.dueDate) return 0;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    });
   } catch (error) {
     console.error('Error fetching tasks:', error);
     throw error;
@@ -93,12 +101,19 @@ export const getTasksByPriority = async (userId: string, priority: 'low' | 'medi
       collection(db, TASKS_COLLECTION),
       where('parentId', '==', userId),
       where('priority', '==', priority),
-      where('isCompleted', '==', false),
-      orderBy('dueDate', 'asc')
+      where('isCompleted', '==', false)
     );
 
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(docToTask);
+    const tasks = querySnapshot.docs.map(docToTask);
+    
+    // Sort in memory by dueDate
+    return tasks.sort((a, b) => {
+      if (!a.dueDate && !b.dueDate) return 0;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    });
   } catch (error) {
     console.error('Error fetching tasks by priority:', error);
     throw error;
@@ -175,12 +190,18 @@ export const subscribeToTasks = (
 ): (() => void) => {
   const q = query(
     collection(db, TASKS_COLLECTION),
-    where('parentId', '==', userId),
-    orderBy('dueDate', 'asc')
+    where('parentId', '==', userId)
   );
 
   return onSnapshot(q, (snapshot) => {
     const tasks = snapshot.docs.map(docToTask);
-    callback(tasks);
+    // Sort in memory by dueDate
+    const sortedTasks = tasks.sort((a, b) => {
+      if (!a.dueDate && !b.dueDate) return 0;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+    });
+    callback(sortedTasks);
   });
 };

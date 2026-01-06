@@ -121,13 +121,19 @@ export const getGroceryItems = async (listId: string): Promise<GroceryItem[]> =>
   try {
     const q = query(
       collection(db, GROCERY_ITEMS_COLLECTION),
-      where('listId', '==', listId),
-      orderBy('category', 'asc'),
-      orderBy('name', 'asc')
+      where('listId', '==', listId)
     );
 
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(docToGroceryItem);
+    const items = querySnapshot.docs.map(docToGroceryItem);
+    
+    // Sort in memory by category, then name
+    return items.sort((a, b) => {
+      if (a.category !== b.category) {
+        return a.category.localeCompare(b.category);
+      }
+      return a.name.localeCompare(b.name);
+    });
   } catch (error) {
     console.error('Error fetching grocery items:', error);
     return [];
