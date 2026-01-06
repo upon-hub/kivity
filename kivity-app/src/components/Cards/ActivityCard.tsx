@@ -122,15 +122,21 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
           : '0 2px 8px rgba(0, 0, 0, 0.1)',
         '&:hover': {
           transform: 'translateY(-2px)',
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.15)',
-          borderColor: activityColor
+          boxShadow: `0 4px 16px ${alpha(activityColor, 0.3)}`,
+          borderColor: activityColor,
+          '& .activity-color-bar': {
+            height: 6,
+            boxShadow: `0 2px 8px ${alpha(activityColor, 0.5)}`,
+          }
         },
         position: 'relative',
-        overflow: 'visible'
+        overflow: 'hidden',
+        borderRadius: '8px'
       }}
     >
       {/* Color indicator bar */}
       <Box
+        className="activity-color-bar"
         sx={{
           position: 'absolute',
           top: 0,
@@ -138,7 +144,9 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
           right: 0,
           height: 4,
           backgroundColor: activityColor,
-          borderRadius: '4px 4px 0 0'
+          borderRadius: '8px 8px 0 0',
+          transition: 'all 0.2s ease-in-out',
+          zIndex: 1,
         }}
       />
 
