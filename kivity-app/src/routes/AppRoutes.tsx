@@ -5,7 +5,7 @@ import AppLayout from '../components/Layout/AppLayout';
 import RequireAuth from '../components/RequireAuth';
 
 // Lazy load components
-const Landing = React.lazy(() => import('../pages/Landing'));
+const Landing = React.lazy(() => import('../pages/ModernLanding'));
 const Login = React.lazy(() => import('../pages/Login'));
 const Register = React.lazy(() => import('../pages/Register'));
 const PasswordReset = React.lazy(() => import('../pages/PasswordReset'));
