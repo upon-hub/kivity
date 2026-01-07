@@ -103,8 +103,15 @@ export const useActivityFilters = (activities: FirestoreActivity[], children: Ch
       const upcomingList: Activity[] = [];
 
       activities.forEach((activity: Activity) => {
-        // Use string comparison to avoid timezone issues
-        const activityDateString = activity.date.split('T')[0];
+        // Handle date - could be string or Date object
+        let activityDateString: string;
+        if (typeof activity.date === 'string') {
+          activityDateString = activity.date.split('T')[0];
+        } else {
+          // If it's a Date object, convert to string
+          const dateObj = new Date(activity.date);
+          activityDateString = dateObj.toISOString().split('T')[0];
+        }
 
         if (!activity.isRecurring) {
           const activityDate = new Date(activity.date);

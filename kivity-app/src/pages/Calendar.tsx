@@ -41,7 +41,8 @@ import {
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView';
 import { useCalendarEvents } from '../hooks/useCalendarEvents';
-import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon } from '@mui/icons-material';
+import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon, Fullscreen as FullscreenIcon } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
@@ -544,6 +545,7 @@ const getActivityColor = (activity: Activity, children: Child[]): string => {
 const Calendar: React.FC = (): React.ReactElement => {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
@@ -1392,6 +1394,34 @@ const Calendar: React.FC = (): React.ReactElement => {
           </ToggleButtonGroup>
 
           <Box sx={{ flexGrow: 1 }} />
+
+          {activeTab === 2 && (
+            <Button
+              variant="outlined"
+              startIcon={<FullscreenIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
+              onClick={() => navigate('/calendar/fullscreen')}
+              size={isMobile ? 'small' : 'medium'}
+              sx={{
+                borderRadius: 2,
+                fontWeight: 600,
+                textTransform: 'none',
+                fontSize: isMobile ? '0.8rem' : '0.875rem',
+                px: isMobile ? 2 : 2.5,
+                py: isMobile ? 0.75 : 1,
+                mr: 1,
+                borderColor: 'primary.main',
+                color: 'primary.main',
+                '&:hover': {
+                  borderColor: 'primary.dark',
+                  backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                  transform: 'translateY(-1px)',
+                },
+                transition: 'all 0.2s ease'
+              }}
+            >
+              {isMobile ? 'Full' : 'Full Screen'}
+            </Button>
+          )}
 
           <Button
             variant="contained"

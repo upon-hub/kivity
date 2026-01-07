@@ -14,7 +14,7 @@ const Footer: React.FC = () => {
       component="footer"
       sx={{
         width: '100%',
-        py: { xs: 3, md: 4 },
+        py: { xs: 2, md: 2.5 },
         px: { xs: 2, md: 0 },
         mt: 'auto',
         borderTop: `1px solid ${alpha(darkMode ? '#FFFFFF' : '#000000', 0.1)}`,
@@ -23,33 +23,31 @@ const Footer: React.FC = () => {
     >
       <Container maxWidth="xl">
         <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={{ xs: 3, md: 4 }}
+          direction="row"
+          spacing={{ xs: 2, md: 4 }}
           justifyContent="space-between"
-          alignItems={{ xs: 'center', md: 'flex-start' }}
+          alignItems="center"
           sx={{ textAlign: { xs: 'center', md: 'left' } }}
         >
           {/* Logo and Tagline */}
-          <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 auto' }, minWidth: { md: 200 } }}>
-            <Box sx={{ display: 'flex', justifyContent: { xs: 'center', md: 'flex-start' }, mb: 1 }}>
-              <Logo variant="small" showText={true} />
-            </Box>
+          <Box sx={{ flex: { xs: '0 0 auto', md: '0 0 auto' }, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Logo variant="small" showText={true} />
             <Typography
               variant="caption"
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.6) : alpha('#000000', 0.6),
-                fontSize: '0.75rem',
-                display: 'block',
+                fontSize: '0.7rem',
+                display: { xs: 'none', sm: 'block' },
               }}
             >
-              Making family life easier, one schedule at a time.
+              Making family life easier
             </Typography>
           </Box>
 
           {/* Quick Links */}
           <Stack
-            direction={{ xs: 'row', md: 'column' }}
-            spacing={{ xs: 2, md: 1 }}
+            direction="row"
+            spacing={2}
             sx={{
               flex: { xs: '1 1 100%', md: '0 0 auto' },
               justifyContent: { xs: 'center', md: 'flex-start' },
@@ -114,29 +112,16 @@ const Footer: React.FC = () => {
           </Stack>
 
           {/* Copyright */}
-          <Box sx={{ flex: { xs: '1 1 100%', md: '0 0 auto' }, minWidth: { md: 200 } }}>
+          <Box sx={{ flex: { xs: '0 0 auto', md: '0 0 auto' }, display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography
               variant="caption"
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.5) : alpha('#000000', 0.5),
-                fontSize: '0.75rem',
-                display: 'block',
-                textAlign: { xs: 'center', md: 'right' },
-              }}
-            >
-              © {new Date().getFullYear()} Kivity
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                color: darkMode ? alpha('#FFFFFF', 0.4) : alpha('#000000', 0.4),
                 fontSize: '0.7rem',
-                display: 'block',
-                textAlign: { xs: 'center', md: 'right' },
-                mt: 0.5,
+                whiteSpace: 'nowrap',
               }}
             >
-              v 1.10.9
+              © {new Date().getFullYear()} Kivity v 1.10.9
             </Typography>
           </Box>
         </Stack>

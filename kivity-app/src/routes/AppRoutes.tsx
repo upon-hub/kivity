@@ -14,6 +14,7 @@ const Profile = React.lazy(() => import('../pages/Profile'));
 const Children = React.lazy(() => import('../pages/Children'));
 const Activities = React.lazy(() => import('../pages/Activities'));
 const Calendar = React.lazy(() => import('../pages/Calendar'));
+const FullScreenCalendar = React.lazy(() => import('../pages/FullScreenCalendar'));
 const Settings = React.lazy(() => import('../pages/Settings'));
 const NotificationSettings = React.lazy(() => import('../pages/NotificationSettings'));
 const CalendarIntegration = React.lazy(() => import('../pages/CalendarIntegration'));
@@ -215,6 +216,14 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
               <AppLayout>
                 <Calendar />
               </AppLayout>
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/calendar/fullscreen" 
+          element={
+            <ProtectedRoute>
+              <FullScreenCalendar />
             </ProtectedRoute>
           } 
         />
