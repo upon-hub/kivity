@@ -45,5 +45,37 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>kivity-anz.web.app</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSTemporaryExceptionAllowsInsecureHTTPLoads</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSPrivacyPolicyURL</key>
+	<string>https://kivity-anz.web.app/privacy</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Kivity does not track users across apps or websites. This app uses Firebase for authentication and data storage only.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is optional and may be used in future updates for adding photos to activities or child profiles.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access is optional and may be used in future updates for adding photos to activities or child profiles.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Location access is optional and may be used in future updates for location-based activity reminders.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>https</string>
+		<string>http</string>
+	</array>
 </dict>
 </plist>
