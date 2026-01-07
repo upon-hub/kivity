@@ -88,10 +88,11 @@ export const useActivityFilters = (activities: FirestoreActivity[], children: Ch
     };
   }, []);
 
-  // Get upcoming activities (next 14 days excluding today)
+  // Get upcoming activities (next 14 days, including today if activity hasn't passed yet)
   const getUpcomingActivities = useMemo(() => {
     return (activities: Activity[]) => {
-      const today = new Date();
+      const now = new Date();
+      const today = new Date(now);
       today.setHours(0, 0, 0, 0);
       const todayString = today.toISOString().split('T')[0];
 
@@ -106,8 +107,28 @@ export const useActivityFilters = (activities: FirestoreActivity[], children: Ch
         const activityDateString = activity.date.split('T')[0];
 
         if (!activity.isRecurring) {
-          // Compare as strings: YYYY-MM-DD format sorts correctly
-          if (activityDateString > todayString && activityDateString <= twoWeeksString) {
+          const activityDate = new Date(activity.date);
+          activityDate.setHours(0, 0, 0, 0);
+          
+          // Include activities from today onwards (if they haven't passed yet)
+          // For today's activities, check if the time hasn't passed
+          if (activityDateString === todayString) {
+            // Check if activity time is in the future
+            if (activity.startTime) {
+              const [startH, startM] = activity.startTime.split(':').map(Number);
+              const activityDateTime = new Date(activityDate);
+              activityDateTime.setHours(startH, startM, 0, 0);
+              
+              // Only include if activity hasn't started yet
+              if (activityDateTime > now) {
+                upcomingList.push(activity);
+              }
+            } else {
+              // No start time, include it
+              upcomingList.push(activity);
+            }
+          } else if (activityDateString > todayString && activityDateString <= twoWeeksString) {
+            // Future activities within 14 days
             upcomingList.push(activity);
           }
         } else if (activity.isRecurring && activity.recurrence) {
@@ -125,42 +146,84 @@ export const useActivityFilters = (activities: FirestoreActivity[], children: Ch
             return; // Skip this activity
           }
 
-          if (recurrence.pattern === 'daily') {
-            upcomingList.push(activity); // Will have occurrences in the next 14 days
-          } else if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
-            const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+          const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+          let hasUpcomingOccurrence = false;
 
-            // Check each day in the next 14 days
-            for (let i = 1; i <= 14; i++) {
-              const checkDate = new Date(today);
-              checkDate.setDate(checkDate.getDate() + i);
-              const dayName = daysOfWeek[checkDate.getDay()].toLowerCase();
+          // Check each day from today to 14 days out
+          for (let i = 0; i <= 14; i++) {
+            const checkDate = new Date(today);
+            checkDate.setDate(checkDate.getDate() + i);
+            const checkDateString = checkDate.toISOString().split('T')[0];
+            const dayName = daysOfWeek[checkDate.getDay()].toLowerCase();
 
-              if (recurrence.days.some((day: string) => day.toLowerCase() === dayName)) {
-                upcomingList.push(activity);
-                break; // Found at least one occurrence
-              }
-            }
-          } else if (recurrence.pattern === 'monthly') {
-            // Check if the monthly date falls within next 14 days
-            const originalDate = new Date(activity.date);
-            for (let i = 1; i <= 14; i++) {
-              const checkDate = new Date(today);
-              checkDate.setDate(checkDate.getDate() + i);
-              if (originalDate.getDate() === checkDate.getDate()) {
-                upcomingList.push(activity);
+            if (recurrence.pattern === 'daily') {
+              // For today, check if time hasn't passed
+              if (i === 0 && activity.startTime) {
+                const [startH, startM] = activity.startTime.split(':').map(Number);
+                const activityDateTime = new Date(checkDate);
+                activityDateTime.setHours(startH, startM, 0, 0);
+                if (activityDateTime > now) {
+                  hasUpcomingOccurrence = true;
+                  break;
+                }
+              } else {
+                hasUpcomingOccurrence = true;
                 break;
               }
+            } else if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+              if (recurrence.days.some((day: string) => day.toLowerCase() === dayName)) {
+                // For today, check if time hasn't passed
+                if (i === 0 && activity.startTime) {
+                  const [startH, startM] = activity.startTime.split(':').map(Number);
+                  const activityDateTime = new Date(checkDate);
+                  activityDateTime.setHours(startH, startM, 0, 0);
+                  if (activityDateTime > now) {
+                    hasUpcomingOccurrence = true;
+                    break;
+                  }
+                } else {
+                  hasUpcomingOccurrence = true;
+                  break;
+                }
+              }
+            } else if (recurrence.pattern === 'monthly') {
+              const originalDate = new Date(activity.date);
+              if (originalDate.getDate() === checkDate.getDate()) {
+                // For today, check if time hasn't passed
+                if (i === 0 && activity.startTime) {
+                  const [startH, startM] = activity.startTime.split(':').map(Number);
+                  const activityDateTime = new Date(checkDate);
+                  activityDateTime.setHours(startH, startM, 0, 0);
+                  if (activityDateTime > now) {
+                    hasUpcomingOccurrence = true;
+                    break;
+                  }
+                } else {
+                  hasUpcomingOccurrence = true;
+                  break;
+                }
+              }
             }
+          }
+
+          if (hasUpcomingOccurrence) {
+            upcomingList.push(activity);
           }
         }
       });
 
-      // Sort by date
+      // Sort by date and time
       return upcomingList.sort((a, b) => {
         const dateA = a.date.split('T')[0];
         const dateB = b.date.split('T')[0];
-        return dateA.localeCompare(dateB);
+        if (dateA !== dateB) {
+          return dateA.localeCompare(dateB);
+        }
+        // If same date, sort by start time
+        if (a.startTime && b.startTime) {
+          return a.startTime.localeCompare(b.startTime);
+        }
+        return 0;
       });
     };
   }, []);
