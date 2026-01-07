@@ -4,6 +4,10 @@ android {
     namespace "app.kivity.mobile"
     compileSdk rootProject.ext.compileSdkVersion
     
+    buildFeatures {
+        buildConfig = true
+    }
+    
     signingConfigs {
         release {
             storeFile file('kivity-release-key.keystore')
