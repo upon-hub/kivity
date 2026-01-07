@@ -40,6 +40,10 @@ import {
   Psychology as PsychologyIcon,
   EmojiEvents as TrophyIcon,
   Verified as VerifiedIcon,
+  Assignment as AssignmentIcon,
+  CheckCircle as CheckCircleIcon,
+  ShoppingCart as ShoppingCartIcon,
+  NewReleases as NewReleasesIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -138,6 +142,9 @@ const LandingPage: React.FC = () => {
         '活动安排与重复活动',
         '智能冲突检测',
         'PDF日历导出',
+        '家务表管理',
+        '待办事项列表',
+        '购物清单',
         '活动模板',
         '批量操作',
         '拖拽日程安排',
@@ -149,6 +156,9 @@ const LandingPage: React.FC = () => {
         'Activity scheduling with recurring',
         'Smart conflict detection',
         'PDF calendar exports',
+        'Chore chart management',
+        'To-do lists',
+        'Grocery lists',
         'Activity templates',
         'Batch operations',
         'Drag & drop scheduling',
@@ -176,6 +186,9 @@ const LandingPage: React.FC = () => {
         '邀请共同父母',
         '共享活动管理',
         '跨家庭同步',
+        '共享家务表',
+        '共享待办事项',
+        '共享购物清单',
         '协调工具',
         '优先支持',
         '终身访问',
@@ -186,6 +199,9 @@ const LandingPage: React.FC = () => {
         'Invite co-parents',
         'Shared activity management',
         'Cross-household sync',
+        'Shared chore charts',
+        'Shared to-do lists',
+        'Shared grocery lists',
         'Coordination tools',
         'Priority support',
         'Lifetime access',
@@ -500,6 +516,125 @@ const LandingPage: React.FC = () => {
                     {badge.text}
                   </Typography>
                 </Paper>
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+
+        {/* New Features Section */}
+        <Box sx={{ mb: 10 }}>
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <Chip
+              icon={<NewReleasesIcon />}
+              label={t('landing.newFeatures.badge')}
+              sx={{
+                mb: 2,
+                bgcolor: '#EC4899',
+                color: 'white',
+                fontWeight: 700,
+                fontSize: '0.875rem',
+                px: 2,
+                py: 0.5,
+              }}
+            />
+            <Typography
+              variant="h2"
+              sx={{
+                fontSize: { xs: '1.75rem', md: '3rem' },
+                fontWeight: 700,
+                mb: 2,
+              }}
+            >
+              {t('landing.newFeatures.title')}
+            </Typography>
+            <Typography
+              variant="h6"
+              sx={{
+                color: 'text.secondary',
+                maxWidth: '700px',
+                mx: 'auto',
+              }}
+            >
+              {t('landing.newFeatures.subtitle')}
+            </Typography>
+          </Box>
+
+          <Grid container spacing={4}>
+            {[
+              {
+                key: 'chores',
+                icon: <AssignmentIcon sx={{ fontSize: 48, color: '#06B6D4' }} />,
+                title: t('landing.newFeatures.chores.title'),
+                desc: t('landing.newFeatures.chores.desc'),
+                color: '#06B6D4',
+                image: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600&h=400&fit=crop&auto=format',
+              },
+              {
+                key: 'tasks',
+                icon: <CheckCircleIcon sx={{ fontSize: 48, color: '#10B981' }} />,
+                title: t('landing.newFeatures.tasks.title'),
+                desc: t('landing.newFeatures.tasks.desc'),
+                color: '#10B981',
+                image: 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=600&h=400&fit=crop&auto=format',
+              },
+              {
+                key: 'grocery',
+                icon: <ShoppingCartIcon sx={{ fontSize: 48, color: '#8B5CF6' }} />,
+                title: t('landing.newFeatures.grocery.title'),
+                desc: t('landing.newFeatures.grocery.desc'),
+                color: '#8B5CF6',
+                image: 'https://images.unsplash.com/photo-1556910096-6f5e72ad68c3?w=600&h=400&fit=crop&auto=format',
+              },
+            ].map((feature) => (
+              <Grid item xs={12} md={4} key={feature.key}>
+                <Card
+                  sx={{
+                    height: '100%',
+                    borderRadius: 3,
+                    overflow: 'hidden',
+                    border: `2px solid ${alpha(feature.color, 0.3)}`,
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      transform: 'translateY(-8px)',
+                      boxShadow: `0 20px 40px ${alpha(feature.color, 0.2)}`,
+                      borderColor: feature.color,
+                    },
+                  }}
+                >
+                  <Box
+                    sx={{
+                      height: 200,
+                      backgroundImage: `url(${feature.image})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      position: 'relative',
+                      '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        background: `linear-gradient(to top, ${alpha(feature.color, 0.8)}, ${alpha(feature.color, 0.2)})`,
+                      },
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Box sx={{ position: 'relative', zIndex: 1, color: 'white' }}>
+                      {feature.icon}
+                    </Box>
+                  </Box>
+                  <CardContent sx={{ p: 3 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
+                      {feature.title}
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.6 }}>
+                      {feature.desc}
+                    </Typography>
+                  </CardContent>
+                </Card>
               </Grid>
             ))}
           </Grid>
