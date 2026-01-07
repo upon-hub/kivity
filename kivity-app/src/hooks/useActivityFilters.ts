@@ -236,10 +236,28 @@ export const useActivityFilters = (activities: FirestoreActivity[], children: Ch
         }
       });
 
+      console.log('[getUpcomingActivities] Final result:', {
+        totalUpcoming: upcomingList.length,
+        activities: upcomingList.map(a => ({ title: a.title, date: a.date, startTime: a.startTime }))
+      });
+
       // Sort by date and time
       return upcomingList.sort((a, b) => {
-        const dateA = a.date.split('T')[0];
-        const dateB = b.date.split('T')[0];
+        let dateA: string;
+        let dateB: string;
+        
+        if (typeof a.date === 'string') {
+          dateA = a.date.split('T')[0];
+        } else {
+          dateA = new Date(a.date).toISOString().split('T')[0];
+        }
+        
+        if (typeof b.date === 'string') {
+          dateB = b.date.split('T')[0];
+        } else {
+          dateB = new Date(b.date).toISOString().split('T')[0];
+        }
+        
         if (dateA !== dateB) {
           return dateA.localeCompare(dateB);
         }
