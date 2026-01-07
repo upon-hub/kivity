@@ -1395,33 +1395,31 @@ const Calendar: React.FC = (): React.ReactElement => {
 
           <Box sx={{ flexGrow: 1 }} />
 
-          {activeTab === 2 && (
-            <Button
-              variant="outlined"
-              startIcon={<FullscreenIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
-              onClick={() => navigate('/calendar/fullscreen')}
-              size={isMobile ? 'small' : 'medium'}
-              sx={{
-                borderRadius: 2,
-                fontWeight: 600,
-                textTransform: 'none',
-                fontSize: isMobile ? '0.8rem' : '0.875rem',
-                px: isMobile ? 2 : 2.5,
-                py: isMobile ? 0.75 : 1,
-                mr: 1,
-                borderColor: 'primary.main',
-                color: 'primary.main',
-                '&:hover': {
-                  borderColor: 'primary.dark',
-                  backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                  transform: 'translateY(-1px)',
-                },
-                transition: 'all 0.2s ease'
-              }}
-            >
-              {isMobile ? 'Full' : 'Full Screen'}
-            </Button>
-          )}
+          <Button
+            variant="outlined"
+            startIcon={<FullscreenIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
+            onClick={() => navigate('/calendar/fullscreen')}
+            size={isMobile ? 'small' : 'medium'}
+            sx={{
+              borderRadius: 2,
+              fontWeight: 600,
+              textTransform: 'none',
+              fontSize: isMobile ? '0.8rem' : '0.875rem',
+              px: isMobile ? 2 : 2.5,
+              py: isMobile ? 0.75 : 1,
+              mr: 1,
+              borderColor: 'primary.main',
+              color: 'primary.main',
+              '&:hover': {
+                borderColor: 'primary.dark',
+                backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                transform: 'translateY(-1px)',
+              },
+              transition: 'all 0.2s ease'
+            }}
+          >
+            {isMobile ? 'Full' : 'Full Screen'}
+          </Button>
 
           <Button
             variant="contained"

@@ -98,45 +98,62 @@ export const useActivityFilters = (activities: FirestoreActivity[], children: Ch
 
       const twoWeeksOut = new Date(today);
       twoWeeksOut.setDate(twoWeeksOut.getDate() + 14);
+      twoWeeksOut.setHours(23, 59, 59, 999);
       const twoWeeksString = twoWeeksOut.toISOString().split('T')[0];
 
       const upcomingList: Activity[] = [];
 
+      console.log('[getUpcomingActivities] Filtering activities:', {
+        totalActivities: activities.length,
+        todayString,
+        twoWeeksString,
+        currentTime: now.toISOString()
+      });
+
       activities.forEach((activity: Activity) => {
         // Handle date - could be string or Date object
         let activityDateString: string;
-        if (typeof activity.date === 'string') {
-          activityDateString = activity.date.split('T')[0];
-        } else {
-          // If it's a Date object, convert to string
-          const dateObj = new Date(activity.date);
-          activityDateString = dateObj.toISOString().split('T')[0];
+        try {
+          if (typeof activity.date === 'string') {
+            // Handle both 'yyyy-MM-dd' and ISO string formats
+            activityDateString = activity.date.split('T')[0];
+          } else {
+            // If it's a Date object, convert to string
+            const dateObj = new Date(activity.date);
+            activityDateString = dateObj.toISOString().split('T')[0];
+          }
+        } catch (error) {
+          console.error('[getUpcomingActivities] Error parsing date:', activity.date, error);
+          return; // Skip this activity
         }
 
         if (!activity.isRecurring) {
-          const activityDate = new Date(activity.date);
-          activityDate.setHours(0, 0, 0, 0);
-          
-          // Include activities from today onwards (if they haven't passed yet)
-          // For today's activities, check if the time hasn't passed
-          if (activityDateString === todayString) {
-            // Check if activity time is in the future
-            if (activity.startTime) {
-              const [startH, startM] = activity.startTime.split(':').map(Number);
-              const activityDateTime = new Date(activityDate);
-              activityDateTime.setHours(startH, startM, 0, 0);
-              
-              // Only include if activity hasn't started yet
-              if (activityDateTime > now) {
+          // For non-recurring activities, include if date is today or in the next 14 days
+          if (activityDateString >= todayString && activityDateString <= twoWeeksString) {
+            // For today's activities, check if time hasn't passed (if startTime exists)
+            if (activityDateString === todayString && activity.startTime) {
+              try {
+                const [startH, startM] = activity.startTime.split(':').map(Number);
+                const activityDateTime = new Date(activity.date);
+                activityDateTime.setHours(startH, startM, 0, 0);
+                
+                // Only include if activity hasn't started yet
+                if (activityDateTime > now) {
+                  console.log('[getUpcomingActivities] Including today activity (future time):', activity.title, activity.startTime);
+                  upcomingList.push(activity);
+                } else {
+                  console.log('[getUpcomingActivities] Excluding today activity (past time):', activity.title, activity.startTime);
+                }
+              } catch (error) {
+                // If time parsing fails, include it anyway
+                console.warn('[getUpcomingActivities] Error parsing time, including activity:', activity.title);
                 upcomingList.push(activity);
               }
             } else {
-              // No start time, include it
+              // Future activities or today's activities without time
+              console.log('[getUpcomingActivities] Including activity:', activity.title, activityDateString);
               upcomingList.push(activity);
             }
-          } else if (activityDateString > todayString && activityDateString <= twoWeeksString) {
-            // Future activities within 14 days
-            upcomingList.push(activity);
           }
         } else if (activity.isRecurring && activity.recurrence) {
           // Parse recurrence if it's a string
