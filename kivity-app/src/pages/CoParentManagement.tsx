@@ -65,18 +65,24 @@ function TabPanel(props: TabPanelProps) {
 
 export default function CoParentManagement() {
   const theme = useTheme();
-  const { userProfile } = useAuth();
+  const { userProfile, user } = useAuth();
   const { t } = useLanguage();
   const isPremium = userProfile?.isPremium === true;
   // For non-premium users, default to invitations tab (index 0)
   // For premium users, default to active co-parents tab (index 0), invitations is index 1
   const [tabValue, setTabValue] = useState(0);
   const [coParentUpdated, setCoParentUpdated] = useState(0);
+  const [hasPendingInvitations, setHasPendingInvitations] = useState(false);
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
 
   const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
+  };
+
+  // Callback to update pending invitations status
+  const handleInvitationUpdate = () => {
+    setCoParentUpdated(prev => prev + 1);
   };
 
   // Non-premium users can still see received invitations, but can't send new ones
@@ -293,10 +299,20 @@ export default function CoParentManagement() {
                 label={
                   <Stack direction="row" spacing={1} alignItems="center">
                     <SyncIcon sx={{ fontSize: 20 }} />
-                    <span>
-                      {t('coparent.pendingTab')}
-                      {!isPremium && ' (Click to View Invitations)'}
-                    </span>
+                    <span>{t('coparent.pendingTab')}</span>
+                    {hasPendingInvitations && (
+                      <Chip 
+                        label="!" 
+                        size="small" 
+                        color="warning" 
+                        sx={{ 
+                          minWidth: 20, 
+                          height: 20, 
+                          fontSize: '0.75rem',
+                          fontWeight: 'bold'
+                        }} 
+                      />
+                    )}
                   </Stack>
                 }
               />
@@ -319,7 +335,8 @@ export default function CoParentManagement() {
           <TabPanel value={tabValue} index={isPremium ? 1 : 0}>
             <Box sx={{ p: { xs: 2, sm: 4 } }}>
               <CoParentInvitations 
-                onCoParentUpdate={() => setCoParentUpdated(prev => prev + 1)} 
+                onCoParentUpdate={handleInvitationUpdate}
+                onPendingInvitationsChange={setHasPendingInvitations}
               />
             </Box>
           </TabPanel>

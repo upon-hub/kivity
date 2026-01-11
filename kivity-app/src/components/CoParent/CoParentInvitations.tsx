@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -107,9 +107,10 @@ const TabPanel = (props: TabPanelProps) => {
 // Add interface for props
 interface CoParentInvitationsProps {
   onCoParentUpdate?: () => void;
+  onPendingInvitationsChange?: (hasPending: boolean) => void;
 }
 
-const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpdate }) => {
+const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpdate, onPendingInvitationsChange }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, userProfile, isAdmin } = useAuth();
@@ -129,6 +130,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   // Invitations state
   const [sentInvitations, setSentInvitations] = useState<CoParentInvitation[]>([]);
   const [receivedInvitations, setReceivedInvitations] = useState<CoParentInvitation[]>([]);
+  const invitationsRef = useRef<HTMLDivElement>(null);
+  const hasScrolledRef = useRef(false);
 
   const isPremiumUser = userProfile?.isPremium === true;
 
@@ -544,14 +547,30 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Debug Info - Show invitation counts for troubleshooting */}
       {(process.env.NODE_ENV === 'development' || !isPremiumUser) && (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          <Typography variant="body2">
-            <strong>Invitation Status:</strong> Received: {receivedInvitations.length} (Pending: {receivedInvitations.filter(inv => inv.status === 'pending').length}), 
-            Sent: {sentInvitations.length} (Pending: {sentInvitations.filter(inv => inv.status === 'pending').length})
+        <Alert 
+          severity={receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? "success" : "info"} 
+          sx={{ 
+            mb: 2,
+            border: receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? '2px solid' : '1px solid',
+            borderColor: receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? 'success.main' : 'info.main'
+          }}
+        >
+          <Typography variant="body2" fontWeight="bold">
+            📬 Invitation Status
+          </Typography>
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            <strong>Received:</strong> {receivedInvitations.length} | 
+            <strong> Pending:</strong> {receivedInvitations.filter(inv => inv.status === 'pending').length} | 
+            <strong> Sent:</strong> {sentInvitations.length}
           </Typography>
           {user?.email && (
-            <Typography variant="caption" display="block" sx={{ mt: 1 }}>
+            <Typography variant="caption" display="block" sx={{ mt: 1, fontFamily: 'monospace' }}>
               Your email: {user.email} | Premium: {isPremiumUser ? 'Yes' : 'No'}
+            </Typography>
+          )}
+          {receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && !isPremiumUser && (
+            <Typography variant="caption" display="block" sx={{ mt: 1, fontStyle: 'italic' }}>
+              💡 Tip: When someone sends you an invitation, it will appear here. Make sure they use the exact email address you registered with: {user?.email}
             </Typography>
           )}
         </Alert>
@@ -767,31 +786,43 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Action Needed Section (Received Pending Invitations) - Always show for non-premium users */}
       {receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
-        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+        <Box ref={invitationsRef} sx={{ mb: { xs: 3, sm: 4 } }}>
           <Alert 
-            severity="info" 
+            severity="warning" 
             icon={<TimeIcon />}
             sx={{ 
               mb: 2,
-              bgcolor: 'info.light',
+              bgcolor: 'warning.light',
+              border: '3px solid',
+              borderColor: 'warning.main',
+              boxShadow: 3,
               '& .MuiAlert-icon': {
-                fontSize: { xs: 24, sm: 28 }
+                fontSize: { xs: 28, sm: 32 }
               }
             }}
           >
             <Typography
               variant={isMobile ? "subtitle1" : "h6"}
               sx={{
-                fontWeight: 600,
-                mb: 0.5,
-                fontSize: { xs: '1rem', sm: '1.25rem' }
+                fontWeight: 700,
+                mb: 1,
+                fontSize: { xs: '1.1rem', sm: '1.35rem' },
+                color: 'warning.dark'
               }}
             >
-              Action Needed: You have {receivedInvitations.filter(inv => inv.status === 'pending').length} pending invitation{receivedInvitations.filter(inv => inv.status === 'pending').length > 1 ? 's' : ''}
+              ⚠️ ACTION NEEDED: You have {receivedInvitations.filter(inv => inv.status === 'pending').length} pending invitation{receivedInvitations.filter(inv => inv.status === 'pending').length > 1 ? 's' : ''}
             </Typography>
-            <Typography variant="body2">
-              {!isPremiumUser && "You can accept invitations even without a premium account. Upgrade to send your own invitations."}
+            <Typography variant="body1" sx={{ mb: 1, fontWeight: 500 }}>
+              {!isPremiumUser 
+                ? "✨ You can accept these invitations without a premium account! Scroll down to see them and click Accept."
+                : "Review and respond to the invitations below."
+              }
             </Typography>
+            {!isPremiumUser && (
+              <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
+                Upgrade to premium to send your own invitations to other co-parents.
+              </Typography>
+            )}
           </Alert>
           <Typography
             variant={isMobile ? "subtitle1" : "h6"}
