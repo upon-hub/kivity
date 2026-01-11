@@ -23,20 +23,26 @@ const Footer: React.FC = () => {
     >
       <Container maxWidth="xl">
         <Stack
-          direction="row"
+          direction={{ xs: 'column', md: 'row' }}
           spacing={{ xs: 2, md: 4 }}
           justifyContent="space-between"
-          alignItems="center"
+          alignItems={{ xs: 'center', md: 'center' }}
           sx={{ textAlign: { xs: 'center', md: 'left' } }}
         >
           {/* Logo and Tagline */}
-          <Box sx={{ flex: { xs: '0 0 auto', md: '0 0 auto' }, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ 
+            flex: { xs: '0 0 auto', md: '0 0 auto' }, 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: 1,
+            justifyContent: { xs: 'center', md: 'flex-start' }
+          }}>
             <Logo variant="small" showText={true} />
             <Typography
               variant="caption"
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.6) : alpha('#000000', 0.6),
-                fontSize: '0.7rem',
+                fontSize: { xs: '0.65rem', sm: '0.7rem' },
                 display: { xs: 'none', sm: 'block' },
               }}
             >
@@ -47,11 +53,12 @@ const Footer: React.FC = () => {
           {/* Quick Links */}
           <Stack
             direction="row"
-            spacing={2}
+            spacing={{ xs: 1.5, md: 2 }}
             sx={{
-              flex: { xs: '1 1 100%', md: '0 0 auto' },
-              justifyContent: { xs: 'center', md: 'flex-start' },
+              flex: { xs: '0 0 auto', md: '0 0 auto' },
+              justifyContent: 'center',
               flexWrap: 'wrap',
+              gap: { xs: 1, md: 2 },
             }}
           >
             <Link
@@ -60,7 +67,7 @@ const Footer: React.FC = () => {
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
                 textDecoration: 'none',
-                fontSize: '0.875rem',
+                fontSize: { xs: '0.8rem', md: '0.875rem' },
                 '&:hover': {
                   color: '#06B6D4',
                 },
@@ -74,7 +81,7 @@ const Footer: React.FC = () => {
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
                 textDecoration: 'none',
-                fontSize: '0.875rem',
+                fontSize: { xs: '0.8rem', md: '0.875rem' },
                 '&:hover': {
                   color: '#06B6D4',
                 },
@@ -88,7 +95,7 @@ const Footer: React.FC = () => {
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
                 textDecoration: 'none',
-                fontSize: '0.875rem',
+                fontSize: { xs: '0.8rem', md: '0.875rem' },
                 '&:hover': {
                   color: '#06B6D4',
                 },
@@ -101,7 +108,7 @@ const Footer: React.FC = () => {
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
                 textDecoration: 'none',
-                fontSize: '0.875rem',
+                fontSize: { xs: '0.8rem', md: '0.875rem' },
                 '&:hover': {
                   color: '#06B6D4',
                 },
@@ -112,12 +119,18 @@ const Footer: React.FC = () => {
           </Stack>
 
           {/* Copyright */}
-          <Box sx={{ flex: { xs: '0 0 auto', md: '0 0 auto' }, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ 
+            flex: { xs: '0 0 auto', md: '0 0 auto' }, 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: 1,
+            justifyContent: { xs: 'center', md: 'flex-end' }
+          }}>
             <Typography
               variant="caption"
               sx={{
                 color: darkMode ? alpha('#FFFFFF', 0.5) : alpha('#000000', 0.5),
-                fontSize: '0.7rem',
+                fontSize: { xs: '0.65rem', md: '0.7rem' },
                 whiteSpace: 'nowrap',
               }}
             >

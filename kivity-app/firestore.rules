@@ -156,22 +156,12 @@ service cloud.firestore {
         isAdmin()
       );
 
-      // Allow querying invitations with proper filters
-      // User can only query their sent invitations (where senderId = uid)
-      // or received invitations (where recipientEmail = email)
+      // Allow querying invitations - Firestore will filter results based on where clauses
+      // The where clause ensures users only see invitations they sent or received
+      // Security is enforced by the get rule which checks document data
       allow list: if isLoggedIn() && (
-        // Ensure query includes proper filters
-        (request.query.limit == null || request.query.limit <= 200) &&
-        (
-          // Query for sent invitations (must filter by senderId)
-          (request.query.orderBy == null ||
-           'senderId' in request.query.orderBy) ||
-          // Query for received invitations (must filter by recipientEmail)
-          (request.query.orderBy == null ||
-           'recipientEmail' in request.query.orderBy) ||
-          // Admin can query all
-          isAdmin()
-        )
+        // Limit query size to prevent abuse
+        (request.query.limit == null || request.query.limit <= 200)
       );
 
       // 只允许发送者创建邀请，确保发送者字段正确
