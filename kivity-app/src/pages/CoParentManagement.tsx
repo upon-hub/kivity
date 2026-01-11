@@ -67,9 +67,11 @@ export default function CoParentManagement() {
   const theme = useTheme();
   const { userProfile } = useAuth();
   const { t } = useLanguage();
+  const isPremium = userProfile?.isPremium === true;
+  // For non-premium users, default to invitations tab (index 0)
+  // For premium users, default to active co-parents tab (index 0), invitations is index 1
   const [tabValue, setTabValue] = useState(0);
   const [coParentUpdated, setCoParentUpdated] = useState(0);
-  const isPremium = userProfile?.isPremium === true;
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
 
@@ -153,6 +155,27 @@ export default function CoParentManagement() {
               }
             }}
           />
+          
+          {/* Important Notice for Non-Premium Users */}
+          {!isPremium && (
+            <Alert 
+              severity="info" 
+              sx={{ 
+                mt: 2,
+                bgcolor: 'info.light',
+                border: '2px solid',
+                borderColor: 'info.main',
+              }}
+            >
+              <Typography variant="body2" fontWeight="bold" gutterBottom>
+                📬 You can accept invitations without premium!
+              </Typography>
+              <Typography variant="body2">
+                If someone sent you a co-parent invitation, click the <strong>"Pending Invitations"</strong> tab below to view and accept it. 
+                You don't need premium to accept invitations, only to send them.
+              </Typography>
+            </Alert>
+          )}
         </Box>
 
         {/* Info Card */}
@@ -270,7 +293,10 @@ export default function CoParentManagement() {
                 label={
                   <Stack direction="row" spacing={1} alignItems="center">
                     <SyncIcon sx={{ fontSize: 20 }} />
-                    <span>{t('coparent.pendingTab')}</span>
+                    <span>
+                      {t('coparent.pendingTab')}
+                      {!isPremium && ' (Click to View Invitations)'}
+                    </span>
                   </Stack>
                 }
               />

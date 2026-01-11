@@ -47,6 +47,11 @@ exports.createPayPalOrder = firebase_functions_1.https.onCall(async (data, conte
         if (!context.auth) {
             throw new firebase_functions_1.https.HttpsError('unauthenticated', 'User must be authenticated');
         }
+        // Validate request size (prevent DoS)
+        const requestSize = JSON.stringify(data).length;
+        if (requestSize > 10000) { // 10KB limit
+            throw new firebase_functions_1.https.HttpsError('invalid-argument', 'Request too large');
+        }
         const { amount, currency = 'NZD' } = data;
         if (!amount || amount <= 0) {
             throw new firebase_functions_1.https.HttpsError('invalid-argument', 'Invalid amount');
@@ -113,6 +118,11 @@ exports.capturePayPalPayment = firebase_functions_1.https.onCall(async (data, co
         // Verify user is authenticated
         if (!context.auth) {
             throw new firebase_functions_1.https.HttpsError('unauthenticated', 'User must be authenticated');
+        }
+        // Validate request size (prevent DoS)
+        const requestSize = JSON.stringify(data).length;
+        if (requestSize > 10000) { // 10KB limit
+            throw new firebase_functions_1.https.HttpsError('invalid-argument', 'Request too large');
         }
         const { orderId } = data;
         if (!orderId) {

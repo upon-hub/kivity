@@ -143,38 +143,58 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   useEffect(() => {
     if (!user || !user.email) {
       console.log('No user or email, skipping invitation subscription');
+      setError('Please ensure you are logged in with a valid email address');
       return;
     }
 
-    console.log('Setting up real-time invitation listeners for user:', user.email);
+    console.log('Setting up real-time invitation listeners for user:', user.email, 'Premium:', isPremiumUser);
     setLoading(true);
+    setError(''); // Clear any previous errors
 
-    // Subscribe to sent invitations
+    // Subscribe to sent invitations (only relevant for premium users, but load anyway)
     const unsubscribeSent = subscribeToSentInvitations(
       user.uid,
       (invitations) => {
         console.log('Real-time update: Sent invitations', invitations.length);
         setSentInvitations(invitations);
-        setLoading(false);
+        // Only set loading false if received invitations are also loaded
+        if (receivedInvitations.length > 0 || !loading) {
+          setLoading(false);
+        }
       },
       (error) => {
         console.error('Error in sent invitations listener:', error);
-        setError(`Failed to load sent invitations: ${error.message}`);
+        // Don't show error for non-premium users trying to load sent invitations
+        if (isPremiumUser) {
+          setError(`Failed to load sent invitations: ${error.message}`);
+        }
         setLoading(false);
       }
     );
 
-    // Subscribe to received invitations
+    // Subscribe to received invitations - CRITICAL for non-premium users
     const unsubscribeReceived = subscribeToReceivedInvitations(
-      user.email,
+      user.email.toLowerCase().trim(), // Normalize email
       (invitations) => {
-        console.log('Real-time update: Received invitations', invitations.length);
+        console.log('Real-time update: Received invitations', invitations.length, 'Pending:', invitations.filter(inv => inv.status === 'pending').length);
+        console.log('Received invitations details:', invitations.map(inv => ({
+          id: inv.id,
+          senderEmail: inv.senderEmail,
+          recipientEmail: inv.recipientEmail,
+          status: inv.status
+        })));
         setReceivedInvitations(invitations);
         setLoading(false);
+        // Show success message if invitations were loaded
+        if (invitations.filter(inv => inv.status === 'pending').length > 0) {
+          console.log('✅ User has pending invitations:', invitations.filter(inv => inv.status === 'pending').length);
+        } else {
+          console.log('ℹ️ No pending invitations found for user:', user.email);
+        }
       },
       (error) => {
         console.error('Error in received invitations listener:', error);
-        setError(`Failed to load received invitations: ${error.message}`);
+        setError(`Failed to load received invitations: ${error.message}. Please check that your email (${user.email}) matches the invitation recipient email.`);
         setLoading(false);
       }
     );
@@ -185,7 +205,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       unsubscribeSent();
       unsubscribeReceived();
     };
-  }, [user]);
+  }, [user, isPremiumUser]);
 
   const loadChildren = async () => {
     try {
@@ -523,12 +543,17 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       )}
 
       {/* Debug Info - Show invitation counts for troubleshooting */}
-      {process.env.NODE_ENV === 'development' && (
+      {(process.env.NODE_ENV === 'development' || !isPremiumUser) && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          <Typography variant="caption">
-            Debug: Received: {receivedInvitations.length} (Pending: {receivedInvitations.filter(inv => inv.status === 'pending').length}), 
+          <Typography variant="body2">
+            <strong>Invitation Status:</strong> Received: {receivedInvitations.length} (Pending: {receivedInvitations.filter(inv => inv.status === 'pending').length}), 
             Sent: {sentInvitations.length} (Pending: {sentInvitations.filter(inv => inv.status === 'pending').length})
           </Typography>
+          {user?.email && (
+            <Typography variant="caption" display="block" sx={{ mt: 1 }}>
+              Your email: {user.email} | Premium: {isPremiumUser ? 'Yes' : 'No'}
+            </Typography>
+          )}
         </Alert>
       )}
 
