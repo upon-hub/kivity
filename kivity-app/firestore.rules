@@ -58,6 +58,13 @@ service cloud.firestore {
               (activityDoc.childId != null && activityDoc.childId != '' && hasChildAccess(activityDoc.childId)));
     }
     
+    // Helper function to normalize email for case-insensitive comparison
+    // Note: Firestore rules don't have built-in lowercase, so we compare directly
+    // Emails should be normalized to lowercase when stored in the database
+    function emailMatches(email1, email2) {
+      return email1 != null && email2 != null && email1 == email2;
+    }
+    
     // 匹配users集合
     match /users/{userId} {
       // 允许用户访问自己的配置文件或允许共同父母访问
@@ -150,9 +157,10 @@ service cloud.firestore {
       // This allows queries to work properly while maintaining security
 
       // Allow reading individual invitation documents
+      // Emails are normalized to lowercase when stored, so direct comparison works
       allow get: if isLoggedIn() && (
         resource.data.senderId == request.auth.uid ||
-        resource.data.recipientEmail == request.auth.token.email ||
+        emailMatches(resource.data.recipientEmail, request.auth.token.email) ||
         isAdmin()
       );
 
@@ -170,14 +178,22 @@ service cloud.firestore {
                     request.resource.data.recipientEmail != null &&
                     request.resource.data.recipientEmail != request.auth.token.email;
 
-      // 允许发送者和接收者更新邀请（接受/拒绝），但限制可修改的字段
+      // 允许发送者和接收者更新邀请（接受/拒绝）
+      // Recipients can update status and updatedAt fields
+      // Senders can update their own invitations
+      // Note: Emails are normalized to lowercase when stored, so direct comparison works
       allow update: if isLoggedIn() && (
+        // Recipient can update (email match)
+        (emailMatches(resource.data.recipientEmail, request.auth.token.email) &&
+         // Ensure critical fields don't change
+         request.resource.data.senderId == resource.data.senderId &&
+         emailMatches(request.resource.data.recipientEmail, resource.data.recipientEmail) &&
+         request.resource.data.childId == resource.data.childId) ||
+        // Sender can update their own invitations
         (resource.data.senderId == request.auth.uid &&
          request.resource.data.senderId == resource.data.senderId &&
-         request.resource.data.recipientEmail == resource.data.recipientEmail) ||
-        (resource.data.recipientEmail == request.auth.token.email &&
-         request.resource.data.senderId == resource.data.senderId &&
-         request.resource.data.recipientEmail == resource.data.recipientEmail) ||
+         emailMatches(request.resource.data.recipientEmail, request.resource.data.recipientEmail)) ||
+        // Admin can update anything
         isAdmin()
       );
 

@@ -59,12 +59,15 @@ export const createInvitation = async (
   childName: string
 ): Promise<string> => {
   try {
+    // Normalize recipient email for consistent matching
+    const normalizedRecipientEmail = formData.recipientEmail.toLowerCase().trim();
+    
     // Check if there's already a pending invitation for this child and recipient
     const existingInvitations = await getDocs(
       query(
         collection(db, INVITATIONS_COLLECTION),
         where('childId', '==', formData.childId),
-        where('recipientEmail', '==', formData.recipientEmail),
+        where('recipientEmail', '==', normalizedRecipientEmail),
         where('status', '==', 'pending')
       )
     );
@@ -74,11 +77,15 @@ export const createInvitation = async (
     }
 
     const now = new Date();
+    // Normalize emails to lowercase for consistent matching
+    const normalizedRecipientEmail = formData.recipientEmail.toLowerCase().trim();
+    const normalizedSenderEmail = senderEmail.toLowerCase().trim();
+    
     const invitation: Omit<CoParentInvitation, 'id'> = {
       senderId,
-      senderEmail,
+      senderEmail: normalizedSenderEmail,
       senderName,
-      recipientEmail: formData.recipientEmail,
+      recipientEmail: normalizedRecipientEmail,
       childId: formData.childId,
       childName,
       status: 'pending',
