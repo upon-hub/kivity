@@ -1,6 +1,7 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import * as cors from 'cors';
+import * as nodemailer from 'nodemailer';
 import { createPayPalOrder, capturePayPalPayment, verifyPaymentStatus } from './paypalHandlers';
 
 // Initialize Firebase Admin if not already initialized
@@ -9,6 +10,100 @@ if (!admin.apps.length) {
 }
 
 const corsHandler = cors({ origin: true });
+
+/**
+ * Get SMTP transporter based on configuration
+ * Checks Firebase Functions config first, then Firestore settings
+ */
+async function getEmailTransporter(): Promise<nodemailer.Transporter | null> {
+  try {
+    // First, try to get SMTP config from Firebase Functions config
+    const functionsConfig = functions.config();
+    const smtpConfig = functionsConfig.smtp;
+    
+    if (smtpConfig?.host && smtpConfig?.user && smtpConfig?.pass) {
+      return nodemailer.createTransport({
+        host: smtpConfig.host,
+        port: smtpConfig.port || 587,
+        secure: smtpConfig.secure === 'true' || smtpConfig.port === '465',
+        auth: {
+          user: smtpConfig.user,
+          pass: smtpConfig.pass
+        }
+      });
+    }
+    
+    // Fallback: Check Firestore settings (less secure, but allows admin panel configuration)
+    const settingsDoc = await admin.firestore().collection('settings').doc('smtp').get();
+    if (settingsDoc.exists) {
+      const settings = settingsDoc.data();
+      if (settings?.enabled && settings?.host && settings?.user) {
+        // Note: Password should come from Functions config, not Firestore
+        // This is a fallback for development/testing
+        const password = smtpConfig?.pass || process.env.SMTP_PASSWORD;
+        if (password) {
+          return nodemailer.createTransport({
+            host: settings.host,
+            port: settings.port || 587,
+            secure: settings.secure || false,
+            auth: {
+              user: settings.user,
+              pass: password
+            }
+          });
+        }
+      }
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Error creating email transporter:', error);
+    return null;
+  }
+}
+
+/**
+ * Send email using configured SMTP
+ */
+async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  from?: string
+): Promise<{ success: boolean; message: string; error?: string }> {
+  try {
+    const transporter = await getEmailTransporter();
+    
+    if (!transporter) {
+      return {
+        success: false,
+        message: 'Email service not configured. Please configure SMTP settings.',
+        error: 'No SMTP transporter available'
+      };
+    }
+    
+    const mailOptions = {
+      from: from || functions.config().smtp?.from || 'noreply@kivity-anz.web.app',
+      to,
+      subject,
+      html
+    };
+    
+    const info = await transporter.sendMail(mailOptions);
+    
+    return {
+      success: true,
+      message: `Email sent successfully. Message ID: ${info.messageId}`
+    };
+  } catch (error: any) {
+    console.error('Error sending email:', error);
+    return {
+      success: false,
+      message: 'Failed to send email',
+      error: error.message || 'Unknown error'
+    };
+  }
+}
 
 /**
  * Send Co-Parent invitation email when a new invitation is created
@@ -67,22 +162,15 @@ export const sendCoParentInvitationEmail = functions.firestore
         </div>
       `;
 
-      // Log email details (in production, this would send via SendGrid/SMTP)
-      console.log('CoParent Invitation Email Details:', {
-        to: invitation.recipientEmail,
-        subject: emailSubject,
-        from: 'noreply@kivity-anz.web.app'
-      });
+      // Try to send email via SMTP
+      const emailResult = await sendEmail(
+        invitation.recipientEmail,
+        emailSubject,
+        emailBody,
+        'noreply@kivity-anz.web.app'
+      );
 
-      // In production, you would send via email service like SendGrid:
-      // await sendGridClient.send({
-      //   to: invitation.recipientEmail,
-      //   from: 'noreply@kivity-anz.web.app',
-      //   subject: emailSubject,
-      //   html: emailBody
-      // });
-
-      // For now, store email log in Firestore for tracking
+      // Log email details in Firestore
       await admin.firestore().collection('emailLogs').add({
         type: 'coparent_invitation',
         invitationId,
@@ -90,12 +178,19 @@ export const sendCoParentInvitationEmail = functions.firestore
         from: invitation.senderEmail,
         subject: emailSubject,
         body: emailBody,
-        status: 'logged', // Change to 'sent' when actual email service is configured
+        status: emailResult.success ? 'sent' : 'failed',
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        note: 'Email logged successfully. Configure email service (SendGrid/SMTP) for actual delivery.'
+        note: emailResult.success 
+          ? `Email sent successfully: ${emailResult.message}`
+          : `Email sending failed: ${emailResult.message}. ${emailResult.error || ''}`
       });
 
-      console.log('✅ CoParent invitation email logged successfully for:', invitation.recipientEmail);
+      if (emailResult.success) {
+        console.log('✅ CoParent invitation email sent successfully to:', invitation.recipientEmail);
+      } else {
+        console.warn('⚠️ CoParent invitation email failed to send:', emailResult.message);
+      }
+
       return null;
 
     } catch (error) {
@@ -117,26 +212,64 @@ export const sendActivityReminder = functions.https.onRequest((request, response
         return;
       }
 
-      // For now, we'll simulate email sending since proper email configuration requires
-      // actual SMTP credentials. In production, you would configure this properly.
-      console.log(`Would send email to: ${to}`);
-      console.log(`Subject: ${subject}`);
-      console.log(`Activity: ${activityTitle} for ${childName} on ${date} at ${time}`);
+      // Generate HTML email body
+      const htmlBody = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h2 style="color: #2196f3;">${subject}</h2>
+          ${childName ? `<p><strong>Child:</strong> ${childName}</p>` : ''}
+          ${activityTitle ? `<p><strong>Activity:</strong> ${activityTitle}</p>` : ''}
+          ${date ? `<p><strong>Date:</strong> ${date}</p>` : ''}
+          ${time ? `<p><strong>Time:</strong> ${time}</p>` : ''}
+          <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
+          <p style="color: #999; font-size: 12px;">
+            This is an automated message from Kivity Family Activity Management.
+          </p>
+        </div>
+      `;
 
-      // Simulate successful email sending
-      response.status(200).json({
-        success: true,
-        message: 'Email notification logged successfully (demo mode)',
-        details: {
-          to,
-          subject,
-          childName: childName || 'Child',
-          activityTitle: activityTitle || 'Activity',
-          date: date || 'Date',
-          time: time || 'Time',
-          note: 'Email functionality is in demo mode. Configure SMTP settings for production.'
-        }
+      // Try to send email via SMTP
+      const emailResult = await sendEmail(to, subject, htmlBody);
+
+      // Log email attempt
+      await admin.firestore().collection('emailLogs').add({
+        type: 'activity_reminder',
+        to,
+        from: 'noreply@kivity-anz.web.app',
+        subject,
+        body: htmlBody,
+        status: emailResult.success ? 'sent' : 'failed',
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        note: emailResult.success 
+          ? `Email sent successfully: ${emailResult.message}`
+          : `Email sending failed: ${emailResult.message}. ${emailResult.error || ''}`
       });
+
+      if (emailResult.success) {
+        response.status(200).json({
+          success: true,
+          message: 'Email sent successfully',
+          details: {
+            to,
+            subject,
+            childName: childName || 'Child',
+            activityTitle: activityTitle || 'Activity',
+            date: date || 'Date',
+            time: time || 'Time',
+            messageId: emailResult.message
+          }
+        });
+      } else {
+        response.status(500).json({
+          success: false,
+          message: 'Email sending failed',
+          error: emailResult.message,
+          details: {
+            to,
+            subject,
+            note: 'Email was logged but not sent. Please configure SMTP settings.'
+          }
+        });
+      }
 
     } catch (error) {
       console.error('Error in email function:', error);

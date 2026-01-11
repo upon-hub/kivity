@@ -45,11 +45,13 @@ import {
   Warning as WarningIcon,
   CheckCircle as CheckIcon,
   Block as BlockIcon,
-  Refresh as RefreshIcon
+  Refresh as RefreshIcon,
+  Email as EmailIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import AdminCoParentTool from '../admin/AdminCoParentTool';
+import InvitationAndEmailAdmin from '../components/Admin/InvitationAndEmailAdmin';
 
 // Import services we'll need
 import { getUserProfile } from '../services/userService';
@@ -757,6 +759,7 @@ const AdminPortal: React.FC = () => {
           <Tab icon={<PeopleIcon />} label="User Management" iconPosition="start" />
           <Tab icon={<ChildCareIcon />} label="Children Management" iconPosition="start" />
           <Tab icon={<SecurityIcon />} label="Co-Parent Tools" iconPosition="start" />
+          <Tab icon={<EmailIcon />} label="Invitations & Email" iconPosition="start" />
           <Tab icon={<SettingsIcon />} label="System Settings" iconPosition="start" />
         </Tabs>
 
@@ -1035,6 +1038,10 @@ const AdminPortal: React.FC = () => {
         </TabPanel>
 
         <TabPanel value={currentTab} index={4}>
+          <InvitationAndEmailAdmin />
+        </TabPanel>
+
+        <TabPanel value={currentTab} index={5}>
           <Typography variant="h5" gutterBottom>
             System Settings
           </Typography>

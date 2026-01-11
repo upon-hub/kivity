@@ -444,8 +444,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
   return (
     <Box sx={{ width: '100%' }}>
-      {/* Premium Feature Banner */}
-      {!isPremiumUser && (
+      {/* Premium Feature Banner - Only show if no pending invitations */}
+      {!isPremiumUser && receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && (
         <Paper
           elevation={0}
           sx={{
@@ -496,6 +496,40 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             </Button>
           </Box>
         </Paper>
+      )}
+
+      {/* Info Banner for Non-Premium Users with Pending Invitations */}
+      {!isPremiumUser && receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
+        <Alert 
+          severity="success" 
+          icon={<CheckCircleIcon />}
+          sx={{ 
+            mb: 3,
+            bgcolor: 'success.light',
+            border: '2px solid',
+            borderColor: 'success.main',
+            '& .MuiAlert-icon': {
+              fontSize: { xs: 24, sm: 28 }
+            }
+          }}
+        >
+          <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
+            ✨ You can accept invitations without premium!
+          </Typography>
+          <Typography variant="body2">
+            You have received co-parent invitations. You can accept them to start sharing schedules, even without a premium account. Upgrade to send your own invitations.
+          </Typography>
+        </Alert>
+      )}
+
+      {/* Debug Info - Show invitation counts for troubleshooting */}
+      {process.env.NODE_ENV === 'development' && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          <Typography variant="caption">
+            Debug: Received: {receivedInvitations.length} (Pending: {receivedInvitations.filter(inv => inv.status === 'pending').length}), 
+            Sent: {sentInvitations.length} (Pending: {sentInvitations.filter(inv => inv.status === 'pending').length})
+          </Typography>
+        </Alert>
       )}
 
       {/* Main Action Button */}
@@ -706,9 +740,34 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Dialog>
       )}
 
-      {/* Action Needed Section (Received Pending Invitations) */}
+      {/* Action Needed Section (Received Pending Invitations) - Always show for non-premium users */}
       {receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
         <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+          <Alert 
+            severity="info" 
+            icon={<TimeIcon />}
+            sx={{ 
+              mb: 2,
+              bgcolor: 'info.light',
+              '& .MuiAlert-icon': {
+                fontSize: { xs: 24, sm: 28 }
+              }
+            }}
+          >
+            <Typography
+              variant={isMobile ? "subtitle1" : "h6"}
+              sx={{
+                fontWeight: 600,
+                mb: 0.5,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
+              Action Needed: You have {receivedInvitations.filter(inv => inv.status === 'pending').length} pending invitation{receivedInvitations.filter(inv => inv.status === 'pending').length > 1 ? 's' : ''}
+            </Typography>
+            <Typography variant="body2">
+              {!isPremiumUser && "You can accept invitations even without a premium account. Upgrade to send your own invitations."}
+            </Typography>
+          </Alert>
           <Typography
             variant={isMobile ? "subtitle1" : "h6"}
             sx={{
@@ -722,7 +781,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <TimeIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
-            Action Needed ({receivedInvitations.filter(inv => inv.status === 'pending').length})
+            Pending Invitations ({receivedInvitations.filter(inv => inv.status === 'pending').length})
           </Typography>
           <Paper
             elevation={2}
@@ -941,7 +1000,10 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
               px: { xs: 2, sm: 0 }
             }}
           >
-            You're all caught up! Invite a co-parent to start sharing schedules.
+            {isPremiumUser 
+              ? "You're all caught up! Invite a co-parent to start sharing schedules."
+              : "You don't have any pending invitations. When someone sends you a co-parent invitation, it will appear here. Upgrade to premium to send your own invitations."
+            }
           </Typography>
           {isPremiumUser && (
             <Button
@@ -957,7 +1019,31 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
               Invite Co-Parent
             </Button>
           )}
+          {!isPremiumUser && (
+            <Button
+              variant="contained"
+              startIcon={<DiamondIcon />}
+              onClick={() => setShowPremiumDialog(true)}
+              size={isMobile ? "medium" : "large"}
+              sx={{
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 3, sm: 4 }
+              }}
+            >
+              Upgrade to Send Invitations
+            </Button>
+          )}
         </Paper>
+      )}
+
+      {/* Loading State - Show when loading invitations */}
+      {loading && receivedInvitations.length === 0 && sentInvitations.length === 0 && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 6 }}>
+          <CircularProgress sx={{ mb: 2 }} />
+          <Typography variant="body2" color="text.secondary">
+            Loading invitations...
+          </Typography>
+        </Box>
       )}
 
       <Snackbar
