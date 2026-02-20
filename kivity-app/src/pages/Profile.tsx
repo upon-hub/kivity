@@ -25,7 +25,8 @@ import {
   Alert,
   Snackbar,
   CircularProgress,
-  IconButton
+  IconButton,
+  useTheme
 } from '@mui/material';
 import {
   AccountCircle as AccountIcon,
@@ -43,8 +44,9 @@ import {
 const Profile: React.FC = () => {
   const { user, userProfile, updateUserProfile, updatePassword } = useAuth();
   const { t } = useLanguage();
+  const theme = useTheme();
   const navigate = useNavigate();
-  
+
   // Profile form state
   const [isEditing, setIsEditing] = useState(false);
   const [firstName, setFirstName] = useState(userProfile?.firstName || '');
@@ -58,7 +60,7 @@ const Profile: React.FC = () => {
   const [photoSourceDialogOpen, setPhotoSourceDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  
+
   // Password change state
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -174,17 +176,17 @@ const Profile: React.FC = () => {
       setProfileError(t('profile.errorFirstNameRequired'));
       return;
     }
-    
+
     try {
       setProfileLoading(true);
       setProfileError('');
-      
+
       // Update user profile with first and last name
       await updateUserProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim()
       });
-      
+
       setIsEditing(false);
       setProfileSuccess(true);
     } catch (error: any) {
@@ -213,13 +215,13 @@ const Profile: React.FC = () => {
       setPasswordError(t('profile.errorPasswordMismatch'));
       return;
     }
-    
+
     try {
       setPasswordLoading(true);
       setPasswordError('');
-      
+
       await updatePassword(currentPassword, newPassword);
-      
+
       setPasswordSuccess(true);
       // Clear form and close dialog
       setCurrentPassword('');
@@ -310,8 +312,22 @@ const Profile: React.FC = () => {
 
 
           <Box>
-            <Typography variant="h4" gutterBottom>
-              {t('profile.title')}
+            <Typography
+              variant="h4"
+              gutterBottom
+              sx={{
+                fontWeight: 800,
+                fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                background: theme.palette.mode === 'dark'
+                  ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+                  : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              👤 {t('profile.title')}
             </Typography>
             <Typography variant="body1" color="textSecondary">
               {t('profile.subtitle')}
@@ -331,9 +347,9 @@ const Profile: React.FC = () => {
             )}
           </Box>
         </Box>
-        
+
         <Divider sx={{ mb: 3 }} />
-        
+
         <Grid container spacing={3}>
           <Grid item xs={12} md={6}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
@@ -361,13 +377,13 @@ const Profile: React.FC = () => {
                 </Button>
               )}
             </Box>
-            
+
             {profileError && (
               <Alert severity="error" sx={{ mb: 2 }}>
                 {profileError}
               </Alert>
             )}
-            
+
             {isEditing ? (
               <Box component="form" sx={{ mb: 2 }}>
                 <TextField
@@ -477,15 +493,17 @@ const Profile: React.FC = () => {
 
             <Box sx={{ mt: 3 }}>
               <Typography variant="h6" gutterBottom>
-                {t('profile.subscription')}
+                {t('profile.premiumAccess') || 'Premium Access'}
               </Typography>
 
               <Paper variant="outlined" sx={{ p: 2 }}>
                 {userProfile?.isPremium ? (
                   <Box>
-                    <Typography variant="body1" sx={{ mb: 1 }} dangerouslySetInnerHTML={{ __html: t('profile.premiumPlan') }} />
+                    <Typography variant="body1" sx={{ mb: 1, fontWeight: 'bold', color: 'primary.main' }}>
+                      {t('profile.lifetimeAccessActive') || 'Lifetime Access Active'}
+                    </Typography>
                     <Typography variant="body2" color="textSecondary">
-                      {t('profile.premiumDesc')}
+                      {t('profile.premiumDesc') || 'You have full access to all premium features forever.'}
                     </Typography>
                   </Box>
                 ) : (

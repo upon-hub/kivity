@@ -1,11 +1,11 @@
 import React from 'react';
-import { 
-  Box, 
-  Typography, 
-  Paper, 
-  Switch, 
-  FormControlLabel, 
-  Divider, 
+import {
+  Box,
+  Typography,
+  Paper,
+  Switch,
+  FormControlLabel,
+  Divider,
   useTheme,
   alpha,
   Button,
@@ -19,8 +19,8 @@ import {
   ListItemText,
   IconButton
 } from '@mui/material';
-import { 
-  DarkMode as DarkModeIcon, 
+import {
+  DarkMode as DarkModeIcon,
   LightMode as LightModeIcon,
   Notifications as NotificationsIcon,
   CalendarMonth as CalendarIcon,
@@ -42,7 +42,7 @@ const Settings: React.FC = () => {
   const { darkMode, toggleTheme } = useThemeContext();
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
-  
+
   // These would be connected to actual state management in a real implementation
   const [emailNotifications, setEmailNotifications] = React.useState(true);
   const [calendarSync, setCalendarSync] = React.useState(false);
@@ -78,18 +78,33 @@ const Settings: React.FC = () => {
   };
 
   return (
-    <Box sx={{ 
+    <Box sx={{
       p: { xs: 2, sm: 3 },
       maxWidth: '800px',
       margin: '0 auto'
     }}>
-      <Typography variant="h4" gutterBottom sx={{ mb: 3 }}>
-        {t('settings.title')}
+      <Typography
+        variant="h4"
+        gutterBottom
+        sx={{
+          mb: 3,
+          fontWeight: 800,
+          fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+          background: theme.palette.mode === 'dark'
+            ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+            : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          backgroundClip: 'text',
+          letterSpacing: '-0.02em',
+        }}
+      >
+        ⚙️ {t('settings.title')}
       </Typography>
-      
-      <Paper 
-        sx={{ 
-          p: 3, 
+
+      <Paper
+        sx={{
+          p: 3,
           mb: 3,
           transition: 'all 0.3s ease-in-out',
           boxShadow: theme.shadows[2],
@@ -110,14 +125,14 @@ const Settings: React.FC = () => {
             {t('settings.notifications')}
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 2 }} />
-        
+
         <FormControlLabel
           control={
-            <Switch 
-              checked={emailNotifications} 
-              onChange={handleNotificationsToggle} 
+            <Switch
+              checked={emailNotifications}
+              onChange={handleNotificationsToggle}
               color="primary"
             />
           }
@@ -129,7 +144,7 @@ const Settings: React.FC = () => {
               </Typography>
             </Box>
           }
-          sx={{ 
+          sx={{
             display: 'flex',
             alignItems: 'flex-start',
             '.MuiFormControlLabel-label': {
@@ -137,10 +152,10 @@ const Settings: React.FC = () => {
             }
           }}
         />
-        
+
         <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
-          <Button 
-            component={Link} 
+          <Button
+            component={Link}
             to="/notification-settings"
             variant="contained"
             startIcon={<NotificationsIcon />}
@@ -163,10 +178,10 @@ const Settings: React.FC = () => {
           </Typography>
         </Box>
       </Paper>
-      
-      <Paper 
-        sx={{ 
-          p: 3, 
+
+      <Paper
+        sx={{
+          p: 3,
           mb: 3,
           transition: 'all 0.3s ease-in-out',
           boxShadow: theme.shadows[2],
@@ -175,12 +190,12 @@ const Settings: React.FC = () => {
           },
           position: 'relative',
           overflow: 'hidden',
-          backgroundColor: darkMode 
+          backgroundColor: darkMode
             ? alpha(theme.palette.primary.main, 0.1)
             : alpha(theme.palette.primary.main, 0.05)
         }}
       >
-        <Box sx={{ 
+        <Box sx={{
           display: 'flex',
           alignItems: 'center',
           mb: 2
@@ -212,7 +227,7 @@ const Settings: React.FC = () => {
               </Typography>
             </Box>
           }
-          sx={{ 
+          sx={{
             display: 'flex',
             alignItems: 'flex-start',
             '.MuiFormControlLabel-label': {
@@ -220,9 +235,9 @@ const Settings: React.FC = () => {
             }
           }}
         />
-        
+
         <Box sx={{ mt: 3, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-          <Button 
+          <Button
             variant={!darkMode ? "contained" : "outlined"}
             onClick={() => {
               if (darkMode) {
@@ -253,9 +268,9 @@ const Settings: React.FC = () => {
           </Button>
         </Box>
       </Paper>
-      
-      <Paper 
-        sx={{ 
+
+      <Paper
+        sx={{
           p: 3,
           transition: 'all 0.3s ease-in-out',
           boxShadow: theme.shadows[2],
@@ -266,7 +281,7 @@ const Settings: React.FC = () => {
           overflow: 'hidden'
         }}
       >
-        <Box sx={{ 
+        <Box sx={{
           display: 'flex',
           alignItems: 'center',
           mb: 2
@@ -295,7 +310,7 @@ const Settings: React.FC = () => {
               </Typography>
             </Box>
           }
-          sx={{ 
+          sx={{
             display: 'flex',
             alignItems: 'flex-start',
             '.MuiFormControlLabel-label': {
@@ -304,11 +319,11 @@ const Settings: React.FC = () => {
           }}
         />
       </Paper>
-      
+
       <Box sx={{ mb: 5 }} />
-      
-      <Paper 
-        sx={{ 
+
+      <Paper
+        sx={{
           p: 3,
           transition: 'all 0.3s ease-in-out',
           boxShadow: theme.shadows[2],
@@ -317,12 +332,12 @@ const Settings: React.FC = () => {
           },
           position: 'relative',
           overflow: 'hidden',
-          backgroundColor: userProfile?.isPremium 
+          backgroundColor: userProfile?.isPremium
             ? alpha(theme.palette.success.main, 0.1)
             : alpha(theme.palette.secondary.main, 0.05)
         }}
       >
-        <Box sx={{ 
+        <Box sx={{
           display: 'flex',
           alignItems: 'center',
           mb: 2
@@ -360,7 +375,7 @@ const Settings: React.FC = () => {
             <Typography variant="subtitle1" gutterBottom>
               {t('settings.premiumFeaturesInclude')}
             </Typography>
-            
+
             <List dense>
               <ListItem disablePadding>
                 <ListItemIcon sx={{ minWidth: 40 }}>
@@ -393,7 +408,7 @@ const Settings: React.FC = () => {
               </ListItem>
             </List>
           </Box>
-          
+
           {!userProfile?.isPremium ? (
             <Button
               variant="contained"
@@ -421,9 +436,9 @@ const Settings: React.FC = () => {
 
       {/* Billing & Payment History Section */}
       {userProfile?.isPremium && (
-        <Paper 
-          sx={{ 
-            p: 3, 
+        <Paper
+          sx={{
+            p: 3,
             mt: 3,
             transition: 'all 0.3s ease-in-out',
             boxShadow: theme.shadows[2],
@@ -434,7 +449,7 @@ const Settings: React.FC = () => {
             overflow: 'hidden'
           }}
         >
-          <Box sx={{ 
+          <Box sx={{
             display: 'flex',
             alignItems: 'center',
             mb: 2
@@ -450,10 +465,10 @@ const Settings: React.FC = () => {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             {t('settings.billingPaymentsDesc')}
           </Typography>
-          
+
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-            <Button 
-              component={Link} 
+            <Button
+              component={Link}
               to="/payment-history"
               variant="contained"
               startIcon={<ReceiptIcon />}
@@ -492,7 +507,7 @@ const Settings: React.FC = () => {
               {t('settings.downloadAllInvoices')}
             </Button>
           </Box>
-          
+
           <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
             <Typography variant="body2" color="text.secondary">
               <strong>{t('settings.currentPlan')}:</strong> {t('settings.premiumOneTime')} •
@@ -510,10 +525,10 @@ const Settings: React.FC = () => {
           </Box>
         </Paper>
       )}
-      
-      <Snackbar 
-        open={snackbarOpen} 
-        autoHideDuration={6000} 
+
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={6000}
         onClose={handleCloseSnackbar}
         message={snackbarMessage}
         action={

@@ -178,7 +178,7 @@ const doesRecurringActivityOccurOnDate = (
 
     // Check if the target date matches the interval (every N months)
     const monthsDiff = (targetDate.getFullYear() - activityStartDate.getFullYear()) * 12 +
-                      (targetDate.getMonth() - activityStartDate.getMonth());
+      (targetDate.getMonth() - activityStartDate.getMonth());
     return monthsDiff >= 0 && monthsDiff % (recurrence.interval || 1) === 0;
   }
 
@@ -235,7 +235,7 @@ const Children: React.FC = () => {
   const navigate = useNavigate();
   const { user, userProfile } = useAuth();
   const { t } = useLanguage();
-  
+
   const [children, setChildren] = useState<Child[]>([]);
   const [activities, setActivities] = useState<FirestoreActivity[]>([]);
   const [loading, setLoading] = useState(false);
@@ -245,33 +245,33 @@ const Children: React.FC = () => {
 
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [currentChild, setCurrentChild] = useState<Child>({...initialChildState});
+  const [currentChild, setCurrentChild] = useState<Child>({ ...initialChildState });
   const [deleteId, setDeleteId] = useState('');
   const [interestsInput, setInterestsInput] = useState('');
-  
+
   // Activity check state
   const [childActivities, setChildActivities] = useState<any[]>([]);
   const [activityCount, setActivityCount] = useState(0);
-  
+
   const [snackbar, setSnackbar] = useState<SnackbarState>({
     open: false,
     message: '',
     severity: 'success'
   });
-  
+
   const fetchChildren = async () => {
     if (!user) {
       console.log('fetchChildren: No user available');
       return;
     }
-    
+
     setLoading(true);
     try {
       console.log('Fetching all accessible children for user ID:', user.uid);
       const childProfiles = await getAllAccessibleChildProfiles(user.uid);
       console.log('Service returned', childProfiles.length, 'accessible children profiles');
       setChildren(childProfiles);
-      
+
       // Fetch activities for the user
       console.log('Fetching activities for user ID:', user.uid);
       const userActivities = await getAllAccessibleActivities(user.uid);
@@ -295,7 +295,7 @@ const Children: React.FC = () => {
           stack: error.stack
         });
       }
-      console.log('Current auth state:', { 
+      console.log('Current auth state:', {
         uid: user?.uid,
         isAnonymous: user?.isAnonymous,
         emailVerified: user?.emailVerified
@@ -309,7 +309,7 @@ const Children: React.FC = () => {
       setLoading(false);
     }
   };
-  
+
   useEffect(() => {
     if (user) {
       console.log('Children component: User detected, fetching all accessible children with user ID:', user.uid);
@@ -372,7 +372,7 @@ const Children: React.FC = () => {
         });
       }
     });
-    
+
     // Sort activityConfigs alphabetically by title for consistent legend and stack order
     activityConfigs.sort((a, b) => a.title.localeCompare(b.title));
 
@@ -387,7 +387,7 @@ const Children: React.FC = () => {
           childData[activity.title] += duration;
         } else {
           // This case should ideally not happen if activityConfigs is comprehensive
-           childData[activity.title] = duration;
+          childData[activity.title] = duration;
         }
       });
       return childData;
@@ -550,8 +550,8 @@ const Children: React.FC = () => {
       const totalHours = childData.totalHours;
 
       return (
-        <Paper sx={{ 
-          p: 1.5, 
+        <Paper sx={{
+          p: 1.5,
           background: isDarkMode ? alpha(theme.palette.grey[800], 0.95) : alpha(theme.palette.common.white, 0.95),
           backdropFilter: 'blur(8px)',
           borderRadius: '12px',
@@ -583,7 +583,7 @@ const Children: React.FC = () => {
     }
     return null;
   };
-  
+
   // Main Bar Chart Component for Weekly Hours per Child - Simplified with Activity Distribution
   const ChildrenWeeklyHoursBarChart: React.FC<{ data: any[], activityConfigs: { title: string, color: string }[] }> = ({ data, activityConfigs }) => {
     if (!data || data.length === 0 || data.every(d => d.totalHours === 0)) {
@@ -719,14 +719,14 @@ const Children: React.FC = () => {
       });
       return;
     }
-    
-    setCurrentChild({...initialChildState});
+
+    setCurrentChild({ ...initialChildState });
     setInterestsInput('');
     setAddDialogOpen(true);
   };
 
   const handleEditDialogOpen = (child: Child) => {
-    setCurrentChild({...child});
+    setCurrentChild({ ...child });
     setInterestsInput(child.interests?.join(', ') || '');
     setEditDialogOpen(true);
   };
@@ -734,7 +734,7 @@ const Children: React.FC = () => {
   const handleDialogClose = () => {
     setAddDialogOpen(false);
     setEditDialogOpen(false);
-    setCurrentChild({...initialChildState});
+    setCurrentChild({ ...initialChildState });
     setInterestsInput('');
   };
 
@@ -767,14 +767,14 @@ const Children: React.FC = () => {
       });
       return;
     }
-    
+
     try {
       setLoading(true);
       const interests = interestsInput
         .split(',')
         .map(item => item.trim())
         .filter(item => item !== '');
-      
+
       const childData: Omit<Child, 'id'> = {
         name: currentChild.name,
         age: currentChild.age || 0,
@@ -789,7 +789,7 @@ const Children: React.FC = () => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
-      
+
       const newChild = await addChild(childData, user.uid);
       setChildren(prev => [...prev, newChild]);
       handleDialogClose();
@@ -808,13 +808,13 @@ const Children: React.FC = () => {
         });
       }
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      const isPermissionError = errorMessage.includes('permission') || 
-                                errorMessage.includes('unauthorized') || 
-                                errorMessage.includes('permission_denied');
+      const isPermissionError = errorMessage.includes('permission') ||
+        errorMessage.includes('unauthorized') ||
+        errorMessage.includes('permission_denied');
       setSnackbar({
         open: true,
-        message: 'Failed to create child profile: ' + (isPermissionError 
-          ? 'Missing or insufficient permissions. Please check you are properly logged in.' 
+        message: 'Failed to create child profile: ' + (isPermissionError
+          ? 'Missing or insufficient permissions. Please check you are properly logged in.'
           : errorMessage),
         severity: 'error'
       });
@@ -825,7 +825,7 @@ const Children: React.FC = () => {
 
   const handleUpdateChild = async () => {
     if (!user || !currentChild.id) return;
-    
+
     try {
       const interestsArray = interestsInput
         .split(',')
@@ -845,14 +845,14 @@ const Children: React.FC = () => {
         colorCode: currentChild.colorCode,
         // `updatedAt` will be set by the service function `updateChildProfile`
       };
-      
+
       // Remove undefined fields to avoid issues with Firestore
-      Object.keys(updateData).forEach(key => 
+      Object.keys(updateData).forEach(key =>
         updateData[key as keyof Partial<Child>] === undefined && delete updateData[key as keyof Partial<Child>]
       );
 
       await updateChild(currentChild.id, updateData);
-      fetchChildren(); 
+      fetchChildren();
       handleDialogClose();
       setSnackbar({
         open: true,
@@ -873,10 +873,10 @@ const Children: React.FC = () => {
     try {
       setLoading(true);
       setDeleteId(id);
-      
+
       // Check if child has activities
       const activityCheck = await checkChildHasActivities(id);
-      
+
       if (activityCheck.hasActivities) {
         // Child has activities, show warning dialog
         setChildActivities(activityCheck.activities);
@@ -912,7 +912,7 @@ const Children: React.FC = () => {
 
   const handleDeleteChild = async () => {
     if (!deleteId || !user) return;
-    
+
     try {
       await deleteChild(deleteId, user.uid);
       setChildren(prev => prev.filter(child => child.id !== deleteId));
@@ -976,32 +976,39 @@ const Children: React.FC = () => {
   );
 
   return (
-    <Box sx={{ 
-      p: isMobile ? 1 : 2, 
-      backgroundColor: isDarkMode ? '#121212' : '#f5f5f5', 
+    <Box sx={{
+      p: isMobile ? 1 : 2,
+      backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
       minHeight: '100vh',
-      color: isDarkMode ? '#EAEAEA' : '#333333' 
+      color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>
-      <Paper sx={{ 
-        p: isMobile ? 1.5 : 2.5, 
-        mb: 2, 
+      <Paper sx={{
+        p: isMobile ? 1.5 : 2.5,
+        mb: 2,
         backgroundColor: isDarkMode ? '#121212' : '#ffffff',
         borderRadius: '14px',
-        boxShadow: isDarkMode 
+        boxShadow: isDarkMode
           ? '0 4px 20px rgba(0, 0, 0, 0.25)'
           : '0 4px 20px rgba(0, 0, 0, 0.05)'
       }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography 
-            variant={isMobile ? "h5" : "h4"} 
-            sx={{ 
-              color: isDarkMode ? '#FFFFFF' : '#333333',
-              fontWeight: 600,
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+          <Typography
+            variant={isMobile ? "h5" : "h4"}
+            sx={{
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              background: isDarkMode
+                ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+                : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+              letterSpacing: '-0.02em',
             }}
           >
-            {t('nav.children')}
+            👶 {t('children.title')}
           </Typography>
+
           <Button
             variant="contained"
             startIcon={<AddIcon />}
@@ -1021,521 +1028,531 @@ const Children: React.FC = () => {
             {t('children.addChild')}
           </Button>
         </Box>
-      </Paper>
+      </Paper >
 
       {/* Premium Upgrade Banner for Child Limit */}
-      {!userProfile?.isPremium && children.filter(child => child.parentId === user?.uid).length >= 2 && (
-        <Paper sx={{
-          p: 3,
-          mb: 3,
-          borderRadius: '16px',
-          background: 'linear-gradient(45deg, #f8f0ff 30%, #f0f8ff 90%)',
-          border: '1px solid #e0e0ff',
-          boxShadow: isDarkMode
-            ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-            : '0 4px 20px rgba(0, 0, 0, 0.05)'
-        }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <StarIcon sx={{ color: '#06B6D4', fontSize: '2rem' }} />
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  fontWeight: 600,
-                  color: isDarkMode ? '#FFFFFF' : '#333333',
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  mb: 1
-                }}
-              >
-                You've reached the free account limit (2 children)
-              </Typography>
-              <Typography 
-                variant="body2" 
-                sx={{ 
-                  color: isDarkMode ? '#9CA3AF' : '#666666',
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  mb: 2
-                }}
-              >
-                Upgrade to Premium for unlimited children and co-parent coordination features.
-              </Typography>
-              <Button
-                variant="contained"
-                startIcon={<StarIcon />}
-                onClick={() => navigate('/premium-upgrade')}
-                sx={{
-                  background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
-                  borderRadius: '12px',
-                  fontWeight: 500,
-                  textTransform: 'none',
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
-                  '&:hover': {
-                    boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
-                  }
-                }}
-              >
-                Upgrade to Premium - $4.99
-              </Button>
+      {
+        !userProfile?.isPremium && children.filter(child => child.parentId === user?.uid).length >= 2 && (
+          <Paper sx={{
+            p: 3,
+            mb: 3,
+            borderRadius: '16px',
+            background: 'linear-gradient(45deg, #f8f0ff 30%, #f0f8ff 90%)',
+            border: '1px solid #e0e0ff',
+            boxShadow: isDarkMode
+              ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+              : '0 4px 20px rgba(0, 0, 0, 0.05)'
+          }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <StarIcon sx={{ color: '#06B6D4', fontSize: '2rem' }} />
+              <Box sx={{ flexGrow: 1 }}>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 600,
+                    color: isDarkMode ? '#FFFFFF' : '#333333',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    mb: 1
+                  }}
+                >
+                  You've reached the free account limit (2 children)
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: isDarkMode ? '#9CA3AF' : '#666666',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    mb: 2
+                  }}
+                >
+                  Upgrade to Premium for unlimited children and co-parent coordination features.
+                </Typography>
+                <Button
+                  variant="contained"
+                  startIcon={<StarIcon />}
+                  onClick={() => navigate('/premium-upgrade')}
+                  sx={{
+                    background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
+                    borderRadius: '12px',
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
+                    '&:hover': {
+                      boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
+                    }
+                  }}
+                >
+                  Upgrade to Premium - $4.99
+                </Button>
+              </Box>
             </Box>
+          </Paper>
+        )
+      }
+
+      {
+        loading ? (
+          <Box sx={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            height: '50vh'
+          }}>
+            <CircularProgress sx={{ color: '#06B6D4' }} />
           </Box>
-        </Paper>
-      )}
-
-      {loading ? (
-        <Box sx={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          height: '50vh' 
-        }}>
-          <CircularProgress sx={{ color: '#06B6D4' }} />
-        </Box>
-      ) : children.length === 0 ? (
-        <Paper sx={{ 
-          p: 3, 
-          textAlign: 'center',
-          backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-          borderRadius: '14px',
-          boxShadow: isDarkMode 
-            ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-            : '0 4px 20px rgba(0, 0, 0, 0.05)'
-        }}>
-          <Typography 
-            variant="body1" 
-            color={isDarkMode ? "#9CA3AF" : "#666666"} 
-            sx={{ 
-              fontSize: { xs: '1rem', sm: '1.1rem' },
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-            }}
-          >
-            {t('children.addFirstChild')}
-          </Typography>
-        </Paper>
-      ) : (
-        <Grid container spacing={3}>
-          {childrenWithWeeklyHours.map((child) => (
-            <Grid item xs={12} sm={6} md={4} key={child.id}>
-              <Card
-                sx={{
-                  position: 'relative',
-                  borderRadius: '16px',
-                  background: isDarkMode 
-                    ? 'linear-gradient(to bottom, #121212, #121212)'
-                    : 'linear-gradient(to bottom, #ffffff, #f8f9fa)',
-                  boxShadow: isDarkMode
-                    ? `0 8px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 3px ${alpha(child.colorCode || '#06B6D4', 0.25)}`
-                    : `0 8px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.05), 0 0 0 3px ${alpha(child.colorCode || '#06B6D4', 0.15)}`,
-                  backdropFilter: 'blur(10px)',
-                  height: '100%',
-                  transition: 'all 0.3s ease',
-                  '&:hover': {
-                    transform: 'translateY(-4px)',
-                    boxShadow: isDarkMode
-                      ? `0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.3)}`
-                      : `0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.2)}`,
-                  }
-                }}
-              >
-                <CardContent sx={{ p: 2, display: 'flex', flexDirection: 'column', height: '100%' }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
-                    <Avatar 
-                      sx={{ 
-                        bgcolor: child.colorCode || '#06B6D4', 
-                        width: isMobile ? 42 : 48, 
-                        height: isMobile ? 42 : 48,
-                        fontSize: isMobile ? '1.1rem' : '1.3rem',
-                        mr: 1.5,
-                        color: theme.palette.getContrastText(child.colorCode || '#06B6D4')
-                      }}
-                    >
-                      {child.name.charAt(0).toUpperCase()}
-                    </Avatar>
-                    <Box sx={{ flexGrow: 1 }}>
-                      <Typography 
-                        variant="h6"
-                        sx={{ 
-                          fontWeight: 600,
-                          color: isDarkMode ? '#FFFFFF' : '#212121',
-                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          maxWidth: 'calc(100% - 40px)' // Adjust based on iconbutton size
-                        }}
-                      >
-                        {child.name}
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
-                        {child.gender && child.age ? `${child.gender.charAt(0).toUpperCase() + child.gender.slice(1)}, ${child.age} years` : ''}
-                      </Typography>
-                    </Box>
-                    <Box>
-                      <Tooltip title="Edit Child">
-                        <IconButton onClick={() => handleEditDialogOpen(child as Child)} size="small">
-                          <EditIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.info.light : theme.palette.info.main }}/>
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Delete Child">
-                        <IconButton onClick={() => openDeleteDialog(child.id || '')} size="small">
-                          <DeleteIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.error.light : theme.palette.error.main }}/>
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </Box>
-                  
-                  <Divider sx={{ my: 1, borderColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }} />
-
-                  {(child.interests && child.interests.length > 0) || child.school || child.grade ? (
-                    <Box sx={{ mt: 'auto', pt: 1.5 }}>
-                      {child.school && (
-                        <Typography 
-                          variant="body2" 
-                          sx={{ 
-                            mb: 1,
-                            color: isDarkMode ? '#EAEAEA' : '#333333',
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          }}
-                        >
-                          <strong>School:</strong> {child.school}
-                        </Typography>
-                      )}
-                      {child.grade && (
-                        <Typography 
-                          variant="body2" 
-                          sx={{ 
-                            mb: 1,
-                            color: isDarkMode ? '#EAEAEA' : '#333333',
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          }}
-                        >
-                          <strong>Grade:</strong> {child.grade}
-                        </Typography>
-                      )}
-                      {child.interests && child.interests.length > 0 && (
-                        <Box>
-                          <Typography 
-                            variant="body2" 
-                            sx={{ 
-                              mb: 1, 
-                              fontWeight: 600,
-                              color: isDarkMode ? '#EAEAEA' : '#333333',
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          >
-                            Interests:
-                          </Typography>
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                            {child.interests.map((interest, index) => (
-                              <Chip 
-                                key={index} 
-                                label={interest} 
-                                size="small" 
-                                sx={{ 
-                                  bgcolor: isDarkMode
-                                    ? alpha(child.colorCode || '#06B6D4', 0.2)
-                                    : alpha(child.colorCode || '#06B6D4', 0.1),
-                                  border: `1px solid ${isDarkMode
-                                    ? alpha(child.colorCode || '#06B6D4', 0.5)
-                                    : alpha(child.colorCode || '#06B6D4', 0.3)}`,
-                                  color: isDarkMode ? '#FFFFFF' : '#333333',
-                                  fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                                  fontWeight: 500,
-                                  borderRadius: '8px',
-                                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                                }}
-                              />
-                            ))}
-                          </Box>
-                        </Box>
-                      )}
-                      {child.notes && (
-                        <Box sx={{ mt: 2 }}>
-                          <Typography 
-                            variant="body2" 
-                            sx={{ 
-                              mb: 0.5, 
-                              fontWeight: 600,
-                              color: isDarkMode ? '#EAEAEA' : '#333333',
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          >
-                            Notes:
-                          </Typography>
-                          <Typography 
-                            variant="body2" 
-                            sx={{ 
-                              color: isDarkMode ? '#9CA3AF' : '#666666',
-                              fontStyle: 'italic',
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          >
-                            {child.notes}
-                          </Typography>
-                        </Box>
-                      )}
-                    </Box>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-      )}
-
-      {/* Activity Insights Dashboard */}
-      {children.length > 0 && activities.length > 0 && (
-        <Paper sx={{
-          p: isMobile ? 2 : 3,
-          mt: 3,
-          borderRadius: '20px',
-          background: isDarkMode
-            ? 'linear-gradient(145deg, rgba(18, 18, 18, 0.85) 0%, rgba(30, 30, 30, 0.9) 100%)'
-            : 'linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 245, 0.85) 100%)',
-          backdropFilter: 'blur(12px)',
-          border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
-          boxShadow: isDarkMode
-            ? '0 8px 32px rgba(0, 0, 0, 0.3)'
-            : '0 8px 32px rgba(0, 0, 0, 0.1)',
-        }}>
-          <Typography
-            variant="h5"
-            sx={{
-              mb: 3,
-              textAlign: 'center',
-              fontWeight: 700,
-              color: isDarkMode ? '#FFFFFF' : '#1A202C',
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              letterSpacing: '0.5px'
-            }}
-          >
-            📊 Activity Insights (This Week)
-          </Typography>
-          <Grid container spacing={isMobile ? 2 : 3}>
-            <Grid item xs={12} sm={6} md={3}>
-              <Paper sx={{
-                p: 2,
-                textAlign: 'center',
-                background: isDarkMode ? alpha('#3B82F6', 0.15) : alpha('#3B82F6', 0.08),
-                border: `2px solid ${isDarkMode ? alpha('#3B82F6', 0.3) : alpha('#3B82F6', 0.2)}`,
-                borderRadius: '16px'
-              }}>
-                <Typography variant="h3" sx={{ color: '#3B82F6', fontWeight: 'bold', mb: 1 }}>
-                  🏆
-                </Typography>
-                <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                  Most Common
-                </Typography>
-                <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
-                  {activityInsights.mostCommonActivity}
-                </Typography>
-              </Paper>
-            </Grid>
-            <Grid item xs={12} sm={6} md={3}>
-              <Paper sx={{
-                p: 2,
-                textAlign: 'center',
-                background: isDarkMode ? alpha('#10B981', 0.15) : alpha('#10B981', 0.08),
-                border: `2px solid ${isDarkMode ? alpha('#10B981', 0.3) : alpha('#10B981', 0.2)}`,
-                borderRadius: '16px'
-              }}>
-                <Typography variant="h3" sx={{ color: '#10B981', fontWeight: 'bold', mb: 1 }}>
-                  ⏱️
-                </Typography>
-                <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                  Total Hours
-                </Typography>
-                <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
-                  {activityInsights.totalWeeklyHours.toFixed(1)}h
-                </Typography>
-              </Paper>
-            </Grid>
-            <Grid item xs={12} sm={6} md={3}>
-              <Paper sx={{
-                p: 2,
-                textAlign: 'center',
-                background: isDarkMode ? alpha('#F59E0B', 0.15) : alpha('#F59E0B', 0.08),
-                border: `2px solid ${isDarkMode ? alpha('#F59E0B', 0.3) : alpha('#F59E0B', 0.2)}`,
-                borderRadius: '16px'
-              }}>
-                <Typography variant="h3" sx={{ color: '#F59E0B', fontWeight: 'bold', mb: 1 }}>
-                  📅
-                </Typography>
-                <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                  Busiest Day
-                </Typography>
-                <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
-                  {activityInsights.busiestDay}
-                </Typography>
-              </Paper>
-            </Grid>
-            <Grid item xs={12} sm={6} md={3}>
-              <Paper sx={{
-                p: 2,
-                textAlign: 'center',
-                background: isDarkMode ? alpha('#8B5CF6', 0.15) : alpha('#8B5CF6', 0.08),
-                border: `2px solid ${isDarkMode ? alpha('#8B5CF6', 0.3) : alpha('#8B5CF6', 0.2)}`,
-                borderRadius: '16px'
-              }}>
-                <Typography variant="h3" sx={{ color: '#8B5CF6', fontWeight: 'bold', mb: 1 }}>
-                  ⭐
-                </Typography>
-                <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                  Most Active
-                </Typography>
-                <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
-                  {activityInsights.mostActiveChild}
-                </Typography>
-              </Paper>
-            </Grid>
-          </Grid>
-        </Paper>
-      )}
-
-      {/* Activity Streak Tracker */}
-      {children.length > 0 && activityStreaks.length > 0 && (
-        <Paper sx={{
-          p: isMobile ? 2 : 3,
-          mt: 3,
-          borderRadius: '20px',
-          background: isDarkMode
-            ? 'linear-gradient(145deg, rgba(18, 18, 18, 0.85) 0%, rgba(30, 30, 30, 0.9) 100%)'
-            : 'linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 245, 0.85) 100%)',
-          backdropFilter: 'blur(12px)',
-          border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
-          boxShadow: isDarkMode
-            ? '0 8px 32px rgba(0, 0, 0, 0.3)'
-            : '0 8px 32px rgba(0, 0, 0, 0.1)',
-        }}>
-          <Typography
-            variant="h5"
-            sx={{
-              mb: 3,
-              textAlign: 'center',
-              fontWeight: 700,
-              color: isDarkMode ? '#FFFFFF' : '#1A202C',
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              letterSpacing: '0.5px'
-            }}
-          >
-            🔥 Activity Streaks
-          </Typography>
-          <Grid container spacing={isMobile ? 2 : 3}>
-            {activityStreaks.map((streakData) => (
-              <Grid item xs={12} sm={6} md={4} key={streakData.child.id}>
-                <Paper sx={{
-                  p: 2,
-                  background: isDarkMode ? alpha(streakData.child.colorCode || '#06B6D4', 0.15) : alpha(streakData.child.colorCode || '#06B6D4', 0.08),
-                  border: `2px solid ${isDarkMode ? alpha(streakData.child.colorCode || '#06B6D4', 0.3) : alpha(streakData.child.colorCode || '#06B6D4', 0.2)}`,
-                  borderRadius: '16px',
-                  textAlign: 'center'
-                }}>
-                  <Avatar
-                    sx={{
-                      bgcolor: streakData.child.colorCode || '#06B6D4',
-                      width: isMobile ? 48 : 56,
-                      height: isMobile ? 48 : 56,
-                      fontSize: isMobile ? '1.3rem' : '1.5rem',
-                      mx: 'auto',
-                      mb: 2,
-                      color: theme.palette.getContrastText(streakData.child.colorCode || '#06B6D4')
-                    }}
-                  >
-                    {streakData.child.name.charAt(0).toUpperCase()}
-                  </Avatar>
-                  <Typography variant="h6" sx={{ color: isDarkMode ? '#FFFFFF' : '#333333', fontWeight: 600, mb: 1 }}>
-                    {streakData.child.name}
-                  </Typography>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 1 }}>
-                    <Typography variant="h3" sx={{ color: streakData.child.colorCode || '#06B6D4', fontWeight: 'bold' }}>
-                      {streakData.streak}
-                    </Typography>
-                    <Typography variant="h6" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666' }}>
-                      {streakData.streak === 1 ? 'week' : 'weeks'}
-                    </Typography>
-                  </Box>
-                  {streakData.streak > 0 && (
-                    <Typography variant="caption" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontStyle: 'italic' }}>
-                      {streakData.streak >= 4 ? '🔥 On fire!' : streakData.streak >= 2 ? '⚡ Keep it up!' : '✨ Great start!'}
-                    </Typography>
-                  )}
-                  {streakData.streak === 0 && (
-                    <Typography variant="caption" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontStyle: 'italic' }}>
-                      No activities this week
-                    </Typography>
-                  )}
-                </Paper>
-              </Grid>
-            ))}
-          </Grid>
-        </Paper>
-      )}
-
-      {/* Weekly Hours Chart - Collapsible at bottom */}
-      {children.length > 0 && (
-        <Paper sx={{
-          p: isMobile ? 2 : 3,
-          mt: 3,
-          borderRadius: '20px',
-          background: isDarkMode
-            ? 'linear-gradient(145deg, rgba(18, 18, 18, 0.85) 0%, rgba(30, 30, 30, 0.9) 100%)'
-            : 'linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 245, 0.85) 100%)',
-          backdropFilter: 'blur(12px)',
-          border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
-          boxShadow: isDarkMode
-            ? '0 8px 32px rgba(0, 0, 0, 0.3)'
-            : '0 8px 32px rgba(0, 0, 0, 0.1)',
-        }}>
-          <Box
-            onClick={() => setShowWeeklyChart && setShowWeeklyChart(!showWeeklyChart)}
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              cursor: 'pointer',
-              '&:hover': { opacity: 0.8 }
-            }}
-          >
+        ) : children.length === 0 ? (
+          <Paper sx={{
+            p: 3,
+            textAlign: 'center',
+            backgroundColor: isDarkMode ? '#121212' : '#ffffff',
+            borderRadius: '14px',
+            boxShadow: isDarkMode
+              ? '0 4px 20px rgba(0, 0, 0, 0.25)'
+              : '0 4px 20px rgba(0, 0, 0, 0.05)'
+          }}>
             <Typography
-              variant="h6"
+              variant="body1"
+              color={isDarkMode ? "#9CA3AF" : "#666666"}
               sx={{
-                fontWeight: 600,
-                color: isDarkMode ? '#FFFFFF' : '#1A202C',
+                fontSize: { xs: '1rem', sm: '1.1rem' },
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
               }}
             >
-              📊 Detailed Weekly Hours Breakdown
+              {t('children.addFirstChild')}
             </Typography>
-            <Typography sx={{ color: isDarkMode ? '#9CA3AF' : '#666666' }}>
-              {showWeeklyChart ? '▼ Hide' : '▶ Show'}
+          </Paper>
+        ) : (
+          <Grid container spacing={3}>
+            {childrenWithWeeklyHours.map((child) => (
+              <Grid item xs={12} sm={6} md={4} key={child.id}>
+                <Card
+                  sx={{
+                    position: 'relative',
+                    borderRadius: '16px',
+                    background: isDarkMode
+                      ? 'linear-gradient(to bottom, #121212, #121212)'
+                      : 'linear-gradient(to bottom, #ffffff, #f8f9fa)',
+                    boxShadow: isDarkMode
+                      ? `0 8px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 3px ${alpha(child.colorCode || '#06B6D4', 0.25)}`
+                      : `0 8px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.05), 0 0 0 3px ${alpha(child.colorCode || '#06B6D4', 0.15)}`,
+                    backdropFilter: 'blur(10px)',
+                    height: '100%',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: isDarkMode
+                        ? `0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.3)}`
+                        : `0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.2)}`,
+                    }
+                  }}
+                >
+                  <CardContent sx={{ p: 2, display: 'flex', flexDirection: 'column', height: '100%' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
+                      <Avatar
+                        sx={{
+                          bgcolor: child.colorCode || '#06B6D4',
+                          width: isMobile ? 42 : 48,
+                          height: isMobile ? 42 : 48,
+                          fontSize: isMobile ? '1.1rem' : '1.3rem',
+                          mr: 1.5,
+                          color: theme.palette.getContrastText(child.colorCode || '#06B6D4')
+                        }}
+                      >
+                        {child.name.charAt(0).toUpperCase()}
+                      </Avatar>
+                      <Box sx={{ flexGrow: 1 }}>
+                        <Typography
+                          variant="h6"
+                          sx={{
+                            fontWeight: 600,
+                            color: isDarkMode ? '#FFFFFF' : '#212121',
+                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            maxWidth: 'calc(100% - 40px)' // Adjust based on iconbutton size
+                          }}
+                        >
+                          {child.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
+                          {child.gender && child.age ? `${child.gender.charAt(0).toUpperCase() + child.gender.slice(1)}, ${child.age} years` : ''}
+                        </Typography>
+                      </Box>
+                      <Box>
+                        <Tooltip title="Edit Child">
+                          <IconButton onClick={() => handleEditDialogOpen(child as Child)} size="small">
+                            <EditIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.info.light : theme.palette.info.main }} />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Delete Child">
+                          <IconButton onClick={() => openDeleteDialog(child.id || '')} size="small">
+                            <DeleteIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.error.light : theme.palette.error.main }} />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
+                    </Box>
+
+                    <Divider sx={{ my: 1, borderColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }} />
+
+                    {(child.interests && child.interests.length > 0) || child.school || child.grade ? (
+                      <Box sx={{ mt: 'auto', pt: 1.5 }}>
+                        {child.school && (
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              mb: 1,
+                              color: isDarkMode ? '#EAEAEA' : '#333333',
+                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            }}
+                          >
+                            <strong>School:</strong> {child.school}
+                          </Typography>
+                        )}
+                        {child.grade && (
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              mb: 1,
+                              color: isDarkMode ? '#EAEAEA' : '#333333',
+                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            }}
+                          >
+                            <strong>Grade:</strong> {child.grade}
+                          </Typography>
+                        )}
+                        {child.interests && child.interests.length > 0 && (
+                          <Box>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                mb: 1,
+                                fontWeight: 600,
+                                color: isDarkMode ? '#EAEAEA' : '#333333',
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                              }}
+                            >
+                              Interests:
+                            </Typography>
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                              {child.interests.map((interest, index) => (
+                                <Chip
+                                  key={index}
+                                  label={interest}
+                                  size="small"
+                                  sx={{
+                                    bgcolor: isDarkMode
+                                      ? alpha(child.colorCode || '#06B6D4', 0.2)
+                                      : alpha(child.colorCode || '#06B6D4', 0.1),
+                                    border: `1px solid ${isDarkMode
+                                      ? alpha(child.colorCode || '#06B6D4', 0.5)
+                                      : alpha(child.colorCode || '#06B6D4', 0.3)}`,
+                                    color: isDarkMode ? '#FFFFFF' : '#333333',
+                                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                                    fontWeight: 500,
+                                    borderRadius: '8px',
+                                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                                  }}
+                                />
+                              ))}
+                            </Box>
+                          </Box>
+                        )}
+                        {child.notes && (
+                          <Box sx={{ mt: 2 }}>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                mb: 0.5,
+                                fontWeight: 600,
+                                color: isDarkMode ? '#EAEAEA' : '#333333',
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                              }}
+                            >
+                              Notes:
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                color: isDarkMode ? '#9CA3AF' : '#666666',
+                                fontStyle: 'italic',
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                              }}
+                            >
+                              {child.notes}
+                            </Typography>
+                          </Box>
+                        )}
+                      </Box>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        )
+      }
+
+      {/* Activity Insights Dashboard */}
+      {
+        children.length > 0 && activities.length > 0 && (
+          <Paper sx={{
+            p: isMobile ? 2 : 3,
+            mt: 3,
+            borderRadius: '20px',
+            background: isDarkMode
+              ? 'linear-gradient(145deg, rgba(18, 18, 18, 0.85) 0%, rgba(30, 30, 30, 0.9) 100%)'
+              : 'linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 245, 0.85) 100%)',
+            backdropFilter: 'blur(12px)',
+            border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
+            boxShadow: isDarkMode
+              ? '0 8px 32px rgba(0, 0, 0, 0.3)'
+              : '0 8px 32px rgba(0, 0, 0, 0.1)',
+          }}>
+            <Typography
+              variant="h5"
+              sx={{
+                mb: 3,
+                textAlign: 'center',
+                fontWeight: 700,
+                color: isDarkMode ? '#FFFFFF' : '#1A202C',
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                letterSpacing: '0.5px'
+              }}
+            >
+              📊 Activity Insights (This Week)
             </Typography>
-          </Box>
-          {showWeeklyChart && (
-            <React.Suspense fallback={
-              <Box sx={{
+            <Grid container spacing={isMobile ? 2 : 3}>
+              <Grid item xs={12} sm={6} md={3}>
+                <Paper sx={{
+                  p: 2,
+                  textAlign: 'center',
+                  background: isDarkMode ? alpha('#3B82F6', 0.15) : alpha('#3B82F6', 0.08),
+                  border: `2px solid ${isDarkMode ? alpha('#3B82F6', 0.3) : alpha('#3B82F6', 0.2)}`,
+                  borderRadius: '16px'
+                }}>
+                  <Typography variant="h3" sx={{ color: '#3B82F6', fontWeight: 'bold', mb: 1 }}>
+                    🏆
+                  </Typography>
+                  <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
+                    Most Common
+                  </Typography>
+                  <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
+                    {activityInsights.mostCommonActivity}
+                  </Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <Paper sx={{
+                  p: 2,
+                  textAlign: 'center',
+                  background: isDarkMode ? alpha('#10B981', 0.15) : alpha('#10B981', 0.08),
+                  border: `2px solid ${isDarkMode ? alpha('#10B981', 0.3) : alpha('#10B981', 0.2)}`,
+                  borderRadius: '16px'
+                }}>
+                  <Typography variant="h3" sx={{ color: '#10B981', fontWeight: 'bold', mb: 1 }}>
+                    ⏱️
+                  </Typography>
+                  <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
+                    Total Hours
+                  </Typography>
+                  <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
+                    {activityInsights.totalWeeklyHours.toFixed(1)}h
+                  </Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <Paper sx={{
+                  p: 2,
+                  textAlign: 'center',
+                  background: isDarkMode ? alpha('#F59E0B', 0.15) : alpha('#F59E0B', 0.08),
+                  border: `2px solid ${isDarkMode ? alpha('#F59E0B', 0.3) : alpha('#F59E0B', 0.2)}`,
+                  borderRadius: '16px'
+                }}>
+                  <Typography variant="h3" sx={{ color: '#F59E0B', fontWeight: 'bold', mb: 1 }}>
+                    📅
+                  </Typography>
+                  <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
+                    Busiest Day
+                  </Typography>
+                  <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
+                    {activityInsights.busiestDay}
+                  </Typography>
+                </Paper>
+              </Grid>
+              <Grid item xs={12} sm={6} md={3}>
+                <Paper sx={{
+                  p: 2,
+                  textAlign: 'center',
+                  background: isDarkMode ? alpha('#8B5CF6', 0.15) : alpha('#8B5CF6', 0.08),
+                  border: `2px solid ${isDarkMode ? alpha('#8B5CF6', 0.3) : alpha('#8B5CF6', 0.2)}`,
+                  borderRadius: '16px'
+                }}>
+                  <Typography variant="h3" sx={{ color: '#8B5CF6', fontWeight: 'bold', mb: 1 }}>
+                    ⭐
+                  </Typography>
+                  <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
+                    Most Active
+                  </Typography>
+                  <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
+                    {activityInsights.mostActiveChild}
+                  </Typography>
+                </Paper>
+              </Grid>
+            </Grid>
+          </Paper>
+        )
+      }
+
+      {/* Activity Streak Tracker */}
+      {
+        children.length > 0 && activityStreaks.length > 0 && (
+          <Paper sx={{
+            p: isMobile ? 2 : 3,
+            mt: 3,
+            borderRadius: '20px',
+            background: isDarkMode
+              ? 'linear-gradient(145deg, rgba(18, 18, 18, 0.85) 0%, rgba(30, 30, 30, 0.9) 100%)'
+              : 'linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 245, 0.85) 100%)',
+            backdropFilter: 'blur(12px)',
+            border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
+            boxShadow: isDarkMode
+              ? '0 8px 32px rgba(0, 0, 0, 0.3)'
+              : '0 8px 32px rgba(0, 0, 0, 0.1)',
+          }}>
+            <Typography
+              variant="h5"
+              sx={{
+                mb: 3,
+                textAlign: 'center',
+                fontWeight: 700,
+                color: isDarkMode ? '#FFFFFF' : '#1A202C',
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                letterSpacing: '0.5px'
+              }}
+            >
+              🔥 Activity Streaks
+            </Typography>
+            <Grid container spacing={isMobile ? 2 : 3}>
+              {activityStreaks.map((streakData) => (
+                <Grid item xs={12} sm={6} md={4} key={streakData.child.id}>
+                  <Paper sx={{
+                    p: 2,
+                    background: isDarkMode ? alpha(streakData.child.colorCode || '#06B6D4', 0.15) : alpha(streakData.child.colorCode || '#06B6D4', 0.08),
+                    border: `2px solid ${isDarkMode ? alpha(streakData.child.colorCode || '#06B6D4', 0.3) : alpha(streakData.child.colorCode || '#06B6D4', 0.2)}`,
+                    borderRadius: '16px',
+                    textAlign: 'center'
+                  }}>
+                    <Avatar
+                      sx={{
+                        bgcolor: streakData.child.colorCode || '#06B6D4',
+                        width: isMobile ? 48 : 56,
+                        height: isMobile ? 48 : 56,
+                        fontSize: isMobile ? '1.3rem' : '1.5rem',
+                        mx: 'auto',
+                        mb: 2,
+                        color: theme.palette.getContrastText(streakData.child.colorCode || '#06B6D4')
+                      }}
+                    >
+                      {streakData.child.name.charAt(0).toUpperCase()}
+                    </Avatar>
+                    <Typography variant="h6" sx={{ color: isDarkMode ? '#FFFFFF' : '#333333', fontWeight: 600, mb: 1 }}>
+                      {streakData.child.name}
+                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 1 }}>
+                      <Typography variant="h3" sx={{ color: streakData.child.colorCode || '#06B6D4', fontWeight: 'bold' }}>
+                        {streakData.streak}
+                      </Typography>
+                      <Typography variant="h6" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666' }}>
+                        {streakData.streak === 1 ? 'week' : 'weeks'}
+                      </Typography>
+                    </Box>
+                    {streakData.streak > 0 && (
+                      <Typography variant="caption" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontStyle: 'italic' }}>
+                        {streakData.streak >= 4 ? '🔥 On fire!' : streakData.streak >= 2 ? '⚡ Keep it up!' : '✨ Great start!'}
+                      </Typography>
+                    )}
+                    {streakData.streak === 0 && (
+                      <Typography variant="caption" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontStyle: 'italic' }}>
+                        No activities this week
+                      </Typography>
+                    )}
+                  </Paper>
+                </Grid>
+              ))}
+            </Grid>
+          </Paper>
+        )
+      }
+
+      {/* Weekly Hours Chart - Collapsible at bottom */}
+      {
+        children.length > 0 && (
+          <Paper sx={{
+            p: isMobile ? 2 : 3,
+            mt: 3,
+            borderRadius: '20px',
+            background: isDarkMode
+              ? 'linear-gradient(145deg, rgba(18, 18, 18, 0.85) 0%, rgba(30, 30, 30, 0.9) 100%)'
+              : 'linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 245, 0.85) 100%)',
+            backdropFilter: 'blur(12px)',
+            border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
+            boxShadow: isDarkMode
+              ? '0 8px 32px rgba(0, 0, 0, 0.3)'
+              : '0 8px 32px rgba(0, 0, 0, 0.1)',
+          }}>
+            <Box
+              onClick={() => setShowWeeklyChart && setShowWeeklyChart(!showWeeklyChart)}
+              sx={{
                 display: 'flex',
-                justifyContent: 'center',
+                justifyContent: 'space-between',
                 alignItems: 'center',
-                height: 300,
-                bgcolor: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
-                borderRadius: 2,
-                mt: 2
-              }}>
-                <CircularProgress sx={{ color: '#06B6D4' }} />
-              </Box>
-            }>
-              <Box sx={{ mt: 2 }}>
-                <ChildrenWeeklyHoursBarChart data={processedChartData} activityConfigs={uniqueActivityConfigs} />
-              </Box>
-            </React.Suspense>
-          )}
-        </Paper>
-      )}
+                cursor: 'pointer',
+                '&:hover': { opacity: 0.8 }
+              }}
+            >
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 600,
+                  color: isDarkMode ? '#FFFFFF' : '#1A202C',
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                }}
+              >
+                📊 Detailed Weekly Hours Breakdown
+              </Typography>
+              <Typography sx={{ color: isDarkMode ? '#9CA3AF' : '#666666' }}>
+                {showWeeklyChart ? '▼ Hide' : '▶ Show'}
+              </Typography>
+            </Box>
+            {showWeeklyChart && (
+              <React.Suspense fallback={
+                <Box sx={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  height: 300,
+                  bgcolor: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)',
+                  borderRadius: 2,
+                  mt: 2
+                }}>
+                  <CircularProgress sx={{ color: '#06B6D4' }} />
+                </Box>
+              }>
+                <Box sx={{ mt: 2 }}>
+                  <ChildrenWeeklyHoursBarChart data={processedChartData} activityConfigs={uniqueActivityConfigs} />
+                </Box>
+              </React.Suspense>
+            )}
+          </Paper>
+        )
+      }
 
       <Dialog
-        open={addDialogOpen} 
+        open={addDialogOpen}
         onClose={handleDialogClose}
-        maxWidth="sm" 
+        maxWidth="sm"
         fullWidth
       >
         <DialogTitle>Add Child</DialogTitle>
@@ -1579,7 +1596,7 @@ const Children: React.FC = () => {
                 </Select>
               </FormControl>
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
@@ -1598,7 +1615,7 @@ const Children: React.FC = () => {
                 onChange={handleInputChange}
               />
             </Grid>
-            
+
             <Grid item xs={12}>
               <TextField
                 fullWidth
@@ -1610,7 +1627,7 @@ const Children: React.FC = () => {
                 helperText="Enter interests separated by commas"
               />
             </Grid>
-            
+
             <Grid item xs={12}>
               <FormControl fullWidth required>
                 <InputLabel id="color-label">Color Code</InputLabel>
@@ -1624,12 +1641,12 @@ const Children: React.FC = () => {
                   {colors.map((color) => (
                     <MenuItem key={color.name} value={color.value}>
                       <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Box sx={{ 
-                          width: 20, 
-                          height: 20, 
-                          borderRadius: '50%', 
+                        <Box sx={{
+                          width: 20,
+                          height: 20,
+                          borderRadius: '50%',
                           bgcolor: color.value,
-                          mr: 1 
+                          mr: 1
                         }} />
                         {color.name}
                       </Box>
@@ -1638,7 +1655,7 @@ const Children: React.FC = () => {
                 </Select>
               </FormControl>
             </Grid>
-            
+
             <Grid item xs={12}>
               <TextField
                 fullWidth
@@ -1655,8 +1672,8 @@ const Children: React.FC = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleDialogClose}>Cancel</Button>
-          <Button 
-            onClick={handleAddChild} 
+          <Button
+            onClick={handleAddChild}
             variant="contained"
             disabled={!currentChild.name || (currentChild.age !== undefined && currentChild.age < 0) || !currentChild.gender}
           >
@@ -1707,7 +1724,7 @@ const Children: React.FC = () => {
                 </Select>
               </FormControl>
             </Grid>
-            
+
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
@@ -1726,7 +1743,7 @@ const Children: React.FC = () => {
                 onChange={handleInputChange}
               />
             </Grid>
-            
+
             <Grid item xs={12}>
               <TextField
                 fullWidth
@@ -1738,7 +1755,7 @@ const Children: React.FC = () => {
                 helperText="Enter interests separated by commas"
               />
             </Grid>
-            
+
             <Grid item xs={12}>
               <FormControl fullWidth required>
                 <InputLabel id="color-label-edit">Color Code</InputLabel>
@@ -1752,12 +1769,12 @@ const Children: React.FC = () => {
                   {colors.map((color) => (
                     <MenuItem key={color.name} value={color.value}>
                       <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Box sx={{ 
-                          width: 20, 
-                          height: 20, 
-                          borderRadius: '50%', 
+                        <Box sx={{
+                          width: 20,
+                          height: 20,
+                          borderRadius: '50%',
                           bgcolor: color.value,
-                          mr: 1 
+                          mr: 1
                         }} />
                         {color.name}
                       </Box>
@@ -1766,7 +1783,7 @@ const Children: React.FC = () => {
                 </Select>
               </FormControl>
             </Grid>
-            
+
             <Grid item xs={12}>
               <TextField
                 fullWidth
@@ -1783,8 +1800,8 @@ const Children: React.FC = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={handleDialogClose}>Cancel</Button>
-          <Button 
-            onClick={handleUpdateChild} 
+          <Button
+            onClick={handleUpdateChild}
             variant="contained"
             disabled={!currentChild.name || (currentChild.age !== undefined && currentChild.age <= 0) || !currentChild.gender}
           >
@@ -1808,7 +1825,7 @@ const Children: React.FC = () => {
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           color: isDarkMode ? '#FFFFFF' : '#333333',
           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           fontWeight: 600,
@@ -1817,11 +1834,11 @@ const Children: React.FC = () => {
         </DialogTitle>
         <DialogContent>
           <Alert severity="warning" sx={{ mb: 2 }}>
-            This child has {activityCount} associated {activityCount === 1 ? 'activity' : 'activities'}. 
+            This child has {activityCount} associated {activityCount === 1 ? 'activity' : 'activities'}.
             Deleting this child will result in orphaned activities that will show as "No Child Activities" in your Activities page.
           </Alert>
-          
-          <Typography variant="body1" sx={{ 
+
+          <Typography variant="body1" sx={{
             color: isDarkMode ? '#9CA3AF' : '#666666',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             mb: 2
@@ -1831,7 +1848,7 @@ const Children: React.FC = () => {
 
           {childActivities.length > 0 && (
             <Box>
-              <Typography variant="subtitle2" sx={{ 
+              <Typography variant="subtitle2" sx={{
                 color: isDarkMode ? '#FFFFFF' : '#333333',
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 mb: 1,
@@ -1841,19 +1858,19 @@ const Children: React.FC = () => {
               </Typography>
               <Box sx={{ maxHeight: 200, overflowY: 'auto' }}>
                 {childActivities.slice(0, 5).map((activity, index) => (
-                  <Box key={index} sx={{ 
-                    p: 1, 
-                    mb: 1, 
+                  <Box key={index} sx={{
+                    p: 1,
+                    mb: 1,
                     backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
                     borderRadius: 1
                   }}>
-                    <Typography variant="body2" sx={{ 
+                    <Typography variant="body2" sx={{
                       color: isDarkMode ? '#EAEAEA' : '#333333',
                       fontWeight: 500
                     }}>
                       {activity.title}
                     </Typography>
-                    <Typography variant="caption" sx={{ 
+                    <Typography variant="caption" sx={{
                       color: isDarkMode ? '#9CA3AF' : '#666666'
                     }}>
                       {activity.date} at {activity.startTime}
@@ -1861,7 +1878,7 @@ const Children: React.FC = () => {
                   </Box>
                 ))}
                 {childActivities.length > 5 && (
-                  <Typography variant="caption" sx={{ 
+                  <Typography variant="caption" sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     fontStyle: 'italic'
                   }}>
@@ -1873,7 +1890,7 @@ const Children: React.FC = () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Button 
+          <Button
             onClick={handleCancelDeletion}
             sx={{
               color: isDarkMode ? '#9CA3AF' : '#666666',
@@ -1883,7 +1900,7 @@ const Children: React.FC = () => {
           >
             Cancel
           </Button>
-          <Button 
+          <Button
             onClick={() => navigate('/activities')}
             variant="contained"
             sx={{
@@ -1902,7 +1919,7 @@ const Children: React.FC = () => {
           >
             Go to Activities
           </Button>
-          <Button 
+          <Button
             onClick={handleProceedWithDeletion}
             color="error"
             variant="outlined"
@@ -1937,7 +1954,7 @@ const Children: React.FC = () => {
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           color: isDarkMode ? '#FFFFFF' : '#333333',
           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           fontWeight: 600,
@@ -1945,7 +1962,7 @@ const Children: React.FC = () => {
           Confirm Deletion
         </DialogTitle>
         <DialogContent>
-          <DialogContentText sx={{ 
+          <DialogContentText sx={{
             color: isDarkMode ? '#9CA3AF' : '#666666',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           }}>
@@ -1953,7 +1970,7 @@ const Children: React.FC = () => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button 
+          <Button
             onClick={() => setDeleteDialogOpen(false)}
             sx={{
               color: isDarkMode ? '#9CA3AF' : '#666666',
@@ -1963,8 +1980,8 @@ const Children: React.FC = () => {
           >
             Cancel
           </Button>
-          <Button 
-            onClick={handleDeleteChild} 
+          <Button
+            onClick={handleDeleteChild}
             color="error"
             sx={{
               background: 'linear-gradient(45deg, #F472B6 30%, #FBBF24 90%)',
@@ -1989,14 +2006,14 @@ const Children: React.FC = () => {
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
       >
-        <Alert 
-          onClose={handleCloseSnackbar} 
+        <Alert
+          onClose={handleCloseSnackbar}
           severity={snackbar.severity}
-          sx={{ 
+          sx={{
             width: '100%',
-            backgroundColor: snackbar.severity === 'success' ? '#065F46' : 
-                            snackbar.severity === 'error' ? '#991B1B' : 
-                            snackbar.severity === 'warning' ? '#92400E' : '#1E40AF',
+            backgroundColor: snackbar.severity === 'success' ? '#065F46' :
+              snackbar.severity === 'error' ? '#991B1B' :
+                snackbar.severity === 'warning' ? '#92400E' : '#1E40AF',
             color: '#FFFFFF',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             borderRadius: '10px',
@@ -2009,7 +2026,7 @@ const Children: React.FC = () => {
           {snackbar.message}
         </Alert>
       </Snackbar>
-    </Box>
+    </Box >
   );
 };
 

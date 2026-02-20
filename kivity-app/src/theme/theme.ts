@@ -4,9 +4,10 @@ import { PaletteMode } from '@mui/material';
 // Apple-inspired color palette - optimized for readability
 const appleColors = {
   // Primary blues
-  appleBlueLight: '#007AFF',
-  appleBlueDark: '#0A84FF',
-  
+  deepBlue: '#1E3A8A', // New Primary
+  appleBlueLight: '#3B82F6', // Secondary/Accent
+  appleBlueDark: '#60A5FA',
+
   // System grays - improved contrast
   systemGray: '#8E8E93',
   systemGray2: '#AEAEB2',
@@ -14,29 +15,29 @@ const appleColors = {
   systemGray4: '#D1D1D6',
   systemGray5: '#E5E5EA',
   systemGray6: '#F2F2F7',
-  
+
   // System backgrounds - better contrast
   systemBackground: '#FFFFFF',
   systemBackgroundSecondary: '#F2F2F7',
   systemBackgroundTertiary: '#FFFFFF',
-  
+
   // Dark mode backgrounds - improved readability
   systemBackgroundDark: '#000000',
   systemBackgroundSecondaryDark: '#1C1C1E',
   systemBackgroundTertiaryDark: '#2C2C2E',
-  
+
   // Text colors - enhanced contrast
   label: '#000000',
   labelSecondary: '#3C3C43',
   labelTertiary: '#3C3C43',
   labelQuaternary: '#3C3C43',
-  
+
   // Dark mode text - improved readability
   labelDark: '#FFFFFF',
   labelSecondaryDark: '#EBEBF5',
   labelTertiaryDark: '#EBEBF5',
   labelQuaternaryDark: '#EBEBF5',
-  
+
   // Semantic colors
   systemRed: '#FF3B30',
   systemGreen: '#34C759',
@@ -63,7 +64,7 @@ const baseTheme: ThemeOptions = {
       'Arial',
       'sans-serif',
     ].join(','),
-    
+
     // Improved typography scale for better readability
     h1: {
       fontSize: '2.5rem',
@@ -127,11 +128,11 @@ const baseTheme: ThemeOptions = {
       letterSpacing: '0.03em',
     },
   },
-  
+
   shape: {
-    borderRadius: 12, // Reduced from 16 for subtler look
+    borderRadius: 16, // Increased for soft UI (from 12)
   },
-  
+
   components: {
     // Button component - toned down glassmorphism
     MuiButton: {
@@ -144,7 +145,7 @@ const baseTheme: ThemeOptions = {
           minHeight: 44,
           fontSize: '1rem',
           transition: 'all 0.2s ease-out', // Faster transition
-          
+
           ...(ownerState.variant === 'contained' && {
             background: theme.palette.mode === 'light'
               ? `linear-gradient(135deg, ${appleColors.appleBlueLight} 0%, ${appleColors.appleBlueLight} 100%)`
@@ -154,7 +155,7 @@ const baseTheme: ThemeOptions = {
             boxShadow: theme.palette.mode === 'light'
               ? '0 2px 8px 0 rgba(0, 122, 255, 0.3)'
               : '0 2px 8px 0 rgba(10, 132, 255, 0.3)',
-            
+
             '&:hover': {
               background: theme.palette.mode === 'light'
                 ? `linear-gradient(135deg, ${appleColors.appleBlueLight}E6 0%, ${appleColors.appleBlueLight}E6 100%)`
@@ -164,25 +165,25 @@ const baseTheme: ThemeOptions = {
                 ? '0 4px 12px 0 rgba(0, 122, 255, 0.4)'
                 : '0 4px 12px 0 rgba(10, 132, 255, 0.4)',
             },
-            
+
             '&:active': {
               transform: 'translateY(0px)',
             },
           }),
-          
+
           ...(ownerState.variant === 'outlined' && {
             background: theme.palette.mode === 'light'
               ? 'rgba(255, 255, 255, 0.8)' // More opaque for readability
               : 'rgba(255, 255, 255, 0.1)',
             backdropFilter: 'blur(8px)', // Reduced blur
             WebkitBackdropFilter: 'blur(8px)',
-            border: `1px solid ${theme.palette.mode === 'light' 
-              ? appleColors.appleBlueLight 
+            border: `1px solid ${theme.palette.mode === 'light'
+              ? appleColors.appleBlueLight
               : appleColors.appleBlueDark}`,
-            color: theme.palette.mode === 'light' 
-              ? appleColors.appleBlueLight 
+            color: theme.palette.mode === 'light'
+              ? appleColors.appleBlueLight
               : appleColors.appleBlueDark,
-            
+
             '&:hover': {
               background: theme.palette.mode === 'light'
                 ? 'rgba(255, 255, 255, 0.9)'
@@ -193,7 +194,7 @@ const baseTheme: ThemeOptions = {
         }),
       },
     },
-    
+
     // Paper component - subtle glassmorphism
     MuiPaper: {
       styleOverrides: {
@@ -203,8 +204,8 @@ const baseTheme: ThemeOptions = {
             : 'rgba(28, 28, 30, 0.9)',
           backdropFilter: 'blur(10px)', // Reduced blur
           WebkitBackdropFilter: 'blur(10px)',
-          border: `1px solid ${theme.palette.mode === 'light' 
-            ? 'rgba(255, 255, 255, 0.3)' 
+          border: `1px solid ${theme.palette.mode === 'light'
+            ? 'rgba(255, 255, 255, 0.3)'
             : 'rgba(255, 255, 255, 0.1)'}`,
           boxShadow: theme.palette.mode === 'light'
             ? '0 4px 16px 0 rgba(0, 0, 0, 0.08)' // Softer shadow
@@ -213,7 +214,7 @@ const baseTheme: ThemeOptions = {
         }),
       },
     },
-    
+
     // Card component - optimized
     MuiCard: {
       styleOverrides: {
@@ -223,15 +224,15 @@ const baseTheme: ThemeOptions = {
             : 'rgba(255, 255, 255, 0.08)',
           backdropFilter: 'blur(8px)', // Reduced for performance
           WebkitBackdropFilter: 'blur(8px)',
-          border: `1px solid ${theme.palette.mode === 'light' 
-            ? 'rgba(255, 255, 255, 0.4)' 
+          border: `1px solid ${theme.palette.mode === 'light'
+            ? 'rgba(255, 255, 255, 0.4)'
             : 'rgba(255, 255, 255, 0.12)'}`,
-          borderRadius: 16,
+          borderRadius: 24, // "Soft UI" large cards
           boxShadow: theme.palette.mode === 'light'
             ? '0 2px 12px 0 rgba(0, 0, 0, 0.06)'
             : '0 2px 12px 0 rgba(0, 0, 0, 0.25)',
           transition: 'all 0.2s ease-out',
-          
+
           '&:hover': {
             transform: 'translateY(-2px)',
             boxShadow: theme.palette.mode === 'light'
@@ -241,7 +242,7 @@ const baseTheme: ThemeOptions = {
         }),
       },
     },
-    
+
     // TextField component - improved readability
     MuiTextField: {
       styleOverrides: {
@@ -254,48 +255,48 @@ const baseTheme: ThemeOptions = {
             WebkitBackdropFilter: 'blur(6px)',
             borderRadius: 10,
             transition: 'all 0.2s ease-out',
-            
+
             '& fieldset': {
-              border: `1px solid ${theme.palette.mode === 'light' 
-                ? 'rgba(0, 0, 0, 0.1)' 
+              border: `1px solid ${theme.palette.mode === 'light'
+                ? 'rgba(0, 0, 0, 0.1)'
                 : 'rgba(255, 255, 255, 0.2)'}`,
             },
-            
+
             '&:hover fieldset': {
-              border: `1px solid ${theme.palette.mode === 'light' 
-                ? appleColors.appleBlueLight + '80' 
+              border: `1px solid ${theme.palette.mode === 'light'
+                ? appleColors.appleBlueLight + '80'
                 : appleColors.appleBlueDark + '80'}`,
             },
-            
+
             '&.Mui-focused fieldset': {
-              border: `2px solid ${theme.palette.mode === 'light' 
-                ? appleColors.appleBlueLight 
+              border: `2px solid ${theme.palette.mode === 'light'
+                ? appleColors.appleBlueLight
                 : appleColors.appleBlueDark}`,
             },
-            
+
             '&.Mui-focused': {
               background: theme.palette.mode === 'light'
                 ? 'rgba(255, 255, 255, 1)' // Fully opaque when focused
                 : 'rgba(255, 255, 255, 0.12)',
             },
           },
-          
+
           '& .MuiInputLabel-root': {
-            color: theme.palette.mode === 'light' 
-              ? appleColors.labelSecondary 
+            color: theme.palette.mode === 'light'
+              ? appleColors.labelSecondary
               : appleColors.labelSecondaryDark,
             fontWeight: 500,
           },
-          
+
           '& .MuiInputLabel-root.Mui-focused': {
-            color: theme.palette.mode === 'light' 
-              ? appleColors.appleBlueLight 
+            color: theme.palette.mode === 'light'
+              ? appleColors.appleBlueLight
               : appleColors.appleBlueDark,
           },
         }),
       },
     },
-    
+
     // AppBar component - better readability
     MuiAppBar: {
       styleOverrides: {
@@ -308,8 +309,8 @@ const baseTheme: ThemeOptions = {
           boxShadow: theme.palette.mode === 'light'
             ? '0 1px 8px 0 rgba(0, 0, 0, 0.05)'
             : '0 1px 8px 0 rgba(0, 0, 0, 0.2)',
-          borderBottom: `1px solid ${theme.palette.mode === 'light' 
-            ? 'rgba(0, 0, 0, 0.05)' 
+          borderBottom: `1px solid ${theme.palette.mode === 'light'
+            ? 'rgba(0, 0, 0, 0.05)'
             : 'rgba(255, 255, 255, 0.1)'}`,
         }),
       },
@@ -323,9 +324,9 @@ export const lightTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: appleColors.appleBlueLight,
-      dark: '#0051D5',
-      light: '#4DA3FF',
+      main: appleColors.deepBlue,
+      dark: '#172554',
+      light: appleColors.appleBlueLight,
       contrastText: '#FFFFFF',
     },
     secondary: {
@@ -376,7 +377,7 @@ export const darkTheme = createTheme({
   palette: {
     mode: 'dark',
     primary: {
-      main: appleColors.appleBlueDark,
+      main: appleColors.appleBlueDark, // Keep bright for dark mode, or use deepBlue? Let's use brighter for dark mode
       dark: '#007AFF',
       light: '#64D2FF',
       contrastText: '#FFFFFF',

@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import AppLayout from '../components/Layout/AppLayout';
 import RequireAuth from '../components/RequireAuth';
+import AdminRoute from '../components/AdminRoute';
 
 // Lazy load components
 const Landing = React.lazy(() => import('../pages/Landing'));
@@ -37,6 +38,13 @@ const SystemAdmin = React.lazy(() => import('../pages/SystemAdmin'));
 const AdminTools = React.lazy(() => import('../pages/AdminTools'));
 const AdminDebug = React.lazy(() => import('../pages/AdminDebug'));
 const AdminPortal = React.lazy(() => import('../pages/AdminPortal'));
+const AdminLayout = React.lazy(() => import('../layouts/AdminLayout'));
+const AdminDashboard = React.lazy(() => import('../pages/admin/AdminDashboard'));
+const UserManagement = React.lazy(() => import('../pages/admin/UserManagement'));
+const SystemSettings = React.lazy(() => import('../pages/admin/SystemSettings'));
+const DatabaseOps = React.lazy(() => import('../pages/admin/DatabaseOps'));
+const Messages = React.lazy(() => import('../pages/Messages'));
+
 const PremiumSuccess = React.lazy(() => import('../pages/PremiumSuccess'));
 
 // OAuth Callback Components
@@ -53,12 +61,12 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   const { user, loading } = useAuth();
 
   const fallback = (
-    <div style={{ 
-      display: 'flex', 
-      justifyContent: 'center', 
-      alignItems: 'center', 
-      height: '100vh', 
-      fontSize: '1.5rem' 
+    <div style={{
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      height: '100vh',
+      fontSize: '1.5rem'
     }}>
       Authenticating...
     </div>
@@ -89,11 +97,11 @@ const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent }) => {
   // Optimized loading fallback
   const fallback = (
-    <div style={{ 
-      display: 'flex', 
+    <div style={{
+      display: 'flex',
       flexDirection: 'column',
-      justifyContent: 'center', 
-      alignItems: 'center', 
+      justifyContent: 'center',
+      alignItems: 'center',
       height: '100vh',
       backgroundColor: '#f5f5f5',
       gap: '16px'
@@ -106,7 +114,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         borderRadius: '50%',
         animation: 'spin 1s linear infinite'
       }} />
-      <div style={{ 
+      <div style={{
         fontSize: '14px',
         color: '#666',
         fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
@@ -126,39 +134,39 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
     <React.Suspense fallback={fallback}>
       <Routes>
         {/* Public Routes */}
-        <Route 
-          path="/" 
+        <Route
+          path="/"
           element={
             <PublicRoute>
               <Landing />
             </PublicRoute>
-          } 
+          }
         />
-        <Route 
-          path="/login" 
+        <Route
+          path="/login"
           element={
             <PublicRoute>
               <Login />
             </PublicRoute>
-          } 
+          }
         />
-        <Route 
-          path="/register" 
+        <Route
+          path="/register"
           element={
             <PublicRoute>
               <Register />
             </PublicRoute>
-          } 
+          }
         />
-        <Route 
-          path="/password-reset" 
+        <Route
+          path="/password-reset"
           element={
             <PublicRoute>
               <PasswordReset />
             </PublicRoute>
-          } 
+          }
         />
-        
+
         {/* Public Information Pages */}
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
@@ -169,209 +177,220 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         <Route path="/auth/microsoft/callback" element={<MicrosoftCalendarCallback />} />
 
         {/* Protected Routes with AppLayout */}
-        <Route 
-          path="/dashboard" 
+        <Route
+          path="/dashboard"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Dashboard />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/profile" 
+        <Route
+          path="/profile"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Profile />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/children" 
+        <Route
+          path="/children"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Children />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/activities" 
+        <Route
+          path="/activities"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Activities />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/calendar" 
+        <Route
+          path="/calendar"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Calendar />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/calendar/fullscreen" 
+        <Route
+          path="/calendar/fullscreen"
           element={
             <ProtectedRoute>
               <FullScreenCalendar />
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/chores" 
+        <Route
+          path="/chores"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Chores />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/tasks" 
+        <Route
+          path="/tasks"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Tasks />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/grocery" 
+        <Route
+          path="/grocery"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Grocery />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/settings" 
+        <Route
+          path="/settings"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <Settings />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/notification-settings" 
+        <Route
+          path="/notification-settings"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <NotificationSettings />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/calendar-integration" 
+        <Route
+          path="/calendar-integration"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <CalendarIntegration />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/premium-upgrade" 
+        <Route
+          path="/premium-upgrade"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <PremiumUpgrade />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/premium-success" 
+        <Route
+          path="/premium-success"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <PremiumSuccess />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/payment-history" 
+        <Route
+          path="/payment-history"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <PaymentHistory />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        <Route 
-          path="/accept-invitation/:token" 
+        <Route
+          path="/accept-invitation/:token"
           element={
             <React.Suspense fallback={fallback}>
               <AcceptInvitation />
             </React.Suspense>
-          } 
+          }
         />
-        <Route 
-          path="/co-parent-management" 
+        <Route
+          path="/co-parent-management"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <CoParentManagement />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
+        />
+
+        <Route
+          path="/messages"
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <Messages />
+              </AppLayout>
+            </ProtectedRoute>
+          }
         />
 
         {/* Add Database Debug Route */}
-        <Route 
-          path="/debug-database" 
+        <Route
+          path="/debug-database"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <DatabaseDebug />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
 
         {/* Add Data Recovery Tool Route */}
-        <Route 
-          path="/data-recovery" 
+        <Route
+          path="/data-recovery"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <DataRecoveryTool />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
 
         {/* Add Database Debug Tool Route */}
-        <Route 
-          path="/debug-database-tool" 
+        <Route
+          path="/debug-database-tool"
           element={
             <ProtectedRoute>
               <AppLayout>
                 <DatabaseDebugTool />
               </AppLayout>
             </ProtectedRoute>
-          } 
+          }
         />
-        
+
         {/* Safari Debug Tool Route - Public access for troubleshooting */}
         <Route
           path="/debug-safari"
@@ -390,67 +409,15 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           }
         />
 
-        {/* System Admin Route - Should be protected by admin role in a real app */}
-        <Route 
-          path="/system-admin" 
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <SystemAdmin />
-              </AppLayout>
-            </ProtectedRoute>
-          } 
-        />
-
-        {/* Admin Tools Route - Redirect to Admin Portal */}
-        <Route 
-          path="/admin-tools" 
-          element={<Navigate to="/admin-portal" replace />}
-        />
-
-        {/* Admin Debug Route - Less restrictive for troubleshooting */}
-        <Route 
-          path="/admin-debug" 
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <AdminDebug />
-              </AppLayout>
-            </ProtectedRoute>
-          } 
-        />
-
-        {/* Admin Portal Route - Comprehensive administration portal */}
-        <Route
-          path="/admin-portal"
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <AdminPortal />
-              </AppLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Admin shortcut - Redirect to Admin Portal */}
-        <Route
-          path="/admin"
-          element={<Navigate to="/admin-portal" replace />}
-        />
-
-        {/* Debug Route */}
-        {DebugComponent && (
-          <Route 
-            path="/debug-db" 
-            element={
-              <ProtectedRoute>
-                <AppLayout>
-                  <DebugComponent />
-                </AppLayout>
-              </ProtectedRoute>
-            } 
-          />
-        )}
+        {/* System Admin Routes - Protected by Admin Role */}
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="users" element={<UserManagement />} />
+            <Route path="settings" element={<SystemSettings />} />
+            <Route path="database" element={<DatabaseOps />} />
+          </Route>
+        </Route>
 
         {/* Fallback for all other routes */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

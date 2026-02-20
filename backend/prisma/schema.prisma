@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String?   // Nullable for OAuth users initially
+  displayName   String?
+  photoURL      String?
+  role          Role      @default(USER)
+  isPremium     Boolean   @default(false)
+  premiumExpiry DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  children           ChildProfile[]
+  createdActivities  Activity[]
+  sentInvitations    CoParentInvitation[] @relation("Sender")
+  notifications      Notification[]
+  payments           Payment[]
+  
+  // Co-parenting (Many-to-Many via implicit join table or explicit if needed metadata)
+  // For simplicity, using explicit CoParent relation if we need status, 
+  // but Firestore had a simple list. Let's make a CoParent relation for structure.
+  coParents          CoParentRelation[]   @relation("UserCoParents")
+  coParentOf         CoParentRelation[]   @relation("CoParentOfUser")
+}
+
+model SystemSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String   // Encrypted or plain text depending on sensitive nature
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model BackupLog {
+  id          String   @id @default(uuid())
+  fileName    String
+  sizeBytes   Int
+  status      String   // success, failed
+  createdAt   DateTime @default(now())
+  createdBy   String?  // Admin User ID
+}
+
+model CoParentRelation {
+  id        String   @id @default(uuid())
+  userId    String
+  coParentId String
+  status    String   @default("active") // active, blocked
+  createdAt DateTime @default(now())
+
+  user      User     @relation("UserCoParents", fields: [userId], references: [id])
+  coParent  User     @relation("CoParentOfUser", fields: [coParentId], references: [id])
+
+  @@unique([userId, coParentId])
+}
+
+model ChildProfile {
+  id          String   @id @default(uuid())
+  parentId    String   // The creator
+  name        String
+  age         Int?
+  school      String?
+  colorCode   String?
+  interests   String[]
+  // In Firestore this was an array "sharedWith". Here we can do a Many-to-Many with User specific to sharing?
+  // Or just rely on CoParent logic. Let's keep it simple: access is derived from CoParent relation usually, 
+  // but let's add an explicit shared access list if needed. 
+  // For now, simple owner relationship.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  parent      User       @relation(fields: [parentId], references: [id])
+  activities  Activity[]
+  assignments ActivityAssignment[]
+  
+  // Explicit sharing if needed, but often implies all co-parents see all kids?
+  // Let's stick to the Firestore model which had "sharedWith".
+  sharedWith  ChildShare[]
+}
+
+model ChildShare {
+  id        String @id @default(uuid())
+  childId   String
+  userId    String // The co-parent granted access
+  
+  child     ChildProfile @relation(fields: [childId], references: [id])
+  // user      User         @relation(fields: [userId], references: [id]) 
+  // not linking strict User relation to avoid cycle complexity for now, or just store ID
+  
+  @@unique([childId, userId])
+}
+
+model Activity {
+  id          String   @id @default(uuid())
+  parentId    String
+  childId     String?  // Can be null if multi-child? Firestore said "children: string[]"
+  title       String
+  date        DateTime
+  startTime   String?
+  endTime     String?
+  location    String?
+  isRecurring Boolean  @default(false)
+  // detailed recurrence info could be JSON or separate fields
+  recurrence  Json?    
+  isShared    Boolean  @default(true)
+  status      String   @default("pending") // pending, confirmed, cancelled
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator     User          @relation(fields: [parentId], references: [id])
+  child       ChildProfile? @relation(fields: [childId], references: [id])
+  
+  // If multi-child is needed:
+  assignedChildren ActivityAssignment[]
+}
+
+model ActivityAssignment {
+  id         String   @id @default(uuid())
+  activityId String
+  childId    String
+
+  activity   Activity     @relation(fields: [activityId], references: [id])
+  child      ChildProfile @relation(fields: [childId], references: [id])
+
+  @@unique([activityId, childId])
+}
+
+model CoParentInvitation {
+  id             String   @id @default(uuid())
+  senderId       String
+  recipientEmail String
+  status         String   @default("pending") // pending, accepted, declined
+  sentAt         DateTime @default(now())
+  respondedAt    DateTime?
+
+  sender         User     @relation("Sender", fields: [senderId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  actionUrl String?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Payment {
+  id             String   @id @default(uuid())
+  userId         String
+  amount         Float
+  currency       String
+  paypalOrderId  String?
+  status         String
+  createdAt      DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id])
+}

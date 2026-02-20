@@ -43,12 +43,12 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { 
-  createChore, 
-  getChores, 
-  updateChore, 
-  deleteChore, 
-  completeChore, 
+import {
+  createChore,
+  getChores,
+  updateChore,
+  deleteChore,
+  completeChore,
   uncompleteChore,
   subscribeToChores
 } from '../services/choreService';
@@ -94,7 +94,7 @@ const Chores: React.FC = () => {
         ]);
         setChores(choresData);
         setChildren(childrenData);
-        } catch (error) {
+      } catch (error) {
         console.error('Error loading data:', error);
         setSnackbar({ open: true, message: t('chores.failedToLoad'), severity: 'error' });
       } finally {
@@ -230,8 +230,21 @@ const Chores: React.FC = () => {
   return (
     <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          {t('chores.title')}
+        <Typography
+          variant={isMobile ? "h5" : "h4"}
+          sx={{
+            fontWeight: 800,
+            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+            background: isDarkMode
+              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+              : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text',
+            letterSpacing: '-0.02em',
+          }}
+        >
+          🧹 {t('chores.title')}
         </Typography>
         <Button
           variant="contained"
@@ -328,7 +341,7 @@ const Chores: React.FC = () => {
                         label={day.slice(0, 3)}
                         size="small"
                         sx={{
-                          bgcolor: chore.dayOfWeek?.includes(day) 
+                          bgcolor: chore.dayOfWeek?.includes(day)
                             ? alpha(chore.colorCode || '#06B6D4', 0.2)
                             : 'transparent',
                           fontSize: '0.7rem',

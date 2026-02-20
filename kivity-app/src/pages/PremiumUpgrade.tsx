@@ -75,7 +75,7 @@ const PremiumUpgrade: React.FC = () => {
     {
       id: 'pricing',
       question: 'How much does Premium cost?',
-      answer: 'Premium costs $4.99/month - less than a coffee! Compare that to hardware calendar solutions that cost $200-400+ one-time. No hardware purchase needed, and you can cancel anytime.'
+      answer: 'Premium costs just $4.99 USD as a one-time payment. This is not a subscription - you pay once and get lifetime access to all premium features.'
     },
     {
       id: 'features',
@@ -90,7 +90,7 @@ const PremiumUpgrade: React.FC = () => {
     {
       id: 'vs-hardware',
       question: 'How does Kivity compare to hardware calendar devices?',
-      answer: 'Kivity is software-based, so you can access it anywhere on any device - no $200+ hardware purchase needed. More importantly, Kivity is built specifically for co-parenting families with real-time sync between households, which hardware solutions cannot provide. Plus, at $4.99/month vs $200-400 one-time, it\'s more cost-effective and flexible.'
+      answer: 'Kivity is software-based, so you can access it anywhere on any device - no $200+ hardware purchase needed. More importantly, Kivity is built specifically for co-parenting families with real-time sync between households, which hardware solutions cannot provide. Plus, at a one-time $4.99 vs $200-400, it\'s vastly more affordable.'
     },
     {
       id: 'payment',
@@ -131,15 +131,15 @@ const PremiumUpgrade: React.FC = () => {
           <Typography variant="h6" color="text.secondary" sx={{ mb: 3 }}>
             Thank you for supporting Kivity. You have access to all premium features.
           </Typography>
-          <Button 
-            variant="contained" 
+          <Button
+            variant="contained"
             onClick={() => navigate('/children')}
             sx={{ mr: 2, borderRadius: '12px' }}
           >
             Manage Children
           </Button>
-          <Button 
-            variant="outlined" 
+          <Button
+            variant="outlined"
             onClick={() => navigate('/dashboard')}
             sx={{ borderRadius: '12px' }}
           >
@@ -151,7 +151,7 @@ const PremiumUpgrade: React.FC = () => {
   }
 
   return (
-    <Box sx={{ 
+    <Box sx={{
       bgcolor: isDarkMode ? '#121212' : '#f5f5f5',
       minHeight: '100vh',
       py: 4
@@ -159,10 +159,10 @@ const PremiumUpgrade: React.FC = () => {
       <Container maxWidth="lg">
         {/* Header */}
         <Box sx={{ textAlign: 'center', mb: 6 }}>
-          <Typography 
-            variant="h3" 
+          <Typography
+            variant="h3"
             component="h1"
-            sx={{ 
+            sx={{
               fontWeight: 800,
               mb: 2,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
@@ -179,22 +179,22 @@ const PremiumUpgrade: React.FC = () => {
           <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 700, mx: 'auto', mb: 2 }}>
             The only calendar built for co-parenting families. Real-time sync across households.
           </Typography>
-          
+
           {/* Competitive Advantage Alert */}
-          <Alert 
-            severity="info" 
-            sx={{ 
-              maxWidth: 800, 
-              mx: 'auto', 
+          <Alert
+            severity="info"
+            sx={{
+              maxWidth: 800,
+              mx: 'auto',
               mb: 3,
               borderRadius: 2,
               bgcolor: alpha('#06B6D4', 0.1),
               border: `1px solid ${alpha('#06B6D4', 0.3)}`
             }}
           >
-            <Typography 
-              variant="body1" 
-              sx={{ 
+            <Typography
+              variant="body1"
+              sx={{
                 fontWeight: 700,
                 mb: 1,
                 fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
@@ -203,37 +203,37 @@ const PremiumUpgrade: React.FC = () => {
               Why Kivity vs Hardware Calendar Devices?
             </Typography>
             <Typography variant="body2" component="div">
-              <Box component="span" sx={{ fontWeight: 600 }}>• No $200-400 hardware purchase</Box> - Works on devices you already own<br/>
-              <Box component="span" sx={{ fontWeight: 600 }}>• Access anywhere</Box> - Phone, tablet, computer (not just home)<br/>
-              <Box component="span" sx={{ fontWeight: 600 }}>• Co-parenting built-in</Box> - Real-time sync between households (hardware can't do this)<br/>
-              <Box component="span" sx={{ fontWeight: 600 }}>• $4.99/month</Box> vs $200+ one-time - More flexible, less upfront cost
+              <Box component="span" sx={{ fontWeight: 600 }}>• No $200-400 hardware purchase</Box> - Works on devices you already own<br />
+              <Box component="span" sx={{ fontWeight: 600 }}>• Access anywhere</Box> - Phone, tablet, computer (not just home)<br />
+              <Box component="span" sx={{ fontWeight: 600 }}>• Co-parenting built-in</Box> - Real-time sync between households (hardware can't do this)<br />
+              <Box component="span" sx={{ fontWeight: 600 }}>• $4.99 One-time</Box> vs $200+ - Lifetime access for the price of a coffee
             </Typography>
           </Alert>
-          
+
           {/* Enhanced Free vs Premium Comparison Table */}
-          <Card sx={{ 
-            maxWidth: 800, 
-            mx: 'auto', 
+          <Card sx={{
+            maxWidth: 800,
+            mx: 'auto',
             mb: 4, // Will add margin-bottom for PayPal button section
             border: '1px solid',
             borderColor: 'divider',
             borderRadius: '16px',
             overflow: 'hidden'
           }}>
-            <Box sx={{ 
+            <Box sx={{
               background: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
               p: 2,
               textAlign: 'center'
             }}>
-              <Typography 
-                variant="h4" 
-                sx={{ 
+              <Typography
+                variant="h4"
+                sx={{
                   fontWeight: 800,
                   fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                   color: 'text.primary',
                   letterSpacing: '-0.01em',
+                  mb: 1
                 }}
-                gutterBottom
               >
                 Free vs Premium Comparison
               </Typography>
@@ -241,15 +241,15 @@ const PremiumUpgrade: React.FC = () => {
                 Choose the plan that's right for your family
               </Typography>
             </Box>
-            
+
             <Grid container>
               {/* Free Plan Column */}
               <Grid item xs={12} md={6}>
-                <Box sx={{ p: {xs: 2, md: 4}, borderRight: { md: '1px solid' }, borderColor: 'divider', height: '100%' }}>
+                <Box sx={{ p: { xs: 2, md: 4 }, borderRight: { md: '1px solid' }, borderColor: 'divider', height: '100%' }}>
                   <Box sx={{ textAlign: 'center', mb: 3 }}>
-                    <Typography 
-                      variant="h5" 
-                      sx={{ 
+                    <Typography
+                      variant="h5"
+                      sx={{
                         fontWeight: 700,
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         color: 'text.primary',
@@ -257,9 +257,9 @@ const PremiumUpgrade: React.FC = () => {
                     >
                       Free Plan
                     </Typography>
-                    <Typography 
-                      variant="h3" 
-                      sx={{ 
+                    <Typography
+                      variant="h3"
+                      sx={{
                         fontWeight: 800,
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         color: 'text.primary',
@@ -273,7 +273,7 @@ const PremiumUpgrade: React.FC = () => {
                       Forever free
                     </Typography>
                   </Box>
-                  
+
                   <List dense>
                     <ListItem disablePadding sx={{ py: 1 }}>
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
@@ -341,12 +341,12 @@ const PremiumUpgrade: React.FC = () => {
                   </List>
                 </Box>
               </Grid>
-              
+
               {/* Premium Plan Column - ENHANCED */}
               <Grid item xs={12} md={6}>
-                <Box sx={{ 
-                  p: {xs: 2, md: 4}, 
-                  background: isDarkMode 
+                <Box sx={{
+                  p: { xs: 2, md: 4 },
+                  background: isDarkMode
                     ? 'linear-gradient(135deg, rgba(33, 150, 243, 0.15) 0%, rgba(156, 39, 176, 0.15) 100%)'
                     : 'linear-gradient(135deg, rgba(33, 150, 243, 0.08) 0%, rgba(156, 39, 176, 0.08) 100%)',
                   position: 'relative',
@@ -366,13 +366,13 @@ const PremiumUpgrade: React.FC = () => {
                       zIndex: 1
                     }}
                   />
-                  
+
                   <Box sx={{ textAlign: 'center', mb: 3, mt: isMobile ? 3 : 0 }}>
                     <StarIcon sx={{ fontSize: 48, color: 'primary.main', mb: 1 }} />
-                    <Typography 
-                      variant="h5" 
-                      component="h2" 
-                      sx={{ 
+                    <Typography
+                      variant="h5"
+                      component="h2"
+                      sx={{
                         fontWeight: 800,
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         color: 'primary.main',
@@ -381,10 +381,10 @@ const PremiumUpgrade: React.FC = () => {
                     >
                       Premium
                     </Typography>
-                    <Typography 
-                      variant="body1" 
-                      color="text.secondary" 
-                      sx={{ 
+                    <Typography
+                      variant="body1"
+                      color="text.secondary"
+                      sx={{
                         mb: 2,
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                       }}
@@ -392,10 +392,10 @@ const PremiumUpgrade: React.FC = () => {
                       Everything you need for seamless family coordination
                     </Typography>
                     <Box sx={{ mb: 2 }}>
-                      <Typography 
-                        variant="h3" 
-                        component="span" 
-                        sx={{ 
+                      <Typography
+                        variant="h3"
+                        component="span"
+                        sx={{
                           fontWeight: 800,
                           fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                           color: 'primary.main',
@@ -412,7 +412,7 @@ const PremiumUpgrade: React.FC = () => {
                       </Typography>
                     </Box>
                   </Box>
-                  
+
                   <List dense>
                     <ListItem disablePadding sx={{ py: 1 }}>
                       <ListItemIcon sx={{ minWidth: 36, justifyContent: 'center' }}>
@@ -484,11 +484,11 @@ const PremiumUpgrade: React.FC = () => {
           </Card>
 
           {/* PayPal Button Section - MOVED & CENTERED */}
-          <Paper elevation={3} sx={{ p: {xs:2, md:4}, mt: 4, mb: 6, borderRadius: '16px', maxWidth: 600, mx: 'auto' }}>
+          <Paper elevation={3} sx={{ p: { xs: 2, md: 4 }, mt: 4, mb: 6, borderRadius: '16px', maxWidth: 600, mx: 'auto' }}>
             <Box sx={{ width: '100%', textAlign: 'center' }}>
-              <Typography 
-                variant="h5" 
-                sx={{ 
+              <Typography
+                variant="h5"
+                sx={{
                   fontWeight: 800,
                   fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                   letterSpacing: '-0.01em',
@@ -499,9 +499,9 @@ const PremiumUpgrade: React.FC = () => {
                 Ready to Go Premium?
               </Typography>
               <Typography variant="h6" gutterBottom sx={{ mb: 3 }}>
-                🔒 Secure Payment with PayPal
+                🔒 Secure One-time Payment with PayPal
               </Typography>
-              
+
               <PayPalButton
                 amount={4.99}
                 currency="NZD"
@@ -509,9 +509,9 @@ const PremiumUpgrade: React.FC = () => {
                 onError={handlePaymentError}
                 onCancel={handlePaymentCancel}
               />
-              
+
               <Typography variant="body1" color="text.secondary" sx={{ textAlign: 'center', mt: 3 }}>
-                ✨ Instant activation • 30-day money-back guarantee
+                ✨ Instant activation • Lifetime access • 30-day money-back guarantee
               </Typography>
             </Box>
           </Paper>
@@ -562,12 +562,12 @@ const PremiumUpgrade: React.FC = () => {
 
         {/* FAQ Section */}
         <Box sx={{ mt: 8, mb: 4 }}>
-          <Typography 
-            variant="h4" 
-            gutterBottom 
-            sx={{ 
-              textAlign: 'center', 
-              mb: 4, 
+          <Typography
+            variant="h4"
+            gutterBottom
+            sx={{
+              textAlign: 'center',
+              mb: 4,
               fontWeight: 800,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
@@ -576,15 +576,15 @@ const PremiumUpgrade: React.FC = () => {
             <HelpIcon sx={{ mr: 2, verticalAlign: 'middle' }} />
             Frequently Asked Questions
           </Typography>
-          
+
           <Box sx={{ maxWidth: 800, mx: 'auto' }}>
             {faqData.map((faq) => (
               <Accordion
                 key={faq.id}
                 expanded={expandedFaq === faq.id}
                 onChange={handleFaqChange(faq.id)}
-                sx={{ 
-                  mb: 2, 
+                sx={{
+                  mb: 2,
                   borderRadius: '12px !important',
                   '&:before': { display: 'none' },
                   boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
@@ -592,7 +592,7 @@ const PremiumUpgrade: React.FC = () => {
               >
                 <AccordionSummary
                   expandIcon={<ExpandMoreIcon />}
-                  sx={{ 
+                  sx={{
                     borderRadius: '12px',
                     '&.Mui-expanded': {
                       borderBottomLeftRadius: 0,
@@ -617,10 +617,10 @@ const PremiumUpgrade: React.FC = () => {
         {/* Security & Trust */}
         <Paper sx={{ p: 4, mt: 6, borderRadius: '16px', textAlign: 'center' }}>
           <SecurityIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
-          <Typography 
-            variant="h5" 
-            gutterBottom 
-            sx={{ 
+          <Typography
+            variant="h5"
+            gutterBottom
+            sx={{
               fontWeight: 800,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
@@ -629,10 +629,10 @@ const PremiumUpgrade: React.FC = () => {
             Secure & Trusted
           </Typography>
           <Typography variant="body1" paragraph sx={{ maxWidth: 600, mx: 'auto' }}>
-            Your privacy and security are our top priorities. We use industry-standard encryption, 
+            Your privacy and security are our top priorities. We use industry-standard encryption,
             secure payment processing through PayPal, and never share your family data.
           </Typography>
-          
+
           <Grid container spacing={2} justifyContent="center" sx={{ mt: 3 }}>
             <Grid item>
               <Chip label="🔒 SSL Encrypted" variant="outlined" />
@@ -653,8 +653,8 @@ const PremiumUpgrade: React.FC = () => {
         <Alert severity="info" sx={{ mt: 4, borderRadius: '12px' }}>
           <Typography variant="body1">
             <strong>Still have questions?</strong> Contact our support team at{' '}
-            <Button 
-              variant="text" 
+            <Button
+              variant="text"
               href="mailto:support@kivity.app"
               sx={{ textDecoration: 'underline', p: 0, minWidth: 'auto' }}
             >

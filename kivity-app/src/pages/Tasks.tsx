@@ -42,12 +42,12 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { 
-  createTask, 
-  getTasks, 
-  updateTask, 
-  deleteTask, 
-  completeTask, 
+import {
+  createTask,
+  getTasks,
+  updateTask,
+  deleteTask,
+  completeTask,
   uncompleteTask,
   subscribeToTasks
 } from '../services/taskService';
@@ -91,7 +91,7 @@ const Tasks: React.FC = () => {
         ]);
         setTasks(tasksData);
         setChildren(childrenData);
-        } catch (error) {
+      } catch (error) {
         console.error('Error loading data:', error);
         setSnackbar({ open: true, message: t('tasks.failedToLoad'), severity: 'error' });
       } finally {
@@ -235,8 +235,21 @@ const Tasks: React.FC = () => {
   return (
     <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          {t('tasks.title')}
+        <Typography
+          variant={isMobile ? "h5" : "h4"}
+          sx={{
+            fontWeight: 800,
+            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+            background: isDarkMode
+              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+              : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text',
+            letterSpacing: '-0.02em',
+          }}
+        >
+          ✅ {t('tasks.title')}
         </Typography>
         <Button
           variant="contained"
@@ -261,8 +274,8 @@ const Tasks: React.FC = () => {
           <Grid item xs={12} sm={6} md={4} key={task.id}>
             <Card
               sx={{
-                border: `2px solid ${task.isCompleted 
-                  ? alpha('#10B981', 0.3) 
+                border: `2px solid ${task.isCompleted
+                  ? alpha('#10B981', 0.3)
                   : isOverdue(task.dueDate || '')
                     ? alpha('#F44336', 0.5)
                     : alpha(priorityColors[task.priority], 0.3)}`,
@@ -429,8 +442,8 @@ const Tasks: React.FC = () => {
               value={currentTask.assignedToType || 'family'}
               onChange={(e) => {
                 const type = e.target.value as 'parent' | 'child' | 'family';
-                setCurrentTask({ 
-                  ...currentTask, 
+                setCurrentTask({
+                  ...currentTask,
                   assignedToType: type,
                   assignedTo: type === 'family' ? '' : currentTask.assignedTo
                 });

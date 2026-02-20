@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Container, Typography, Stack, Link, useTheme, alpha, useMediaQuery } from '@mui/material';
+import { Box, Container, Typography, Stack, Link, useTheme, alpha, useMediaQuery, Divider } from '@mui/material';
 import { useThemeContext } from '../../contexts/ThemeContext';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../Logo';
@@ -14,129 +14,76 @@ const Footer: React.FC = () => {
       component="footer"
       sx={{
         width: '100%',
-        py: { xs: 2, md: 2.5 },
-        px: { xs: 2, md: 0 },
+        py: 4,
+        px: { xs: 2, md: 4 },
         mt: 'auto',
-        borderTop: `1px solid ${alpha(darkMode ? '#FFFFFF' : '#000000', 0.1)}`,
-        backgroundColor: darkMode ? alpha('#000000', 0.2) : alpha('#f5f5f5', 0.5),
+        backgroundColor: darkMode ? '#0f172a' : '#f8fafc',
+        borderTop: `1px solid ${darkMode ? '#1e293b' : '#e2e8f0'}`,
+        color: darkMode ? '#94a3b8' : '#64748b'
       }}
     >
       <Container maxWidth="xl">
         <Stack
           direction={{ xs: 'column', md: 'row' }}
-          spacing={{ xs: 2, md: 4 }}
+          spacing={{ xs: 4, md: 0 }}
           justifyContent="space-between"
-          alignItems={{ xs: 'center', md: 'center' }}
-          sx={{ textAlign: { xs: 'center', md: 'left' } }}
+          alignItems={{ xs: 'center', md: 'flex-start' }}
         >
           {/* Logo and Tagline */}
-          <Box sx={{ 
-            flex: { xs: '0 0 auto', md: '0 0 auto' }, 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 1,
-            justifyContent: { xs: 'center', md: 'flex-start' }
+          <Box sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: { xs: 'center', md: 'flex-start' },
+            gap: 1
           }}>
             <Logo variant="small" showText={true} />
-            <Typography
-              variant="caption"
-              sx={{
-                color: darkMode ? alpha('#FFFFFF', 0.6) : alpha('#000000', 0.6),
-                fontSize: { xs: '0.65rem', sm: '0.7rem' },
-                display: { xs: 'none', sm: 'block' },
-              }}
-            >
-              Making family life easier
+            <Typography variant="body2" sx={{ mt: 1, color: 'inherit', maxWidth: '300px', textAlign: { xs: 'center', md: 'left' } }}>
+              Making family life easier, one app at a time.
             </Typography>
           </Box>
 
           {/* Quick Links */}
           <Stack
             direction="row"
-            spacing={{ xs: 1.5, md: 2 }}
+            spacing={4}
             sx={{
-              flex: { xs: '0 0 auto', md: '0 0 auto' },
               justifyContent: 'center',
               flexWrap: 'wrap',
-              gap: { xs: 1, md: 2 },
+              gap: 2
             }}
           >
-            <Link
-              component={RouterLink}
-              to="/about"
-              sx={{
-                color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
-                textDecoration: 'none',
-                fontSize: { xs: '0.8rem', md: '0.875rem' },
-                '&:hover': {
-                  color: '#06B6D4',
-                },
-              }}
-            >
-              About
-            </Link>
-            <Link
-              component={RouterLink}
-              to="/privacy"
-              sx={{
-                color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
-                textDecoration: 'none',
-                fontSize: { xs: '0.8rem', md: '0.875rem' },
-                '&:hover': {
-                  color: '#06B6D4',
-                },
-              }}
-            >
-              Privacy
-            </Link>
-            <Link
-              component={RouterLink}
-              to="/terms"
-              sx={{
-                color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
-                textDecoration: 'none',
-                fontSize: { xs: '0.8rem', md: '0.875rem' },
-                '&:hover': {
-                  color: '#06B6D4',
-                },
-              }}
-            >
-              Terms
-            </Link>
-            <Link
-              href="mailto:support@kivity.app"
-              sx={{
-                color: darkMode ? alpha('#FFFFFF', 0.7) : alpha('#000000', 0.7),
-                textDecoration: 'none',
-                fontSize: { xs: '0.8rem', md: '0.875rem' },
-                '&:hover': {
-                  color: '#06B6D4',
-                },
-              }}
-            >
-              Support
-            </Link>
-          </Stack>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: { xs: 'center', md: 'flex-start' } }}>
+              <Typography variant="subtitle2" sx={{ color: darkMode ? '#fff' : '#0f172a', fontWeight: 600 }}>
+                Company
+              </Typography>
+              <Link component={RouterLink} to="/about" color="inherit" underline="hover">About</Link>
+              <Link href="mailto:support@kivity.app" color="inherit" underline="hover">Contact</Link>
+            </Box>
 
-          {/* Copyright */}
-          <Box sx={{ 
-            flex: { xs: '0 0 auto', md: '0 0 auto' }, 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 1,
-            justifyContent: { xs: 'center', md: 'flex-end' }
-          }}>
-            <Typography
-              variant="caption"
-              sx={{
-                color: darkMode ? alpha('#FFFFFF', 0.5) : alpha('#000000', 0.5),
-                fontSize: { xs: '0.65rem', md: '0.7rem' },
-                whiteSpace: 'nowrap',
-              }}
-            >
-              © {new Date().getFullYear()} Kivity v 1.10.9
-            </Typography>
-          </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: { xs: 'center', md: 'flex-start' } }}>
+              <Typography variant="subtitle2" sx={{ color: darkMode ? '#fff' : '#0f172a', fontWeight: 600 }}>
+                Legal
+              </Typography>
+              <Link component={RouterLink} to="/privacy" color="inherit" underline="hover">Privacy</Link>
+              <Link component={RouterLink} to="/terms" color="inherit" underline="hover">Terms</Link>
+            </Box>
+          </Stack>
+        </Stack>
+
+        <Divider sx={{ my: 4, borderColor: darkMode ? '#1e293b' : '#e2e8f0' }} />
+
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          justifyContent="space-between"
+          alignItems="center"
+          spacing={2}
+        >
+          <Typography variant="caption" color="inherit">
+            © {new Date().getFullYear()} Kivity. All rights reserved.
+          </Typography>
+          <Typography variant="caption" color="inherit">
+            v1.10.9
+          </Typography>
         </Stack>
       </Container>
     </Box>

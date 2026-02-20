@@ -50,7 +50,7 @@ export const createPaymentRecord = async (paymentData: Omit<PaymentData, 'create
       ...paymentData,
       createdAt: serverTimestamp()
     });
-    
+
     console.log('Payment record created:', docRef.id);
     return docRef.id;
   } catch (error) {
@@ -63,7 +63,7 @@ export const createPaymentRecord = async (paymentData: Omit<PaymentData, 'create
  * Update payment record status
  */
 export const updatePaymentRecord = async (
-  paymentId: string, 
+  paymentId: string,
   updates: Partial<PaymentData>
 ): Promise<void> => {
   try {
@@ -72,7 +72,7 @@ export const updatePaymentRecord = async (
       ...updates,
       ...(updates.status === 'completed' && { completedAt: serverTimestamp() })
     });
-    
+
     console.log('Payment record updated:', paymentId);
   } catch (error) {
     console.error('Error updating payment record:', error);
@@ -95,7 +95,7 @@ export const upgradeToPremium = async (upgradeData: PremiumUpgradeData): Promise
 
     // Create premium upgrade record
     await addDoc(collection(db, 'premiumUpgrades'), upgradeData);
-    
+
     console.log('User upgraded to premium:', upgradeData.userId);
   } catch (error) {
     console.error('Error upgrading user to premium:', error);
@@ -115,7 +115,7 @@ export const createPayPalOrderData = (amount: number, currency: string = 'NZD') 
           currency_code: currency,
           value: amount.toFixed(2)
         },
-        description: 'Kivity Premium Subscription - Unlimited children and co-parent features'
+        description: 'Kivity Premium - Lifetime Access'
       }
     ],
     application_context: {
@@ -152,7 +152,7 @@ export const cancelPremiumSubscription = async (userId: string): Promise<void> =
       premiumCancelledDate: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
-    
+
     console.log('Premium subscription cancelled for user:', userId);
   } catch (error) {
     console.error('Error cancelling premium subscription:', error);
@@ -171,10 +171,10 @@ export const getUserPaymentHistory = async (userId: string): Promise<PaymentData
       orderBy('createdAt', 'desc'),
       limit(50) // Limit to last 50 payments
     );
-    
+
     const querySnapshot = await getDocs(paymentsQuery);
     const payments: PaymentData[] = [];
-    
+
     querySnapshot.forEach((doc) => {
       const data = doc.data();
       payments.push({
@@ -184,7 +184,7 @@ export const getUserPaymentHistory = async (userId: string): Promise<PaymentData
         completedAt: data.completedAt?.toDate() || null,
       } as PaymentData);
     });
-    
+
     console.log('Retrieved payment history for user:', userId, payments.length, 'payments');
     return payments;
   } catch (error) {
@@ -200,20 +200,20 @@ export const getPaymentDetails = async (paymentId: string, userId: string): Prom
   try {
     const paymentRef = doc(db, 'payments', paymentId);
     const paymentDoc = await getDoc(paymentRef);
-    
+
     if (!paymentDoc.exists()) {
       console.log('Payment not found:', paymentId);
       return null;
     }
-    
+
     const data = paymentDoc.data();
-    
+
     // Verify the payment belongs to the user
     if (data.userId !== userId) {
       console.log('Payment does not belong to user:', paymentId, userId);
       return null;
     }
-    
+
     return {
       id: paymentDoc.id,
       ...data,
@@ -237,17 +237,17 @@ export const getPaymentByOrderId = async (orderId: string, userId: string): Prom
       where('userId', '==', userId),
       limit(1)
     );
-    
+
     const querySnapshot = await getDocs(paymentsQuery);
-    
+
     if (querySnapshot.empty) {
       console.log('Payment not found for order ID:', orderId);
       return null;
     }
-    
+
     const doc = querySnapshot.docs[0];
     const data = doc.data();
-    
+
     return {
       id: doc.id,
       ...data,
@@ -265,14 +265,14 @@ export const getPaymentByOrderId = async (orderId: string, userId: string): Prom
  */
 export const generateInvoiceData = (payment: PaymentData): InvoiceData => {
   const invoiceNumber = `KIV-${payment.createdAt.getFullYear()}-${String(payment.createdAt.getMonth() + 1).padStart(2, '0')}-${payment.paypalOrderId?.slice(-6) || 'XXXXXX'}`;
-  
+
   return {
     paymentId: payment.id || '',
     userId: payment.userId,
     email: payment.email,
     amount: payment.amount,
     currency: payment.currency,
-    description: payment.description || 'Kivity Premium Subscription - Unlimited children and co-parent features',
+    description: payment.description || 'Kivity Premium - Lifetime Access',
     paypalOrderId: payment.paypalOrderId,
     paypalPaymentId: payment.paypalPaymentId,
     status: payment.status,
@@ -294,10 +294,10 @@ export const getUserCompletedPayments = async (userId: string): Promise<PaymentD
       orderBy('completedAt', 'desc'),
       limit(20)
     );
-    
+
     const querySnapshot = await getDocs(paymentsQuery);
     const payments: PaymentData[] = [];
-    
+
     querySnapshot.forEach((doc) => {
       const data = doc.data();
       payments.push({
@@ -307,7 +307,7 @@ export const getUserCompletedPayments = async (userId: string): Promise<PaymentD
         completedAt: data.completedAt?.toDate() || null,
       } as PaymentData);
     });
-    
+
     return payments;
   } catch (error) {
     console.error('Error retrieving completed payments:', error);

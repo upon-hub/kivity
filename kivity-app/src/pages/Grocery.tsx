@@ -31,7 +31,9 @@ import {
   ListItemSecondaryAction,
   Divider,
   Tooltip,
-  alpha
+  alpha,
+  Tabs,
+  Tab
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -40,14 +42,15 @@ import {
   ShoppingCart as ShoppingCartIcon,
   CheckCircle as CheckCircleIcon,
   RadioButtonUnchecked as UncheckedIcon,
-  AddShoppingCart as AddShoppingCartIcon
+  AddShoppingCart as AddShoppingCartIcon,
+  RestaurantMenu as RestaurantMenuIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { 
-  createGroceryList, 
-  getGroceryLists, 
-  updateGroceryList, 
+import {
+  createGroceryList,
+  getGroceryLists,
+  updateGroceryList,
   deleteGroceryList,
   addGroceryItem,
   updateGroceryItem,
@@ -57,6 +60,7 @@ import {
   subscribeToGroceryLists
 } from '../services/groceryService';
 import { GroceryList, GroceryItem, CreateGroceryListData, CreateGroceryItemData } from '../types/grocery';
+import MealPlanner from '../components/Meals/MealPlanner'; // Import MealPlanner
 
 // Note: Categories will be translated in the component using t() function
 const GROCERY_CATEGORIES = [
@@ -76,6 +80,9 @@ const Grocery: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
+
+  // Tab State
+  const [tabValue, setTabValue] = useState(0);
 
   const [lists, setLists] = useState<GroceryList[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,7 +108,7 @@ const Grocery: React.FC = () => {
         setLoading(true);
         const listsData = await getGroceryLists(user.uid);
         setLists(listsData);
-        } catch (error) {
+      } catch (error) {
         console.error('Error loading data:', error);
         setSnackbar({ open: true, message: t('grocery.failedToLoad'), severity: 'error' });
       } finally {
@@ -274,168 +281,210 @@ const Grocery: React.FC = () => {
 
   return (
     <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          {t('grocery.title')}
-        </Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => handleOpenListDialog()}
-          sx={{ borderRadius: 2 }}
+
+      {/* Header and Tabs */}
+      <Box sx={{ mb: 3 }}>
+        <Typography
+          variant={isMobile ? "h5" : "h4"}
+          sx={{
+            fontWeight: 800,
+            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+            background: isDarkMode
+              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+              : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text',
+            letterSpacing: '-0.02em',
+            mb: 2
+          }}
         >
-          {t('grocery.newList')}
-        </Button>
+          {tabValue === 0 ? `🛒 ${t('grocery.title')}` : '🍱 Meal Plan'}
+        </Typography>
+
+        <Paper elevation={0} sx={{ borderRadius: 2, overflow: 'hidden', border: `1px solid ${theme.palette.divider}` }}>
+          <Tabs
+            value={tabValue}
+            onChange={(_, v) => setTabValue(v)}
+            variant="fullWidth"
+            indicatorColor="primary"
+            textColor="primary"
+            sx={{ bgcolor: theme.palette.background.paper }}
+          >
+            <Tab icon={<ShoppingCartIcon />} label={t('grocery.title')} iconPosition="start" />
+            <Tab icon={<RestaurantMenuIcon />} label="Meal Plan" iconPosition="start" />
+          </Tabs>
+        </Paper>
       </Box>
 
-      <Grid container spacing={3}>
-        {lists.map((list) => {
-          const itemsByCategory = getItemsByCategory(list.items || []);
-          const purchasedCount = (list.items || []).filter(i => i.isPurchased).length;
-          const totalCount = (list.items || []).length;
 
-          return (
-            <Grid item xs={12} md={6} key={list.id}>
-              <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                <CardContent sx={{ flexGrow: 1 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                    <Box>
-                      <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
-                        {list.name}
-                      </Typography>
-                      {list.description && (
-                        <Typography variant="body2" color="text.secondary">
-                          {list.description}
-                        </Typography>
-                      )}
-                      <Chip
-                        label={`${purchasedCount}/${totalCount} ${t('grocery.items')}`}
-                        size="small"
-                        sx={{ mt: 1 }}
-                      />
-                    </Box>
-                    <Box>
-                      <Tooltip title={t('grocery.editList')}>
-                        <IconButton size="small" onClick={() => handleOpenListDialog(list)}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title={t('grocery.deleteList')}>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleDeleteList(list.id || '')}
-                          sx={{ color: 'error.main' }}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </Box>
+      {tabValue === 0 && (
+        <>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => handleOpenListDialog()}
+              sx={{ borderRadius: 2 }}
+            >
+              {t('grocery.newList')}
+            </Button>
+          </Box>
 
-                  <Divider sx={{ my: 2 }} />
+          <Grid container spacing={3}>
+            {lists.map((list) => {
+              const itemsByCategory = getItemsByCategory(list.items || []);
+              const purchasedCount = (list.items || []).filter(i => i.isPurchased).length;
+              const totalCount = (list.items || []).length;
 
-                  {list.items && list.items.length > 0 ? (
-                    <Box>
-                      {Object.entries(itemsByCategory).map(([category, items]) => (
-                        <Box key={category} sx={{ mb: 2 }}>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, textTransform: 'capitalize' }}>
-                            {GROCERY_CATEGORIES.find(c => c.value === category)?.labelKey ? t(GROCERY_CATEGORIES.find(c => c.value === category)!.labelKey) : category}
+              return (
+                <Grid item xs={12} md={6} key={list.id}>
+                  <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                    <CardContent sx={{ flexGrow: 1 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+                        <Box>
+                          <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
+                            {list.name}
                           </Typography>
-                          <List dense>
-                            {items.map((item) => (
-                              <ListItem
-                                key={item.id}
-                                sx={{
-                                  bgcolor: item.isPurchased ? alpha('#10B981', 0.05) : 'transparent',
-                                  borderRadius: 1,
-                                  mb: 0.5
-                                }}
-                              >
-                                <ListItemIcon>
-                                  <Checkbox
-                                    checked={item.isPurchased}
-                                    onChange={() => handleToggleItemPurchased(item, list.id || '')}
-                                    icon={<UncheckedIcon />}
-                                    checkedIcon={<CheckCircleIcon sx={{ color: '#10B981' }} />}
-                                  />
-                                </ListItemIcon>
-                                <ListItemText
-                                  primary={
-                                    <Typography
-                                      sx={{
-                                        textDecoration: item.isPurchased ? 'line-through' : 'none',
-                                        opacity: item.isPurchased ? 0.6 : 1
-                                      }}
-                                    >
-                                      {item.name}
-                                      {item.quantity && ` (${item.quantity})`}
-                                    </Typography>
-                                  }
-                                  secondary={item.notes}
-                                />
-                                <ListItemSecondaryAction>
-                                  <IconButton
-                                    edge="end"
-                                    size="small"
-                                    onClick={() => handleOpenItemDialog(list, item)}
-                                  >
-                                    <EditIcon fontSize="small" />
-                                  </IconButton>
-                                  <IconButton
-                                    edge="end"
-                                    size="small"
-                                    onClick={() => handleDeleteItem(item.id || '', list.id || '')}
-                                    sx={{ color: 'error.main' }}
-                                  >
-                                    <DeleteIcon fontSize="small" />
-                                  </IconButton>
-                                </ListItemSecondaryAction>
-                              </ListItem>
-                            ))}
-                          </List>
+                          {list.description && (
+                            <Typography variant="body2" color="text.secondary">
+                              {list.description}
+                            </Typography>
+                          )}
+                          <Chip
+                            label={`${purchasedCount}/${totalCount} ${t('grocery.items')}`}
+                            size="small"
+                            sx={{ mt: 1 }}
+                          />
                         </Box>
-                      ))}
-                    </Box>
-                  ) : (
-                    <Box sx={{ textAlign: 'center', py: 4 }}>
-                      <AddShoppingCartIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                        {t('grocery.noItems')}
-                      </Typography>
-                    </Box>
-                  )}
-                </CardContent>
-                <Box sx={{ p: 2, pt: 0 }}>
-                  <Button
-                    fullWidth
-                    variant="outlined"
-                    startIcon={<AddIcon />}
-                    onClick={() => handleOpenItemDialog(list)}
-                  >
-                    {t('grocery.addItem')}
-                  </Button>
-                </Box>
-              </Card>
-            </Grid>
-          );
-        })}
-      </Grid>
+                        <Box>
+                          <Tooltip title={t('grocery.editList')}>
+                            <IconButton size="small" onClick={() => handleOpenListDialog(list)}>
+                              <EditIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title={t('grocery.deleteList')}>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleDeleteList(list.id || '')}
+                              sx={{ color: 'error.main' }}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </Box>
+                      </Box>
 
-      {lists.length === 0 && (
-        <Paper sx={{ p: 4, textAlign: 'center', mt: 4 }}>
-          <ShoppingCartIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-          <Typography variant="h6" color="text.secondary">
-            {t('grocery.noLists')}
-          </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => handleOpenListDialog()}
-            sx={{ mt: 2 }}
-          >
-            {t('grocery.createFirstList')}
-          </Button>
-        </Paper>
+                      <Divider sx={{ my: 2 }} />
+
+                      {list.items && list.items.length > 0 ? (
+                        <Box>
+                          {Object.entries(itemsByCategory).map(([category, items]) => (
+                            <Box key={category} sx={{ mb: 2 }}>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, textTransform: 'capitalize' }}>
+                                {GROCERY_CATEGORIES.find(c => c.value === category)?.labelKey ? t(GROCERY_CATEGORIES.find(c => c.value === category)!.labelKey) : category}
+                              </Typography>
+                              <List dense>
+                                {items.map((item) => (
+                                  <ListItem
+                                    key={item.id}
+                                    sx={{
+                                      bgcolor: item.isPurchased ? alpha('#10B981', 0.05) : 'transparent',
+                                      borderRadius: 1,
+                                      mb: 0.5
+                                    }}
+                                  >
+                                    <ListItemIcon>
+                                      <Checkbox
+                                        checked={item.isPurchased}
+                                        onChange={() => handleToggleItemPurchased(item, list.id || '')}
+                                        icon={<UncheckedIcon />}
+                                        checkedIcon={<CheckCircleIcon sx={{ color: '#10B981' }} />}
+                                      />
+                                    </ListItemIcon>
+                                    <ListItemText
+                                      primary={
+                                        <Typography
+                                          sx={{
+                                            textDecoration: item.isPurchased ? 'line-through' : 'none',
+                                            opacity: item.isPurchased ? 0.6 : 1
+                                          }}
+                                        >
+                                          {item.name}
+                                          {item.quantity && ` (${item.quantity})`}
+                                        </Typography>
+                                      }
+                                      secondary={item.notes}
+                                    />
+                                    <ListItemSecondaryAction>
+                                      <IconButton
+                                        edge="end"
+                                        size="small"
+                                        onClick={() => handleOpenItemDialog(list, item)}
+                                      >
+                                        <EditIcon fontSize="small" />
+                                      </IconButton>
+                                      <IconButton
+                                        edge="end"
+                                        size="small"
+                                        onClick={() => handleDeleteItem(item.id || '', list.id || '')}
+                                        sx={{ color: 'error.main' }}
+                                      >
+                                        <DeleteIcon fontSize="small" />
+                                      </IconButton>
+                                    </ListItemSecondaryAction>
+                                  </ListItem>
+                                ))}
+                              </List>
+                            </Box>
+                          ))}
+                        </Box>
+                      ) : (
+                        <Box sx={{ textAlign: 'center', py: 4 }}>
+                          <AddShoppingCartIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
+                          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                            {t('grocery.noItems')}
+                          </Typography>
+                        </Box>
+                      )}
+                    </CardContent>
+                    <Box sx={{ p: 2, pt: 0 }}>
+                      <Button
+                        fullWidth
+                        variant="outlined"
+                        startIcon={<AddIcon />}
+                        onClick={() => handleOpenItemDialog(list)}
+                      >
+                        {t('grocery.addItem')}
+                      </Button>
+                    </Box>
+                  </Card>
+                </Grid>
+              );
+            })}
+          </Grid>
+
+          {lists.length === 0 && (
+            <Paper sx={{ p: 4, textAlign: 'center', mt: 4 }}>
+              <ShoppingCartIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
+              <Typography variant="h6" color="text.secondary">
+                {t('grocery.noLists')}
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={() => handleOpenListDialog()}
+                sx={{ mt: 2 }}
+              >
+                {t('grocery.createFirstList')}
+              </Button>
+            </Paper>
+          )}
+        </>
+      )}
+
+      {tabValue === 1 && (
+        <MealPlanner />
       )}
 
       {/* List Dialog */}

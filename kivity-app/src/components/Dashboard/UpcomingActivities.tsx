@@ -41,7 +41,7 @@ export const UpcomingActivities: React.FC<UpcomingActivitiesProps> = ({
       elevation={0}
       sx={{
         p: 3,
-        borderRadius: '16px',
+        borderRadius: '24px', // Consistent 24px radius
         background: isDarkMode
           ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
           : 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
@@ -53,8 +53,20 @@ export const UpcomingActivities: React.FC<UpcomingActivitiesProps> = ({
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
-          ⏰ {t('dashboard.upcomingActivities')}
+        <Typography variant="h6" sx={{
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+          background: isDarkMode
+            ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+            : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          backgroundClip: 'text',
+        }}>
+          <span style={{ WebkitTextFillColor: 'initial' }}>⏰</span> {t('dashboard.upcomingActivities')}
         </Typography>
         <Button
           component={Link}

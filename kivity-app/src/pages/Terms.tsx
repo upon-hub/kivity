@@ -10,10 +10,10 @@ const Terms = () => {
   const isDarkMode = theme.palette.mode === 'dark';
 
   return (
-    <Box 
-      sx={{ 
-        p: isMobile ? 1 : 2, 
-        backgroundColor: isDarkMode ? '#121212' : '#f5f5f5', 
+    <Box
+      sx={{
+        p: isMobile ? 1 : 2,
+        backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
         minHeight: '100vh',
         color: isDarkMode ? '#EAEAEA' : '#333333'
       }}
@@ -23,21 +23,21 @@ const Terms = () => {
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
           <Logo variant="large" color={isDarkMode ? "#fff" : "#06B6D4"} />
         </Box>
-        
-        <Breadcrumbs 
-          sx={{ 
+
+        <Breadcrumbs
+          sx={{
             mb: 3,
             '& .MuiBreadcrumbs-separator': {
               color: isDarkMode ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)'
             }
           }}
         >
-          <Link 
-            component={RouterLink} 
-            to="/" 
+          <Link
+            component={RouterLink}
+            to="/"
             color="inherit"
-            sx={{ 
-              display: 'flex', 
+            sx={{
+              display: 'flex',
               alignItems: 'center',
               color: isDarkMode ? '#06B6D4' : '#06B6D4',
               '&:hover': {
@@ -51,16 +51,16 @@ const Terms = () => {
           <Typography color={isDarkMode ? '#EAEAEA' : '#333333'}>Terms of Service</Typography>
         </Breadcrumbs>
 
-        <Paper 
-          elevation={0} 
-          sx={{ 
-            p: { xs: 2, md: 4 }, 
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 2, md: 4 },
             borderRadius: '16px',
-            background: isDarkMode 
+            background: isDarkMode
               ? 'linear-gradient(135deg, rgba(244, 114, 182, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%)'
               : 'linear-gradient(135deg, rgba(244, 114, 182, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%)',
             backdropFilter: 'blur(10px)',
-            border: isDarkMode 
+            border: isDarkMode
               ? '1px solid rgba(244, 114, 182, 0.3)'
               : '1px solid rgba(244, 114, 182, 0.1)',
             boxShadow: isDarkMode
@@ -70,17 +70,17 @@ const Terms = () => {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-            <TermsIcon 
-              sx={{ 
-                fontSize: '2.5rem', 
+            <TermsIcon
+              sx={{
+                fontSize: '2.5rem',
                 color: isDarkMode ? '#F472B6' : '#F472B6'
-              }} 
+              }}
             />
-            <Typography 
-              variant="h4" 
-              component="h1" 
+            <Typography
+              variant="h4"
+              component="h1"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#FFFFFF' : '#333333'
@@ -89,11 +89,11 @@ const Terms = () => {
               Terms of Service
             </Typography>
           </Box>
-          <Typography 
-            variant="subtitle1" 
-            color="text.secondary" 
+          <Typography
+            variant="subtitle1"
+            color="text.secondary"
             gutterBottom
-            sx={{ 
+            sx={{
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
               color: isDarkMode ? '#9CA3AF' : '#666666',
               mb: 3
@@ -101,17 +101,17 @@ const Terms = () => {
           >
             Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
           </Typography>
-          
-          <Divider sx={{ 
-            my: 3, 
-            borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' 
+
+          <Divider sx={{
+            my: 3,
+            borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
           }} />
-          
+
           <Box>
-            <Typography 
-              variant="h6" 
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#F472B6' : '#F472B6',
@@ -121,9 +121,9 @@ const Terms = () => {
             >
               1. Acceptance of Terms
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -131,11 +131,11 @@ const Terms = () => {
             >
               By accessing or using the Kivity application ("the App"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the App.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#A855F7' : '#A855F7',
@@ -145,9 +145,9 @@ const Terms = () => {
             >
               2. Description of Service
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -155,11 +155,11 @@ const Terms = () => {
             >
               Kivity is an after-school activity scheduler that helps parents manage their children's activities. The service includes features for scheduling, tracking, and managing after-school activities, with both free and premium tiers available.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#F472B6' : '#F472B6',
@@ -169,9 +169,9 @@ const Terms = () => {
             >
               3. User Accounts
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -179,11 +179,11 @@ const Terms = () => {
             >
               To use certain features of the App, you must register for an account. You agree to provide accurate and complete information when creating your account and to update this information to keep it current. You are responsible for maintaining the security of your account and password. Kivity cannot and will not be liable for any loss or damage resulting from your failure to comply with this security obligation.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#A855F7' : '#A855F7',
@@ -193,9 +193,9 @@ const Terms = () => {
             >
               4. User Content
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -203,11 +203,11 @@ const Terms = () => {
             >
               Users may submit content to the App, including but not limited to activity information, child profiles, and scheduling data. You retain all rights to your content, but grant Kivity a license to use, copy, and display such content as necessary to provide the service.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#F472B6' : '#F472B6',
@@ -217,19 +217,19 @@ const Terms = () => {
             >
               5. Privacy
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
               }}
             >
               Your use of the App is also governed by our Privacy Policy, which can be found{' '}
-              <Link 
-                component={RouterLink} 
+              <Link
+                component={RouterLink}
                 to="/privacy"
-                sx={{ 
+                sx={{
                   color: isDarkMode ? '#06B6D4' : '#06B6D4',
                   textDecoration: 'none',
                   '&:hover': {
@@ -241,11 +241,11 @@ const Terms = () => {
               </Link>
               . By using the App, you consent to the collection and use of information as detailed in the Privacy Policy.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#A855F7' : '#A855F7',
@@ -253,23 +253,23 @@ const Terms = () => {
                 mb: 2
               }}
             >
-              6. Subscription Service and Billing
+              6. Premium Service and Billing
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
               }}
             >
-              Kivity offers both free and premium subscription services. By subscribing to our premium services, you agree to pay the fees as they become due. Subscriptions will automatically renew unless canceled before the renewal date. Refunds are available according to our refund policy.
+              Kivity offers both free and premium services. The premium service is available for a one-time fee. By purchasing the premium service, you agree to pay the specified one-time fee. This is a lifetime access payment and not a recurring subscription. Refunds are available according to our refund policy within 30 days of purchase.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#F472B6' : '#F472B6',
@@ -279,9 +279,9 @@ const Terms = () => {
             >
               7. Restrictions
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -289,11 +289,11 @@ const Terms = () => {
             >
               You agree not to:
             </Typography>
-            <Typography 
-              component="ul" 
-              sx={{ 
+            <Typography
+              component="ul"
+              sx={{
                 pl: 4,
-                '& li': { 
+                '& li': {
                   marginBottom: 1,
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                   color: isDarkMode ? '#EAEAEA' : '#333333',
@@ -307,11 +307,11 @@ const Terms = () => {
               <li>Use the App to transmit harmful code or interfere with its functionality</li>
               <li>Engage in any activity that interferes with other users' enjoyment of the App</li>
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#A855F7' : '#A855F7',
@@ -321,9 +321,9 @@ const Terms = () => {
             >
               8. Termination
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -331,11 +331,11 @@ const Terms = () => {
             >
               Kivity reserves the right to terminate or suspend access to the App at any time, without prior notice, for conduct that we believe violates these Terms or is harmful to other users, us, or third parties, or for any other reason.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#F472B6' : '#F472B6',
@@ -345,9 +345,9 @@ const Terms = () => {
             >
               9. Disclaimer of Warranties
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -355,11 +355,11 @@ const Terms = () => {
             >
               The App is provided "as is" and "as available" without warranties of any kind, either express or implied. Kivity does not warrant that the App will be uninterrupted or error-free.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#A855F7' : '#A855F7',
@@ -369,9 +369,9 @@ const Terms = () => {
             >
               10. Limitation of Liability
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -379,11 +379,11 @@ const Terms = () => {
             >
               In no event shall Kivity be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use or inability to use the App.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#F472B6' : '#F472B6',
@@ -393,9 +393,9 @@ const Terms = () => {
             >
               11. Changes to Terms
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -403,11 +403,11 @@ const Terms = () => {
             >
               Kivity reserves the right to modify these Terms at any time. We will provide notice of significant changes through the App or by email. Your continued use of the App after such modifications constitutes your acceptance of the revised Terms.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#A855F7' : '#A855F7',
@@ -417,9 +417,9 @@ const Terms = () => {
             >
               12. Governing Law
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -427,11 +427,11 @@ const Terms = () => {
             >
               These Terms shall be governed by and construed in accordance with the laws of the jurisdiction in which Kivity operates, without regard to its conflict of law provisions.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
+
+            <Typography
+              variant="h6"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
                 color: isDarkMode ? '#F472B6' : '#F472B6',
@@ -441,9 +441,9 @@ const Terms = () => {
             >
               13. Contact Information
             </Typography>
-            <Typography 
+            <Typography
               paragraph
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 lineHeight: 1.6
@@ -452,18 +452,18 @@ const Terms = () => {
               If you have any questions about these Terms, please contact us at support@kivity.app.
             </Typography>
           </Box>
-          
-          <Divider sx={{ 
-            my: 3, 
-            borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' 
+
+          <Divider sx={{
+            my: 3,
+            borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
           }} />
-          
+
           <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
-            <Button 
-              component={RouterLink} 
+            <Button
+              component={RouterLink}
               to="/"
               startIcon={<ArrowBackIcon />}
-              sx={{ 
+              sx={{
                 borderRadius: '12px',
                 textTransform: 'none',
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -477,11 +477,11 @@ const Terms = () => {
             >
               Back to Home
             </Button>
-            <Button 
-              component={RouterLink} 
+            <Button
+              component={RouterLink}
               to="/privacy"
               variant="contained"
-              sx={{ 
+              sx={{
                 borderRadius: '12px',
                 background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
                 textTransform: 'none',

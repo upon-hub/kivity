@@ -7,7 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [2.0.0] - 2026-01-21
+### Added
+- **Self-Hosted Architecture**: Fully independent Node.js + PostgreSQL backend architecture.
+- **Admin Portal**: Dedicated system administration dashboard (`/admin`).
+- **User Management**: Creating, editing, and managing user roles (`USER`, `ADMIN`).
+- **System Settings**: Dynamic configuration for SMTP and Payment gateways via UI.
+- **Database Tools**: One-click database backup (`pg_dump`) directly from the Admin console.
+- **Payment History**: New module for tracking simplified payment logs.
+- **Mobile Polish**:
+  - **Offline Mode**: Native-like offline handling with status indicators.
+  - **Navigation**: Android hardware back button support.
+  - **UI/UX**: Keyboard-aware layouts hiding bottom navigation to prevent overlap.
+  - **Safe Area**: Optimized for notched devices (iPhone X+).
+- **PDF Modernization**:
+  - Added support for **Landscape (16:9)** and **Portrait (A4)** orientations.
+  - Introduced new **Grid Layout** (timetable style) option.
+  - Improved export dialog with customization controls.
+
+### Changed
+- **Migration**: Moved from Firebase (Firestore/Functions) to Relational Database (PostgreSQL).
+- **Authentication**: Replaced Firebase Auth with self-hosted JWT authentication.
+- **API**: Frontend now communicates via REST API using Axios.
+
+### Removed
+- Firebase Cloud Functions and Firestore dependencies.
 
 ---
 

@@ -89,19 +89,19 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
   const steps = [
     {
-      label: 'Add Your Child',
+      label: 'Stop the Chaos',
       icon: <ChildIcon />,
-      description: 'Create your first child profile',
+      description: 'Build your family roster',
     },
     {
-      label: 'Schedule Activity',
+      label: 'Build the System',
       icon: <EventIcon />,
-      description: 'Add your first activity',
+      description: 'Organize your first activity',
     },
     {
-      label: 'You\'re Ready!',
+      label: 'Claim Your Peace',
       icon: <CelebrationIcon />,
-      description: 'Start managing your family schedule',
+      description: 'Unlock family harmony',
     },
   ];
 
@@ -132,6 +132,10 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         age: childData.age ? parseInt(childData.age) : undefined,
         gender: childData.gender,
         colorCode: childData.colorCode,
+        color: childData.colorCode,
+        parentId: user.uid,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
         interests: [],
       };
 
@@ -146,12 +150,14 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   };
 
   const handleSaveActivity = async () => {
-    if (!user || !createdChild || !activityData.title.trim()) return;
+    if (!user || !createdChild || !activityData.title.trim() || !createdChild.id) return;
 
     setLoading(true);
     try {
       const newActivity = {
         title: activityData.title.trim(),
+        description: '',
+        parentId: user.uid,
         date: activityData.date,
         startTime: activityData.startTime,
         endTime: activityData.endTime,
@@ -159,9 +165,10 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         childId: createdChild.id,
         children: [createdChild.id],
         isRecurring: false,
-        status: 'confirmed' as const,
-        colorCode: createdChild.colorCode,
-        description: '',
+        recurrence: null,
+        isCompleted: false,
+        status: 'pending' as const, // 'confirmed' is not a valid ActivityStatus
+        color: createdChild.colorCode,
         notes: '',
       };
 
@@ -194,10 +201,11 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           <Fade in timeout={500}>
             <Box>
               <Typography variant="h5" sx={{ mb: 1, fontWeight: 700, textAlign: 'center' }}>
-                Let's add your first child
+                End the Scheduling Chaos
               </Typography>
               <Typography color="text.secondary" sx={{ mb: 4, textAlign: 'center' }}>
-                Create a profile to start organizing their activities
+                The first step to peace of mind is knowing who needs to be where. <br />
+                <strong>Let's add your first child to the system.</strong>
               </Typography>
 
               <Stack spacing={3}>
@@ -240,7 +248,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
                 <Box>
                   <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
-                    Choose a Color
+                    Color Code (Visual Organization)
                   </Typography>
                   <Stack direction="row" spacing={1} flexWrap="wrap">
                     {childColors.map((color) => (
@@ -279,10 +287,11 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           <Fade in timeout={500}>
             <Box>
               <Typography variant="h5" sx={{ mb: 1, fontWeight: 700, textAlign: 'center' }}>
-                Schedule your first activity
+                Build Your Family System
               </Typography>
               <Typography color="text.secondary" sx={{ mb: 4, textAlign: 'center' }}>
-                Add an upcoming activity for {createdChild?.name}
+                Chaos happens when plans are in your head. <br />
+                <strong>Put them in Kivity and never miss a beat again.</strong>
               </Typography>
 
               <Stack spacing={3}>
@@ -393,12 +402,12 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               </Box>
 
               <Typography variant="h4" sx={{ mb: 2, fontWeight: 700 }}>
-                You're All Set!
+                Peace of Mind: Achieved
               </Typography>
 
               <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-                You've successfully created your first child profile and scheduled your first
-                activity. Your family schedule is now organized!
+                You've taken the first step towards a calmer, organized family life.
+                No more missed appointments or double bookings.
               </Typography>
 
               <Paper
@@ -406,40 +415,45 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 sx={{
                   p: 3,
                   borderRadius: 2,
-                  bgcolor: alpha('#06B6D4', 0.05),
-                  border: `1px solid ${alpha('#06B6D4', 0.2)}`,
+                  bgcolor: alpha('#8B5CF6', 0.05),
+                  border: `1px solid ${alpha('#8B5CF6', 0.2)}`,
                   mb: 3,
                 }}
               >
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-                  What's Next?
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, color: '#6D28D9' }}>
+                  Want Total Family Harmony?
+                </Typography>
+                <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
+                  Unlock the full <strong>Kivity Premium</strong> experience to solve co-parenting conflicts for good.
                 </Typography>
                 <Stack spacing={1} alignItems="flex-start">
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
-                    <Typography variant="body2">
-                      Add more children to your family
+                    <CheckIcon sx={{ color: '#8B5CF6', fontSize: 20 }} />
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      Instantly Sync with Co-Parents
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
-                    <Typography variant="body2">
-                      Schedule recurring activities
+                    <CheckIcon sx={{ color: '#8B5CF6', fontSize: 20 }} />
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      Automatic Conflict Detection
                     </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
-                    <Typography variant="body2">
-                      Invite co-parents to collaborate
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <CheckIcon sx={{ color: '#10B981', fontSize: 20 }} />
-                    <Typography variant="body2">
-                      Export your schedule to PDF
+                    <CheckIcon sx={{ color: '#8B5CF6', fontSize: 20 }} />
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      Unlimited Child Profiles
                     </Typography>
                   </Box>
                 </Stack>
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  sx={{ mt: 2, borderColor: '#8B5CF6', color: '#8B5CF6' }}
+                  onClick={onComplete} // In reality, this might route to upgrade page
+                >
+                  View Premium Plans
+                </Button>
               </Paper>
             </Box>
           </Fade>
@@ -495,10 +509,10 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         </IconButton>
 
         <Typography variant="h6" sx={{ fontWeight: 600, textAlign: 'center' }}>
-          Welcome to Kivity!
+          Welcome to Kivity
         </Typography>
         <Typography variant="body2" sx={{ textAlign: 'center', opacity: 0.9 }}>
-          Let's get you set up in under 2 minutes
+          Your Family Operating System
         </Typography>
       </Box>
 
@@ -594,8 +608,8 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             {loading
               ? 'Saving...'
               : activeStep === 2
-              ? 'Go to Dashboard'
-              : 'Continue'}
+                ? 'Go to Dashboard'
+                : 'Continue'}
           </Button>
         </Stack>
       </Box>

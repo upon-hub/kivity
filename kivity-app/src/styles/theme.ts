@@ -1,25 +1,29 @@
 export const theme = {
   colors: {
-    primary: '#4285F4',
-    secondary: '#34A853',
-    warning: '#FBBC05',
-    danger: '#EA4335',
-    light: '#FFFFFF',
-    lightGray: '#F5F5F5',
-    gray: '#DDDDDD',
-    darkGray: '#666666',
-    dark: '#333333'
+    primary: '#1E3A8A', // Deep Blue from design
+    secondary: '#3B82F6', // Lighter blue for accents
+    warning: '#F59E0B',
+    danger: '#EF4444',
+    light: '#F3F4F6', // Soft gray/white background
+    lightGray: '#E5E7EB',
+    gray: '#9CA3AF',
+    darkGray: '#4B5563',
+    dark: '#111827',
+    // New palette additions
+    accent: '#FCD34D', // Gold/Yellow for savings
+    success: '#10B981',
+    surface: '#FFFFFF'
   },
   shadows: {
-    small: '0 2px 4px rgba(0,0,0,0.1)',
-    medium: '0 2px 8px rgba(0,0,0,0.1)',
-    large: '0 4px 12px rgba(0,0,0,0.15)',
-    hover: '0 4px 12px rgba(0,0,0,0.15)'
+    small: '0 2px 4px rgba(0,0,0,0.05)',
+    medium: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+    large: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+    hover: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
   },
   borderRadius: {
-    small: '4px',
-    medium: '8px',
-    large: '12px',
+    small: '8px',
+    medium: '16px', // Increased for soft UI
+    large: '24px',  // Large cards
     circle: '50%'
   },
   spacing: {

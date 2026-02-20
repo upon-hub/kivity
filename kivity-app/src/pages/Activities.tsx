@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { 
-  Box, 
-  Typography, 
-  Button, 
-  Paper, 
-  TextField, 
-  Grid, 
-  Card, 
-  CardContent, 
-  CardActions, 
-  Dialog, 
-  DialogTitle, 
-  DialogContent, 
+import {
+  Box,
+  Typography,
+  Button,
+  Paper,
+  TextField,
+  Grid,
+  Card,
+  CardContent,
+  CardActions,
+  Dialog,
+  DialogTitle,
+  DialogContent,
   DialogActions,
   IconButton,
   Divider,
@@ -76,15 +76,15 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
-import { 
-  createActivity, 
-  getActivities, 
-  updateActivity, 
-  deleteActivity, 
+import {
+  createActivity,
+  getActivities,
+  updateActivity,
+  deleteActivity,
   getAllAccessibleActivities,
   getActivitiesByChild
 } from '../services/activityService';
-import { 
+import {
   createSmartReminders,
   scheduleActivityReminder
 } from '../services/notificationService';
@@ -269,7 +269,7 @@ const emptyActivity: CreateActivityData = {
 const getActivityEmoji = (title: string): string => {
   // Convert title to lowercase for case-insensitive matching
   const lowerTitle = title.toLowerCase();
-  
+
   // Map common activities to emojis
   if (lowerTitle.includes('soccer') || lowerTitle.includes('football')) return '⚽';
   if (lowerTitle.includes('basketball')) return '🏀';
@@ -286,7 +286,7 @@ const getActivityEmoji = (title: string): string => {
   if (lowerTitle.includes('code') || lowerTitle.includes('program')) return '💻';
   if (lowerTitle.includes('doctor') || lowerTitle.includes('dentist') || lowerTitle.includes('appointment')) return '🩺';
   if (lowerTitle.includes('birthday') || lowerTitle.includes('party')) return '🎉';
-  
+
   // Default emoji for other activities
   return '📅';
 };
@@ -328,10 +328,10 @@ const Activities: React.FC = () => {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   });
-  const [snackbar, setSnackbar] = useState({ 
-    open: false, 
-    message: '', 
-    severity: 'success' as 'success' | 'error' | 'warning' | 'info' 
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success' as 'success' | 'error' | 'warning' | 'info'
   });
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
@@ -378,11 +378,11 @@ const Activities: React.FC = () => {
         getAllAccessibleActivities(user.uid),
         getAllAccessibleChildProfiles(user.uid)
       ]);
-      
+
       // Ensure fetchedActivities is always an array before sorting
       const safeActivities = Array.isArray(fetchedActivities) ? fetchedActivities : [];
       const safeChildren = Array.isArray(fetchedChildren) ? fetchedChildren : [];
-      
+
       setActivities(safeActivities.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || (b.startTime || '').localeCompare(a.startTime || '')));
       setChildren(safeChildren);
 
@@ -448,12 +448,12 @@ const Activities: React.FC = () => {
 
   const handleAddDialogOpen = () => {
     console.log('Activities: Opening add dialog, available children:', children.length);
-    
+
     // Create a starting activity with the first child selected if available
-    const defaultChildId = children.length > 0 && children[0].id 
-      ? children[0].id 
+    const defaultChildId = children.length > 0 && children[0].id
+      ? children[0].id
       : '';  // Provide empty string as fallback
-    
+
     const initialActivity: ActivityState = {
       id: '',
       title: '',
@@ -474,7 +474,7 @@ const Activities: React.FC = () => {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
-    
+
     console.log('Activities: Setting current activity with defaultChildId:', defaultChildId);
     setCurrentActivity(initialActivity);
     setOpenAddDialog(true);
@@ -482,14 +482,14 @@ const Activities: React.FC = () => {
 
   const handleEditDialogOpen = (activity: Activity) => {
     console.log('Opening edit dialog with original activity:', activity);
-    
+
     const mappedActivity: ActivityState = {
       ...activity,
       recurring: activity.isRecurring || false,
       recurrencePattern: activity.recurrence?.pattern || 'weekly',
       recurrenceDays: activity.recurrence?.days || []
     };
-    
+
     console.log('Mapped activity for edit:', mappedActivity);
     setCurrentActivity(mappedActivity);
     setOpenEditDialog(true);
@@ -668,7 +668,7 @@ const Activities: React.FC = () => {
     try {
       console.log('Activities: Adding new activity. Current state before processing:', JSON.stringify(currentActivity, null, 2)); // Log initial currentActivity
       setLoading(true);
-      
+
       // #### START DEBUG LOGGING for childId and children assignment ####
       console.log(`[handleAddActivity DEBUG] currentActivity.childId before assignment: ${currentActivity.childId}`);
       console.log(`[handleAddActivity DEBUG] currentActivity.children before assignment: ${JSON.stringify(currentActivity.children)}`);
@@ -676,7 +676,7 @@ const Activities: React.FC = () => {
 
       const activityChildren = Array.isArray(currentActivity.children) ? currentActivity.children : [];
       const derivedChildId = activityChildren.length > 0 ? activityChildren[0] : '';
-      
+
       // #### START DEBUG LOGGING for childId and children assignment ####
       console.log(`[handleAddActivity DEBUG] Assigned derivedChildId variable: ${derivedChildId}`);
       // #### END DEBUG LOGGING for childId and children assignment ####
@@ -684,16 +684,16 @@ const Activities: React.FC = () => {
       // Ensure proper date format
       const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
       console.log('Formatted date:', formattedDate);
-      
+
       // Create a properly formatted recurrence object if activity is recurring
       let recurrenceData = null;
       if (currentActivity.isRecurring) {
         // Log the current end date for debugging
         console.log('Current end date before creating recurrence object:', currentActivity.recurrence?.endDate);
-        
+
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
-          days: Array.isArray(currentActivity.recurrence?.days) 
+          days: Array.isArray(currentActivity.recurrence?.days)
             ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
           interval: 1,
@@ -701,7 +701,7 @@ const Activities: React.FC = () => {
         };
         console.log('Recurrence data with endDate:', JSON.stringify(recurrenceData));
       }
-      
+
       const activityData: CreateActivityData = {
         title: currentActivity.title || '',
         description: '',  // Add missing required field
@@ -721,41 +721,41 @@ const Activities: React.FC = () => {
       };
 
       console.log('Activities: Submitting activity data:', JSON.stringify(activityData));
-      
+
       handleDialogClose();
-      
+
       const addedActivity = await createActivity(activityData, user.uid);
       console.log('Activities: Activity added successfully with ID:', addedActivity.id);
-      
+
       // Create smart reminders and schedule browser notifications
       try {
         // Find the child name for the activity
-        const childName = activityChildren.length > 0 
+        const childName = activityChildren.length > 0
           ? children.find(child => child.id === activityChildren[0])?.name || 'Unknown Child'
           : 'Unknown Child';
-        
+
         // Create smart reminders in the database
         await createSmartReminders(user.uid, addedActivity, childName);
-        
+
         // Schedule browser notification for upcoming activities
         scheduleActivityReminder(addedActivity, childName);
-        
+
         console.log('Smart reminders and notifications created for activity:', addedActivity.title);
       } catch (notificationError) {
         console.error('Error creating notifications for activity:', notificationError);
         // Don't fail the activity creation if notifications fail
       }
-      
+
       const updatedActivities = await getAllAccessibleActivities(user.uid);
       setActivities(updatedActivities || []);
-      
+
       setSnackbar({ open: true, message: t('activities.activityAdded'), severity: 'success' });
     } catch (error) {
       console.error('Activities: Error adding activity:', error);
-      setSnackbar({ 
-        open: true, 
-        message: `Failed to add activity: ${error instanceof Error ? error.message : 'Unknown error'}`, 
-        severity: 'error' 
+      setSnackbar({
+        open: true,
+        message: `Failed to add activity: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        severity: 'error'
       });
     } finally {
       setLoading(false);
@@ -771,20 +771,20 @@ const Activities: React.FC = () => {
     try {
       setLoading(true);
       console.log('Updating activity with original data:', JSON.stringify(currentActivity));
-      
+
       // Ensure proper date format
       const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
       console.log('Formatted date:', formattedDate);
-      
+
       // Create a properly formatted recurrence object if activity is recurring
       let recurrenceData = null;
       if (currentActivity.isRecurring) {
         // Log the current end date for debugging
         console.log('Current end date before updating recurrence object:', currentActivity.recurrence?.endDate);
-        
+
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
-          days: Array.isArray(currentActivity.recurrence?.days) 
+          days: Array.isArray(currentActivity.recurrence?.days)
             ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
           interval: 1,
@@ -792,7 +792,7 @@ const Activities: React.FC = () => {
         };
         console.log('Recurrence data with endDate:', JSON.stringify(recurrenceData));
       }
-      
+
       const activityChildrenUpdated = Array.isArray(currentActivity.children) ? currentActivity.children : [];
       const derivedChildIdUpdated = activityChildrenUpdated.length > 0 ? activityChildrenUpdated[0] : '';
 
@@ -811,39 +811,39 @@ const Activities: React.FC = () => {
       };
 
       console.log('Updating activity with data:', JSON.stringify(activityData));
-      
+
       handleDialogClose();
-      
+
       const updatedActivity = await updateActivity(currentActivity.id, activityData);
-      
+
       // Create smart reminders for updated activity
       try {
-        const childName = activityChildrenUpdated.length > 0 
+        const childName = activityChildrenUpdated.length > 0
           ? children.find(child => child.id === activityChildrenUpdated[0])?.name || 'Unknown Child'
           : 'Unknown Child';
-        
+
         // Create smart reminders in the database
         await createSmartReminders(user.uid, { ...currentActivity, ...activityData }, childName);
-        
+
         // Schedule browser notification for upcoming activities
         scheduleActivityReminder({ ...currentActivity, ...activityData }, childName);
-        
+
         console.log('Smart reminders updated for activity:', currentActivity.title);
       } catch (notificationError) {
         console.error('Error updating notifications for activity:', notificationError);
         // Don't fail the activity update if notifications fail
       }
-      
+
       const updatedActivities = await getAllAccessibleActivities(user.uid);
       setActivities(updatedActivities || []);
-      
+
       setSnackbar({ open: true, message: t('activities.activityUpdated'), severity: 'success' });
     } catch (error) {
       console.error('Error updating activity:', error);
-      setSnackbar({ 
-        open: true, 
-        message: `Failed to update activity: ${error instanceof Error ? error.message : 'Unknown error'}`, 
-        severity: 'error' 
+      setSnackbar({
+        open: true,
+        message: `Failed to update activity: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        severity: 'error'
       });
     } finally {
       setLoading(false);
@@ -1049,17 +1049,17 @@ const Activities: React.FC = () => {
 
     try {
       setLoading(true);
-      
+
       // Find all orphaned activities
-      const orphanedActivities = activities.filter(activity => 
+      const orphanedActivities = activities.filter(activity =>
         !activity.childId && (!activity.children || activity.children.length === 0)
       );
 
       if (orphanedActivities.length === 0) {
-        setSnackbar({ 
-          open: true, 
-          message: 'No orphaned activities found.', 
-          severity: 'info' 
+        setSnackbar({
+          open: true,
+          message: 'No orphaned activities found.',
+          severity: 'info'
         });
         return;
       }
@@ -1072,21 +1072,21 @@ const Activities: React.FC = () => {
       }
 
       // Update local state
-      setActivities(prev => prev.filter(activity => 
+      setActivities(prev => prev.filter(activity =>
         activity.childId || (activity.children && activity.children.length > 0)
       ));
 
-      setSnackbar({ 
-        open: true, 
-        message: `Successfully cleaned up ${orphanedActivities.length} orphaned ${orphanedActivities.length === 1 ? 'activity' : 'activities'}.`, 
-        severity: 'success' 
+      setSnackbar({
+        open: true,
+        message: `Successfully cleaned up ${orphanedActivities.length} orphaned ${orphanedActivities.length === 1 ? 'activity' : 'activities'}.`,
+        severity: 'success'
       });
     } catch (error) {
       console.error('Error cleaning up orphaned activities:', error);
-      setSnackbar({ 
-        open: true, 
-        message: 'Error cleaning up orphaned activities. Please try again.', 
-        severity: 'error' 
+      setSnackbar({
+        open: true,
+        message: 'Error cleaning up orphaned activities. Please try again.',
+        severity: 'error'
       });
     } finally {
       setLoading(false);
@@ -1096,14 +1096,14 @@ const Activities: React.FC = () => {
   // Format recurrence for display
   const formatRecurrence = (activity: Activity) => {
     if (!activity.isRecurring || !activity.recurrence) return '';
-    
+
     const { pattern, days } = activity.recurrence;
     if (!pattern) return '';
-    
+
     if (pattern === 'daily') return 'Daily';
     if (pattern === 'weekly' && Array.isArray(days)) {
       const validDays = days.filter(day => typeof day === 'string' && day !== 'recurrenceDays');
-      return validDays.length > 0 ? 
+      return validDays.length > 0 ?
         `Weekly (${validDays.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})` :
         'Weekly';
     }
@@ -1113,7 +1113,7 @@ const Activities: React.FC = () => {
   // Get the list of children for an activity
   const getActivityChildren = (activity: Activity) => {
     if (!activity) return [];
-    
+
     // Check if activity.children exists and is an array
     if (!activity.children || !Array.isArray(activity.children) || activity.children.length === 0) {
       // Fallback to using childId if children array is not available
@@ -1123,14 +1123,14 @@ const Activities: React.FC = () => {
       }
       return [];
     }
-    
+
     if (!children || !Array.isArray(children) || children.length === 0) return [];
-    
+
     // Filter children based on the activity.children array
-    const matchedChildren = children.filter(child => 
+    const matchedChildren = children.filter(child =>
       child.id && activity.children && activity.children.includes(child.id)
     );
-    
+
     // If no matches were found but we have child IDs, something is wrong
     // Instead of returning empty array, return placeholder objects for unknown children
     if (matchedChildren.length === 0 && activity.children.length > 0) {
@@ -1146,7 +1146,7 @@ const Activities: React.FC = () => {
         updatedAt: ''
       }));
     }
-    
+
     return matchedChildren;
   };
 
@@ -1218,7 +1218,7 @@ const Activities: React.FC = () => {
   // Count activities without children assigned
   const orphanedActivitiesCount = useMemo(() => {
     const safeActivities = Array.isArray(activities) ? activities : [];
-    return safeActivities.filter(activity => 
+    return safeActivities.filter(activity =>
       !activity.childId && (!activity.children || activity.children.length === 0)
     ).length;
   }, [activities]);
@@ -1231,7 +1231,7 @@ const Activities: React.FC = () => {
       const newDays = currentDays.includes(dayToToggle)
         ? currentDays.filter(day => day !== dayToToggle)
         : [...currentDays, dayToToggle];
-      
+
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
         recurrence: {
@@ -1258,7 +1258,7 @@ const Activities: React.FC = () => {
     if (!activity.children || !Array.isArray(activity.children)) {
       return [];
     }
-    return children.filter(child => 
+    return children.filter(child =>
       child.id && activity.children && activity.children.includes(child.id)
     );
   };
@@ -1266,23 +1266,23 @@ const Activities: React.FC = () => {
   // Calculate upcoming and completed activities
   const activityStats = useMemo(() => {
     const safeActivities = Array.isArray(activities) ? activities : [];
-    const upcoming = safeActivities.filter(activity => 
+    const upcoming = safeActivities.filter(activity =>
       new Date(activity.date) >= new Date() && activity.status !== 'completed'
     ).length;
-    
-    const completed = safeActivities.filter(activity => 
+
+    const completed = safeActivities.filter(activity =>
       activity.status === 'completed'
     ).length;
-    
+
     return { upcoming, completed };
   }, [activities]);
 
   if (loading && activities.length === 0) {
     return (
-      <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
+      <Box sx={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
         height: '50vh',
         backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
         color: isDarkMode ? '#EAEAEA' : '#333333'
@@ -1293,20 +1293,20 @@ const Activities: React.FC = () => {
   }
 
   return (
-    <Box sx={{ 
-      p: isMobile ? 1 : 2, 
-      backgroundColor: isDarkMode ? '#121212' : '#f5f5f5', 
+    <Box sx={{
+      p: isMobile ? 1 : 2,
+      backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
       minHeight: '100vh',
-      color: isDarkMode ? '#EAEAEA' : '#333333' 
+      color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>
       {/* Quick Access Buttons for mobile */}
       {isMobile && (
-        <Paper sx={{ 
-          mb: 3, 
-          p: 1.5, 
+        <Paper sx={{
+          mb: 3,
+          p: 1.5,
           borderRadius: '16px',
           backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-          boxShadow: isDarkMode 
+          boxShadow: isDarkMode
             ? '0 4px 20px rgba(0, 0, 0, 0.25)'
             : '0 4px 20px rgba(0, 0, 0, 0.05)'
         }}>
@@ -1404,27 +1404,33 @@ const Activities: React.FC = () => {
         </Paper>
       )}
 
-      <Paper sx={{ 
-        p: isMobile ? 1.5 : 2.5, 
-        mb: 2, 
+      <Paper sx={{
+        p: isMobile ? 1.5 : 2.5,
+        mb: 2,
         backgroundColor: isDarkMode ? '#121212' : '#ffffff',
         borderRadius: '14px',
-        boxShadow: isDarkMode 
-          ? '0 4px 20px rgba(0, 0, 0, 0.25)' 
+        boxShadow: isDarkMode
+          ? '0 4px 20px rgba(0, 0, 0, 0.25)'
           : '0 4px 20px rgba(0, 0, 0, 0.05)'
       }}>
         <Stack direction={isMobile ? "column" : "row"} justifyContent="space-between" alignItems="center" spacing={isMobile ? 2 : 0}>
-          <Typography 
-            variant={isMobile ? "h5" : "h4"} 
-            gutterBottom={!isMobile} 
+          <Typography
+            variant={isMobile ? "h5" : "h4"}
+            gutterBottom={!isMobile}
             sx={{
-              mb: isMobile ? 1: 0, 
-              color: isDarkMode ? '#FFFFFF' : '#333333',
-              fontWeight: 600,
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              mb: isMobile ? 1 : 0,
+              fontWeight: 800,
+              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              background: isDarkMode
+                ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+                : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+              letterSpacing: '-0.02em',
             }}
           >
-            {t('activities.title')}
+            ⚽ {t('activities.title')}
           </Typography>
           <Stack direction="row" spacing={1} alignItems="center">
             {!isMobile && (
@@ -1617,8 +1623,8 @@ const Activities: React.FC = () => {
               width: '200px',
               backgroundColor: isDarkMode ? '#121212' : '#ffffff',
               borderRadius: '12px',
-              boxShadow: isDarkMode 
-                ? '0 4px 20px rgba(0, 0, 0, 0.25)' 
+              boxShadow: isDarkMode
+                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
                 : '0 4px 20px rgba(0, 0, 0, 0.1)',
               border: isDarkMode
                 ? '1px solid rgba(255, 255, 255, 0.1)'
@@ -1629,7 +1635,7 @@ const Activities: React.FC = () => {
           <MenuItem
             selected={selectedFilter === 'all'}
             onClick={() => handleFilterSelect('all')}
-            sx={{ 
+            sx={{
               fontSize: '1rem',
               color: isDarkMode ? '#EAEAEA' : '#333333',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -1649,7 +1655,7 @@ const Activities: React.FC = () => {
               key={child.id || ''}
               onClick={() => child.id && handleFilterSelect(child.id)}
               selected={selectedFilter === child.id}
-              sx={{ 
+              sx={{
                 fontSize: '1rem',
                 color: isDarkMode ? '#EAEAEA' : '#333333',
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -1670,7 +1676,7 @@ const Activities: React.FC = () => {
               <MenuItem
                 onClick={() => handleFilterSelect('no-child')}
                 selected={selectedFilter === 'no-child'}
-                sx={{ 
+                sx={{
                   fontSize: '1rem',
                   color: isDarkMode ? '#EAEAEA' : '#333333',
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -1786,19 +1792,19 @@ const Activities: React.FC = () => {
       )}
 
       {filteredActivities.length === 0 && !loading && (
-        <Paper sx={{ 
-          p: 3, 
+        <Paper sx={{
+          p: 3,
           textAlign: 'center',
           backgroundColor: isDarkMode ? '#121212' : '#ffffff',
           borderRadius: '14px',
-          boxShadow: isDarkMode 
+          boxShadow: isDarkMode
             ? '0 4px 20px rgba(0, 0, 0, 0.25)'
             : '0 4px 20px rgba(0, 0, 0, 0.05)'
         }}>
-          <Typography 
-            variant="body1" 
-            color={isDarkMode ? "#9CA3AF" : "#666666"} 
-            sx={{ 
+          <Typography
+            variant="body1"
+            color={isDarkMode ? "#9CA3AF" : "#666666"}
+            sx={{
               fontSize: { xs: '1rem', sm: '1.1rem' },
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             }}
@@ -1812,17 +1818,17 @@ const Activities: React.FC = () => {
         <>
           {/* Scrollable tabs for each child */}
           {!isMobile && children.length > 1 && (
-            <Paper sx={{ 
-              mb: 2, 
+            <Paper sx={{
+              mb: 2,
               borderRadius: '14px',
               backgroundColor: isDarkMode ? '#121212' : '#ffffff',
               overflow: 'hidden',
-              boxShadow: isDarkMode 
-                ? '0 4px 20px rgba(0, 0, 0, 0.25)' 
+              boxShadow: isDarkMode
+                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
                 : '0 4px 20px rgba(0, 0, 0, 0.05)'
             }}>
-              <Tabs 
-                value={selectedFilter} 
+              <Tabs
+                value={selectedFilter}
                 onChange={(_, newValue) => setSelectedFilter(newValue)}
                 variant="scrollable"
                 scrollButtons="auto"
@@ -1840,9 +1846,9 @@ const Activities: React.FC = () => {
                   },
                 }}
               >
-                <Tab 
-                  value="all" 
-                  label={t('activities.allChildren')} 
+                <Tab
+                  value="all"
+                  label={t('activities.allChildren')}
                   sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     '&.Mui-selected': {
@@ -1855,15 +1861,15 @@ const Activities: React.FC = () => {
                   }}
                 />
                 {children.map(child => (
-                  <Tab 
+                  <Tab
                     key={child.id || ''}
                     value={child.id || ''}
                     label={child.name}
                     icon={
-                      <Avatar 
-                        sx={{ 
-                          width: 24, 
-                          height: 24, 
+                      <Avatar
+                        sx={{
+                          width: 24,
+                          height: 24,
                           bgcolor: alpha(child.colorCode || '#06B6D4', 0.8),
                           fontSize: '0.75rem',
                           fontWeight: 'bold',
@@ -1886,8 +1892,8 @@ const Activities: React.FC = () => {
                   />
                 ))}
                 {orphanedActivitiesCount > 0 && (
-                  <Tab 
-                    value="no-child" 
+                  <Tab
+                    value="no-child"
                     label={`Unassigned (${orphanedActivitiesCount})`}
                     sx={{
                       color: isDarkMode ? '#9CA3AF' : '#666666',
@@ -1907,22 +1913,22 @@ const Activities: React.FC = () => {
 
           {/* Cleanup button for orphaned activities */}
           {selectedFilter === 'no-child' && orphanedActivitiesCount > 0 && (
-            <Paper sx={{ 
-              p: 2, 
+            <Paper sx={{
+              p: 2,
               mb: 3,
               backgroundColor: isDarkMode ? '#121212' : '#ffffff',
               borderRadius: '14px',
-              boxShadow: isDarkMode 
+              boxShadow: isDarkMode
                 ? '0 4px 20px rgba(0, 0, 0, 0.25)'
                 : '0 4px 20px rgba(0, 0, 0, 0.05)',
               border: `1px solid ${isDarkMode ? 'rgba(255, 193, 7, 0.2)' : 'rgba(255, 193, 7, 0.3)'}`,
-              background: isDarkMode 
+              background: isDarkMode
                 ? 'linear-gradient(45deg, rgba(255, 193, 7, 0.05) 0%, rgba(255, 152, 0, 0.05) 100%)'
                 : 'linear-gradient(45deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 152, 0, 0.1) 100%)'
             }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
                 <Box>
-                  <Typography variant="h6" sx={{ 
+                  <Typography variant="h6" sx={{
                     color: isDarkMode ? '#FFFFFF' : '#333333',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                     fontWeight: 600,
@@ -1930,7 +1936,7 @@ const Activities: React.FC = () => {
                   }}>
                     Cleanup Unassigned Activities
                   </Typography>
-                  <Typography variant="body2" sx={{ 
+                  <Typography variant="body2" sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
                   }}>
@@ -1998,150 +2004,123 @@ const Activities: React.FC = () => {
             <Grid container spacing={isMobile ? 2 : 3}>
               {filteredActivities.map((activity) => (
                 <Grid item xs={12} sm={6} lg={4} key={activity.id}>
-                  <Card sx={{ 
-                  position: 'relative',
-                  borderRadius: '16px',
-                  background: isDarkMode 
-                    ? 'linear-gradient(to bottom, #121212, #121212)'
-                    : 'linear-gradient(to bottom, #ffffff, #f8f9fa)',
-                  boxShadow: isDarkMode
-                    ? `0 8px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 3px ${alpha(activity.color || '#06B6D4', 0.25)}`
-                    : `0 8px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.05), 0 0 0 3px ${alpha(activity.color || '#06B6D4', 0.15)}`,
-                  backdropFilter: 'blur(10px)',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  overflow: 'visible',
-                  transition: 'all 0.3s ease',
-                  '&:hover': {
-                    transform: 'translateY(-4px)',
+                  <Card sx={{
+                    position: 'relative',
+                    borderRadius: '16px',
+                    background: isDarkMode
+                      ? 'linear-gradient(to bottom, #121212, #121212)'
+                      : 'linear-gradient(to bottom, #ffffff, #f8f9fa)',
                     boxShadow: isDarkMode
-                      ? `0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 4px ${alpha(activity.color || '#06B6D4', 0.3)}`
-                      : `0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 4px ${alpha(activity.color || '#06B6D4', 0.2)}`,
-                  }
-                }}>
-                  <CardContent sx={{ flexGrow: 1, pb: 1 }}>
-                    {/* Batch Mode Checkbox */}
-                    {batchMode && (
-                      <Box sx={{ position: 'absolute', top: 8, left: 8, zIndex: 10 }}>
-                        <IconButton
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleActivitySelection(activity.id);
-                          }}
-                          sx={{
-                            backgroundColor: selectedActivities.includes(activity.id)
-                              ? alpha('#FF5722', 0.9)
-                              : alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
-                            color: selectedActivities.includes(activity.id) ? '#fff' : theme.palette.text.secondary,
-                            '&:hover': {
+                      ? `0 8px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 3px ${alpha(activity.color || '#06B6D4', 0.25)}`
+                      : `0 8px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.05), 0 0 0 3px ${alpha(activity.color || '#06B6D4', 0.15)}`,
+                    backdropFilter: 'blur(10px)',
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'visible',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      transform: 'translateY(-4px)',
+                      boxShadow: isDarkMode
+                        ? `0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 4px ${alpha(activity.color || '#06B6D4', 0.3)}`
+                        : `0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 4px ${alpha(activity.color || '#06B6D4', 0.2)}`,
+                    }
+                  }}>
+                    <CardContent sx={{ flexGrow: 1, pb: 1 }}>
+                      {/* Batch Mode Checkbox */}
+                      {batchMode && (
+                        <Box sx={{ position: 'absolute', top: 8, left: 8, zIndex: 10 }}>
+                          <IconButton
+                            size="small"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleActivitySelection(activity.id);
+                            }}
+                            sx={{
                               backgroundColor: selectedActivities.includes(activity.id)
-                                ? '#FF5722'
-                                : alpha(isDarkMode ? '#ffffff' : '#000000', 0.2)
-                            }
+                                ? alpha('#FF5722', 0.9)
+                                : alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
+                              color: selectedActivities.includes(activity.id) ? '#fff' : theme.palette.text.secondary,
+                              '&:hover': {
+                                backgroundColor: selectedActivities.includes(activity.id)
+                                  ? '#FF5722'
+                                  : alpha(isDarkMode ? '#ffffff' : '#000000', 0.2)
+                              }
+                            }}
+                          >
+                            {selectedActivities.includes(activity.id) ? (
+                              <CheckBoxIcon fontSize="small" />
+                            ) : (
+                              <CheckBoxOutlineBlankIcon fontSize="small" />
+                            )}
+                          </IconButton>
+                        </Box>
+                      )}
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                        <Typography
+                          variant="h6"
+                          component="h2"
+                          sx={{
+                            fontWeight: 'bold',
+                            fontSize: { xs: '1.1rem', sm: '1.25rem' },
+                            color: isDarkMode ? '#FFFFFF' : '#333333',
+                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            ml: batchMode ? 4 : 0
                           }}
                         >
-                          {selectedActivities.includes(activity.id) ? (
-                            <CheckBoxIcon fontSize="small" />
-                          ) : (
-                            <CheckBoxOutlineBlankIcon fontSize="small" />
-                          )}
-                        </IconButton>
+                          {activity.title}
+                        </Typography>
+                        {activity.isShared && (
+                          <Tooltip title={`Shared by ${activity.sharedBy || 'Co-parent'}`} arrow>
+                            <Chip
+                              size="small"
+                              label="Shared"
+                              sx={{
+                                background: 'linear-gradient(45deg, #A78BFA 30%, #6366F1 90%)',
+                                color: '#FFFFFF',
+                                fontWeight: 500,
+                                borderRadius: '8px',
+                              }}
+                            />
+                          </Tooltip>
+                        )}
                       </Box>
-                    )}
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                      <Typography
-                        variant="h6"
-                        component="h2"
-                        sx={{
-                          fontWeight: 'bold',
-                          fontSize: { xs: '1.1rem', sm: '1.25rem' },
-                          color: isDarkMode ? '#FFFFFF' : '#333333',
-                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          ml: batchMode ? 4 : 0
-                        }}
-                      >
-                        {activity.title}
-                      </Typography>
-                      {activity.isShared && (
-                        <Tooltip title={`Shared by ${activity.sharedBy || 'Co-parent'}`} arrow>
-                          <Chip 
-                            size="small" 
-                            label="Shared" 
-                            sx={{
-                              background: 'linear-gradient(45deg, #A78BFA 30%, #6366F1 90%)',
-                              color: '#FFFFFF',
-                              fontWeight: 500,
-                              borderRadius: '8px',
-                            }}
-                          />
-                        </Tooltip>
-                      )}
-                    </Box>
-                    
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
-                      {/* Show all children assigned to the activity */}
-                      {Array.isArray(activity.children) && activity.children.length > 0 ? (
-                        activity.children
-                          .map(childId => {
-                            const child = children.find(c => c.id === childId);
-                            // If only one child is assigned, always display its name, even if it's 'Child'
-                            // Otherwise, only display if child exists and has a valid name (not 'Child' if there are multiple)
-                            if (activity.children && activity.children.length === 1 && child && child.name) {
-                              return {
+
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
+                        {/* Show all children assigned to the activity */}
+                        {Array.isArray(activity.children) && activity.children.length > 0 ? (
+                          activity.children
+                            .map(childId => {
+                              const child = children.find(c => c.id === childId);
+                              // If only one child is assigned, always display its name, even if it's 'Child'
+                              // Otherwise, only display if child exists and has a valid name (not 'Child' if there are multiple)
+                              if (activity.children && activity.children.length === 1 && child && child.name) {
+                                return {
+                                  id: childId,
+                                  name: child.name,
+                                  colorCode: child.colorCode || activity.color || '#06B6D4'
+                                };
+                              }
+                              return child && child.name && child.name !== 'Child' ? {
                                 id: childId,
                                 name: child.name,
                                 colorCode: child.colorCode || activity.color || '#06B6D4'
-                              };
-                            }
-                            return child && child.name && child.name !== 'Child' ? {
-                              id: childId,
-                              name: child.name,
-                              colorCode: child.colorCode || activity.color || '#06B6D4'
-                            } : null;
-                          })
-                          .filter(child => child !== null) // Filter out null entries
-                          .map(child => (
-                            <Chip 
-                              key={child!.id}
-                              label={child!.name}
-                              size={isMobile ? "small" : "medium"}
-                              avatar={<Avatar sx={{ bgcolor: alpha(child!.colorCode, 0.8) }}>{child!.name.charAt(0).toUpperCase()}</Avatar>}
-                              sx={{ 
-                                bgcolor: isDarkMode
-                                  ? alpha(child!.colorCode, 0.2)
-                                  : alpha(child!.colorCode, 0.1),
-                                border: `1px solid ${isDarkMode
-                                  ? alpha(child!.colorCode, 0.5)
-                                  : alpha(child!.colorCode, 0.3)}`,
-                                color: isDarkMode ? '#FFFFFF' : '#333333',
-                                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                                fontWeight: 500,
-                                borderRadius: '8px',
-                                backdropFilter: 'blur(4px)',
-                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                              }}
-                            />
-                          ))
-                      ) : (
-                        // Fallback to childId if children array is not available
-                        activity.childId ? (
-                          (() => {
-                            const child = children.find(c => c.id === activity.childId);
-                            // Display child name if it exists
-                            return child && child.name ? (
-                              <Chip 
-                                label={child.name}
-                                avatar={<Avatar sx={{ bgcolor: alpha(child.colorCode || activity.color || '#06B6D4', 0.8) }}>{child.name.charAt(0).toUpperCase()}</Avatar>}
+                              } : null;
+                            })
+                            .filter(child => child !== null) // Filter out null entries
+                            .map(child => (
+                              <Chip
+                                key={child!.id}
+                                label={child!.name}
                                 size={isMobile ? "small" : "medium"}
-                                sx={{ 
+                                avatar={<Avatar sx={{ bgcolor: alpha(child!.colorCode, 0.8) }}>{child!.name.charAt(0).toUpperCase()}</Avatar>}
+                                sx={{
                                   bgcolor: isDarkMode
-                                    ? alpha(child.colorCode || activity.color || '#06B6D4', 0.2)
-                                    : alpha(child.colorCode || activity.color || '#06B6D4', 0.1),
+                                    ? alpha(child!.colorCode, 0.2)
+                                    : alpha(child!.colorCode, 0.1),
                                   border: `1px solid ${isDarkMode
-                                    ? alpha(child.colorCode || activity.color || '#06B6D4', 0.5)
-                                    : alpha(child.colorCode || activity.color || '#06B6D4', 0.3)}`,
+                                    ? alpha(child!.colorCode, 0.5)
+                                    : alpha(child!.colorCode, 0.3)}`,
                                   color: isDarkMode ? '#FFFFFF' : '#333333',
                                   fontSize: { xs: '0.75rem', sm: '0.85rem' },
                                   fontWeight: 500,
@@ -2150,232 +2129,259 @@ const Activities: React.FC = () => {
                                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                                 }}
                               />
-                            ) : null;
-                          })()
-                        ) : null
-                      )}
-                    </Box>
-                    
-                    <Divider sx={{ my: 1.5, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-                    
-                    <Box sx={{ 
-                      display: 'flex', 
-                      flexDirection: 'column',
-                      gap: 1.5
-                    }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Box sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          justifyContent: 'center',
-                          width: 36, 
-                          height: 36, 
-                          borderRadius: '10px',
-                          backgroundColor: isDarkMode
-                            ? alpha(activity.color || '#06B6D4', 0.15)
-                            : alpha(activity.color || '#06B6D4', 0.1),
-                          border: `1px solid ${isDarkMode
-                            ? alpha(activity.color || '#06B6D4', 0.3)
-                            : alpha(activity.color || '#06B6D4', 0.2)}`,
-                        }}>
-                          {/* Activity icon based on activity title */}
-                          <Typography sx={{ fontSize: '1.2rem' }}>
-                            {getActivityEmoji(activity.title)}
-                          </Typography>
-                        </Box>
-                        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                          <Typography 
-                            variant="body2" 
-                            sx={{ 
-                              color: isDarkMode ? '#FFFFFF' : '#333333',
-                              fontWeight: 500,
-                              fontSize: { xs: '0.9rem', sm: '1rem' },
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          >
-                            {activity.title}
-                          </Typography>
-                          <Typography 
-                            variant="caption" 
-                            sx={{ 
-                              color: isDarkMode ? '#9CA3AF' : '#666666',
-                              fontSize: { xs: '0.75rem', sm: '0.8rem' },
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          >
-                            {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
-                          </Typography>
-                        </Box>
-                        <Chip
-                          label={activity.status === 'completed' ? "Completed" : "Planned"}
-                          size="small"
-                          sx={{
-                            ml: 'auto',
-                            bgcolor: activity.status === 'completed' 
-                              ? isDarkMode ? alpha('#10B981', 0.2) : alpha('#10B981', 0.1)
-                              : isDarkMode ? alpha('#F59E0B', 0.2) : alpha('#F59E0B', 0.1),
-                            color: activity.status === 'completed' ? '#10B981' : '#F59E0B',
-                            border: `1px solid ${activity.status === 'completed'
-                              ? isDarkMode ? alpha('#10B981', 0.4) : alpha('#10B981', 0.2)
-                              : isDarkMode ? alpha('#F59E0B', 0.4) : alpha('#F59E0B', 0.2)}`,
-                            fontWeight: 500,
-                            borderRadius: '6px',
-                            fontSize: '0.65rem',
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          }}
-                        />
+                            ))
+                        ) : (
+                          // Fallback to childId if children array is not available
+                          activity.childId ? (
+                            (() => {
+                              const child = children.find(c => c.id === activity.childId);
+                              // Display child name if it exists
+                              return child && child.name ? (
+                                <Chip
+                                  label={child.name}
+                                  avatar={<Avatar sx={{ bgcolor: alpha(child.colorCode || activity.color || '#06B6D4', 0.8) }}>{child.name.charAt(0).toUpperCase()}</Avatar>}
+                                  size={isMobile ? "small" : "medium"}
+                                  sx={{
+                                    bgcolor: isDarkMode
+                                      ? alpha(child.colorCode || activity.color || '#06B6D4', 0.2)
+                                      : alpha(child.colorCode || activity.color || '#06B6D4', 0.1),
+                                    border: `1px solid ${isDarkMode
+                                      ? alpha(child.colorCode || activity.color || '#06B6D4', 0.5)
+                                      : alpha(child.colorCode || activity.color || '#06B6D4', 0.3)}`,
+                                    color: isDarkMode ? '#FFFFFF' : '#333333',
+                                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                                    fontWeight: 500,
+                                    borderRadius: '8px',
+                                    backdropFilter: 'blur(4px)',
+                                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                                  }}
+                                />
+                              ) : null;
+                            })()
+                          ) : null
+                        )}
                       </Box>
-                      
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <CalendarIcon sx={{ 
-                          color: '#06B6D4', 
-                          mr: 1, 
-                          fontSize: { xs: '1.2rem', sm: '1.4rem' } 
-                        }} />
-                        <Typography 
-                          variant="body2" 
-                          color={isDarkMode ? "#9CA3AF" : "#666666"}
-                          sx={{ 
-                            fontSize: { xs: '0.9rem', sm: '1rem' },
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          }}
-                        >
-                          {formatDateForDisplay(activity.date)}
-                          {activity.isRecurring && (
-                            <>
-                              {' • '}
-                              <span style={{ color: '#F472B6' }}>{formatRecurrence(activity)}</span>
-                            </>
-                          )}
-                        </Typography>
-                      </Box>
-                      
-                      <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-                        <LocationIcon sx={{ 
-                          color: '#06B6D4', 
-                          mr: 1, 
-                          mt: 0.2,
-                          fontSize: { xs: '1.2rem', sm: '1.4rem' } 
-                        }} />
-                        <Typography 
-                          variant="body2" 
-                          color={isDarkMode ? "#9CA3AF" : "#666666"}
-                          sx={{ 
-                            fontSize: { xs: '0.9rem', sm: '1rem' },
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          }}
-                        >
-                          {activity.location ? (
-                            <a 
-                              href={createMapLink(activity.location)} 
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{ 
-                                color: '#3B82F6',
-                                textDecoration: 'none',
+
+                      <Divider sx={{ my: 1.5, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+
+                      <Box sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 1.5
+                      }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                          <Box sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: 36,
+                            height: 36,
+                            borderRadius: '10px',
+                            backgroundColor: isDarkMode
+                              ? alpha(activity.color || '#06B6D4', 0.15)
+                              : alpha(activity.color || '#06B6D4', 0.1),
+                            border: `1px solid ${isDarkMode
+                              ? alpha(activity.color || '#06B6D4', 0.3)
+                              : alpha(activity.color || '#06B6D4', 0.2)}`,
+                          }}>
+                            {/* Activity icon based on activity title */}
+                            <Typography sx={{ fontSize: '1.2rem' }}>
+                              {getActivityEmoji(activity.title)}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                color: isDarkMode ? '#FFFFFF' : '#333333',
                                 fontWeight: 500,
+                                fontSize: { xs: '0.9rem', sm: '1rem' },
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                               }}
                             >
-                              {activity.location}
-                            </a>
-                          ) : 'No location set'}
-                        </Typography>
-                      </Box>
-                      
-                      {activity.notes && (
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-                          <NotesIcon sx={{ 
-                            color: '#06B6D4', 
-                            mr: 1, 
-                            mt: 0.2,
-                            fontSize: { xs: '1.2rem', sm: '1.4rem' } 
+                              {activity.title}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                color: isDarkMode ? '#9CA3AF' : '#666666',
+                                fontSize: { xs: '0.75rem', sm: '0.8rem' },
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                              }}
+                            >
+                              {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
+                            </Typography>
+                          </Box>
+                          <Chip
+                            label={activity.status === 'completed' ? "Completed" : "Planned"}
+                            size="small"
+                            sx={{
+                              ml: 'auto',
+                              bgcolor: activity.status === 'completed'
+                                ? isDarkMode ? alpha('#10B981', 0.2) : alpha('#10B981', 0.1)
+                                : isDarkMode ? alpha('#F59E0B', 0.2) : alpha('#F59E0B', 0.1),
+                              color: activity.status === 'completed' ? '#10B981' : '#F59E0B',
+                              border: `1px solid ${activity.status === 'completed'
+                                ? isDarkMode ? alpha('#10B981', 0.4) : alpha('#10B981', 0.2)
+                                : isDarkMode ? alpha('#F59E0B', 0.4) : alpha('#F59E0B', 0.2)}`,
+                              fontWeight: 500,
+                              borderRadius: '6px',
+                              fontSize: '0.65rem',
+                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            }}
+                          />
+                        </Box>
+
+                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                          <CalendarIcon sx={{
+                            color: '#06B6D4',
+                            mr: 1,
+                            fontSize: { xs: '1.2rem', sm: '1.4rem' }
                           }} />
-                          <Typography 
-                            variant="body2" 
+                          <Typography
+                            variant="body2"
                             color={isDarkMode ? "#9CA3AF" : "#666666"}
-                            sx={{ 
-                              fontStyle: 'italic',
+                            sx={{
                               fontSize: { xs: '0.9rem', sm: '1rem' },
                               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                             }}
                           >
-                            {activity.notes}
+                            {formatDateForDisplay(activity.date)}
+                            {activity.isRecurring && (
+                              <>
+                                {' • '}
+                                <span style={{ color: '#F472B6' }}>{formatRecurrence(activity)}</span>
+                              </>
+                            )}
                           </Typography>
                         </Box>
-                      )}
-                    </Box>
-                  </CardContent>
-                  
-                  <CardActions sx={{
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                    p: 1.5,
-                    pt: 0
-                  }}>
-                    <Tooltip title="Copy Activity" arrow>
-                      <IconButton
-                        size="small"
-                        onClick={() => handleCopyActivity(activity)}
-                        sx={{
-                          color: '#10B981',
-                          fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                          backgroundColor: isDarkMode ? alpha('#10B981', 0.1) : alpha('#10B981', 0.05),
-                          borderRadius: '10px',
-                          padding: '8px',
-                          '&:hover': {
-                            backgroundColor: isDarkMode ? alpha('#10B981', 0.2) : alpha('#10B981', 0.1),
-                          },
-                          transition: 'all 0.2s ease',
-                        }}
-                      >
-                        <CopyIcon />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Edit Activity" arrow>
-                      <IconButton
-                        size="small"
-                        onClick={() => handleEditDialogOpen(activity)}
-                        sx={{
-                          color: '#3B82F6',
-                          fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                          backgroundColor: isDarkMode ? alpha('#3B82F6', 0.1) : alpha('#3B82F6', 0.05),
-                          borderRadius: '10px',
-                          marginLeft: '8px',
-                          padding: '8px',
-                          '&:hover': {
-                            backgroundColor: isDarkMode ? alpha('#3B82F6', 0.2) : alpha('#3B82F6', 0.1),
-                          },
-                          transition: 'all 0.2s ease',
-                        }}
-                      >
-                        <EditIcon />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Delete Activity" arrow>
-                      <IconButton
-                        size="small"
-                        onClick={() => openDeleteDialog(activity.id)}
-                        sx={{
-                          color: '#F472B6',
-                          fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                          backgroundColor: isDarkMode ? alpha('#F472B6', 0.1) : alpha('#F472B6', 0.05),
-                          borderRadius: '10px',
-                          marginLeft: '8px',
-                          padding: '8px',
-                          '&:hover': {
-                            backgroundColor: isDarkMode ? alpha('#F472B6', 0.2) : alpha('#F472B6', 0.1),
-                          },
-                          transition: 'all 0.2s ease',
-                        }}
-                      >
-                        <DeleteIcon />
-                      </IconButton>
-                    </Tooltip>
-                  </CardActions>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                          <LocationIcon sx={{
+                            color: '#06B6D4',
+                            mr: 1,
+                            mt: 0.2,
+                            fontSize: { xs: '1.2rem', sm: '1.4rem' }
+                          }} />
+                          <Typography
+                            variant="body2"
+                            color={isDarkMode ? "#9CA3AF" : "#666666"}
+                            sx={{
+                              fontSize: { xs: '0.9rem', sm: '1rem' },
+                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                            }}
+                          >
+                            {activity.location ? (
+                              <a
+                                href={createMapLink(activity.location)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  color: '#3B82F6',
+                                  textDecoration: 'none',
+                                  fontWeight: 500,
+                                }}
+                              >
+                                {activity.location}
+                              </a>
+                            ) : 'No location set'}
+                          </Typography>
+                        </Box>
+
+                        {activity.notes && (
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
+                            <NotesIcon sx={{
+                              color: '#06B6D4',
+                              mr: 1,
+                              mt: 0.2,
+                              fontSize: { xs: '1.2rem', sm: '1.4rem' }
+                            }} />
+                            <Typography
+                              variant="body2"
+                              color={isDarkMode ? "#9CA3AF" : "#666666"}
+                              sx={{
+                                fontStyle: 'italic',
+                                fontSize: { xs: '0.9rem', sm: '1rem' },
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                              }}
+                            >
+                              {activity.notes}
+                            </Typography>
+                          </Box>
+                        )}
+                      </Box>
+                    </CardContent>
+
+                    <CardActions sx={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      p: 1.5,
+                      pt: 0
+                    }}>
+                      <Tooltip title="Copy Activity" arrow>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleCopyActivity(activity)}
+                          sx={{
+                            color: '#10B981',
+                            fontSize: { xs: '1.1rem', sm: '1.2rem' },
+                            backgroundColor: isDarkMode ? alpha('#10B981', 0.1) : alpha('#10B981', 0.05),
+                            borderRadius: '10px',
+                            padding: '8px',
+                            '&:hover': {
+                              backgroundColor: isDarkMode ? alpha('#10B981', 0.2) : alpha('#10B981', 0.1),
+                            },
+                            transition: 'all 0.2s ease',
+                          }}
+                        >
+                          <CopyIcon />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Edit Activity" arrow>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleEditDialogOpen(activity)}
+                          sx={{
+                            color: '#3B82F6',
+                            fontSize: { xs: '1.1rem', sm: '1.2rem' },
+                            backgroundColor: isDarkMode ? alpha('#3B82F6', 0.1) : alpha('#3B82F6', 0.05),
+                            borderRadius: '10px',
+                            marginLeft: '8px',
+                            padding: '8px',
+                            '&:hover': {
+                              backgroundColor: isDarkMode ? alpha('#3B82F6', 0.2) : alpha('#3B82F6', 0.1),
+                            },
+                            transition: 'all 0.2s ease',
+                          }}
+                        >
+                          <EditIcon />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete Activity" arrow>
+                        <IconButton
+                          size="small"
+                          onClick={() => openDeleteDialog(activity.id)}
+                          sx={{
+                            color: '#F472B6',
+                            fontSize: { xs: '1.1rem', sm: '1.2rem' },
+                            backgroundColor: isDarkMode ? alpha('#F472B6', 0.1) : alpha('#F472B6', 0.05),
+                            borderRadius: '10px',
+                            marginLeft: '8px',
+                            padding: '8px',
+                            '&:hover': {
+                              backgroundColor: isDarkMode ? alpha('#F472B6', 0.2) : alpha('#F472B6', 0.1),
+                            },
+                            transition: 'all 0.2s ease',
+                          }}
+                        >
+                          <DeleteIcon />
+                        </IconButton>
+                      </Tooltip>
+                    </CardActions>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
           )}
 
           {/* Compact View - Using optimized ActivityCard component */}
@@ -2721,16 +2727,16 @@ const Activities: React.FC = () => {
       )}
 
       {/* Add/Edit Activity Dialog - Styling updated for dark mode */}
-      <ActivityFormDialog 
-        open={openAddDialog || openEditDialog} 
-        onClose={handleDialogClose} 
+      <ActivityFormDialog
+        open={openAddDialog || openEditDialog}
+        onClose={handleDialogClose}
         activity={currentActivity}
         onSubmit={openAddDialog ? handleAddActivity : handleUpdateActivity}
         title={openAddDialog ? 'Add New Activity' : 'Edit Activity'}
         handleInputChange={handleInputChange}
         handleSelectChange={handleSelectChange}
         children={children}
-        onRecurrencePatternChange={handleRecurrencePatternChange || ((pattern: 'daily' | 'weekly' | 'monthly') => {})}
+        onRecurrencePatternChange={handleRecurrencePatternChange || ((pattern: 'daily' | 'weekly' | 'monthly') => { })}
         onToggleDay={handleToggleDay}
         weekdays={weekdays}
         isAdd={openAddDialog}
@@ -2742,14 +2748,14 @@ const Activities: React.FC = () => {
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
       >
-        <Alert 
-          onClose={handleCloseSnackbar} 
+        <Alert
+          onClose={handleCloseSnackbar}
           severity={snackbar.severity}
-          sx={{ 
+          sx={{
             width: '100%',
-            backgroundColor: snackbar.severity === 'success' ? '#065F46' : 
-                            snackbar.severity === 'error' ? '#991B1B' : 
-                            snackbar.severity === 'warning' ? '#92400E' : '#1E40AF',
+            backgroundColor: snackbar.severity === 'success' ? '#065F46' :
+              snackbar.severity === 'error' ? '#991B1B' :
+                snackbar.severity === 'warning' ? '#92400E' : '#1E40AF',
             color: '#FFFFFF',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             borderRadius: '10px',
@@ -2776,7 +2782,7 @@ const Activities: React.FC = () => {
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           color: '#FFFFFF',
           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           fontWeight: 600,
@@ -2784,7 +2790,7 @@ const Activities: React.FC = () => {
           Confirm Activity Deletion
         </DialogTitle>
         <DialogContent>
-          <Typography sx={{ 
+          <Typography sx={{
             color: '#9CA3AF',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           }}>
@@ -2792,7 +2798,7 @@ const Activities: React.FC = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button 
+          <Button
             onClick={() => setDeleteDialogOpen(false)}
             sx={{
               color: '#9CA3AF',
@@ -2805,8 +2811,8 @@ const Activities: React.FC = () => {
           >
             Cancel
           </Button>
-          <Button 
-            onClick={handleDeleteActivity} 
+          <Button
+            onClick={handleDeleteActivity}
             autoFocus
             sx={{
               background: 'linear-gradient(45deg, #F472B6 30%, #FBBF24 90%)',

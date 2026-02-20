@@ -50,16 +50,24 @@ import {
   Assignment as AssignmentIcon,
   CheckCircle as CheckCircleIcon,
   ShoppingCart as ShoppingCartIcon,
+  ChatBubble as ChatBubbleIcon,
 } from '@mui/icons-material';
+import { App as CapacitorApp } from '@capacitor/app'; // Import Capacitor App
+import { Keyboard } from '@capacitor/keyboard'; // Import Capacitor Keyboard
+import { Capacitor } from '@capacitor/core'; // Import Capacitor Core
 import { useAuth } from '../../contexts/AuthContext';
 import UserAvatar from './UserAvatar';
 import ThemeToggle from './ThemeToggle';
 import LanguageToggle from './LanguageToggle';
 import Footer from './Footer';
 import Logo from '../Logo';
+import OfflineIndicator from '../OfflineIndicator'; // Import OfflineIndicator
 import { useLanguage } from '../../contexts/LanguageContext';
 
-const drawerWidth = 240;
+import Sidebar from '../Sidebar/Sidebar';
+
+const drawerWidth = 250;
+const collapsedDrawerWidth = 72;
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -79,7 +87,70 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   // Phase 2 UX Revolution states
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+
+  // ... inside component
+
   const [bottomNavValue, setBottomNavValue] = useState('/dashboard');
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false); // Add keyboard state
+
+  // Handle Keyboard events
+  // Handle Keyboard events
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const setupKeyboard = async () => {
+      try {
+        await Keyboard.addListener('keyboardWillShow', () => setIsKeyboardOpen(true));
+        await Keyboard.addListener('keyboardWillHide', () => setIsKeyboardOpen(false));
+      } catch (error) {
+        console.warn('Keyboard plugin not available:', error);
+      }
+    };
+
+    setupKeyboard();
+
+    return () => {
+      try {
+        Keyboard.removeAllListeners();
+      } catch (e) { console.warn('Error removing keyboard listeners', e); }
+    };
+  }, []);
+
+  // Handle Android Hardware Back Button
+  // Handle Android Hardware Back Button
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const isAndroid = /Android/i.test(navigator.userAgent);
+
+    if (isAndroid) {
+      const setupListener = async () => {
+        try {
+          const listener = await CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+            if (location.pathname !== '/dashboard' && location.pathname !== '/') {
+              // Navigate back in history if not on root/dashboard
+              navigate(-1);
+            } else {
+              // Exit app if on root (or show toggle confirm)
+              CapacitorApp.exitApp();
+            }
+          });
+          return listener;
+        } catch (error) {
+          console.warn('App plugin not available:', error);
+          return { remove: () => { } };
+        }
+      };
+
+      const listenerPromise = setupListener();
+
+      return () => {
+        listenerPromise.then(l => l.remove());
+      };
+    }
+  }, [location.pathname, navigate]);
 
   // Close menu and drawer when location changes
   useEffect(() => {
@@ -202,14 +273,14 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   };
 
   const handleNavClick = useCallback((path: string) => {
-    console.log('Clicked navigation item:', path);
     // Immediately close drawer and menu
     setMobileOpen(false);
     setAnchorEl(null);
-    // Small delay to ensure drawer closes before navigation
-    setTimeout(() => {
+
+    // Use startTransition to prevent UI blocking during heavy page loads
+    React.startTransition(() => {
       navigate(path);
-    }, 50);
+    });
   }, [navigate]);
 
   const handleOpenUserMenu = useCallback((event: React.MouseEvent<HTMLElement>) => {
@@ -266,69 +337,23 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     }, 100);
   }, [handleLogout]);
 
-  const navigationItems = [
-    { text: t('nav.dashboard'), icon: <DashboardIcon />, path: '/dashboard' },
-    { text: t('nav.children'), icon: <ChildCareIcon />, path: '/children' },
-    { text: t('nav.activities'), icon: <SportsIcon />, path: '/activities' },
-    { text: t('nav.calendar'), icon: <CalendarIcon />, path: '/calendar' },
-    { text: t('nav.chores'), icon: <AssignmentIcon />, path: '/chores' },
-    { text: t('nav.tasks'), icon: <CheckCircleIcon />, path: '/tasks' },
-    { text: t('nav.grocery'), icon: <ShoppingCartIcon />, path: '/grocery' },
-    { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
-    { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
-  ];
 
-  const drawer = (
-    <div>
-      <Toolbar sx={{ backgroundColor: theme.palette.primary.main, color: 'white' }}>
-        <Logo variant="small" color="white" />
-      </Toolbar>
-      <Divider />
-      <Box sx={{ backgroundColor: theme.palette.background.default, height: '100%' }}>
-        <List>
-          {navigationItems.map((item) => (
-            <ListItem disablePadding key={item.path}>
-              <ListItemButton 
-                onClick={() => handleNavClick(item.path)}
-                selected={location.pathname === item.path}
-                sx={{
-                  '&.Mui-selected': {
-                    backgroundColor: theme.palette.action.selected,
-                  },
-                  '&:hover': {
-                    backgroundColor: theme.palette.action.hover,
-                  },
-                }}
-              >
-                <ListItemIcon>
-                  {item.icon}
-                </ListItemIcon>
-                <ListItemText 
-                  primary={item.text} 
-                  primaryTypographyProps={{
-                    color: location.pathname === item.path ? 'primary' : 'inherit',
-                    fontWeight: location.pathname === item.path ? 'bold' : 'normal',
-                  }}
-                />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-      </Box>
-    </div>
-  );
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <CssBaseline />
+      <OfflineIndicator />
       <AppBar
         position="fixed"
         color="inherit"
         elevation={0}
-        sx={{ 
-          borderBottom: `1px solid ${theme.palette.divider}`, 
+        sx={{
+          borderBottom: `1px solid ${theme.palette.divider}`,
           width: '100%',
-          zIndex: (theme) => theme.zIndex.drawer + 1,
+          ml: 0,
+          // Show on all devices now
+          // display: { xs: 'flex', md: 'none' }, // REMOVED to show on desktop
+          zIndex: (theme) => theme.zIndex.drawer + 1, // Ensure it sits above drawer
           backgroundColor: theme.palette.background.paper,
           backgroundImage: 'none',
           boxShadow: 'none',
@@ -338,34 +363,57 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         }}
       >
         <Toolbar>
-          {isMobile && (
+          <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
             <IconButton onClick={handleDrawerToggle} edge="start" sx={{ mr: 2 }}>
               <MenuIcon />
             </IconButton>
-          )}
+          </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', mr: 2 }}>
             <RouterLink to="/" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center' }}>
               <Logo variant="large" showText={true} />
             </RouterLink>
           </Box>
-          
+
           {/* Spacer to push navigation tabs to right */}
           <Box sx={{ flexGrow: 1 }} />
-          
+
           {/* Main navigation tabs - align to right */}
-          <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
-            <Tabs value={getCurrentTab()} onChange={handleTabChange} textColor="primary" indicatorColor="primary">
-              <Tab icon={<DashboardIcon />} label={t('nav.dashboard')} value="/dashboard" />
-              <Tab icon={<ChildCareIcon />} label={t('nav.children')} value="/children" />
-              <Tab icon={<SportsIcon />} label={t('nav.activities')} value="/activities" />
-              <Tab icon={<CalendarIcon />} label={t('nav.calendar')} value="/calendar" />
-              <Tab icon={<AssignmentIcon />} label={t('nav.chores')} value="/chores" />
-              <Tab icon={<CheckCircleIcon />} label={t('nav.tasks')} value="/tasks" />
-              <Tab icon={<ShoppingCartIcon />} label={t('nav.grocery')} value="/grocery" />
-              <Tab icon={<PersonIcon />} label={t('nav.coparents')} value="/co-parent-management" />
-            </Tabs>
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
+            {[
+              { text: `📊 ${t('nav.dashboard')}`, icon: null, path: '/dashboard' },
+              { text: `💬 Messages`, icon: null, path: '/messages' },
+              { text: `👶 ${t('nav.children')}`, icon: null, path: '/children' },
+              { text: `⚽ ${t('nav.activities')}`, icon: null, path: '/activities' },
+              { text: `📅 ${t('nav.calendar')}`, icon: null, path: '/calendar' },
+              { text: `🧹 ${t('nav.chores')}`, icon: null, path: '/chores' },
+              { text: `✅ ${t('nav.tasks')}`, icon: null, path: '/tasks' },
+              { text: `🛒 ${t('nav.grocery')}`, icon: null, path: '/grocery' },
+              { text: `👥 ${t('nav.coparents')}`, icon: null, path: '/co-parent-management' },
+            ].map((item) => (
+              <Button
+                key={item.text}
+                component={RouterLink}
+                to={item.path}
+                // startIcon={item.icon} // Removed icon, using emoji in text
+                sx={{
+                  color: location.pathname.startsWith(item.path) ? theme.palette.primary.main : theme.palette.text.secondary,
+                  fontWeight: location.pathname.startsWith(item.path) ? 700 : 500,
+                  textTransform: 'none',
+                  minWidth: 'auto',
+                  px: 1.5,
+                  '&:hover': {
+                    backgroundColor: alpha(theme.palette.primary.main, 0.05),
+                    color: theme.palette.primary.main,
+                  }
+                }}
+              >
+                {item.text}
+              </Button>
+            ))}
+            {/* Admin Panel button removed as requested */}
           </Box>
-          
+
+
           {/* User profile and settings section */}
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
             {/* Global Search Button */}
@@ -398,7 +446,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               </IconButton>
             </Tooltip>
           </Box>
-          
+
           <Menu
             sx={{ mt: '45px' }}
             id="menu-appbar"
@@ -478,72 +526,30 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           </Menu>
         </Toolbar>
       </AppBar>
-      
+
       {/* Mobile drawer */}
-      <Box
-        component="nav"
-        sx={{ 
-          width: { sm: drawerWidth }, 
-          flexShrink: { sm: 0 },
-          display: { md: 'none' } 
-        }}
-      >
-        <Drawer
-          variant="temporary"
-          open={mobileOpen}
-          onClose={handleDrawerToggle}
-          ModalProps={{
-            keepMounted: true, // Better open performance on mobile.
-            // Properly clear backdrop on close
-            BackdropProps: {
-              sx: {
-                backgroundColor: 'rgba(0, 0, 0, 0.5)',
-              },
-            },
-            // Force backdrop to unmount when drawer closes
-            onBackdropClick: handleDrawerToggle,
-          }}
-          transitionDuration={300}
-          sx={{
-            display: { xs: 'block', md: 'none' },
-            '& .MuiDrawer-paper': {
-              boxSizing: 'border-box',
-              width: drawerWidth,
-              backdropFilter: 'none',
-              WebkitBackdropFilter: 'none',
-            },
-          }}
-        >
-          {drawer}
-        </Drawer>
-        
-        {/* Only show permanent drawer on tablet, not on desktop */}
-        <Drawer
-          variant="permanent"
-          sx={{
-            display: { xs: 'none', sm: 'block', md: 'none' },
-            '& .MuiDrawer-paper': {
-              boxSizing: 'border-box',
-              width: drawerWidth,
-            },
-          }}
-          open
-        >
-          {drawer}
-        </Drawer>
-      </Box>
-      
+      {/* Sidebar Integration */}
+      <Sidebar
+        open={mobileOpen}
+        onClose={handleDrawerToggle}
+        variant="temporary" // Sidebar is now ALWAYS temporary (mobile only)
+        collapsed={sidebarCollapsed}
+        onCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
+
       {/* Main content */}
       <Box
         component="main"
         sx={{
           flexGrow: 1,
           p: { xs: 1, sm: 2, md: 3 },
-          width: { sm: `calc(100% - ${drawerWidth}px)`, md: '100%' },
-          ml: { sm: `${drawerWidth}px`, md: 0 },
+          width: '100%',
+          ml: 0,
+          // Remove top margin on desktop since AppBar is hidden
+          // Top margin on all devices (since AppBar is now always visible)
           mt: { xs: '56px', sm: '64px' },
           backgroundColor: theme.palette.background.default,
-          minHeight: { xs: 'calc(100vh - 56px)', sm: 'calc(100vh - 64px)' },
+          minHeight: '100vh',
           // Mobile-specific optimizations
           ...(isSmallScreen && {
             p: 1,
@@ -630,6 +636,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               mt: 2,
               color: theme.palette.text.secondary,
               textAlign: 'center',
+              width: '100%',
+              display: 'grid',
+              placeItems: 'center'
             }}
           >
             Press Enter to search or ESC to close
@@ -637,8 +646,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         </Box>
       </Fade>
 
-      {/* Mobile Bottom Navigation Bar */}
-      {isSmallScreen && (
+      {/* Mobile Bottom Navigation Bar - Hide when keyboard is open */}
+      {isSmallScreen && !isKeyboardOpen && (
         <Paper
           sx={{
             position: 'fixed',
@@ -678,6 +687,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               label={t('nav.dashboard')}
               value="/dashboard"
               icon={<DashboardIcon />}
+            />
+            <BottomNavigationAction
+              label="Chat"
+              value="/messages"
+              icon={<ChatBubbleIcon />}
             />
             <BottomNavigationAction
               label={t('nav.children')}

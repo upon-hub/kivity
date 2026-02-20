@@ -1,167 +1,41 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, pdf } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, pdf } from '@react-pdf/renderer'; // Removed Font for now to avoid load issues
 import { Activity } from '../../types/activity';
 
 interface CalendarPDFProps {
   activities?: Activity[];
   title?: string;
   view?: 'daily' | 'weekly' | 'monthly';
+  orientation?: 'portrait' | 'landscape';
+  layout?: 'list' | 'grid'; // 'list' = classic vertical, 'grid' = column-based
 }
 
-// Modern A4-optimized styles
-const styles = StyleSheet.create({
-  page: {
-    flexDirection: 'column',
-    backgroundColor: '#ffffff',
-    padding: 30,
-    fontFamily: 'Helvetica',
-  },
-  header: {
-    marginBottom: 15,
-    paddingBottom: 10,
-    borderBottomWidth: 2,
-    borderBottomColor: '#2c3e50',
-  },
-  title: {
-    fontSize: 20,
-    color: '#2c3e50',
-    fontWeight: 'bold',
-    marginBottom: 4,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 11,
-    color: '#7f8c8d',
-    textAlign: 'center',
-  },
-  weekGrid: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-  },
-  daySection: {
-    marginBottom: 6,
-  },
-  dayHeader: {
-    backgroundColor: '#34495e',
-    padding: 6,
-    borderRadius: 3,
-    marginBottom: 4,
-  },
-  dayTitle: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  activitiesContainer: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 3,
-  },
-  activityRow: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 3,
-    overflow: 'hidden',
-    minHeight: 28,
-  },
-  timeSection: {
-    width: '20%',
-    backgroundColor: '#f5f6fa',
-    padding: 5,
-    justifyContent: 'center',
-    borderRightWidth: 1,
-    borderRightColor: '#e0e0e0',
-  },
-  timeText: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    color: '#2c3e50',
-    textAlign: 'center',
-  },
-  contentSection: {
-    width: '80%',
-    padding: 5,
-    justifyContent: 'center',
-  },
-  activityTitle: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#2c3e50',
-    marginBottom: 2,
-  },
-  activityDetails: {
-    fontSize: 8,
-    color: '#7f8c8d',
-    marginTop: 1,
-  },
-  childBadge: {
-    fontSize: 7,
-    color: '#ffffff',
-    backgroundColor: '#3498db',
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 2,
-    alignSelf: 'flex-start',
-    marginTop: 2,
-  },
-  emptyDay: {
-    padding: 8,
-    textAlign: 'center',
-    fontSize: 9,
-    color: '#95a5a6',
-    fontStyle: 'italic',
-  },
-  footer: {
-    position: 'absolute',
-    bottom: 20,
-    left: 30,
-    right: 30,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    fontSize: 8,
-    color: '#95a5a6',
-    textAlign: 'center',
-  },
-  overlappingIndicator: {
-    fontSize: 7,
-    color: '#e74c3c',
-    fontWeight: 'bold',
-    marginTop: 2,
-  },
-});
-
-// Type definitions for processed data
+// Type definitions needed
 interface ProcessedActivity extends Activity {
   dayOfWeek: string;
   startMinutes: number;
   endMinutes: number;
-  isOverlapping?: boolean;
 }
-
 interface DayActivities {
   dayName: string;
   date: string;
   activities: ProcessedActivity[];
 }
 
-// Utility: Convert time string to minutes since midnight
 const timeToMinutes = (time: string): number => {
+  if (!time) return 0;
   const [hours, minutes] = time.split(':').map(Number);
   return hours * 60 + minutes;
 };
 
-// Utility: Format time in 12-hour format
 const formatTime12Hour = (time: string): string => {
+  if (!time) return '';
   const [hours, minutes] = time.split(':').map(Number);
   const period = hours >= 12 ? 'PM' : 'AM';
   const hour12 = hours % 12 || 12;
   return `${hour12}:${minutes.toString().padStart(2, '0')} ${period}`;
 };
 
-// Utility: Get day of week name
 const getDayName = (dateString: string): string => {
   const [year, month, day] = dateString.split('-').map(Number);
   const date = new Date(year, month - 1, day);
@@ -169,221 +43,288 @@ const getDayName = (dateString: string): string => {
   return days[date.getDay()];
 };
 
-// Utility: Format date for display
 const formatDateDisplay = (dateString: string): string => {
   const [year, month, day] = dateString.split('-').map(Number);
   const date = new Date(year, month - 1, day);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${months[date.getMonth()]} ${day}, ${year}`;
+  return `${months[date.getMonth()]} ${day}`;
 };
 
-// Utility: Get activity type color
-const getActivityTypeColor = (title: string): string => {
-  const lowerTitle = title.toLowerCase();
-
-  if (lowerTitle.includes('swimming') || lowerTitle.includes('swim') || lowerTitle.includes('water') || lowerTitle.includes('pool')) {
-    return '#3498db'; // Blue for water activities
-  } else if (lowerTitle.includes('sport') || lowerTitle.includes('soccer') || lowerTitle.includes('basketball') || lowerTitle.includes('tennis') || lowerTitle.includes('football')) {
-    return '#e67e22'; // Orange for sports
-  } else if (lowerTitle.includes('school') || lowerTitle.includes('class') || lowerTitle.includes('lesson') || lowerTitle.includes('tutor')) {
-    return '#9b59b6'; // Purple for education
-  } else if (lowerTitle.includes('music') || lowerTitle.includes('art') || lowerTitle.includes('dance')) {
-    return '#e91e63'; // Pink for arts
-  } else {
-    return '#27ae60'; // Green for general activities
-  }
+const getActivityColor = (title: string): string => {
+  const lower = title.toLowerCase();
+  if (lower.includes('school') || lower.includes('class')) return '#8b5cf6'; // Purple
+  if (lower.includes('sport') || lower.includes('soccer') || lower.includes('swim')) return '#f97316'; // Orange
+  if (lower.includes('party') || lower.includes('play')) return '#ec4899'; // Pink
+  if (lower.includes('doctor') || lower.includes('dentist')) return '#ef4444'; // Red
+  return '#3b82f6'; // Blue
 };
 
-// Core: Process activities and group by day
-const processActivitiesForPDF = (activities: Activity[]): DayActivities[] => {
-  // Process each activity
-  const processedActivities: ProcessedActivity[] = activities
-    .filter(activity => activity.startTime && activity.endTime)
-    .map(activity => ({
-      ...activity,
-      dayOfWeek: getDayName(activity.date),
-      startMinutes: timeToMinutes(activity.startTime),
-      endMinutes: timeToMinutes(activity.endTime),
+const processActivities = (activities: Activity[]): DayActivities[] => {
+  const processed: ProcessedActivity[] = activities
+    .filter(a => a.date) // Ensure date exists
+    .map(a => ({
+      ...a,
+      dayOfWeek: getDayName(a.date),
+      startMinutes: timeToMinutes(a.startTime),
+      endMinutes: timeToMinutes(a.endTime),
     }));
 
-  // Group by date
-  const activitiesByDate = new Map<string, ProcessedActivity[]>();
-
-  processedActivities.forEach(activity => {
-    const dateKey = activity.date;
-    if (!activitiesByDate.has(dateKey)) {
-      activitiesByDate.set(dateKey, []);
-    }
-    activitiesByDate.get(dateKey)!.push(activity);
+  const byDate = new Map<string, ProcessedActivity[]>();
+  processed.forEach(a => {
+    if (!byDate.has(a.date)) byDate.set(a.date, []);
+    byDate.get(a.date)!.push(a);
   });
 
-  // Sort activities within each day and detect overlaps
-  const dayActivitiesArray: DayActivities[] = [];
-
-  activitiesByDate.forEach((activities, date) => {
-    // Sort by start time
-    activities.sort((a, b) => a.startMinutes - b.startMinutes);
-
-    // Detect overlapping activities
-    for (let i = 0; i < activities.length - 1; i++) {
-      const current = activities[i];
-      const next = activities[i + 1];
-
-      if (current.endMinutes > next.startMinutes) {
-        current.isOverlapping = true;
-        next.isOverlapping = true;
-      }
-    }
-
-    dayActivitiesArray.push({
+  const res: DayActivities[] = [];
+  byDate.forEach((acts, date) => {
+    acts.sort((a, b) => a.startMinutes - b.startMinutes);
+    res.push({
       dayName: getDayName(date),
-      date: date,
-      activities: activities,
+      date,
+      activities: acts
     });
   });
 
-  // Sort days chronologically
-  dayActivitiesArray.sort((a, b) => a.date.localeCompare(b.date));
-
-  return dayActivitiesArray;
+  res.sort((a, b) => a.date.localeCompare(b.date));
+  return res;
 };
 
-// Component: Activity Row
-const ActivityRow: React.FC<{ activity: ProcessedActivity }> = ({ activity }) => (
-  <View style={styles.activityRow}>
-    <View style={styles.timeSection}>
-      <Text style={styles.timeText}>
-        {formatTime12Hour(activity.startTime)}
-      </Text>
-      <Text style={[styles.timeText, { fontSize: 7, fontWeight: 'normal' }]}>
-        to
-      </Text>
-      <Text style={styles.timeText}>
-        {formatTime12Hour(activity.endTime)}
-      </Text>
-    </View>
+// Modern styles factory
+const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'grid') => StyleSheet.create({
+  page: {
+    flexDirection: 'column',
+    backgroundColor: '#ffffff',
+    padding: orientation === 'landscape' ? 20 : 30,
+    fontFamily: 'Helvetica',
+  },
+  header: {
+    marginBottom: 15,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#cbd5e1', // Slate-300
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  titleContainer: {
+    flexDirection: 'column',
+  },
+  title: {
+    fontSize: orientation === 'landscape' ? 18 : 20,
+    color: '#1e293b', // Slate-800
+    fontWeight: 'bold',
+  },
+  subtitle: {
+    fontSize: 10,
+    color: '#64748b', // Slate-500
+    marginTop: 2,
+  },
+  // GRID LAYOUT STYLES
+  gridContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    height: '90%', // Fill remaining space
+  },
+  gridDayColumn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#e2e8f0', // Slate-200
+    borderRadius: 4,
+    minHeight: orientation === 'landscape' ? 300 : 100,
+    backgroundColor: '#f8fafc', // Slate-50
+    flexDirection: 'column',
+  },
+  gridDayHeader: {
+    backgroundColor: '#3b82f6', // Blue-500
+    padding: 6,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
+  },
+  gridDayTitle: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    textAlign: 'center',
+  },
+  gridActivityList: {
+    padding: 4,
+    flexDirection: 'column',
+    gap: 4,
+  },
+  // LIST LAYOUT STYLES (Classic)
+  listContainer: {
+    flexDirection: 'column',
+    gap: 8,
+  },
+  listDaySection: {
+    marginBottom: 6,
+  },
+  listDayHeader: {
+    backgroundColor: '#f1f5f9', // Slate-100
+    padding: 6,
+    borderRadius: 4,
+    marginBottom: 4,
+    borderLeftWidth: 4,
+    borderLeftColor: '#3b82f6',
+  },
+  listDayTitle: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#334155',
+  },
+  // COMMON ACTIVITY ITEMS
+  activityItem: {
+    backgroundColor: '#ffffff',
+    padding: 5,
+    borderRadius: 3,
+    borderLeftWidth: 3,
+    borderLeftColor: '#3b82f6', // Default blue
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginBottom: 2,
+  },
+  activityTime: {
+    fontSize: 8,
+    fontWeight: 'bold',
+    color: '#475569',
+    marginBottom: 2,
+  },
+  activityTitle: {
+    fontSize: 9,
+    color: '#1e293b',
+  },
+  childBadge: {
+    fontSize: 6,
+    color: '#ffffff',
+    backgroundColor: '#64748b',
+    paddingHorizontal: 3,
+    paddingVertical: 1,
+    borderRadius: 2,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  footer: {
+    marginTop: 'auto',
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#e2e8f0',
+    fontSize: 8,
+    color: '#94a3b8',
+    textAlign: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+});
 
-    <View style={[styles.contentSection, { backgroundColor: getActivityTypeColor(activity.title) + '15' }]}>
-      <Text style={styles.activityTitle}>{activity.title}</Text>
+let styles: any; // Dynamic styles container
 
+// Activity Item Component
+const ActivityItem: React.FC<{ activity: ProcessedActivity, layout: 'list' | 'grid' }> = ({ activity, layout }) => (
+  <View style={[
+    styles.activityItem,
+    { borderLeftColor: getActivityColor(activity.title) },
+    layout === 'list' && { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8 }
+  ]}>
+    <Text style={styles.activityTime}>
+      {formatTime12Hour(activity.startTime)}
+      {layout === 'grid' && ` - ${formatTime12Hour(activity.endTime)}`}
+    </Text>
+    <View style={{ flex: 1 }}>
+      <Text style={styles.activityTitle}>
+        {activity.title}
+      </Text>
       {activity.childName && (
         <Text style={styles.childBadge}>{activity.childName}</Text>
       )}
-
-      {activity.location && (
-        <Text style={styles.activityDetails}>📍 {activity.location}</Text>
-      )}
-
-      {activity.description && (
-        <Text style={styles.activityDetails}>{activity.description}</Text>
-      )}
-
-      {activity.isOverlapping && (
-        <Text style={styles.overlappingIndicator}>⚠️ Overlapping Activity</Text>
-      )}
     </View>
   </View>
 );
 
-// Component: Day Section
-const DaySection: React.FC<{ dayData: DayActivities }> = ({ dayData }) => (
-  <View style={styles.daySection}>
-    <View style={styles.dayHeader}>
-      <Text style={styles.dayTitle}>
-        {dayData.dayName} - {formatDateDisplay(dayData.date)}
-      </Text>
-    </View>
-
-    {dayData.activities.length > 0 ? (
-      <View style={styles.activitiesContainer}>
-        {dayData.activities.map((activity, index) => (
-          <ActivityRow key={activity.id || index} activity={activity} />
-        ))}
-      </View>
-    ) : (
-      <Text style={styles.emptyDay}>No activities scheduled</Text>
-    )}
-  </View>
-);
-
-// Main PDF Document Component
 const CalendarPDFDocument: React.FC<CalendarPDFProps> = ({
   activities = [],
   title = 'Family Calendar',
-  view = 'weekly'
+  view = 'weekly',
+  orientation = 'portrait',
+  layout = 'list'
 }) => {
-  const dayActivities = processActivitiesForPDF(activities);
-
-  const subtitle = view === 'daily'
-    ? 'Daily Schedule'
-    : view === 'monthly'
-    ? 'Monthly Schedule'
-    : 'Weekly Schedule';
-
-  const totalActivities = activities.length;
+  styles = createStyles(orientation, layout);
+  const dayActivities = processActivities(activities);
   const dateRange = dayActivities.length > 0
     ? `${formatDateDisplay(dayActivities[0].date)} - ${formatDateDisplay(dayActivities[dayActivities.length - 1].date)}`
-    : 'No activities';
+    : '';
 
   return (
     <Document>
-      <Page size="A4" orientation="portrait" style={styles.page}>
-        {/* Header */}
+      <Page size="A4" orientation={orientation} style={styles.page}>
         <View style={styles.header}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
-          <Text style={[styles.subtitle, { marginTop: 2 }]}>
-            {dateRange} • {totalActivities} {totalActivities === 1 ? 'Activity' : 'Activities'}
-          </Text>
+          <View style={styles.titleContainer}>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.subtitle}>{view.charAt(0).toUpperCase() + view.slice(1)} Schedule • {dateRange}</Text>
+          </View>
+          <Text style={styles.subtitle}>{activities.length} Events</Text>
         </View>
 
-        {/* Activities grouped by day */}
-        <View style={styles.weekGrid}>
-          {dayActivities.length > 0 ? (
-            dayActivities.map((dayData, index) => (
-              <DaySection key={dayData.date || index} dayData={dayData} />
-            ))
-          ) : (
-            <View style={{ padding: 20, textAlign: 'center' }}>
-              <Text style={{ fontSize: 12, color: '#95a5a6' }}>
-                No activities scheduled for this period
-              </Text>
-            </View>
-          )}
-        </View>
+        {layout === 'grid' ? (
+          <View style={styles.gridContainer}>
+            {dayActivities.map((day, i) => (
+              <View key={i} style={styles.gridDayColumn}>
+                <View style={styles.gridDayHeader}>
+                  <Text style={styles.gridDayTitle}>{day.dayName.substring(0, 3).toUpperCase()} {formatDateDisplay(day.date)}</Text>
+                </View>
+                <View style={styles.gridActivityList}>
+                  {day.activities.map((act, j) => <ActivityItem key={j} activity={act} layout="grid" />)}
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.listContainer}>
+            {dayActivities.map((day, i) => (
+              <View key={i} style={styles.listDaySection}>
+                <View style={styles.listDayHeader}>
+                  <Text style={styles.listDayTitle}>{day.dayName}, {formatDateDisplay(day.date)}</Text>
+                </View>
+                {day.activities.map((act, j) => (
+                  <View key={j} style={{ flexDirection: 'row', marginLeft: 10, marginBottom: 4 }}>
+                    <Text style={{ fontSize: 9, width: 60, color: '#64748b', marginTop: 2 }}>{formatTime12Hour(act.startTime)}</Text>
+                    <View style={{ flex: 1, backgroundColor: '#f8fafc', padding: 4, borderRadius: 2, borderLeftWidth: 3, borderLeftColor: getActivityColor(act.title) }}>
+                      <Text style={{ fontSize: 10, color: '#334155', fontWeight: 'bold' }}>{act.title}</Text>
+                      <Text style={{ fontSize: 8, color: '#94a3b8' }}>{act.childName}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
 
-        {/* Footer */}
-        <Text style={styles.footer}>
-          Generated by Kivity • {new Date().toLocaleDateString()}
-        </Text>
+        <View style={styles.footer}>
+          <Text>Generated by Kivity Family App</Text>
+          <Text>{new Date().toLocaleDateString()}</Text>
+        </View>
       </Page>
     </Document>
   );
 };
 
-// Export function
 const generatePDF = async (
   activities: Activity[],
   view: 'daily' | 'weekly' | 'monthly' = 'weekly',
-  title?: string
+  title?: string,
+  orientation: 'portrait' | 'landscape' = 'portrait',
+  layout: 'list' | 'grid' = 'list'
 ): Promise<Blob> => {
-  try {
-    const pdfDocument = (
-      <CalendarPDFDocument
-        activities={activities}
-        view={view}
-        title={title}
-      />
-    );
-
-    const blob = await pdf(pdfDocument).toBlob();
-    return blob;
-  } catch (error) {
-    console.error('Error generating PDF:', error);
-    throw new Error('Failed to generate PDF. Please try again.');
-  }
+  return pdf(
+    <CalendarPDFDocument
+      activities={activities}
+      view={view}
+      title={title}
+      orientation={orientation}
+      layout={layout}
+    />
+  ).toBlob();
 };
 
-// Exports
 export { CalendarPDFDocument, generatePDF };
 export default CalendarPDFDocument;

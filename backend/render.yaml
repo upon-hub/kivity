@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: kivity-backend
+    env: node
+    plan: free
+    buildCommand: npm ci && npx prisma generate && npm run build
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        sync: false
+      - key: AD_HOC_SECRET
+        generateValue: true

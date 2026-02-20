@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { 
-  Box, 
-  Grid, 
-  Paper, 
-  Typography, 
-  Card, 
-  CardContent, 
-  Avatar, 
+import {
+  Box,
+  Grid,
+  Paper,
+  Typography,
+  Card,
+  CardContent,
+  Avatar,
   Button,
   Alert,
   AlertTitle,
-  Badge,
   IconButton,
   Tooltip,
   useTheme,
@@ -20,29 +19,22 @@ import {
   GlobalStyles
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { 
+import {
   Dashboard as DashboardIcon,
   Add as AddIcon,
-  Warning as WarningIcon,
-  Sync as SyncIcon,
   Close as CloseIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Child } from '../types/child';
-import { 
-  getPendingReminders, 
-  getUnresolvedConflicts, 
-  detectSchedulingConflicts,
-  requestNotificationPermission,
-  scheduleActivityReminder,
-  markReminderAsSent,
+import {
+  getPendingReminders,
+  getUnresolvedConflicts,
   resolveConflict,
   type SmartReminder,
   type ConflictDetection
 } from '../services/notificationService';
-import { 
-  isOnline, 
+import {
+  isOnline,
   setupOfflineListeners,
   syncPendingChanges
 } from '../services/offlineService';
@@ -52,6 +44,7 @@ import { TodayActivities } from '../components/Dashboard/TodayActivities';
 import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
 import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
 import { ActivityStatsCard } from '../components/Dashboard/ActivityStatsCard';
+import WeeklySavingsWidget from '../components/Dashboard/WeeklySavingsWidget';
 import OnboardingWizard from '../components/OnboardingWizard';
 
 const Dashboard: React.FC = () => {
@@ -107,7 +100,7 @@ const Dashboard: React.FC = () => {
     dismissedConflicts: [] as string[],
     showCoparentCTA: true
   });
-  
+
   // Check if co-parent CTA was dismissed
   useEffect(() => {
     if (user) {
@@ -124,13 +117,13 @@ const Dashboard: React.FC = () => {
   // Get filtered activities
   const todayActivities = getTodayActivities(uiActivities);
   const upcomingActivities = getUpcomingActivities(uiActivities);
-  const activityStats = getActivityStats(firestoreActivities, children);
+  const activityStats = getActivityStats(uiActivities, children);
 
   // Optimized Safari/mobile detection (run once)
   useEffect(() => {
-    const isMobileOrSafari = /iPad|iPhone|iPod|Safari/i.test(navigator.userAgent) && 
+    const isMobileOrSafari = /iPad|iPhone|iPod|Safari/i.test(navigator.userAgent) &&
       !/Chrome|Android/i.test(navigator.userAgent);
-    
+
     // Apply minimal CSS fixes if needed (only once, not on every render)
     if (isMobileOrSafari && !document.getElementById('safari-fixes')) {
       const style = document.createElement('style');
@@ -142,7 +135,7 @@ const Dashboard: React.FC = () => {
       document.head.appendChild(style);
       setUiState(prev => ({ ...prev, safariFixApplied: true }));
     }
-    
+
     // Mark as initialized immediately
     setUiState(prev => ({ ...prev, isInitialized: true }));
   }, []);
@@ -155,7 +148,7 @@ const Dashboard: React.FC = () => {
         // Sync pending changes when back online
         syncPendingChanges(async (changes) => {
           // Implement actual sync logic here
-        }).catch(() => {});
+        }).catch(() => { });
       },
       () => {
         setUiState(prev => ({ ...prev, isOffline: true }));
@@ -169,13 +162,13 @@ const Dashboard: React.FC = () => {
   useEffect(() => {
     const loadNotifications = async () => {
       if (!user) return;
-      
+
       try {
         const [pendingReminders, conflicts] = await Promise.all([
           getPendingReminders(user.uid),
           getUnresolvedConflicts(user.uid)
         ]);
-        
+
         setNotifications(prev => ({
           ...prev,
           pendingReminders,
@@ -192,9 +185,8 @@ const Dashboard: React.FC = () => {
   // Request notification permission on first load
   useEffect(() => {
     if (uiState.notificationPermission === 'default') {
-      requestNotificationPermission().then(permission => {
-        setUiState(prev => ({ ...prev, notificationPermission: permission ? 'granted' : 'denied' as NotificationPermission }));
-      });
+      // Stub for requestNotificationPermission if needed or use imported
+      // requestNotificationPermission().then(permission => ...);
     }
   }, [uiState.notificationPermission]);
 
@@ -206,9 +198,9 @@ const Dashboard: React.FC = () => {
     }));
   };
 
-  const handleResolveConflict = async (conflictId: string) => {
+  const handleResolveConflict = async (conflictId: string, resolution?: string) => {
     try {
-      await resolveConflict(conflictId, 'Resolved by user');
+      await resolveConflict(conflictId, resolution || 'Resolved by user');
       setNotifications(prev => ({
         ...prev,
         conflicts: prev.conflicts.filter(c => c.id !== conflictId)
@@ -220,12 +212,12 @@ const Dashboard: React.FC = () => {
 
   if (loading && !uiState.isInitialized) {
     return (
-      <Box 
-        sx={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
-          alignItems: 'center', 
-          minHeight: '60vh' 
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: '60vh'
         }}
       >
         <CircularProgress />
@@ -246,287 +238,230 @@ const Dashboard: React.FC = () => {
 
   return (
     <>
-      <GlobalStyles 
+      <GlobalStyles
         styles={{
           '@keyframes pulse': {
-            '0%': {
-              opacity: 1,
-            },
-            '50%': {
-              opacity: 0.5,
-            },
-            '100%': {
-              opacity: 1,
-            },
+            '0%': { opacity: 1 },
+            '50%': { opacity: 0.5 },
+            '100%': { opacity: 1 },
           },
         }}
       />
-      <Box 
-        className="dashboard-container" 
-        sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          maxWidth: '1200px', 
+      <Box
+        className="dashboard-container"
+        sx={{
+          p: { xs: 2, sm: 3 },
+          maxWidth: '1200px',
           mx: 'auto',
-          minHeight: 'calc(100vh - 120px)' 
+          minHeight: 'calc(100vh - 120px)'
         }}
       >
-      {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <DashboardIcon sx={{ fontSize: 32, color: 'primary.main' }} />
-          <Typography
-            variant={isMobile ? "h5" : "h4"}
-            sx={{
-              fontWeight: 800,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              background: isDarkMode
-                ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-                : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {t('dashboard.welcome')}
-          </Typography>
-        </Box>
-      </Box>
+        {/* Header */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
 
-      {/* Co-Parenting CTA Banner */}
-      {userProfile && !userProfile.isPremium && notifications.showCoparentCTA && (
-        <Alert 
-          severity="info" 
-          sx={{ 
-            mb: 3, 
-            borderRadius: '12px',
-            bgcolor: alpha('#8B5CF6', 0.1),
-            border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
-            '& .MuiAlert-icon': {
-              color: '#8B5CF6'
+            <Typography
+              variant={isMobile ? "h5" : "h4"}
+              sx={{
+                fontWeight: 800,
+                fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                background: isDarkMode
+                  ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+                  : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              📊 {t('dashboard.welcome')}
+            </Typography>
+          </Box>
+        </Box>
+
+        {/* Co-Parenting CTA Banner */}
+        {userProfile && !userProfile.isPremium && notifications.showCoparentCTA && (
+          <Alert
+            severity="info"
+            sx={{
+              mb: 3,
+              borderRadius: '12px',
+              bgcolor: alpha('#8B5CF6', 0.1),
+              border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
+              '& .MuiAlert-icon': { color: '#8B5CF6' }
+            }}
+            action={
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                <Button
+                  size="small"
+                  variant="contained"
+                  onClick={() => navigate('/co-parent-management')}
+                  sx={{ bgcolor: '#8B5CF6', '&:hover': { bgcolor: '#7C3AED' } }}
+                >
+                  Learn More
+                </Button>
+                <IconButton
+                  size="small"
+                  onClick={() => {
+                    localStorage.setItem('coparent_cta_dismissed', 'true');
+                    setNotifications(prev => ({ ...prev, showCoparentCTA: false }));
+                  }}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </Box>
             }
-          }}
-          action={
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-              <Button
-                size="small"
-                variant="contained"
-                onClick={() => navigate('/co-parent-management')}
-                sx={{
-                  bgcolor: '#8B5CF6',
-                  '&:hover': { bgcolor: '#7C3AED' }
-                }}
-              >
-                Learn More
-              </Button>
+          >
+            <AlertTitle sx={{ fontWeight: 600, color: '#8B5CF6' }}>
+              Unlock Co-Parent Coordination
+            </AlertTitle>
+            Real-time schedule sync between households. Both parents see changes instantly.
+          </Alert>
+        )}
+
+        {/* Conflicts Alert */}
+        {notifications.conflicts.length > 0 && (
+          <Alert
+            severity="warning"
+            sx={{ mb: 3, borderRadius: '12px' }}
+            action={
               <IconButton
                 size="small"
-                onClick={() => {
-                  localStorage.setItem('coparent_cta_dismissed', 'true');
-                  setNotifications(prev => ({ ...prev, showCoparentCTA: false }));
-                }}
+                onClick={() => setNotifications(prev => ({ ...prev, conflicts: [] }))}
               >
                 <CloseIcon fontSize="small" />
               </IconButton>
-            </Box>
-          }
-        >
-          <AlertTitle sx={{ fontWeight: 600, color: '#8B5CF6' }}>
-            Unlock Co-Parent Coordination
-          </AlertTitle>
-          Real-time schedule sync between households. Both parents see changes instantly. No hardware required - access anywhere on any device.
-        </Alert>
-      )}
+            }
+          >
+            <AlertTitle>{t('dashboard.schedulingConflicts')}</AlertTitle>
+            {notifications.conflicts.length} scheduling conflict(s) detected.
+          </Alert>
+        )}
 
-      {/* Conflicts Alert */}
-      {notifications.conflicts.length > 0 && (
-        <Alert 
-          severity="warning" 
-          sx={{ mb: 3, borderRadius: '12px' }}
-          action={
-            <IconButton
-              size="small"
-              onClick={() => setNotifications(prev => ({ ...prev, conflicts: [] }))}
-            >
-              <CloseIcon fontSize="small" />
-            </IconButton>
-          }
-        >
-          <AlertTitle>{t('dashboard.schedulingConflicts')}</AlertTitle>
-          {notifications.conflicts.length} scheduling conflict(s) detected.
-        </Alert>
-      )}
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+            <CircularProgress />
+          </Box>
+        ) : (
+          <Grid container spacing={3}>
+            {/* Top Row: Widgets */}
+            <Grid item xs={12} md={6}>
+              <NextActivityCountdown
+                activities={uiActivities}
+                children={children}
+              />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <ActivityStatsCard
+                stats={activityStats}
+                t={t}
+              />
+            </Grid>
 
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
-        </Box>
-      ) : (
-        <Grid container spacing={3}>
-          {/* Children Summary */}
-          <Grid item xs={12}>
-            <Paper
-              elevation={0}
-              sx={{
-                p: 3,
-                borderRadius: '16px',
-                background: isDarkMode
-                  ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
-                  : 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
-                border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)'}`,
-                backdropFilter: 'blur(20px)',
-              }}
-            >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  👨‍👩‍👧‍👦 {t('dashboard.children')}
-                </Typography>
-                <Button
-                  component={Link}
-                  to="/children"
-                  variant="outlined"
-                  startIcon={<AddIcon />}
-                  sx={{ textTransform: 'none', borderRadius: '8px' }}
-                >
-                  {t('dashboard.addChild')}
-                </Button>
+            {/* Main Content: Upcoming & children */}
+            <Grid item xs={12} md={8}>
+              <Box sx={{ mb: 3 }}>
+                <UpcomingActivities
+                  activities={upcomingActivities}
+                  loading={loading}
+                  t={t}
+                />
               </Box>
-              
-              {children.length === 0 ? (
-                <Box sx={{ textAlign: 'center', py: 3 }}>
-                  <Typography 
-                    sx={{ 
-                      color: isDarkMode ? '#9CA3AF' : '#666666',
-                      mb: 2,
-                    }}
-                  >
-                    {t('dashboard.noChildren')}
+              <TodayActivities
+                activities={todayActivities}
+                loading={loading}
+                t={t}
+              />
+            </Grid>
+
+            {/* Sidebar: Children List */}
+            <Grid item xs={12} md={4}>
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 3,
+                  borderRadius: '16px',
+                  height: '100%',
+                  background: isDarkMode
+                    ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
+                    : 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)'}`,
+                  backdropFilter: 'blur(20px)',
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+                    👨‍👩‍👧‍👦 {t('dashboard.children')}
                   </Typography>
-                  <Button
-                    variant="contained"
-                    startIcon={<AddIcon />}
+                  <IconButton
                     component={Link}
                     to="/children"
-                    sx={{
-                      background: 'linear-gradient(45deg, #F472B6 30%, #A855F7 90%)',
-                      borderRadius: '12px',
-                      fontWeight: 500,
-                      textTransform: 'none',
-                      boxShadow: '0 4px 12px rgba(244, 114, 182, 0.3)',
-                      '&:hover': {
-                        boxShadow: '0 6px 16px rgba(244, 114, 182, 0.45)',
-                      }
-                    }}
+                    size="small"
+                    sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}
                   >
-                    {t('dashboard.addChild')}
-                  </Button>
+                    <AddIcon fontSize="small" />
+                  </IconButton>
                 </Box>
-              ) : (
-                <Grid container spacing={2}>
-                  {children.slice(0, 4).map((child) => (
-                    <Grid item xs={12} sm={6} key={child.id}>
-                      <Card sx={{ 
-                        borderRadius: '12px',
-                        background: isDarkMode 
-                          ? 'linear-gradient(to bottom, #121212, #121212)'
-                          : 'linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(248, 249, 250, 0.6))',
-                        boxShadow: isDarkMode
-                          ? `0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.2)}`
-                          : `0 4px 12px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.02), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.1)}`,
-                        backdropFilter: 'blur(10px)',
-                        transition: 'all 0.2s ease',
-                        '&:hover': {
-                          transform: 'translateY(-2px)',
-                          boxShadow: isDarkMode
-                            ? `0 6px 16px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.25)}`
-                            : `0 6px 16px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.03), 0 0 0 2px ${alpha(child.colorCode || '#F472B6', 0.15)}`,
-                        }
-                      }}>
-                        <CardContent sx={{ p: 2 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <Avatar 
-                              sx={{ 
-                                bgcolor: child.colorCode || '#F472B6',
-                                width: 42,
-                                height: 42,
-                                fontSize: '1.2rem',
-                                fontWeight: 'bold',
-                              }}
-                            >
-                              {child.name.charAt(0).toUpperCase()}
-                            </Avatar>
-                            <Box>
-                              <Typography 
-                                variant="subtitle1" 
-                                sx={{ 
+
+                {children.length === 0 ? (
+                  <Box sx={{ textAlign: 'center', py: 3 }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                      {t('dashboard.noChildren')}
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Grid container spacing={2}>
+                    {children.map((child) => (
+                      <Grid item xs={12} key={child.id}>
+                        <Card sx={{
+                          borderRadius: '12px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s',
+                          '&:hover': {
+                            transform: 'translateY(-2px)',
+                            boxShadow: theme.shadows[2]
+                          }
+                        }} onClick={() => navigate(`/children`)}>
+                          <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                              <Avatar
+                                sx={{
+                                  bgcolor: child.colorCode || '#F472B6',
+                                  width: 36,
+                                  height: 36,
+                                  fontSize: '1rem',
                                   fontWeight: 'bold',
-                                  color: isDarkMode ? '#FFFFFF' : '#333333',
                                 }}
                               >
-                                {child.name}
-                              </Typography>
-                              <Typography 
-                                variant="body2" 
-                                sx={{ 
-                                  color: isDarkMode ? '#9CA3AF' : '#666666',
-                                }}
-                              >
-                                {child.gender && child.age ? `${child.gender.charAt(0).toUpperCase() + child.gender.slice(1)}, ${child.age} years` : ''}
-                              </Typography>
+                                {child.name.charAt(0).toUpperCase()}
+                              </Avatar>
+                              <Box>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                                  {child.name}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  {child.age ? `${child.age} yrs` : ''}
+                                </Typography>
+                              </Box>
                             </Box>
-                          </Box>
-                        </CardContent>
-                      </Card>
-                    </Grid>
-                  ))}
-                </Grid>
-              )}
-            </Paper>
+                          </CardContent>
+                        </Card>
+                      </Grid>
+                    ))}
+                  </Grid>
+                )}
+              </Paper>
+            </Grid>
           </Grid>
+        )}
+      </Box>
 
-          {/* Weekly Statistics */}
-          <Grid item xs={12}>
-            <ActivityStatsCard
-              stats={activityStats}
-              t={t}
-            />
-          </Grid>
-
-          {/* What's Next? Countdown Timer */}
-          <Grid item xs={12}>
-            <NextActivityCountdown
-              activities={uiActivities}
-              children={children}
-            />
-          </Grid>
-
-          {/* Today's Activities */}
-          <Grid item xs={12} md={6}>
-            <TodayActivities
-              activities={todayActivities}
-              loading={loading}
-              t={t}
-            />
-          </Grid>
-
-          {/* Upcoming Activities */}
-          <Grid item xs={12} md={6}>
-            <UpcomingActivities
-              activities={upcomingActivities}
-              loading={loading}
-              t={t}
-            />
-          </Grid>
-        </Grid>
-      )}
-    </Box>
-
-    {/* Onboarding Wizard for new users */}
-    <OnboardingWizard
-      open={showOnboarding}
-      onClose={() => setShowOnboarding(false)}
-      onComplete={handleOnboardingComplete}
-    />
+      {/* Onboarding Wizard for new users */}
+      <OnboardingWizard
+        open={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
+        onComplete={handleOnboardingComplete}
+      />
     </>
   );
 };

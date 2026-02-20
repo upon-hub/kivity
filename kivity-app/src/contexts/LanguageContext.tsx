@@ -18,6 +18,7 @@ interface LanguageProviderProps {
 const translations = {
   en: {
     // Navigation
+    'nav.search': 'Search',
     'nav.dashboard': 'Dashboard',
     'nav.children': 'Children',
     'nav.activities': 'Activities',
@@ -31,7 +32,7 @@ const translations = {
     'nav.about': 'About',
     'nav.logout': 'Logout',
     'nav.adminPanel': 'Admin Panel',
-    
+
     // Dashboard
     'dashboard.title': 'Dashboard',
     'dashboard.welcome': 'Dashboard',
@@ -55,13 +56,13 @@ const translations = {
     'dashboard.offline': 'You are offline',
     'dashboard.online': 'You are online',
     'dashboard.schedulingConflicts': 'Scheduling Conflicts',
-    
+
     // Activity Status
     'activity.completed': 'Completed',
     'activity.inProgress': 'In Progress',
     'activity.comingUp': 'Coming Up',
     'activity.planned': 'Planned',
-    
+
     // Notifications
     'notification.offline': "You're offline",
     'notification.offlineMessage': 'Showing cached data. Changes will sync when you\'re back online.',
@@ -79,12 +80,12 @@ const translations = {
     'notification.retry': 'Tap to retry connection',
     'notification.connected': 'You are online and connected',
     'notification.reconnecting': 'Attempting to reconnect...',
-    
+
     // Error Messages
     'error.something_wrong': 'Oops! Something went wrong',
     'error.refresh': 'Refresh Page',
     'error.loadingDashboard': 'Error Loading Dashboard',
-    
+
     // Common
     'common.loading': 'Loading...',
     'common.at': 'at',
@@ -96,7 +97,7 @@ const translations = {
     'common.update': 'Update',
     'common.create': 'Create',
     'common.required': 'is required',
-    
+
     // Children Management
     'children.noChildrenYet': 'No children profiles added yet',
     'children.weeklyHours': 'Weekly Scheduled Hours',
@@ -124,7 +125,7 @@ const translations = {
     'children.confirmDelete': 'Confirm Deletion',
     'children.confirmDeleteMessage': 'Are you sure you want to delete this child profile?',
     'children.delete': 'Delete',
-    
+
     // Calendar
     'calendar.loading': 'Loading calendar...',
     'calendar.errorLoading': 'Failed to load calendar data',
@@ -132,7 +133,7 @@ const translations = {
     'calendar.noActivitiesScheduled': 'No activities scheduled',
     'calendar.noActivitiesThisWeek': 'No activities this week',
     'calendar.weekOf': 'Week of',
-    
+
     // Activities
     'activities.title': 'Activities',
     'activities.loading': 'Loading activities...',
@@ -147,14 +148,14 @@ const translations = {
     'activities.errorAdding': 'Error adding activity',
     'activities.errorUpdating': 'Error updating activity',
     'activities.errorDeleting': 'Error deleting activity',
-    
+
     // Landing Page
     'landing.header.login': 'Login',
     'landing.hero.title': 'Transform Family Chaos into Harmony',
     'landing.hero.subtitle': 'The smart family activity manager that brings peace to your busy life',
     'landing.hero.cta': 'Start Free Today',
     'landing.hero.tagline': 'Join 1000+ families organizing better',
-    
+
     // Features
     'landing.features.title': 'Everything Your Family Needs',
     'landing.features.subtitle': 'Simple tools that make a real difference',
@@ -166,7 +167,7 @@ const translations = {
     'landing.features.sharing.desc': 'Share schedules seamlessly with partners',
     'landing.features.children.title': 'Multiple Kids',
     'landing.features.children.desc': 'Manage all your children in one app',
-    
+
     // New Features (Phase 2)
     'landing.newFeatures.title': 'New Features',
     'landing.newFeatures.subtitle': 'Powerful tools to organize your family life',
@@ -177,7 +178,7 @@ const translations = {
     'landing.newFeatures.tasks.desc': 'Manage family tasks with priorities and due dates. Never forget important things again.',
     'landing.newFeatures.grocery.title': 'Grocery Lists',
     'landing.newFeatures.grocery.desc': 'Organize shopping with categorized lists. Share with family members and check off items as you shop.',
-    
+
     // Testimonials
     'landing.testimonials.title': 'What Parents Are Saying',
     'landing.testimonials.sarah.name': 'Sarah Mitchell',
@@ -189,12 +190,12 @@ const translations = {
     'landing.testimonials.emma.name': 'Emma Johnson',
     'landing.testimonials.emma.role': 'Busy Parent',
     'landing.testimonials.emma.quote': 'This app understands the real challenges of parenting.',
-    
+
     // CTA Section
     'landing.cta.title': 'Ready to Simplify Your Life?',
     'landing.cta.subtitle': 'Join thousands of families who have found peace in the chaos',
     'landing.cta.button': 'Get Started Free',
-    
+
     // Footer
     'landing.footer.tagline': 'Built with ❤️ for families everywhere',
     'landing.footer.version': 'v 1.10.9',
@@ -241,7 +242,7 @@ const translations = {
     'coparent.invitation.premiumButton': 'Premium Feature',
     'coparent.invitation.upgradeTitle': 'Upgrade to Premium',
     'coparent.invitation.premiumFeatureTitle': 'Co-Parent Invitations - Premium Feature',
-    'coparent.invitation.premiumPaymentDesc': 'The ability to invite co-parents is a premium feature available for a one-time payment of $4.99.',
+    'coparent.invitation.premiumPaymentDesc': 'The ability to invite co-parents is a premium feature available for a one-time payment of $4.99 (Lifetime Access).',
     'coparent.invitation.benefitsTitle': 'Benefits of Premium:',
     'coparent.invitation.benefit1': 'Invite unlimited co-parents to collaborate on your children\'s schedules',
     'coparent.invitation.benefit2': 'Share events, appointments and activities seamlessly',
@@ -369,9 +370,11 @@ const translations = {
     'profile.notificationSettings': 'Notification Settings',
     'profile.notificationDesc': 'Configure how you want to receive notifications about your children\'s activities.',
     'profile.configureNotifications': 'Configure Notifications',
-    'profile.subscription': 'Subscription',
-    'profile.premiumPlan': 'You are currently on the <strong>Premium Plan</strong>!',
-    'profile.premiumDesc': 'Enjoy all premium features, including co-parent coordination and unlimited child profiles.',
+    'profile.subscription': 'Premium Access',
+    'profile.premiumAccess': 'Premium Access',
+    'profile.premiumPlan': 'You have <strong>Lifetime Access</strong>!',
+    'profile.lifetimeAccessActive': 'Lifetime Access Active',
+    'profile.premiumDesc': 'You have full access to all premium features forever.',
     'profile.freePlan': 'You are currently on the <strong>Free Plan</strong>.',
     'profile.upgradeToPremium': 'Upgrade to Premium',
     'profile.changePasswordTitle': 'Change Password',
@@ -545,6 +548,7 @@ const translations = {
   },
   zh: {
     // Navigation
+    'nav.search': '搜索',
     'nav.dashboard': '控制台',
     'nav.children': '孩子',
     'nav.activities': '活动',
@@ -558,7 +562,7 @@ const translations = {
     'nav.about': '关于',
     'nav.logout': '退出登录',
     'nav.adminPanel': '管理面板',
-    
+
     // Dashboard
     'dashboard.title': '控制台',
     'dashboard.welcome': '控制台',
@@ -582,13 +586,13 @@ const translations = {
     'dashboard.offline': '您已离线',
     'dashboard.online': '您已在线',
     'dashboard.schedulingConflicts': '时间安排冲突',
-    
+
     // Activity Status
     'activity.completed': '已完成',
     'activity.inProgress': '进行中',
     'activity.comingUp': '即将开始',
     'activity.planned': '已计划',
-    
+
     // Notifications
     'notification.offline': '您已离线',
     'notification.offlineMessage': '显示缓存数据。重新联网后将同步更改。',
@@ -606,12 +610,12 @@ const translations = {
     'notification.retry': '点击重试连接',
     'notification.connected': '您已在线并连接',
     'notification.reconnecting': '正在尝试重新连接...',
-    
+
     // Error Messages
     'error.something_wrong': '哎呀！出了点问题',
     'error.refresh': '刷新页面',
     'error.loadingDashboard': '加载控制台出错',
-    
+
     // Common
     'common.loading': '正在加载...',
     'common.at': '在',
@@ -623,7 +627,7 @@ const translations = {
     'common.update': '更新',
     'common.create': '创建',
     'common.required': '是必填项',
-    
+
     // Children Management
     'children.noChildrenYet': '还没有添加孩子资料',
     'children.weeklyHours': '每周安排小时',
@@ -651,7 +655,7 @@ const translations = {
     'children.confirmDelete': '确认删除',
     'children.confirmDeleteMessage': '您确定要删除这个孩子的资料吗？',
     'children.delete': '删除',
-    
+
     // Calendar
     'calendar.loading': '正在加载日历...',
     'calendar.errorLoading': '无法加载日历数据',
@@ -659,7 +663,7 @@ const translations = {
     'calendar.noActivitiesScheduled': '没有安排活动',
     'calendar.noActivitiesThisWeek': '本周没有活动',
     'calendar.weekOf': '周',
-    
+
     // Activities
     'activities.title': '活动',
     'activities.loading': '正在加载活动...',
@@ -674,14 +678,14 @@ const translations = {
     'activities.errorAdding': '添加活动时出错',
     'activities.errorUpdating': '更新活动时出错',
     'activities.errorDeleting': '删除活动时出错',
-    
+
     // Landing Page
     'landing.header.login': '登录',
     'landing.hero.title': '让家庭生活从混乱走向和谐',
     'landing.hero.subtitle': '智能家庭活动管理器，为您的忙碌生活带来宁静',
     'landing.hero.cta': '免费开始使用',
     'landing.hero.tagline': '已有1000+家庭选择我们',
-    
+
     // Features
     'landing.features.title': '您家庭所需的一切功能',
     'landing.features.subtitle': '简单工具，真正改变',
@@ -693,7 +697,7 @@ const translations = {
     'landing.features.sharing.desc': '与伴侣无缝分享日程安排',
     'landing.features.children.title': '多孩管理',
     'landing.features.children.desc': '在一个应用中管理所有孩子',
-    
+
     // New Features (Phase 2)
     'landing.newFeatures.title': '新功能',
     'landing.newFeatures.subtitle': '强大的工具来组织您的家庭生活',
@@ -704,7 +708,7 @@ const translations = {
     'landing.newFeatures.tasks.desc': '管理家庭任务，设置优先级和截止日期。再也不会忘记重要的事情。',
     'landing.newFeatures.grocery.title': '购物清单',
     'landing.newFeatures.grocery.desc': '用分类清单组织购物。与家人分享，购物时勾选商品。',
-    
+
     // Testimonials
     'landing.testimonials.title': '家长们的反馈',
     'landing.testimonials.sarah.name': '莎拉·米切尔',
@@ -716,12 +720,12 @@ const translations = {
     'landing.testimonials.emma.name': '艾玛·约翰逊',
     'landing.testimonials.emma.role': '忙碌家长',
     'landing.testimonials.emma.quote': '这个应用真正理解育儿的挑战。',
-    
+
     // CTA Section
     'landing.cta.title': '准备简化您的生活吗？',
     'landing.cta.subtitle': '加入数千个在混乱中找到宁静的家庭',
     'landing.cta.button': '免费开始',
-    
+
     // Footer
     'landing.footer.tagline': '用❤️为全世界的家庭打造',
     'landing.footer.version': '版本 1.10.9',
