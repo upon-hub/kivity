@@ -102,7 +102,7 @@ const AdminPortal: React.FC = () => {
   const [userSearchTerm, setUserSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [userDialogOpen, setUserDialogOpen] = useState(false);
-  
+
   // Children management state
   const [children, setChildren] = useState<any[]>([]);
   const [childSearchTerm, setChildSearchTerm] = useState('');
@@ -153,9 +153,9 @@ const AdminPortal: React.FC = () => {
         </Alert>
         <Alert severity="info" sx={{ mt: 2 }}>
           <Typography variant="body2">
-            <strong>Debug Info:</strong><br/>
-            Current user: {user.email}<br/>
-            Admin status: {isAdmin ? 'Yes' : 'No'}<br/>
+            <strong>Debug Info:</strong><br />
+            Current user: {user.email}<br />
+            Admin status: {isAdmin ? 'Yes' : 'No'}<br />
             Required admin email: whm1919@hotmail.com
           </Typography>
         </Alert>
@@ -176,12 +176,12 @@ const AdminPortal: React.FC = () => {
   const loadSystemStats = async () => {
     try {
       setLoading(true);
-      
+
       // Load users
       const usersCollection = collection(db, 'users');
       const usersSnapshot = await getDocs(usersCollection);
       const totalUsers = usersSnapshot.size;
-      
+
       let premiumUsers = 0;
       usersSnapshot.forEach(doc => {
         const userData = doc.data();
@@ -189,33 +189,33 @@ const AdminPortal: React.FC = () => {
           premiumUsers++;
         }
       });
-      
+
       // Load children
       const childrenCollection = collection(db, 'childProfiles');
       const childrenSnapshot = await getDocs(childrenCollection);
       const totalChildren = childrenSnapshot.size;
-      
+
       // Load activities
       const activitiesCollection = collection(db, 'activities');
       const activitiesSnapshot = await getDocs(activitiesCollection);
       const totalActivities = activitiesSnapshot.size;
-      
+
       // Find orphaned activities (activities without valid children)
       let orphanedActivities = 0;
       const childIds = new Set();
       childrenSnapshot.forEach(doc => childIds.add(doc.id));
-      
+
       activitiesSnapshot.forEach(doc => {
         const activityData = doc.data();
         const hasValidChild = activityData.childId && childIds.has(activityData.childId);
-        const hasValidChildren = activityData.children && Array.isArray(activityData.children) && 
+        const hasValidChildren = activityData.children && Array.isArray(activityData.children) &&
           activityData.children.some((id: string) => childIds.has(id));
-        
+
         if (!hasValidChild && !hasValidChildren) {
           orphanedActivities++;
         }
       });
-      
+
       setSystemStats({
         totalUsers,
         premiumUsers,
@@ -235,23 +235,23 @@ const AdminPortal: React.FC = () => {
   const loadUsers = async () => {
     try {
       setLoading(true);
-      
+
       // Load all users
       const usersCollection = collection(db, 'users');
       const usersSnapshot = await getDocs(usersCollection);
-      
+
       // Load all children to count per user
       const childrenCollection = collection(db, 'childProfiles');
       const childrenSnapshot = await getDocs(childrenCollection);
       const childrenByParent: Record<string, number> = {};
-      
+
       childrenSnapshot.forEach(doc => {
         const childData = doc.data();
         if (childData.parentId) {
           childrenByParent[childData.parentId] = (childrenByParent[childData.parentId] || 0) + 1;
         }
       });
-      
+
       const loadedUsers: any[] = [];
       usersSnapshot.forEach(doc => {
         const userData = doc.data();
@@ -267,7 +267,7 @@ const AdminPortal: React.FC = () => {
           phoneNumber: userData.phoneNumber
         });
       });
-      
+
       // Sort by most recent activity
       loadedUsers.sort((a, b) => {
         if (a.lastLogin === 'Never' && b.lastLogin === 'Never') return 0;
@@ -275,7 +275,7 @@ const AdminPortal: React.FC = () => {
         if (b.lastLogin === 'Never') return -1;
         return new Date(b.lastLogin).getTime() - new Date(a.lastLogin).getTime();
       });
-      
+
       setUsers(loadedUsers);
     } catch (err) {
       console.error('Error loading users:', err);
@@ -553,12 +553,14 @@ const AdminPortal: React.FC = () => {
   };
 
   useEffect(() => {
-    loadSystemStats();
-    loadUsers();
-    loadChildren();
-  }, []);
+    if (user && isAdmin) {
+      loadSystemStats();
+      loadUsers();
+      loadChildren();
+    }
+  }, [user, isAdmin]);
 
-  const filteredUsers = users.filter(user => 
+  const filteredUsers = users.filter(user =>
     user.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
     user.displayName?.toLowerCase().includes(userSearchTerm.toLowerCase())
   );
@@ -573,10 +575,10 @@ const AdminPortal: React.FC = () => {
   return (
     <Container maxWidth="xl" sx={{ mt: 2, mb: 4 }}>
       {/* Header */}
-      <Paper sx={{ 
-        p: 3, 
+      <Paper sx={{
+        p: 3,
         mb: 3,
-        background: isDarkMode 
+        background: isDarkMode
           ? 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)'
           : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
         color: 'white',
@@ -604,7 +606,7 @@ const AdminPortal: React.FC = () => {
           {error}
         </Alert>
       )}
-      
+
       {success && (
         <Alert severity="success" sx={{ mb: 3 }} onClose={() => setSuccess(null)}>
           {success}
@@ -614,7 +616,7 @@ const AdminPortal: React.FC = () => {
       {/* System Overview Cards */}
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid item xs={12} sm={6} md={2.4}>
-          <Card sx={{ 
+          <Card sx={{
             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
             color: 'white',
             borderRadius: '12px'
@@ -636,7 +638,7 @@ const AdminPortal: React.FC = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={2.4}>
-          <Card sx={{ 
+          <Card sx={{
             background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
             color: 'white',
             borderRadius: '12px'
@@ -658,7 +660,7 @@ const AdminPortal: React.FC = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={2.4}>
-          <Card sx={{ 
+          <Card sx={{
             background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
             color: 'white',
             borderRadius: '12px'
@@ -680,7 +682,7 @@ const AdminPortal: React.FC = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={2.4}>
-          <Card sx={{ 
+          <Card sx={{
             background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
             color: 'white',
             borderRadius: '12px'
@@ -702,8 +704,8 @@ const AdminPortal: React.FC = () => {
         </Grid>
 
         <Grid item xs={12} sm={6} md={2.4}>
-          <Card sx={{ 
-            background: systemStats.orphanedActivities > 0 
+          <Card sx={{
+            background: systemStats.orphanedActivities > 0
               ? 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)'
               : 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
             color: 'white',
@@ -731,7 +733,7 @@ const AdminPortal: React.FC = () => {
       </Grid>
 
       {/* Main Content Tabs */}
-      <Paper sx={{ 
+      <Paper sx={{
         borderRadius: '16px',
         overflow: 'hidden',
         backgroundColor: isDarkMode ? '#121212' : '#ffffff'
@@ -771,7 +773,7 @@ const AdminPortal: React.FC = () => {
           <Typography variant="body1" color="text.secondary" paragraph>
             Welcome to the Kivity Administration Portal. Use the tabs above to manage users, children, co-parent relationships, and system settings.
           </Typography>
-          
+
           <Grid container spacing={3}>
             <Grid item xs={12} md={6}>
               <Card>
@@ -800,7 +802,7 @@ const AdminPortal: React.FC = () => {
                 </CardContent>
               </Card>
             </Grid>
-            
+
             <Grid item xs={12} md={6}>
               <Card>
                 <CardContent>
@@ -814,7 +816,7 @@ const AdminPortal: React.FC = () => {
                           <CheckIcon />
                         </Avatar>
                       </ListItemAvatar>
-                      <ListItemText 
+                      <ListItemText
                         primary="Database Connection"
                         secondary="Operational"
                       />
@@ -825,7 +827,7 @@ const AdminPortal: React.FC = () => {
                           {systemStats.orphanedActivities > 0 ? <WarningIcon /> : <CheckIcon />}
                         </Avatar>
                       </ListItemAvatar>
-                      <ListItemText 
+                      <ListItemText
                         primary="Data Integrity"
                         secondary={systemStats.orphanedActivities > 0 ? `${systemStats.orphanedActivities} orphaned activities` : 'All clean'}
                       />
@@ -882,7 +884,7 @@ const AdminPortal: React.FC = () => {
                         </Typography>
                       </Box>
                     </Box>
-                    
+
                     <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
                       {user.isPremium && (
                         <Chip label="Premium" color="primary" size="small" />
@@ -890,10 +892,10 @@ const AdminPortal: React.FC = () => {
                       {user.isAdmin && (
                         <Chip label="Admin" color="error" size="small" />
                       )}
-                      <Chip 
-                        label={`${user.childrenCount} children`} 
-                        variant="outlined" 
-                        size="small" 
+                      <Chip
+                        label={`${user.childrenCount} children`}
+                        variant="outlined"
+                        size="small"
                       />
                     </Box>
 
@@ -956,15 +958,15 @@ const AdminPortal: React.FC = () => {
           <Grid container spacing={2}>
             {filteredChildren.map((child) => (
               <Grid item xs={12} md={6} lg={4} key={child.id}>
-                <Card sx={{ 
+                <Card sx={{
                   borderLeft: `4px solid ${child.colorCode}`,
                   backgroundColor: child.isOrphaned ? 'error.light' : 'background.paper'
                 }}>
                   <CardContent>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                      <Avatar 
-                        sx={{ 
-                          mr: 2, 
+                      <Avatar
+                        sx={{
+                          mr: 2,
                           bgcolor: child.colorCode,
                           color: 'white'
                         }}
@@ -980,7 +982,7 @@ const AdminPortal: React.FC = () => {
                         </Typography>
                       </Box>
                     </Box>
-                    
+
                     <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
                       {child.age && (
                         <Chip label={`Age ${child.age}`} size="small" variant="outlined" />

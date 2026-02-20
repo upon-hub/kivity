@@ -30,6 +30,9 @@ import {
 } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getFunctions, httpsCallable } from 'firebase/functions';
+import { FirebaseApp } from 'firebase/app';
+import { Analytics } from 'firebase/analytics';
+import { Auth } from 'firebase/auth';
 import { logger } from '../utils/logger';
 
 // Validate required environment variables
@@ -73,9 +76,6 @@ if (isSafari || isIOS) {
 }
 
 // Initialize the Firebase application with error handling
-import { FirebaseApp } from 'firebase/app';
-import { Analytics } from 'firebase/analytics';
-import { Auth } from 'firebase/auth';
 
 let app: FirebaseApp;
 let analytics: Analytics | undefined;
@@ -150,21 +150,21 @@ try {
 
 } catch (initError) {
   logger.error('Critical Firebase initialization error', initError);
-  
+
   // Create fallback objects to prevent app crashes
   app = {
     name: 'fallback-app',
     options: firebaseConfig,
     automaticDataCollectionEnabled: false
   } as any;
-  
+
   auth = {
     currentUser: null,
-    onAuthStateChanged: () => () => {},
+    onAuthStateChanged: () => () => { },
     signInWithEmailAndPassword: () => Promise.reject(new Error('Firebase not available')),
     signOut: () => Promise.resolve()
   } as any;
-  
+
   db = {
     collection: () => ({
       add: () => Promise.reject(new Error('Firebase not available')),
@@ -176,7 +176,7 @@ try {
       })
     })
   } as any;
-  
+
   // Re-throw the error to prevent app from starting with invalid configuration
   throw new Error(`Firebase initialization failed: ${initError instanceof Error ? initError.message : 'Unknown error'}`);
 }
@@ -261,12 +261,12 @@ export {
 };
 
 // Export Firestore types for type checking
-export type { 
+export type {
   DocumentData,
   CollectionReference,
   Query,
   DocumentReference,
-  Firestore 
+  Firestore
 };
 
 // Export Firebase services for use in application
@@ -280,10 +280,10 @@ logger.firebase('Firebase services initialized successfully', {
   functions: !!functions
 });
 
-export { 
-  auth, 
-  db, 
-  storage, 
+export {
+  auth,
+  db,
+  storage,
   functions,
   httpsCallable,
   Timestamp,
