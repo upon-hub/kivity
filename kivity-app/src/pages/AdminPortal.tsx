@@ -126,6 +126,413 @@ const AdminPortal: React.FC = () => {
     totalActivities: 0
   });
 
+  // Early return logic extracted and moved to the end of the component evaluation
+  // to comply with ESLint react-hooks/rules-of-hooks
+
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    setCurrentTab(newValue);
+  };
+
+  // Load system statistics
+  const loadSystemStats = async () => {
+    try {
+      setLoading(true);
+
+      // Load users
+      const usersCollection = collection(db, 'users');
+      const usersSnapshot = await getDocs(usersCollection);
+      const totalUsers = usersSnapshot.size;
+
+      let premiumUsers = 0;
+      usersSnapshot.forEach(doc => {
+        const userData = doc.data();
+        if (userData.isPremium === true) {
+          premiumUsers++;
+        }
+      });
+
+      // Load children
+      const childrenCollection = collection(db, 'childProfiles');
+      const childrenSnapshot = await getDocs(childrenCollection);
+      const totalChildren = childrenSnapshot.size;
+
+      // Load activities
+      const activitiesCollection = collection(db, 'activities');
+      const activitiesSnapshot = await getDocs(activitiesCollection);
+      const totalActivities = activitiesSnapshot.size;
+
+      // Find orphaned activities (activities without valid children)
+      let orphanedActivities = 0;
+      const childIds = new Set();
+      childrenSnapshot.forEach(doc => childIds.add(doc.id));
+
+      activitiesSnapshot.forEach(doc => {
+        const activityData = doc.data();
+        const hasValidChild = activityData.childId && childIds.has(activityData.childId);
+        const hasValidChildren = activityData.children && Array.isArray(activityData.children) &&
+          activityData.children.some((id: string) => childIds.has(id));
+
+        if (!hasValidChild && !hasValidChildren) {
+          orphanedActivities++;
+        }
+      });
+
+      setSystemStats({
+        totalUsers,
+        premiumUsers,
+        totalChildren,
+        orphanedActivities,
+        totalActivities
+      });
+    } catch (err) {
+      console.error('Error loading system statistics:', err);
+      setError('Failed to load system statistics');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load users for management
+  const loadUsers = async () => {
+    try {
+      setLoading(true);
+
+      // Load all users
+      const usersCollection = collection(db, 'users');
+      const usersSnapshot = await getDocs(usersCollection);
+
+      // Load all children to count per user
+      const childrenCollection = collection(db, 'childProfiles');
+      const childrenSnapshot = await getDocs(childrenCollection);
+      const childrenByParent: Record<string, number> = {};
+
+      childrenSnapshot.forEach(doc => {
+        const childData = doc.data();
+        if (childData.parentId) {
+          childrenByParent[childData.parentId] = (childrenByParent[childData.parentId] || 0) + 1;
+        }
+      });
+
+      const loadedUsers: any[] = [];
+      usersSnapshot.forEach(doc => {
+        const userData = doc.data();
+        loadedUsers.push({
+          id: doc.id,
+          email: userData.email || 'No email',
+          displayName: userData.displayName || userData.name || 'Unknown',
+          isPremium: userData.isPremium === true,
+          isAdmin: userData.isAdmin === true,
+          lastLogin: userData.lastLoginAt ? new Date(userData.lastLoginAt).toLocaleDateString() : 'Never',
+          childrenCount: childrenByParent[doc.id] || 0,
+          createdAt: userData.createdAt,
+          phoneNumber: userData.phoneNumber
+        });
+      });
+
+      // Sort by most recent activity
+      loadedUsers.sort((a, b) => {
+        if (a.lastLogin === 'Never' && b.lastLogin === 'Never') return 0;
+        if (a.lastLogin === 'Never') return 1;
+        if (b.lastLogin === 'Never') return -1;
+        return new Date(b.lastLogin).getTime() - new Date(a.lastLogin).getTime();
+      });
+
+      setUsers(loadedUsers);
+    } catch (err) {
+      console.error('Error loading users:', err);
+      setError('Failed to load users');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load children metadata only (GDPR/ISO 27001 compliant)
+  // ✅ Admin can see: IDs, colors, timestamps, orphaned status
+  // ❌ Admin CANNOT see: Names, ages, schools, parent emails (PII)
+  const loadChildren = async () => {
+    try {
+      setLoading(true);
+
+      // Import audit logging
+      const { logAdminAccess } = await import('../services/auditLogService');
+      const { AdminAction, ResourceType } = await import('../types/auditLog');
+
+      // Log admin access to child metadata
+      if (user) {
+        await logAdminAccess(
+          user.uid,
+          user.email || 'unknown',
+          AdminAction.VIEW_CHILDREN_METADATA,
+          ResourceType.CHILD_PROFILE,
+          undefined,
+          { viewMode: 'metadata_only' }
+        );
+      }
+
+      // Load all children
+      const childrenCollection = collection(db, 'childProfiles');
+      const childrenSnapshot = await getDocs(childrenCollection);
+
+      // Load all users to check for orphaned children
+      const usersCollection = collection(db, 'users');
+      const usersSnapshot = await getDocs(usersCollection);
+      const userIds = new Set();
+
+      usersSnapshot.forEach(doc => {
+        userIds.add(doc.id);
+      });
+
+      const loadedChildren: any[] = [];
+      const foundOrphanedChildren: any[] = [];
+
+      childrenSnapshot.forEach(doc => {
+        const childData = doc.data();
+
+        // ✅ SECURE: Only load metadata, NO PII
+        const childInfo = {
+          id: doc.id,
+          // Display profile number instead of name (privacy-preserving)
+          name: `Child Profile #${doc.id.substring(0, 8)}`,
+          parentId: childData.parentId,
+          // Show parent ID, not email (metadata only)
+          parentEmail: `Parent ID: ${childData.parentId?.substring(0, 8) || 'Unknown'}`,
+          // ❌ NO age exposed
+          age: undefined,
+          // ❌ NO school exposed
+          school: undefined,
+          // ✅ Color code is metadata, not PII
+          colorCode: childData.colorCode || '#1976d2',
+          // ✅ Timestamps are metadata
+          createdAt: childData.createdAt,
+          // ✅ Orphaned status is system health metric
+          isOrphaned: !userIds.has(childData.parentId)
+        };
+
+        loadedChildren.push(childInfo);
+
+        if (childInfo.isOrphaned) {
+          foundOrphanedChildren.push(childInfo);
+        }
+      });
+
+      // Sort by creation date (newest first) instead of name
+      loadedChildren.sort((a, b) => {
+        if (!a.createdAt && !b.createdAt) return 0;
+        if (!a.createdAt) return 1;
+        if (!b.createdAt) return -1;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+
+      setChildren(loadedChildren);
+      setOrphanedChildren(foundOrphanedChildren);
+    } catch (err) {
+      console.error('Error loading children:', err);
+      setError('Failed to load children');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handler functions for user management
+  const handleViewUserDetails = (user: any) => {
+    setSelectedUser(user);
+    setUserDialogOpen(true);
+  };
+
+  // Handler functions for child management
+  const handleViewChildDetails = (child: any) => {
+    setSelectedChild(child);
+    setChildDialogOpen(true);
+  };
+
+  const handleDeleteOrphanedChild = async (child: any) => {
+    setSelectedChild(child);
+    setDeleteConfirmOpen(true);
+  };
+
+  const confirmDeleteChild = async () => {
+    if (!selectedChild || !user) return;
+
+    try {
+      setLoading(true);
+
+      // Import audit logging
+      const { logAdminAccess } = await import('../services/auditLogService');
+      const { AdminAction, ResourceType } = await import('../types/auditLog');
+      const { deleteDoc, doc } = await import('firebase/firestore');
+
+      // Log admin action
+      await logAdminAccess(
+        user.uid,
+        user.email || 'unknown',
+        AdminAction.DELETE_ORPHANED_DATA,
+        ResourceType.CHILD_PROFILE,
+        selectedChild.id,
+        { reason: 'orphaned_child_cleanup' }
+      );
+
+      // Delete the child profile
+      await deleteDoc(doc(db, 'childProfiles', selectedChild.id));
+
+      setSuccess(`Successfully deleted orphaned child profile: ${selectedChild.id.substring(0, 8)}`);
+      setDeleteConfirmOpen(false);
+      setSelectedChild(null);
+
+      // Reload children list
+      await loadChildren();
+      await loadSystemStats();
+    } catch (err: any) {
+      console.error('Error deleting child:', err);
+      setError(`Failed to delete child: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // System Settings handlers
+  const handleTogglePremium = async (userId: string, currentStatus: boolean) => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+
+      // Import required functions
+      const { logAdminAccess } = await import('../services/auditLogService');
+      const { AdminAction, ResourceType } = await import('../types/auditLog');
+      const { updateDoc, doc } = await import('firebase/firestore');
+
+      // Log admin action
+      await logAdminAccess(
+        user.uid,
+        user.email || 'unknown',
+        AdminAction.MANAGE_USER,
+        ResourceType.USER,
+        userId,
+        { action: currentStatus ? 'remove_premium' : 'grant_premium' }
+      );
+
+      // Update user premium status
+      await updateDoc(doc(db, 'users', userId), {
+        isPremium: !currentStatus,
+        premiumUpdatedAt: new Date().toISOString(),
+        premiumUpdatedBy: user.uid
+      });
+
+      setSuccess(`Successfully ${!currentStatus ? 'granted' : 'removed'} premium status`);
+
+      // Reload users list
+      await loadUsers();
+      await loadSystemStats();
+    } catch (err: any) {
+      console.error('Error toggling premium:', err);
+      setError(`Failed to update premium status: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadOrphanedActivities = async () => {
+    try {
+      setLoading(true);
+
+      // Load all children IDs
+      const childrenCollection = collection(db, 'childProfiles');
+      const childrenSnapshot = await getDocs(childrenCollection);
+      const childIds = new Set();
+      childrenSnapshot.forEach(doc => childIds.add(doc.id));
+
+      // Load all activities
+      const activitiesCollection = collection(db, 'activities');
+      const activitiesSnapshot = await getDocs(activitiesCollection);
+
+      const orphaned: any[] = [];
+
+      activitiesSnapshot.forEach(doc => {
+        const activityData = doc.data();
+        const hasValidChild = activityData.childId && childIds.has(activityData.childId);
+        const hasValidChildren = activityData.children && Array.isArray(activityData.children) &&
+          activityData.children.some((id: string) => childIds.has(id));
+
+        if (!hasValidChild && !hasValidChildren) {
+          orphaned.push({
+            id: doc.id,
+            title: activityData.title || 'Untitled Activity',
+            childId: activityData.childId || 'None',
+            children: activityData.children || [],
+            date: activityData.date,
+            parentId: activityData.parentId
+          });
+        }
+      });
+
+      setOrphanedActivities(orphaned);
+      setOrphanedActivitiesDialogOpen(true);
+    } catch (err) {
+      console.error('Error loading orphaned activities:', err);
+      setError('Failed to load orphaned activities');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteOrphanedActivities = async (activityIds: string[]) => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+
+      const { logAdminAccess } = await import('../services/auditLogService');
+      const { AdminAction, ResourceType } = await import('../types/auditLog');
+      const { deleteDoc, doc } = await import('firebase/firestore');
+
+      // Log admin action
+      await logAdminAccess(
+        user.uid,
+        user.email || 'unknown',
+        AdminAction.DELETE_ORPHANED_DATA,
+        ResourceType.ACTIVITY,
+        undefined,
+        { count: activityIds.length, activityIds }
+      );
+
+      // Delete all orphaned activities
+      for (const activityId of activityIds) {
+        await deleteDoc(doc(db, 'activities', activityId));
+      }
+
+      setSuccess(`Successfully deleted ${activityIds.length} orphaned activities`);
+      setOrphanedActivitiesDialogOpen(false);
+
+      // Reload stats
+      await loadSystemStats();
+    } catch (err: any) {
+      console.error('Error deleting orphaned activities:', err);
+      setError(`Failed to delete orphaned activities: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user && isAdmin) {
+      loadSystemStats();
+      loadUsers();
+      loadChildren();
+    }
+  }, [user, isAdmin]);
+
+  const filteredUsers = users.filter(user =>
+    user.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
+    user.displayName?.toLowerCase().includes(userSearchTerm.toLowerCase())
+  );
+
+  // Search by metadata only (ID, parent ID, color code)
+  const filteredChildren = children.filter(child =>
+    child.id.toLowerCase().includes(childSearchTerm.toLowerCase()) ||
+    child.parentId?.toLowerCase().includes(childSearchTerm.toLowerCase()) ||
+    child.colorCode.toLowerCase().includes(childSearchTerm.toLowerCase())
+  );
+
   // Access control
   if (!user) {
     return (
@@ -141,14 +548,6 @@ const AdminPortal: React.FC = () => {
       </Container>
     );
   }
-
-  useEffect(() => {
-    if (user && isAdmin) {
-      loadSystemStats();
-      loadUsers();
-      loadChildren();
-    }
-  }, [user, isAdmin]);
 
   // Debug mode disabled - proper admin access required
   const debugMode = false;
@@ -175,18 +574,6 @@ const AdminPortal: React.FC = () => {
       </Container>
     );
   }
-
-  const filteredUsers = users.filter(usr =>
-    usr.email.toLowerCase().includes(userSearchTerm.toLowerCase()) ||
-    usr.displayName?.toLowerCase().includes(userSearchTerm.toLowerCase())
-  );
-
-  // Search by metadata only (ID, parent ID, color code)
-  const filteredChildren = children.filter(child =>
-    child.id.toLowerCase().includes(childSearchTerm.toLowerCase()) ||
-    child.parentId?.toLowerCase().includes(childSearchTerm.toLowerCase()) ||
-    child.colorCode.toLowerCase().includes(childSearchTerm.toLowerCase())
-  );
 
   return (
     <Container maxWidth="xl" sx={{ mt: 2, mb: 4 }}>
