@@ -35,6 +35,8 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useLanguage } from '../contexts/LanguageContext';
 import LandingHeroImg from '../assets/images/landing_hero.png';
 import FeatureMealImg from '../assets/images/feature_meal.png';
+import FeatureChatImg from '../assets/images/feature_chat.png';
+import FeatureChoresImg from '../assets/images/feature_chores.png';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -70,19 +72,21 @@ const LandingPage: React.FC = () => {
     {
       image: FeatureMealImg,
       title: language === 'zh' ? '智能膳食计划' : 'Smart Meal Planning',
-      desc: language === 'zh' ? '自动生成购物清单，每周膳食一目了然。' : 'Auto-generated grocery lists and weekly meal views.',
+      desc: language === 'zh' ? '自动生成购物清单，提供丰富的食谱灵感，每周膳食一目了然，再也不用每天烦恼“吃什么”。' : 'Auto-generated grocery lists, recipe inspiration, and weekly visual meal views. Never wonder "what\'s for dinner?" again.',
       color: '#06B6D4', // Cyan
     },
     {
+      image: FeatureChatImg,
       icon: <CheckCircleIcon fontSize="large" />,
-      title: language === 'zh' ? '即时消息' : 'Co-parent Chat',
-      desc: language === 'zh' ? '在一个安全的地方保持同步。' : 'Keep conversations in one secure place.',
+      title: language === 'zh' ? '专注的家谱通讯' : 'Focused Co-parent Chat',
+      desc: language === 'zh' ? '在一个安全、专属的地方保持同步。讨论日程表、分享生活点滴，告别混乱的群聊和遗漏的信息。' : 'Keep family logistics conversations in one secure, dedicated place. Discuss schedules and share updates without the noise of group texts.',
       color: '#8B5CF6', // Violet
     },
     {
+      image: FeatureChoresImg,
       icon: <AssignmentIcon fontSize="large" />,
-      title: language === 'zh' ? '家务追踪' : 'Chore Tracking',
-      desc: language === 'zh' ? '让孩子通过游戏化方式完成家务。' : 'Gamify household chores for your kids.',
+      title: language === 'zh' ? '游戏化家务追踪' : 'Gamified Chore Tracking',
+      desc: language === 'zh' ? '赋予孩子责任感。通过清晰的任务清单、积分和徽章奖励，让孩子通过游戏化方式主动完成家务。' : 'Empower your kids with responsibility. Track daily chores, award points, and celebrate achievements with engaging gamification.',
       color: '#F59E0B', // Amber
     },
   ];
@@ -488,36 +492,43 @@ const LandingPage: React.FC = () => {
       </Box>
 
       {/* --- Footer CTA --- */}
-      <Box sx={{ py: 12, textAlign: 'center', position: 'relative' }}>
+      <Box sx={{ py: 14, textAlign: 'center', position: 'relative' }}>
         <Container maxWidth="md">
           <Typography variant="h2" sx={{ fontWeight: 800, mb: 3 }}>
-            {language === 'zh' ? '准备好掌控生活了吗？' : 'Ready to take control?'}
+            {language === 'zh' ? '准备好给家庭带来平静了吗？' : 'Ready to Bring Peace to Your Home?'}
           </Typography>
-          <Typography variant="h5" color="text.secondary" sx={{ mb: 5 }}>
-            {language === 'zh' ? '加入成千上万使用 Kivity 的家庭。' : 'Join thousands of families finding their rhythm with Kivity.'}
+          <Typography variant="h5" color="text.secondary" sx={{ mb: 6, lineHeight: 1.6 }}>
+            {language === 'zh'
+              ? '今天就加入成千上万体验到更轻松、更有条理育儿方式的家庭。从共享日历到智能家务追踪，我们拥有美妙管理家庭生活所需的一切。'
+              : 'Join thousands of families experiencing a lighter, more organized approach to parenting today. From shared calendars to smart chore tracking, we have everything you need to manage your family life beautifully.'}
           </Typography>
-          <Button
-            onClick={handleGetStarted}
-            variant="contained"
-            size="large"
-            sx={{
-              fontSize: '1.2rem',
-              fontWeight: 700,
-              px: 6,
-              py: 2,
-              borderRadius: '50px',
-              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
-              color: 'white',
-              boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
-              '&:hover': {
-                transform: 'scale(1.05)',
-                boxShadow: '0 20px 30px -10px rgba(139, 92, 246, 0.6)',
-              },
-              transition: 'all 0.3s'
-            }}
-          >
-            {language === 'zh' ? '立即开始' : 'Start Now - It\'s Free'}
-          </Button>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} justifyContent="center" alignItems="center">
+            <Button
+              onClick={handleGetStarted}
+              variant="contained"
+              size="large"
+              sx={{
+                fontSize: '1.2rem',
+                fontWeight: 700,
+                px: 6,
+                py: 2,
+                borderRadius: '50px',
+                background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+                color: 'white',
+                boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
+                '&:hover': {
+                  transform: 'scale(1.05)',
+                  boxShadow: '0 20px 30px -10px rgba(139, 92, 246, 0.6)',
+                },
+                transition: 'all 0.3s'
+              }}
+            >
+              {language === 'zh' ? '立即开始' : 'Start Now - It\'s Free'}
+            </Button>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+              {language === 'zh' ? '不需要信用卡 • 随时取消' : 'No credit card required • Cancel anytime'}
+            </Typography>
+          </Stack>
         </Container>
       </Box>
 
