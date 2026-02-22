@@ -90,6 +90,7 @@ const LandingPage: React.FC = () => {
   return (
     <Box sx={{
       minHeight: '100vh',
+      maxWidth: '100vw',
       bgcolor: isDarkMode ? '#0f172a' : '#f8fafc',
       overflowX: 'hidden',
       position: 'relative'
@@ -128,10 +129,10 @@ const LandingPage: React.FC = () => {
         zIndex: 1000,
         transition: 'all 0.3s ease',
         py: scrolled ? 1.5 : 3,
-        bgcolor: scrolled ? (isDarkMode ? alpha('#0f172a', 0.8) : alpha('#ffffff', 0.8)) : 'transparent',
-        backdropFilter: scrolled ? 'blur(12px)' : 'none',
-        borderBottom: scrolled ? `1px solid ${alpha('#000', 0.05)}` : 'none',
-        boxShadow: scrolled ? '0 4px 20px rgba(0,0,0,0.05)' : 'none',
+        bgcolor: scrolled ? (isDarkMode ? alpha('#0f172a', 0.6) : alpha('#ffffff', 0.6)) : 'transparent',
+        backdropFilter: scrolled ? 'blur(20px)' : 'none',
+        borderBottom: scrolled ? `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}` : 'none',
+        boxShadow: scrolled ? '0 8px 32px 0 rgba(0,0,0,0.1)' : 'none',
       }}>
         <Container maxWidth="xl">
           <Stack direction="row" justifyContent="space-between" alignItems="center">
@@ -155,18 +156,17 @@ const LandingPage: React.FC = () => {
                 to="/register"
                 variant="contained"
                 sx={{
-                  bgcolor: '#0f172a',
+                  background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
                   color: 'white',
                   borderRadius: '50px',
                   px: 3,
                   py: 1,
                   fontWeight: 600,
-                  boxShadow: '0 4px 14px 0 rgba(0,0,0,0.3)',
+                  boxShadow: '0 4px 14px 0 rgba(6, 182, 212, 0.4)',
                   transition: 'all 0.2s',
                   '&:hover': {
                     transform: 'translateY(-2px)',
-                    boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
-                    bgcolor: '#1e293b'
+                    boxShadow: '0 6px 20px rgba(139, 92, 246, 0.5)',
                   },
                   display: { xs: 'none', sm: 'flex' }
                 }}
@@ -242,13 +242,13 @@ const LandingPage: React.FC = () => {
                       px: 4,
                       py: 1.5,
                       borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #06B6D4 0%, #2563EB 100%)',
-                      boxShadow: '0 10px 25px -5px rgba(37, 99, 235, 0.4)',
+                      background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+                      boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
                       transition: 'all 0.3s',
                       textTransform: 'none',
                       '&:hover': {
                         transform: 'translateY(-2px)',
-                        boxShadow: '0 20px 30px -10px rgba(37, 99, 235, 0.5)',
+                        boxShadow: '0 20px 30px -10px rgba(139, 92, 246, 0.6)',
                       }
                     }}
                   >
@@ -266,11 +266,13 @@ const LandingPage: React.FC = () => {
                       py: 1.5,
                       borderRadius: '12px',
                       textTransform: 'none',
-                      borderColor: 'divider',
+                      borderColor: isDarkMode ? alpha('#fff', 0.2) : 'divider',
                       color: 'text.primary',
+                      backdropFilter: 'blur(10px)',
+                      background: isDarkMode ? alpha('#ffffff', 0.05) : 'transparent',
                       '&:hover': {
-                        borderColor: 'text.primary',
-                        bgcolor: alpha('#000', 0.05)
+                        borderColor: isDarkMode ? alpha('#fff', 0.4) : 'text.primary',
+                        background: isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000', 0.05)
                       }
                     }}
                   >
@@ -388,25 +390,29 @@ const LandingPage: React.FC = () => {
                     height: '100%',
                     p: 2,
                     borderRadius: 6,
-                    bgcolor: alpha(feature.color, 0.05),
-                    border: '1px solid',
-                    borderColor: 'transparent',
+                    background: isDarkMode ? alpha('#ffffff', 0.03) : alpha(feature.color, 0.05),
+                    backdropFilter: 'blur(16px)',
+                    border: `1px solid ${isDarkMode ? alpha('#ffffff', 0.1) : 'transparent'}`,
                     transition: 'all 0.3s',
+                    boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.2)' : 'none',
                     '&:hover': {
                       borderColor: feature.color,
                       transform: 'translateY(-8px)',
-                      boxShadow: `0 20px 40px -15px ${alpha(feature.color, 0.3)}`
+                      boxShadow: `0 20px 40px -15px ${alpha(feature.color, 0.4)}`,
+                      background: isDarkMode ? alpha('#ffffff', 0.05) : alpha(feature.color, 0.08),
                     }
                   }}
                 >
                   {feature.image ? (
                     <Box
                       sx={{
-                        height: 200,
+                        height: 250,
                         width: '100%',
+                        borderRadius: 4,
                         backgroundImage: `url(${feature.image})`,
                         backgroundSize: 'cover',
                         backgroundPosition: 'center',
+                        boxShadow: `0 10px 30px -10px ${alpha(feature.color, 0.5)}`
                       }}
                     />
                   ) : (
@@ -438,16 +444,18 @@ const LandingPage: React.FC = () => {
 
           {/* Stats Bar */}
           <Paper
-            elevation={0}
+            elevation={24}
             sx={{
               mt: 10,
               p: 6,
               borderRadius: 6,
-              bgcolor: '#0f172a',
+              background: 'linear-gradient(135deg, rgba(15,23,42,0.9) 0%, rgba(30,41,59,0.95) 100%)',
+              backdropFilter: 'blur(20px)',
+              border: `1px solid ${alpha('#ffffff', 0.1)}`,
               color: 'white',
-              backgroundImage: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
               position: 'relative',
-              overflow: 'hidden'
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
             }}
           >
             {/* Decorator */}
@@ -498,11 +506,12 @@ const LandingPage: React.FC = () => {
               px: 6,
               py: 2,
               borderRadius: '50px',
-              background: 'black',
+              background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
               color: 'white',
+              boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
               '&:hover': {
-                background: '#333',
                 transform: 'scale(1.05)',
+                boxShadow: '0 20px 30px -10px rgba(139, 92, 246, 0.6)',
               },
               transition: 'all 0.3s'
             }}
