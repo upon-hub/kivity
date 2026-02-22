@@ -324,7 +324,7 @@ const Chores: React.FC = () => {
                     size="small"
                     variant="outlined"
                   />
-                  {chore.points > 0 && (
+                  {(chore.points || 0) > 0 && (
                     <Chip
                       label={`${chore.points} pts`}
                       size="small"

@@ -735,7 +735,7 @@ const Activities: React.FC = () => {
           : 'Unknown Child';
 
         // Create smart reminders in the database
-        await createSmartReminders(user.uid, addedActivity, childName);
+        await createSmartReminders(user.uid);
 
         // Schedule browser notification for upcoming activities
         scheduleActivityReminder(addedActivity, childName);
@@ -823,7 +823,7 @@ const Activities: React.FC = () => {
           : 'Unknown Child';
 
         // Create smart reminders in the database
-        await createSmartReminders(user.uid, { ...currentActivity, ...activityData }, childName);
+        await createSmartReminders(user.uid);
 
         // Schedule browser notification for upcoming activities
         scheduleActivityReminder({ ...currentActivity, ...activityData }, childName);
@@ -2000,7 +2000,7 @@ const Activities: React.FC = () => {
           )}
 
           {/* Legacy Grid View - Keeping for reference but replaced above */}
-          {false && viewMode === 'grid-legacy' && (
+          {false && (viewMode as any) === 'grid-legacy' && (
             <Grid container spacing={isMobile ? 2 : 3}>
               {filteredActivities.map((activity) => (
                 <Grid item xs={12} sm={6} lg={4} key={activity.id}>
@@ -2413,7 +2413,7 @@ const Activities: React.FC = () => {
           )}
 
           {/* Legacy Compact View - Keeping for reference */}
-          {false && viewMode === 'compact-legacy' && (
+          {false && (viewMode as any) === 'compact-legacy' && (
             <Grid container spacing={2}>
               {filteredActivities.map((activity) => {
                 const activityChildren = getActivityChildren(activity);

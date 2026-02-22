@@ -97,7 +97,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
           >
             {child.name.charAt(0).toUpperCase()}
           </Avatar>
-          
+
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography
               variant={compact ? 'h6' : 'h5'}
@@ -112,8 +112,8 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
             >
               {child.name}
             </Typography>
-            
-            {child.age > 0 && (
+
+            {typeof child.age === 'number' && child.age > 0 && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <CakeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>

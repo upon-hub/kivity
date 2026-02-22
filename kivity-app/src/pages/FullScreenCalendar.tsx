@@ -40,17 +40,9 @@ const FullScreenCalendar: React.FC = () => {
 
   // Convert activities to calendar format
   const calendarActivities = activities.map(activity => ({
-    id: activity.id || '',
-    title: activity.title,
-    date: activity.date,
-    startTime: activity.startTime || '',
-    endTime: activity.endTime || '',
+    ...activity,
     children: activity.children || (activity.childId ? [activity.childId] : []),
-    location: activity.location,
-    notes: activity.notes,
-    isRecurring: activity.isRecurring,
-    recurrence: activity.recurrence,
-  }));
+  } as Activity));
 
   const calendarEvents = useCalendarEvents(calendarActivities, children);
 

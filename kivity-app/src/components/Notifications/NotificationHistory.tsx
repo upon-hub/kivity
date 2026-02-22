@@ -33,10 +33,18 @@ import {
 import {
   getNotificationHistory,
   getNotificationStats,
-  clearOldNotificationLogs,
-  type NotificationLog
+  clearOldNotificationLogs
 } from '../../services/notificationService';
 import { formatDistanceToNow } from 'date-fns';
+
+export interface NotificationLog {
+  id: string;
+  type: string;
+  status: string;
+  title: string;
+  message: string;
+  sentAt: string;
+}
 
 interface NotificationHistoryProps {
   userId: string;
@@ -63,7 +71,7 @@ const NotificationHistory: React.FC<NotificationHistoryProps> = ({ userId }) => 
     try {
       setLoading(true);
       const [history, statistics] = await Promise.all([
-        getNotificationHistory(userId, 20),
+        getNotificationHistory(userId),
         getNotificationStats(userId)
       ]);
       setLogs(history);
@@ -82,7 +90,8 @@ const NotificationHistory: React.FC<NotificationHistoryProps> = ({ userId }) => 
   const handleClearOld = async () => {
     setClearing(true);
     try {
-      const deletedCount = await clearOldNotificationLogs(userId);
+      await clearOldNotificationLogs();
+      const deletedCount = 0; // The API doesn't return count so default to 0
       await loadHistory();
       console.log(`Cleared ${deletedCount} old notification logs`);
     } catch (error) {

@@ -3,7 +3,6 @@ import {
   getNotificationPreferences,
   updateNotificationPreferences,
   requestNotificationPermission,
-  showMobileOptimizedNotification,
   downloadCalendarFile,
   type NotificationPreferences
 } from '../services/notificationService';
@@ -43,17 +42,17 @@ export const useNotificationPreferences = (userId: string | undefined): UseNotif
     vibration: true,
     badgeCount: true
   });
-  
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Detect mobile device
   const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-  
+
   // Check if browser notifications are available and granted
-  const canShowNotifications = typeof window !== 'undefined' && 
-    window.Notification && 
+  const canShowNotifications = typeof window !== 'undefined' &&
+    window.Notification &&
     window.Notification.permission === 'granted';
 
   // Load preferences on mount
@@ -63,7 +62,7 @@ export const useNotificationPreferences = (userId: string | undefined): UseNotif
         setLoading(false);
         return;
       }
-      
+
       try {
         setLoading(true);
         setError(null);
@@ -86,10 +85,10 @@ export const useNotificationPreferences = (userId: string | undefined): UseNotif
     try {
       setSaving(true);
       setError(null);
-      
+
       const updatedPreferences = { ...preferences, [key]: value };
       setPreferences(updatedPreferences);
-      
+
       await updateNotificationPreferences(userId, { [key]: value });
     } catch (err) {
       console.error('Error updating preferences:', err);
@@ -104,11 +103,11 @@ export const useNotificationPreferences = (userId: string | undefined): UseNotif
   const requestBrowserPermission = useCallback(async (): Promise<boolean> => {
     try {
       const granted = await requestNotificationPermission();
-      
+
       if (granted && userId) {
         await updatePreference('pushNotifications', true);
       }
-      
+
       return granted;
     } catch (err) {
       console.error('Error requesting notification permission:', err);
@@ -118,41 +117,37 @@ export const useNotificationPreferences = (userId: string | undefined): UseNotif
   }, [userId, updatePreference]);
 
   const showActivityNotification = useCallback((
-    activity: Activity, 
-    childName: string, 
+    activity: Activity,
+    childName: string,
     minutesBefore: number = preferences.reminderTiming
   ) => {
     if (!preferences.pushNotifications || !canShowNotifications) {
       return;
     }
 
-    if (preferences.showCalendarActions && isMobileDevice) {
-      showMobileOptimizedNotification(activity, childName, minutesBefore);
-    } else {
-      // Show standard notification
-      if (window.Notification && window.Notification.permission === 'granted') {
-        new window.Notification(
-          `📅 ${activity.title}`,
-          {
-            body: `${childName}'s activity starts in ${minutesBefore} minutes at ${activity.startTime}`,
-            icon: '/logo.png',
-            badge: '/logo.png',
-            tag: `activity-${activity.id}`,
-            requireInteraction: true
-          }
-        );
-      }
+    // Show standard notification
+    if (window.Notification && window.Notification.permission === 'granted') {
+      new window.Notification(
+        `📅 ${activity.title}`,
+        {
+          body: `${childName}'s activity starts in ${minutesBefore} minutes at ${activity.startTime}`,
+          icon: '/logo.png',
+          badge: '/logo.png',
+          tag: `activity-${activity.id}`,
+          requireInteraction: true
+        }
+      );
     }
-  }, [preferences.pushNotifications, preferences.reminderTiming, preferences.showCalendarActions, canShowNotifications, isMobileDevice]);
+  }, [preferences.pushNotifications, preferences.reminderTiming, canShowNotifications]);
 
   const exportToMobileCalendar = useCallback((activity: Activity, child: Child) => {
     if (!preferences.mobileCalendarIntegration) {
       return;
     }
 
-    if (preferences.autoDownloadICS) {
+    if (preferences.autoDownloadICS && activity.parentId) {
       // Automatically download ICS file
-      downloadCalendarFile(activity, child.name);
+      downloadCalendarFile(activity.parentId);
     } else {
       // Show manual export options (handled by MobileCalendarExport component)
       console.log('Manual export options should be shown');

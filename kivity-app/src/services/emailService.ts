@@ -23,7 +23,7 @@ export const sendEmailNotification = async (
       date: new Date().toLocaleDateString(),
       time: new Date().toLocaleTimeString()
     });
-    
+
     console.log('Email notification sent successfully:', result.data);
   } catch (error) {
     console.error('Error sending email notification:', error);
@@ -41,8 +41,8 @@ export const sendActivityReminderEmail = async (
 ): Promise<void> => {
   try {
     const sendEmail = httpsCallable(functions, 'sendActivityReminder');
-    
-    const activityDate = new Date(reminder.activityTime);
+
+    const activityDate = new Date(reminder.reminderTime);
     const formattedDate = activityDate.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
@@ -81,7 +81,7 @@ export const sendConflictAlertEmail = async (
   date: string
 ): Promise<void> => {
   try {
-    const conflictDetails = activities.map(activity => 
+    const conflictDetails = activities.map(activity =>
       `${activity.title} (${activity.startTime} - ${activity.endTime})`
     ).join(', ');
 
@@ -127,7 +127,7 @@ export const sendWeeklyDigestEmail = async (
     }, {} as Record<string, Activity[]>);
 
     const digestContent = Object.entries(groupedActivities)
-      .map(([date, dayActivities]) => 
+      .map(([date, dayActivities]) =>
         `${new Date(date).toLocaleDateString()}: ${dayActivities.length} activities`
       ).join(', ');
 
