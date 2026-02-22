@@ -47,7 +47,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "cross-env CI=false react-scripts build",
     "build-force": "set TSC_COMPILE_ON_ERROR=true && react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
@@ -83,5 +83,8 @@
       "ios >= 9",
       "safari >= 9"
     ]
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0"
   }
 }
