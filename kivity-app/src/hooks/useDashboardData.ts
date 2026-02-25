@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { User } from 'firebase/auth';
+import { ExtendedUser } from '../contexts/AuthContext';
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import { Activity as FirestoreActivity } from '../types/activity';
 import { Child } from '../types/child';
-import { 
-  getCachedActivities, 
-  getCachedChildren, 
-  cacheActivities, 
+import {
+  getCachedActivities,
+  getCachedChildren,
+  cacheActivities,
   cacheChildren,
   isDataStale
 } from '../services/offlineService';
@@ -21,7 +21,7 @@ interface DashboardData {
   refetch: () => void;
 }
 
-export const useDashboardData = (user: User | null, isOffline: boolean): DashboardData => {
+export const useDashboardData = (user: ExtendedUser | null, isOffline: boolean): DashboardData => {
   const [data, setData] = useState<Omit<DashboardData, 'refetch'>>({
     children: [],
     activities: [],
@@ -40,21 +40,21 @@ export const useDashboardData = (user: User | null, isOffline: boolean): Dashboa
       try {
         const cachedChildren = getCachedChildren();
         const cachedActivities = getCachedActivities();
-        
+
         setData({
           children: cachedChildren,
           activities: cachedActivities,
           loading: false,
-          error: cachedChildren.length === 0 && cachedActivities.length === 0 ? 
+          error: cachedChildren.length === 0 && cachedActivities.length === 0 ?
             'Failed to load data and no cache available' : null,
           initialLoad: false
         });
       } catch {
-        setData(prev => ({ 
-          ...prev, 
-          loading: false, 
+        setData(prev => ({
+          ...prev,
+          loading: false,
           error: 'Failed to load data',
-          initialLoad: false 
+          initialLoad: false
         }));
       }
       return;
@@ -62,7 +62,7 @@ export const useDashboardData = (user: User | null, isOffline: boolean): Dashboa
 
     try {
       setData(prev => ({ ...prev, loading: true, error: null }));
-      
+
       const [fetchedChildren, fetchedActivities] = await Promise.all([
         getAllAccessibleChildProfiles(user.uid),
         getAllAccessibleActivities(user.uid)
@@ -81,26 +81,26 @@ export const useDashboardData = (user: User | null, isOffline: boolean): Dashboa
       });
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-      
+
       // Fallback to cached data if available
       try {
         const cachedChildren = getCachedChildren();
         const cachedActivities = getCachedActivities();
-        
+
         setData({
           children: cachedChildren,
           activities: cachedActivities,
           loading: false,
-          error: cachedChildren.length === 0 && cachedActivities.length === 0 ? 
+          error: cachedChildren.length === 0 && cachedActivities.length === 0 ?
             'Failed to load data and no cache available' : null,
           initialLoad: false
         });
       } catch {
-        setData(prev => ({ 
-          ...prev, 
-          loading: false, 
+        setData(prev => ({
+          ...prev,
+          loading: false,
           error: 'Failed to load data',
-          initialLoad: false 
+          initialLoad: false
         }));
       }
     }

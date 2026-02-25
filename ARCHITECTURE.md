@@ -26,15 +26,15 @@
 
 ## Executive Summary
 
-Kivity is a cloud-native, serverless family activity management platform built using modern web technologies and best practices. The application follows a **microservices-oriented architecture** leveraging Firebase's ecosystem for backend services, combined with a **React/TypeScript SPA** for the frontend.
+Kivity is a cloud-native, serverless family activity management platform built using modern web technologies and best practices. The application follows a **microservices-oriented architecture** leveraging Supabase/Render's ecosystem for backend services, combined with a **React/TypeScript SPA** for the frontend.
 
 ### Key Architectural Principles
 
 1. **Cloud-Native First**: Serverless architecture with no infrastructure management
-2. **Real-Time by Default**: Firebase Firestore provides real-time data synchronization
+2. **Real-Time by Default**: Supabase/Render PostgreSQL (via Supabase) provides real-time data synchronization
 3. **Mobile-First Design**: Progressive Web App with native mobile capabilities
 4. **Security by Design**: Authentication, authorization, and encryption at every layer
-5. **Scalable Architecture**: Horizontal scaling through Firebase's infrastructure
+5. **Scalable Architecture**: Horizontal scaling through Supabase/Render's infrastructure
 6. **Developer Experience**: Modern tooling, TypeScript, and component-based architecture
 
 ---
@@ -44,76 +44,76 @@ Kivity is a cloud-native, serverless family activity management platform built u
 ### High-Level Architecture Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        CLIENT LAYER                              │
-├─────────────────────────────────────────────────────────────────┤
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐       │
-│  │   Web    │  │  Mobile  │  │  Tablet  │  │   PWA    │       │
-│  │ Browser  │  │   App    │  │   App    │  │ Install  │       │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘       │
-└───────┼─────────────┼─────────────┼─────────────┼──────────────┘
-        │             │             │             │
-        └─────────────┴─────────────┴─────────────┘
-                      │
-    ┌─────────────────▼─────────────────┐
-    │   PRESENTATION LAYER (React)      │
-    ├───────────────────────────────────┤
-    │  - React 18 + TypeScript          │
-    │  - Material-UI Components         │
-    │  - React Router (SPA Routing)     │
-    │  - Context API (State Management) │
-    └─────────────┬─────────────────────┘
-                  │
-    ┌─────────────▼─────────────────────┐
-    │      SERVICE LAYER (TS)           │
-    ├───────────────────────────────────┤
-    │  - Activity Service               │
-    │  - Child Profile Service          │
-    │  - Co-Parent Service              │
-    │  - Payment Service                │
-    │  - Notification Service           │
-    │  - Calendar Integration Service   │
-    └─────────────┬─────────────────────┘
-                  │
-    ┌─────────────▼─────────────────────┐
-    │   FIREBASE SDK LAYER              │
-    ├───────────────────────────────────┤
-    │  - Firebase Auth                  │
-    │  - Firestore SDK                  │
-    │  - Cloud Functions SDK            │
-    │  - Cloud Storage SDK              │
-    └─────────────┬─────────────────────┘
-                  │
-    ┌─────────────▼─────────────────────┐
-    │   BACKEND LAYER (Firebase)        │
-    ├───────────────────────────────────┤
-    │  ┌────────────────────────────┐   │
-    │  │  Firebase Authentication   │   │
-    │  └────────────────────────────┘   │
-    │  ┌────────────────────────────┐   │
-    │  │  Cloud Firestore (NoSQL)   │   │
-    │  │  - Real-time Database      │   │
-    │  └────────────────────────────┘   │
-    │  ┌────────────────────────────┐   │
-    │  │  Cloud Functions (Node.js) │   │
-    │  │  - Serverless Compute      │   │
-    │  └────────────────────────────┘   │
-    │  ┌────────────────────────────┐   │
-    │  │  Firebase Hosting + CDN    │   │
-    │  └────────────────────────────┘   │
-    │  ┌────────────────────────────┐   │
-    │  │  Cloud Storage (Files)     │   │
-    │  └────────────────────────────┘   │
-    └───────────────────────────────────┘
-                  │
-    ┌─────────────▼─────────────────────┐
-    │   EXTERNAL SERVICES               │
-    ├───────────────────────────────────┤
-    │  - PayPal API (Payments)          │
-    │  - SendGrid (Email Delivery)      │
-    │  - Google Calendar API (Future)   │
-    │  - Apple Calendar API (Future)    │
-    └───────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────�?
+�?                       CLIENT LAYER                              �?
+├─────────────────────────────────────────────────────────────────�?
+�? ┌──────────�? ┌──────────�? ┌──────────�? ┌──────────�?      �?
+�? �?  Web    �? �? Mobile  �? �? Tablet  �? �?  PWA    �?      �?
+�? �?Browser  �? �?  App    �? �?  App    �? �?Install  �?      �?
+�? └────┬─────�? └────┬─────�? └────┬─────�? └────┬─────�?      �?
+└───────┼─────────────┼─────────────┼─────────────┼──────────────�?
+        �?            �?            �?            �?
+        └─────────────┴─────────────┴─────────────�?
+                      �?
+    ┌─────────────────▼─────────────────�?
+    �?  PRESENTATION LAYER (React)      �?
+    ├───────────────────────────────────�?
+    �? - React 18 + TypeScript          �?
+    �? - Material-UI Components         �?
+    �? - React Router (SPA Routing)     �?
+    �? - Context API (State Management) �?
+    └─────────────┬─────────────────────�?
+                  �?
+    ┌─────────────▼─────────────────────�?
+    �?     SERVICE LAYER (TS)           �?
+    ├───────────────────────────────────�?
+    �? - Activity Service               �?
+    �? - Child Profile Service          �?
+    �? - Co-Parent Service              �?
+    �? - Payment Service                �?
+    �? - Notification Service           �?
+    �? - Calendar Integration Service   �?
+    └─────────────┬─────────────────────�?
+                  �?
+    ┌─────────────▼─────────────────────�?
+    �?  Supabase/Render SDK LAYER              �?
+    ├───────────────────────────────────�?
+    �? - Supabase Auth                  �?
+    �? - PostgreSQL (via Supabase) SDK                  �?
+    �? - Cloud Functions SDK            �?
+    �? - Cloud Storage SDK              �?
+    └─────────────┬─────────────────────�?
+                  �?
+    ┌─────────────▼─────────────────────�?
+    �?  BACKEND LAYER (Supabase/Render)        �?
+    ├───────────────────────────────────�?
+    �? ┌────────────────────────────�?  �?
+    �? �? Supabase Authentication   �?  �?
+    �? └────────────────────────────�?  �?
+    �? ┌────────────────────────────�?  �?
+    �? �? Cloud PostgreSQL (via Supabase) (NoSQL)   �?  �?
+    �? �? - Real-time Database      �?  �?
+    �? └────────────────────────────�?  �?
+    �? ┌────────────────────────────�?  �?
+    �? �? Cloud Functions (Node.js) �?  �?
+    �? �? - Serverless Compute      �?  �?
+    �? └────────────────────────────�?  �?
+    �? ┌────────────────────────────�?  �?
+    �? �? Supabase/Render Hosting + CDN    �?  �?
+    �? └────────────────────────────�?  �?
+    �? ┌────────────────────────────�?  �?
+    �? �? Cloud Storage (Files)     �?  �?
+    �? └────────────────────────────�?  �?
+    └───────────────────────────────────�?
+                  �?
+    ┌─────────────▼─────────────────────�?
+    �?  EXTERNAL SERVICES               �?
+    ├───────────────────────────────────�?
+    �? - PayPal API (Payments)          �?
+    �? - SendGrid (Email Delivery)      �?
+    �? - Google Calendar API (Future)   �?
+    �? - Apple Calendar API (Future)    �?
+    └───────────────────────────────────�?
 ```
 
 ### Technology Stack Matrix
@@ -126,11 +126,11 @@ Kivity is a cloud-native, serverless family activity management platform built u
 | **Routing** | React Router | 6.22.3 | Client-side navigation |
 | **State Management** | React Context API | Built-in | Global state |
 | **Calendar** | FullCalendar | 6.1.15 | Interactive calendar UI |
-| **Backend Platform** | Firebase | 10.8.1 | Serverless backend |
-| **Database** | Cloud Firestore | N/A | NoSQL real-time DB |
-| **Authentication** | Firebase Auth | N/A | User authentication |
+| **Backend Platform** | Supabase/Render | 10.8.1 | Serverless backend |
+| **Database** | Cloud PostgreSQL (via Supabase) | N/A | NoSQL real-time DB |
+| **Authentication** | Supabase Auth | N/A | User authentication |
 | **Serverless Functions** | Cloud Functions | Node.js 18 | Backend logic |
-| **Hosting** | Firebase Hosting | N/A | CDN + static hosting |
+| **Hosting** | Supabase/Render Hosting | N/A | CDN + static hosting |
 | **Mobile Runtime** | Capacitor | 7.2.0 | Native mobile shell |
 | **Payment Gateway** | PayPal SDK | 8.8.3 | Payment processing |
 | **Build Tool** | React Scripts | 5.0.1 | Webpack-based bundler |
@@ -144,62 +144,62 @@ Kivity is a cloud-native, serverless family activity management platform built u
 ```
 src/
 ├── components/
-│   ├── Calendar/           # Calendar-specific components
-│   │   ├── CalendarView.tsx          (Main calendar container)
-│   │   ├── CalendarPDF.tsx           (PDF export functionality)
-│   │   ├── MobileCalendarExport.tsx  (Mobile-specific export)
-│   │   └── SimpleCalendar.tsx        (Simplified calendar view)
-│   ├── Children/           # Child profile management
-│   │   ├── ChildProfileForm.tsx      (Create/edit child profiles)
-│   │   └── ChildProfileList.tsx      (List view of children)
-│   ├── CoParent/           # Co-parent collaboration
-│   │   ├── CoParentInvitations.tsx   (Invitation management)
-│   │   └── CoParentDiagnostics.tsx   (Debug tools)
-│   ├── Dashboard/          # Dashboard widgets
-│   │   ├── TodayActivities.tsx       (Today's schedule)
-│   │   ├── UpcomingActivities.tsx    (Future activities)
-│   │   └── QuickActions.tsx          (Fast activity creation)
-│   ├── Layout/             # App structure
-│   │   ├── AppLayout.tsx             (Main app shell)
-│   │   ├── Footer.tsx                (App footer)
-│   │   └── LanguageToggle.tsx        (Language switcher)
-│   └── Payment/            # Payment UI
-│       └── PayPalButton.tsx          (PayPal integration)
+�?  ├── Calendar/           # Calendar-specific components
+�?  �?  ├── CalendarView.tsx          (Main calendar container)
+�?  �?  ├── CalendarPDF.tsx           (PDF export functionality)
+�?  �?  ├── MobileCalendarExport.tsx  (Mobile-specific export)
+�?  �?  └── SimpleCalendar.tsx        (Simplified calendar view)
+�?  ├── Children/           # Child profile management
+�?  �?  ├── ChildProfileForm.tsx      (Create/edit child profiles)
+�?  �?  └── ChildProfileList.tsx      (List view of children)
+�?  ├── CoParent/           # Co-parent collaboration
+�?  �?  ├── CoParentInvitations.tsx   (Invitation management)
+�?  �?  └── CoParentDiagnostics.tsx   (Debug tools)
+�?  ├── Dashboard/          # Dashboard widgets
+�?  �?  ├── TodayActivities.tsx       (Today's schedule)
+�?  �?  ├── UpcomingActivities.tsx    (Future activities)
+�?  �?  └── QuickActions.tsx          (Fast activity creation)
+�?  ├── Layout/             # App structure
+�?  �?  ├── AppLayout.tsx             (Main app shell)
+�?  �?  ├── Footer.tsx                (App footer)
+�?  �?  └── LanguageToggle.tsx        (Language switcher)
+�?  └── Payment/            # Payment UI
+�?      └── PayPalButton.tsx          (PayPal integration)
 ├── pages/                  # Route-level pages
-│   ├── Dashboard.tsx                 (Home dashboard)
-│   ├── Calendar.tsx                  (Calendar page)
-│   ├── Activities.tsx                (Activity management)
-│   ├── Children.tsx                  (Child profiles)
-│   ├── CoParentManagement.tsx        (Co-parent setup)
-│   ├── PremiumUpgrade.tsx            (Subscription page)
-│   └── Settings.tsx                  (User settings)
+�?  ├── Dashboard.tsx                 (Home dashboard)
+�?  ├── Calendar.tsx                  (Calendar page)
+�?  ├── Activities.tsx                (Activity management)
+�?  ├── Children.tsx                  (Child profiles)
+�?  ├── CoParentManagement.tsx        (Co-parent setup)
+�?  ├── PremiumUpgrade.tsx            (Subscription page)
+�?  └── Settings.tsx                  (User settings)
 ├── contexts/               # React Context providers
-│   ├── AuthContext.tsx               (Authentication state)
-│   ├── ThemeContext.tsx              (Theme management)
-│   └── LanguageContext.tsx           (i18n support)
+�?  ├── AuthContext.tsx               (Authentication state)
+�?  ├── ThemeContext.tsx              (Theme management)
+�?  └── LanguageContext.tsx           (i18n support)
 ├── services/               # Business logic layer
-│   ├── activityService.ts            (Activity CRUD + queries)
-│   ├── childProfileService.ts        (Child profile management)
-│   ├── coParentService.ts            (Co-parent coordination)
-│   ├── paymentService.ts             (Payment processing)
-│   ├── notificationService.ts        (Notifications)
-│   └── calendarIntegrationService.ts (External calendars)
+�?  ├── activityService.ts            (Activity CRUD + queries)
+�?  ├── childProfileService.ts        (Child profile management)
+�?  ├── coParentService.ts            (Co-parent coordination)
+�?  ├── paymentService.ts             (Payment processing)
+�?  ├── notificationService.ts        (Notifications)
+�?  └── calendarIntegrationService.ts (External calendars)
 ├── hooks/                  # Custom React hooks
-│   ├── useCalendarEvents.ts          (Calendar data fetching)
-│   ├── useDashboardData.ts           (Dashboard data aggregation)
-│   ├── useActivityFilters.ts         (Activity filtering logic)
-│   └── useNotificationPreferences.ts (Notification settings)
+�?  ├── useCalendarEvents.ts          (Calendar data fetching)
+�?  ├── useDashboardData.ts           (Dashboard data aggregation)
+�?  ├── useActivityFilters.ts         (Activity filtering logic)
+�?  └── useNotificationPreferences.ts (Notification settings)
 ├── types/                  # TypeScript type definitions
-│   ├── activity.ts
-│   ├── child.ts
-│   ├── user.ts
-│   └── coParent.ts
+�?  ├── activity.ts
+�?  ├── child.ts
+�?  ├── user.ts
+�?  └── coParent.ts
 ├── utils/                  # Utility functions
-│   ├── calendarUtils.ts              (Date/time helpers)
-│   ├── validationUtils.ts            (Input validation)
-│   ├── activityStatusUtils.ts        (Activity status logic)
-│   ├── safariPolyfills.ts            (Safari compatibility)
-│   └── safariOptimizations.ts        (Safari performance)
+�?  ├── calendarUtils.ts              (Date/time helpers)
+�?  ├── validationUtils.ts            (Input validation)
+�?  ├── activityStatusUtils.ts        (Activity status logic)
+�?  ├── safariPolyfills.ts            (Safari compatibility)
+�?  └── safariOptimizations.ts        (Safari performance)
 └── styles/                 # Styling
     ├── glassmorphism.ts              (Glassmorphism effects)
     └── theme.ts                      (MUI theme customization)
@@ -237,31 +237,31 @@ LanguageContext
 
 1. **Props Down, Events Up**: Standard React pattern
 2. **Context for Cross-Cutting Concerns**: Auth, Theme, Language
-3. **Custom Hooks for Data Fetching**: Encapsulate Firebase queries
-4. **Service Layer**: All Firebase operations abstracted
+3. **Custom Hooks for Data Fetching**: Encapsulate Supabase/Render queries
+4. **Service Layer**: All Supabase/Render operations abstracted
 
 ```typescript
 // Example: Activity creation flow
-┌──────────────┐
-│ ActivityForm │  (Presentation Component)
-└──────┬───────┘
-       │ props: onSubmit(activityData)
-       ▼
-┌──────────────┐
-│ Activities   │  (Container Component)
-│    Page      │  Manages local state and validation
-└──────┬───────┘
-       │ calls: createActivity(data, userId)
-       ▼
-┌──────────────┐
-│ Activity     │  (Service Layer)
-│  Service     │  Business logic + Firebase operations
-└──────┬───────┘
-       │ Firebase SDK operations
-       ▼
-┌──────────────┐
-│  Firestore   │  (Database)
-└──────────────┘
+┌──────────────�?
+�?ActivityForm �? (Presentation Component)
+└──────┬───────�?
+       �?props: onSubmit(activityData)
+       �?
+┌──────────────�?
+�?Activities   �? (Container Component)
+�?   Page      �? Manages local state and validation
+└──────┬───────�?
+       �?calls: createActivity(data, userId)
+       �?
+┌──────────────�?
+�?Activity     �? (Service Layer)
+�? Service     �? Business logic + Supabase/Render operations
+└──────┬───────�?
+       �?Supabase/Render SDK operations
+       �?
+┌──────────────�?
+�? PostgreSQL (via Supabase)   �? (Database)
+└──────────────�?
 ```
 
 ### Routing Architecture
@@ -299,23 +299,23 @@ LanguageContext
 
 ## Backend Architecture
 
-### Firebase Backend Services
+### Supabase/Render Backend Services
 
-#### 1. Firebase Authentication
+#### 1. Supabase Authentication
 
 ```typescript
 // Authentication flow architecture
 User Registration
 ├── Email/Password
-│   ├── Create Firebase Auth user
-│   ├── Send email verification
-│   └── Create Firestore user profile
+�?  ├── Create Supabase Auth user
+�?  ├── Send email verification
+�?  └── Create PostgreSQL (via Supabase) user profile
 ├── Google OAuth
-│   ├── OAuth flow with Google
-│   ├── Auto-create Firebase user
-│   └── Create/update user profile
+�?  ├── OAuth flow with Google
+�?  ├── Auto-create Supabase/Render user
+�?  └── Create/update user profile
 └── Session Management
-    ├── Firebase Auth tokens (JWT)
+    ├── Supabase Auth tokens (JWT)
     ├── Automatic token refresh
     └── Secure httpOnly cookies (future)
 ```
@@ -327,62 +327,62 @@ User Registration
 - Secure session management
 - OAuth 2.0 for social login
 
-#### 2. Cloud Firestore Data Architecture
+#### 2. Cloud PostgreSQL (via Supabase) Data Architecture
 
 **Collections Structure:**
 
 ```
-firestore/
+PostgreSQL (via Supabase)/
 ├── users/{userId}
-│   ├── email: string
-│   ├── displayName: string
-│   ├── isPremium: boolean
-│   ├── premiumExpiry: timestamp
-│   ├── coParents: CoParentEntry[]
-│   ├── preferences: UserPreferences
-│   └── createdAt: timestamp
-│
+�?  ├── email: string
+�?  ├── displayName: string
+�?  ├── isPremium: boolean
+�?  ├── premiumExpiry: timestamp
+�?  ├── coParents: CoParentEntry[]
+�?  ├── preferences: UserPreferences
+�?  └── createdAt: timestamp
+�?
 ├── childProfiles/{childId}
-│   ├── parentId: string (creator)
-│   ├── name: string
-│   ├── age: number
-│   ├── school: string
-│   ├── colorCode: string
-│   ├── interests: string[]
-│   └── sharedWith: string[] (co-parents)
-│
+�?  ├── parentId: string (creator)
+�?  ├── name: string
+�?  ├── age: number
+�?  ├── school: string
+�?  ├── colorCode: string
+�?  ├── interests: string[]
+�?  └── sharedWith: string[] (co-parents)
+�?
 ├── activities/{activityId}
-│   ├── parentId: string (creator)
-│   ├── childId: string
-│   ├── children: string[] (multi-child support)
-│   ├── title: string
-│   ├── date: timestamp
-│   ├── startTime: string
-│   ├── endTime: string
-│   ├── location: string
-│   ├── isRecurring: boolean
-│   ├── recurrence: RecurrenceData
-│   ├── isShared: boolean (co-parent visibility)
-│   ├── sharedBy: string
-│   └── status: 'pending' | 'confirmed' | 'cancelled'
-│
+�?  ├── parentId: string (creator)
+�?  ├── childId: string
+�?  ├── children: string[] (multi-child support)
+�?  ├── title: string
+�?  ├── date: timestamp
+�?  ├── startTime: string
+�?  ├── endTime: string
+�?  ├── location: string
+�?  ├── isRecurring: boolean
+�?  ├── recurrence: RecurrenceData
+�?  ├── isShared: boolean (co-parent visibility)
+�?  ├── sharedBy: string
+�?  └── status: 'pending' | 'confirmed' | 'cancelled'
+�?
 ├── coParentInvitations/{invitationId}
-│   ├── senderId: string
-│   ├── recipientEmail: string
-│   ├── status: 'pending' | 'accepted' | 'declined'
-│   ├── sharedChildren: string[]
-│   ├── sentAt: timestamp
-│   └── respondedAt: timestamp
-│
+�?  ├── senderId: string
+�?  ├── recipientEmail: string
+�?  ├── status: 'pending' | 'accepted' | 'declined'
+�?  ├── sharedChildren: string[]
+�?  ├── sentAt: timestamp
+�?  └── respondedAt: timestamp
+�?
 ├── notifications/{notificationId}
-│   ├── userId: string
-│   ├── type: NotificationType
-│   ├── title: string
-│   ├── message: string
-│   ├── read: boolean
-│   ├── actionUrl: string
-│   └── createdAt: timestamp
-│
+�?  ├── userId: string
+�?  ├── type: NotificationType
+�?  ├── title: string
+�?  ├── message: string
+�?  ├── read: boolean
+�?  ├── actionUrl: string
+�?  └── createdAt: timestamp
+�?
 └── payments/{paymentId}
     ├── userId: string
     ├── amount: number
@@ -397,9 +397,9 @@ firestore/
 
 ```
 User (1) ─────< has many >───── ChildProfiles (N)
-  │
+  �?
   └──< co-parent relationship >── User (M:M)
-                                    │
+                                    �?
                                     └── shared children
                                     └── shared activities
 
@@ -415,21 +415,21 @@ Activity (1) ─────< belongs to >───── ChildProfile (1)
 ```
 functions/
 ├── src/
-│   ├── payments/
-│   │   ├── createPayPalOrder.ts      (Create payment order)
-│   │   ├── capturePayment.ts         (Capture completed payment)
-│   │   └── handleSubscription.ts     (Subscription webhooks)
-│   ├── notifications/
-│   │   ├── sendActivityReminder.ts   (Scheduled reminders)
-│   │   ├── sendCoParentInvite.ts     (Email invitations)
-│   │   └── notifyActivityChange.ts   (Real-time notifications)
-│   ├── coParent/
-│   │   ├── syncChildProfiles.ts      (Share children between parents)
-│   │   ├── syncActivities.ts         (Share activities)
-│   │   └── handleInvitation.ts       (Process invitation acceptance)
-│   └── admin/
-│       ├── repairCoParentLink.ts     (Fix broken relationships)
-│       └── migrateUserData.ts        (Data migrations)
+�?  ├── payments/
+�?  �?  ├── createPayPalOrder.ts      (Create payment order)
+�?  �?  ├── capturePayment.ts         (Capture completed payment)
+�?  �?  └── handleSubscription.ts     (Subscription webhooks)
+�?  ├── notifications/
+�?  �?  ├── sendActivityReminder.ts   (Scheduled reminders)
+�?  �?  ├── sendCoParentInvite.ts     (Email invitations)
+�?  �?  └── notifyActivityChange.ts   (Real-time notifications)
+�?  ├── coParent/
+�?  �?  ├── syncChildProfiles.ts      (Share children between parents)
+�?  �?  ├── syncActivities.ts         (Share activities)
+�?  �?  └── handleInvitation.ts       (Process invitation acceptance)
+�?  └── admin/
+�?      ├── repairCoParentLink.ts     (Fix broken relationships)
+�?      └── migrateUserData.ts        (Data migrations)
 └── index.ts                          (Function exports)
 ```
 
@@ -440,7 +440,7 @@ functions/
 - createPayPalOrder (POST /api/payments/create-order)
 - capturePayment (POST /api/payments/capture)
 
-// Firestore Triggers
+// PostgreSQL (via Supabase) Triggers
 - onActivityCreated (onCreate activities/{activityId})
   └─> Notify co-parents of new activity
   └─> Check for scheduling conflicts
@@ -467,7 +467,7 @@ functions/
 
 ```typescript
 // Client subscribes to real-time updates
-const unsubscribe = firestore
+const unsubscribe = PostgreSQL (via Supabase)
   .collection('activities')
   .where('parentId', '==', userId)
   .onSnapshot((snapshot) => {
@@ -484,13 +484,13 @@ return () => unsubscribe();
 
 ```
 User A creates activity
-       ↓
-Firestore writes data
-       ↓
-Firestore triggers real-time listeners
-       ↓
+       �?
+PostgreSQL (via Supabase) writes data
+       �?
+PostgreSQL (via Supabase) triggers real-time listeners
+       �?
 User B (co-parent) receives update instantly
-       ↓
+       �?
 User B's UI automatically re-renders
 ```
 
@@ -523,10 +523,10 @@ const createActivity = async (data) => {
 #### 3. **Offline-First Architecture**
 
 ```typescript
-// Firebase Firestore persistence enabled
-import { enableIndexedDbPersistence } from 'firebase/firestore';
+// Supabase/Render PostgreSQL (via Supabase) persistence enabled
+import { enableIndexedDbPersistence } from 'Supabase/Render/PostgreSQL (via Supabase)';
 
-enableIndexedDbPersistence(firestore)
+enableIndexedDbPersistence(PostgreSQL (via Supabase))
   .catch((err) => {
     if (err.code === 'failed-precondition') {
       // Multiple tabs open
@@ -544,7 +544,7 @@ enableIndexedDbPersistence(firestore)
 3. Activity saved to IndexedDB (local cache)
 4. UI shows "pending sync" indicator
 5. User goes online
-6. Firebase automatically syncs local changes to server
+6. Supabase/Render automatically syncs local changes to server
 7. UI updates to "synced" state
 8. Co-parents receive updates
 ```
@@ -561,7 +561,7 @@ enableIndexedDbPersistence(firestore)
 
 ```typescript
 // 1. Last-Write-Wins (LWW)
-// Firestore default behavior, timestamp-based
+// PostgreSQL (via Supabase) default behavior, timestamp-based
 
 // 2. Client-Side Conflict Detection
 const detectSchedulingConflict = (newActivity, existingActivities) => {
@@ -573,7 +573,7 @@ const detectSchedulingConflict = (newActivity, existingActivities) => {
 
 // 3. Server-Side Validation
 // Cloud Function validates before committing
-exports.validateActivity = functions.firestore
+exports.validateActivity = functions.PostgreSQL (via Supabase)
   .document('activities/{activityId}')
   .onCreate(async (snap, context) => {
     const activity = snap.data();
@@ -590,11 +590,11 @@ exports.validateActivity = functions.firestore
 
 ### Data Security Architecture
 
-**Security Rules (Firestore):**
+**Security Rules (PostgreSQL (via Supabase)):**
 
 ```javascript
 rules_version = '2';
-service cloud.firestore {
+service cloud.PostgreSQL (via Supabase) {
   match /databases/{database}/documents {
     // Helper functions
     function isLoggedIn() {
@@ -656,64 +656,64 @@ service cloud.firestore {
 **Multi-Layer Security Model:**
 
 ```
-┌───────────────────────────────────────────────────────┐
-│              APPLICATION LAYER                        │
-│  - React Route Guards                                 │
-│  - Component-level permission checks                  │
-│  - UI element hiding based on roles                   │
-└─────────────┬─────────────────────────────────────────┘
-              │
-┌─────────────▼─────────────────────────────────────────┐
-│              SERVICE LAYER                            │
-│  - TypeScript service functions                       │
-│  - Business logic validation                          │
-│  - Input sanitization                                 │
-└─────────────┬─────────────────────────────────────────┘
-              │
-┌─────────────▼─────────────────────────────────────────┐
-│              FIREBASE SDK LAYER                       │
-│  - Authentication token validation                    │
-│  - Automatic token refresh                            │
-│  - Secure token storage                               │
-└─────────────┬─────────────────────────────────────────┘
-              │
-┌─────────────▼─────────────────────────────────────────┐
-│              FIREBASE BACKEND                         │
-│  - Firestore Security Rules (server-side)            │
-│  - Cloud Functions authorization checks               │
-│  - Firebase Authentication JWT validation             │
-└───────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────�?
+�?             APPLICATION LAYER                        �?
+�? - React Route Guards                                 �?
+�? - Component-level permission checks                  �?
+�? - UI element hiding based on roles                   �?
+└─────────────┬─────────────────────────────────────────�?
+              �?
+┌─────────────▼─────────────────────────────────────────�?
+�?             SERVICE LAYER                            �?
+�? - TypeScript service functions                       �?
+�? - Business logic validation                          �?
+�? - Input sanitization                                 �?
+└─────────────┬─────────────────────────────────────────�?
+              �?
+┌─────────────▼─────────────────────────────────────────�?
+�?             Supabase/Render SDK LAYER                       �?
+�? - Authentication token validation                    �?
+�? - Automatic token refresh                            �?
+�? - Secure token storage                               �?
+└─────────────┬─────────────────────────────────────────�?
+              �?
+┌─────────────▼─────────────────────────────────────────�?
+�?             Supabase/Render BACKEND                         �?
+�? - PostgreSQL (via Supabase) Security Rules (server-side)            �?
+�? - Cloud Functions authorization checks               �?
+�? - Supabase Authentication JWT validation             �?
+└───────────────────────────────────────────────────────�?
 ```
 
 ### Security Best Practices Implemented
 
-✅ **Authentication Security:**
+�?**Authentication Security:**
 - Email verification required
 - Strong password requirements (min 8 chars, uppercase, lowercase, number)
-- Firebase Auth JWT tokens with automatic refresh
+- Supabase Auth JWT tokens with automatic refresh
 - Secure session management
 - OAuth 2.0 for Google sign-in
 
-✅ **Authorization Security:**
+�?**Authorization Security:**
 - Role-based access control (User, Premium, Admin)
-- Firebase Security Rules enforce server-side authorization
+- Supabase/Render Security Rules enforce server-side authorization
 - Co-parent permissions system
 - Child profile access control
 
-✅ **Data Security:**
+�?**Data Security:**
 - All data encrypted in transit (HTTPS/TLS)
-- Data encrypted at rest (Firebase default)
+- Data encrypted at rest (Supabase/Render default)
 - No sensitive data in localStorage
-- API keys restricted by domain (Firebase API key restrictions)
+- API keys restricted by domain (Supabase/Render API key restrictions)
 
-✅ **Frontend Security:**
+�?**Frontend Security:**
 - Content Security Policy headers
 - XSS protection (React default escaping)
 - CSRF protection for state-changing operations
 - Input validation and sanitization
 
-✅ **Backend Security:**
-- Firebase Security Rules prevent unauthorized access
+�?**Backend Security:**
+- Supabase/Render Security Rules prevent unauthorized access
 - Cloud Functions validate all inputs
 - Rate limiting on sensitive operations
 - Admin operations require special permissions
@@ -721,7 +721,7 @@ service cloud.firestore {
 ### Security Audit Findings
 
 ⚠️ **Items to Address:**
-1. Remove hardcoded API key fallback in firebase.ts
+1. Remove hardcoded API key fallback in Supabase/Render.ts
 2. Implement stricter CSP headers
 3. Add rate limiting on client-side API calls
 4. Review and reduce console.log statements (potential data leakage)
@@ -733,39 +733,39 @@ service cloud.firestore {
 ### Production Infrastructure
 
 ```
-┌────────────────────────────────────────────────────────────┐
-│              FIREBASE INFRASTRUCTURE                       │
-├────────────────────────────────────────────────────────────┤
-│                                                            │
-│  ┌──────────────────────────────────────────────────┐    │
-│  │  Firebase Hosting (Global CDN)                   │    │
-│  │  - Automatic HTTPS                               │    │
-│  │  - Custom domain: kivity.app                     │    │
-│  │  - Cache-Control headers                         │    │
-│  │  - Gzip compression                              │    │
-│  └──────────────────────────────────────────────────┘    │
-│                                                            │
-│  ┌──────────────────────────────────────────────────┐    │
-│  │  Cloud Firestore (Multi-Region)                  │    │
-│  │  - Region: us-central1 (primary)                 │    │
-│  │  - Automatic replication                         │    │
-│  │  - Point-in-time recovery                        │    │
-│  └──────────────────────────────────────────────────┘    │
-│                                                            │
-│  ┌──────────────────────────────────────────────────┐    │
-│  │  Cloud Functions (Serverless Compute)            │    │
-│  │  - Node.js 18 runtime                            │    │
-│  │  - Auto-scaling (0 to N instances)               │    │
-│  │  - Cold start optimization                       │    │
-│  └──────────────────────────────────────────────────┘    │
-│                                                            │
-│  ┌──────────────────────────────────────────────────┐    │
-│  │  Firebase Authentication                          │    │
-│  │  - Unlimited users                               │    │
-│  │  - Email/Password + OAuth providers              │    │
-│  └──────────────────────────────────────────────────┘    │
-│                                                            │
-└────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────�?
+�?             Supabase/Render INFRASTRUCTURE                       �?
+├────────────────────────────────────────────────────────────�?
+�?                                                           �?
+�? ┌──────────────────────────────────────────────────�?   �?
+�? �? Supabase/Render Hosting (Global CDN)                   �?   �?
+�? �? - Automatic HTTPS                               �?   �?
+�? �? - Custom domain: kivity.app                     �?   �?
+�? �? - Cache-Control headers                         �?   �?
+�? �? - Gzip compression                              �?   �?
+�? └──────────────────────────────────────────────────�?   �?
+�?                                                           �?
+�? ┌──────────────────────────────────────────────────�?   �?
+�? �? Cloud PostgreSQL (via Supabase) (Multi-Region)                  �?   �?
+�? �? - Region: us-central1 (primary)                 �?   �?
+�? �? - Automatic replication                         �?   �?
+�? �? - Point-in-time recovery                        �?   �?
+�? └──────────────────────────────────────────────────�?   �?
+�?                                                           �?
+�? ┌──────────────────────────────────────────────────�?   �?
+�? �? Cloud Functions (Serverless Compute)            �?   �?
+�? �? - Node.js 18 runtime                            �?   �?
+�? �? - Auto-scaling (0 to N instances)               �?   �?
+�? �? - Cold start optimization                       �?   �?
+�? └──────────────────────────────────────────────────�?   �?
+�?                                                           �?
+�? ┌──────────────────────────────────────────────────�?   �?
+�? �? Supabase Authentication                          �?   �?
+�? �? - Unlimited users                               �?   �?
+�? �? - Email/Password + OAuth providers              �?   �?
+�? └──────────────────────────────────────────────────�?   �?
+�?                                                           �?
+└────────────────────────────────────────────────────────────�?
 ```
 
 ### Deployment Pipeline
@@ -775,11 +775,11 @@ service cloud.firestore {
 ```bash
 # Development Build
 npm start                    # Local development server
-npm run emulators           # Firebase emulators for testing
+npm run emulators           # Supabase/Render emulators for testing
 
 # Production Build
 npm run build               # Create optimized production build
-firebase deploy             # Deploy to Firebase Hosting + Functions
+Supabase/Render deploy             # Deploy to Supabase/Render Hosting + Functions
 
 # Mobile App Build
 npx cap sync android        # Sync web assets to Android
@@ -823,19 +823,19 @@ jobs:
     steps:
       - uses: actions/checkout@v3
       - uses: actions/download-artifact@v3
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+      - uses: Supabase/RenderExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          Supabase/RenderServiceAccount: ${{ secrets.Supabase/Render_SERVICE_ACCOUNT }}
           projectId: kivity-anz
 ```
 
 ### Monitoring & Observability
 
 **Current Monitoring:**
-- Firebase Performance Monitoring
-- Firebase Analytics
-- Firebase Crashlytics (for mobile)
+- Supabase/Render Performance Monitoring
+- Supabase/Render Analytics
+- Supabase/Render Crashlytics (for mobile)
 - Manual error logging
 
 **Recommended Additions:**
@@ -851,12 +851,12 @@ jobs:
 ### Frontend Performance Optimizations
 
 **Implemented:**
-✅ Code splitting (React.lazy + Suspense)
-✅ Tree shaking (webpack optimization)
-✅ Asset compression (gzip)
-✅ Browser caching (Cache-Control headers)
-✅ Image optimization
-✅ Safari-specific optimizations
+�?Code splitting (React.lazy + Suspense)
+�?Tree shaking (webpack optimization)
+�?Asset compression (gzip)
+�?Browser caching (Cache-Control headers)
+�?Image optimization
+�?Safari-specific optimizations
 
 **Recommended:**
 - Virtual scrolling for long lists
@@ -867,8 +867,8 @@ jobs:
 
 ### Backend Performance
 
-**Firebase Optimizations:**
-- Firestore indexes for common queries
+**Supabase/Render Optimizations:**
+- PostgreSQL (via Supabase) indexes for common queries
 - Cloud Functions cold start optimization
 - Efficient data structure design
 - Pagination for large datasets
@@ -909,22 +909,22 @@ Target Performance Metrics:
 **Architecture:**
 
 ```
-┌────────────────────────────────────────┐
-│      Native Shell (iOS/Android)        │
-│  ┌──────────────────────────────────┐  │
-│  │     WebView (Capacitor)          │  │
-│  │  ┌────────────────────────────┐  │  │
-│  │  │   React Application        │  │  │
-│  │  │   (Same as web version)    │  │  │
-│  │  └────────────────────────────┘  │  │
-│  └──────────────────────────────────┘  │
-│                                        │
-│  Native Plugins:                       │
-│  - Camera                              │
-│  - Local Notifications                 │
-│  - Status Bar                          │
-│  - Splash Screen                       │
-└────────────────────────────────────────┘
+┌────────────────────────────────────────�?
+�?     Native Shell (iOS/Android)        �?
+�? ┌──────────────────────────────────�? �?
+�? �?    WebView (Capacitor)          �? �?
+�? �? ┌────────────────────────────�? �? �?
+�? �? �?  React Application        �? �? �?
+�? �? �?  (Same as web version)    �? �? �?
+�? �? └────────────────────────────�? �? �?
+�? └──────────────────────────────────�? �?
+�?                                       �?
+�? Native Plugins:                       �?
+�? - Camera                              �?
+�? - Local Notifications                 �?
+�? - Status Bar                          �?
+�? - Splash Screen                       �?
+└────────────────────────────────────────�?
 ```
 
 **Benefits:**
@@ -941,9 +941,9 @@ Target Performance Metrics:
 
 ```
 Current Infrastructure Capacity:
-- Firestore: 1M+ concurrent connections
+- PostgreSQL (via Supabase): 1M+ concurrent connections
 - Cloud Functions: Auto-scaling to 1000s of instances
-- Firebase Hosting: Unlimited bandwidth (CDN)
+- Supabase/Render Hosting: Unlimited bandwidth (CDN)
 - Authentication: Unlimited users
 - Storage: Petabyte-scale
 ```
@@ -956,7 +956,7 @@ Current Infrastructure Capacity:
 - Monthly cost: ~$50-100
 
 **100,000 Users:**
-- Consider Firestore query optimization
+- Consider PostgreSQL (via Supabase) query optimization
 - Implement more aggressive caching
 - Add CDN for user-uploaded assets
 - Monthly cost: ~$500-1,000
@@ -980,7 +980,7 @@ Current Infrastructure Capacity:
 
 ## Architecture Decision Records (ADRs)
 
-### ADR-001: Why Firebase over Self-Hosted Backend?
+### ADR-001: Why Supabase/Render over Self-Hosted Backend?
 
 **Status:** Accepted
 **Date:** Initial project setup
@@ -989,7 +989,7 @@ Current Infrastructure Capacity:
 Need to build MVP quickly with limited backend engineering resources.
 
 **Decision:**
-Use Firebase as primary backend infrastructure.
+Use Supabase/Render as primary backend infrastructure.
 
 **Rationale:**
 - Zero infrastructure management
@@ -1002,7 +1002,7 @@ Use Firebase as primary backend infrastructure.
 **Consequences:**
 - Vendor lock-in to Google Cloud Platform
 - Less control over backend infrastructure
-- Potential migration challenges if scaling beyond Firebase limits
+- Potential migration challenges if scaling beyond Supabase/Render limits
 
 ### ADR-002: Why React + TypeScript?
 
@@ -1070,12 +1070,12 @@ Use Material-UI as the primary component library.
 The Kivity application architecture demonstrates sound technical decisions optimized for rapid development, scalability, and maintainability. The serverless, cloud-native approach provides a solid foundation for growth while minimizing operational complexity.
 
 **Key Architectural Strengths:**
-✅ Modern, type-safe frontend (React + TypeScript)
-✅ Serverless backend (Firebase)
-✅ Real-time data synchronization
-✅ Cross-platform support (Web, iOS, Android)
-✅ Security-first design
-✅ Scalable infrastructure
+�?Modern, type-safe frontend (React + TypeScript)
+�?Serverless backend (Supabase/Render)
+�?Real-time data synchronization
+�?Cross-platform support (Web, iOS, Android)
+�?Security-first design
+�?Scalable infrastructure
 
 **Recommended Next Steps:**
 1. Address critical code quality issues (API key handling, console.logs)

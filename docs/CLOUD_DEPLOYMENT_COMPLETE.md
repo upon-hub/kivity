@@ -26,7 +26,7 @@
 - **Frontend**: React 18 + TypeScript + Material-UI
 - **Backend**: Node.js + Express + Prisma ORM
 - **Database**: PostgreSQL (via Supabase)
-- **Authentication**: JWT-based self-hosted auth
+- **Authentication**: Supabase Auth
 - **Deployment**: Cloud-native (Vercel + Render + Supabase)
 
 ### Cloud Services Stack
@@ -96,10 +96,11 @@
                       │ (SSL)
                       ▼
         ┌─────────────────────────────┐
-        │   SUPABASE (Database)      │
+        │   SUPABASE (Database & Auth)       │
         │  - PostgreSQL 15+          │
         │  - Connection Pooling      │
         │  - Automatic Backups       │
+        │  - Authentication API      │
         └─────────────────────────────┘
 ```
 

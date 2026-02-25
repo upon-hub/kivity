@@ -26,12 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Improved export dialog with customization controls.
 
 ### Changed
-- **Migration**: Moved from Firebase (Firestore/Functions) to Relational Database (PostgreSQL).
-- **Authentication**: Replaced Firebase Auth with self-hosted JWT authentication.
+- **Migration**: Moved from Supabase/Render (PostgreSQL (via Supabase)/Functions) to Relational Database (PostgreSQL).
+- **Authentication**: Replaced Supabase Auth with self-hosted JWT authentication.
 - **API**: Frontend now communicates via REST API using Axios.
 
 ### Removed
-- Firebase Cloud Functions and Firestore dependencies.
+- Supabase/Render Cloud Functions and PostgreSQL (via Supabase) dependencies.
 
 ---
 
@@ -56,7 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Imported and initialized `useLanguage` hook from LanguageContext
   - Replaced all 44+ hardcoded English strings with translation keys
   - Updated tab labels, buttons, dialog content, status messages, and error messages
-  - Example: `<Tab label="Sent Invitations" />` â†’ `<Tab label={t('coparent.invitation.sentTab')} />`
+  - Example: `<Tab label="Sent Invitations" />` â†?`<Tab label={t('coparent.invitation.sentTab')} />`
 - Updated CoParentList component (`src/components/CoParent/CoParentList.tsx`)
   - Imported and initialized `useLanguage` hook from LanguageContext
   - Replaced all 16+ hardcoded English strings with translation keys
@@ -129,11 +129,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Translation Coverage Summary
 All user-facing text now supports both English and Chinese in:
-- âœ… Co-parent invitation management (sent/received invitations, status labels)
-- âœ… Co-parent list management (add, edit, remove operations, shared children)
-- âœ… Settings page (notifications, appearance, calendar sync, premium features, billing)
-- âœ… All dialog boxes, buttons, labels, and status messages in these sections
-- âœ… Dynamic success/error messages with user names and contextual information
+- âœ?Co-parent invitation management (sent/received invitations, status labels)
+- âœ?Co-parent list management (add, edit, remove operations, shared children)
+- âœ?Settings page (notifications, appearance, calendar sync, premium features, billing)
+- âœ?All dialog boxes, buttons, labels, and status messages in these sections
+- âœ?Dynamic success/error messages with user names and contextual information
 
 ---
 
@@ -142,7 +142,7 @@ All user-facing text now supports both English and Chinese in:
 ### Added
 - Centralized logging service (`src/utils/logger.ts`)
   - Environment-aware logging (debug/info disabled in production)
-  - Specialized logging methods (firebase, performance, userAction)
+  - Specialized logging methods (Supabase/Render, performance, userAction)
   - Ready for remote error tracking integration (Sentry, LogRocket)
 - Comprehensive project documentation
   - ARCHITECTURE.md - Complete system architecture documentation
@@ -154,22 +154,22 @@ All user-facing text now supports both English and Chinese in:
   - CHANGELOG.md - This file
 
 ### Changed
-- **BREAKING:** Firebase configuration now validates all required environment variables
+- **BREAKING:** Supabase/Render configuration now validates all required environment variables
   - App will fail to start if required env vars are missing
   - No more fallback values that could expose API keys
   - Clear error messages guide developers to fix configuration
-- Improved error handling in firebase.ts
+- Improved error handling in Supabase/Render.ts
   - Better error messages with context
   - Graceful failure with user-friendly messages
   - Enhanced Safari/iOS compatibility logging
 
 ### Fixed
 - Critical security issue: Removed hardcoded API key fallbacks
-- Improved logging consistency across Firebase initialization
+- Improved logging consistency across Supabase/Render initialization
 - Enhanced error tracking and debugging capabilities
 
 ### Security
-- **CRITICAL FIX:** Removed hardcoded API key fallbacks (Security Score: B+ â†’ A-)
+- **CRITICAL FIX:** Removed hardcoded API key fallbacks (Security Score: B+ â†?A-)
 - Implemented strict environment variable validation
 - Enhanced error logging without exposing sensitive data
 - Ready for production error tracking integration
@@ -323,7 +323,7 @@ All user-facing text now supports both English and Chinese in:
   - Automatic activity synchronization
 - Real-time data synchronization
   - Instant updates between co-parents
-  - Firestore real-time listeners
+  - PostgreSQL (via Supabase) real-time listeners
   - Offline support with sync on reconnect
 
 ### Changed
@@ -466,22 +466,22 @@ All user-facing text now supports both English and Chinese in:
 #### Technical Implementation
 - Frontend: React 18.3.1 + TypeScript 4.9.5
 - UI Library: Material-UI v5.15.13
-- Backend: Firebase (Authentication, Firestore, Functions, Hosting)
+- Backend: Supabase/Render (Authentication, PostgreSQL (via Supabase), Functions, Hosting)
 - Calendar: FullCalendar v6.1.15
 - Mobile: Capacitor 7.2.0 (native mobile apps)
 - State Management: React Context API
 - Routing: React Router v6.22.3
 
 #### Infrastructure
-- Firebase Hosting + Global CDN
-- Cloud Firestore (NoSQL database)
+- Supabase/Render Hosting + Global CDN
+- Cloud PostgreSQL (via Supabase) (NoSQL database)
 - Cloud Functions (Node.js 18 serverless)
-- Firebase Authentication
+- Supabase Authentication
 - Cloud Storage
 - Automatic HTTPS/SSL
 
 #### Security
-- Firebase Security Rules implemented
+- Supabase/Render Security Rules implemented
 - Email verification required
 - Strong password requirements
 - HTTPS/TLS encryption
@@ -529,15 +529,15 @@ We follow Semantic Versioning (MAJOR.MINOR.PATCH):
 1. **Environment Variables (CRITICAL)**
    ```bash
    # Required - App will not start without these
-   REACT_APP_FIREBASE_API_KEY=your_api_key
-   REACT_APP_FIREBASE_AUTH_DOMAIN=your_auth_domain
-   REACT_APP_FIREBASE_PROJECT_ID=your_project_id
-   REACT_APP_FIREBASE_STORAGE_BUCKET=your_storage_bucket
-   REACT_APP_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-   REACT_APP_FIREBASE_APP_ID=your_app_id
+   REACT_APP_Supabase/Render_API_KEY=your_api_key
+   REACT_APP_Supabase/Render_AUTH_DOMAIN=your_auth_domain
+   REACT_APP_Supabase/Render_PROJECT_ID=your_project_id
+   REACT_APP_Supabase/Render_STORAGE_BUCKET=your_storage_bucket
+   REACT_APP_Supabase/Render_MESSAGING_SENDER_ID=your_sender_id
+   REACT_APP_Supabase/Render_APP_ID=your_app_id
 
    # Optional
-   REACT_APP_FIREBASE_MEASUREMENT_ID=your_measurement_id
+   REACT_APP_Supabase/Render_MEASUREMENT_ID=your_measurement_id
    REACT_APP_LOG_ENDPOINT=your_logging_endpoint
    ```
 
@@ -560,7 +560,7 @@ We follow Semantic Versioning (MAJOR.MINOR.PATCH):
    - Check that logs are clean in production
 
 **Breaking Changes:**
-- Firebase configuration now strictly requires environment variables
+- Supabase/Render configuration now strictly requires environment variables
 - App will fail to start if required environment variables are missing
 - No more fallback values (was a security risk)
 
@@ -585,7 +585,7 @@ We follow Semantic Versioning (MAJOR.MINOR.PATCH):
 - Repository: [Internal Git Repository]
 - Issue Tracker: [GitHub Issues]
 - Documentation: This repository
-- Firebase Console: https://console.firebase.google.com/project/kivity-anz
+- Supabase/Render Console: https://console.Supabase/Render.google.com/project/kivity-anz
 
 ### Production
 - Website: https://kivity.app
@@ -603,7 +603,7 @@ We follow Semantic Versioning (MAJOR.MINOR.PATCH):
 
 ### Special Thanks
 - All users providing feedback and bug reports
-- Firebase team for excellent platform
+- Supabase/Render team for excellent platform
 - Material-UI team for component library
 
 ---
