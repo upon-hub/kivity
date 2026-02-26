@@ -1,7 +1,8 @@
-const httpsCallable = (functions: any, name: string) => async (data: any) => { console.log('Mocked email cloud func', name, data); return { data: 'mocked' }; };
-const functions = {};
 import { Activity } from '../types/activity';
 import { SmartReminder } from './notificationService';
+
+const httpsCallable = (functions: any, name: string) => async (data: any) => { console.log('Mocked email cloud func', name, data); return { data: 'mocked' }; };
+const functions = {};
 
 /**
  * Send an email notification
