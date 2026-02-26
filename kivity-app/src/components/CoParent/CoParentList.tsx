@@ -38,8 +38,6 @@ import { UserProfile } from '../../types/user';
 import { ChildProfile } from '../../types/child';
 import { CoParent, CoParentEntry } from '../../types/coParent';
 import { getUserProfile } from '../../services/userService';
-import { doc, updateDoc, arrayRemove, arrayUnion, runTransaction, collection, query, where, getDocs, writeBatch, serverTimestamp } from '../../config/firebase';
-import { db } from '../../config/firebase';
 import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CoParentListProps {
@@ -81,13 +79,13 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       console.log('CoParentList: 正在获取共同父母列表...');
       const coParentsList = await getCoParents(user.uid);
       console.log('CoParentList: 获取到的共同父母列表:', coParentsList);
-      
+
       // 确保每个coParent都有有效的sharedChildren数组
       const validatedCoParents = coParentsList.map((coParent: CoParent) => ({
         ...coParent,
         sharedChildren: Array.isArray(coParent.sharedChildren) ? coParent.sharedChildren : []
       }));
-      
+
       console.log('CoParentList: 验证后的共同父母列表:', validatedCoParents);
       setCoParents(validatedCoParents || []);
       setLoading(false);
@@ -119,7 +117,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
 
   const handleRemoveCoParent = async () => {
     if (!user || !selectedCoParent) return;
-    
+
     setLoading(true);
     try {
       console.log('Removing co-parent:', selectedCoParent);
@@ -131,15 +129,15 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
         message: `${t('coparent.list.successRemoved')} ${selectedCoParent.name}`,
         severity: 'success'
       });
-      
+
       // Refresh the list
       await fetchCoParents();
-      
+
       // Notify parent component
       if (onCoParentUpdate) {
         onCoParentUpdate();
       }
-      
+
       // Close the dialog
       setOpenDeleteDialog(false);
       setSelectedCoParent(null);
@@ -163,7 +161,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
 
   const handleEditSharedChildren = async () => {
     if (!user || !selectedCoParent) return;
-    
+
     setLoading(true);
     try {
       await updateSharedChildren(user.uid, selectedCoParent.userId, selectedChildren);
@@ -173,15 +171,15 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
         message: t('coparent.list.successUpdated'),
         severity: 'success'
       });
-      
+
       // Refresh the list
       await fetchCoParents();
-      
+
       // Close the dialog
       setOpenEditDialog(false);
       setSelectedCoParent(null);
       setSelectedChildren([]);
-      
+
       // Notify parent component
       if (onCoParentUpdate) {
         onCoParentUpdate();
@@ -291,7 +289,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                                 key={child!.id}
                                 label={child!.name}
                                 size="small"
-                                sx={{ 
+                                sx={{
                                   bgcolor: child!.colorCode || '#1976d2',
                                   color: 'white'
                                 }}
@@ -428,19 +426,19 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       </Snackbar>
     </Box>
   );
-  
+
   // Helper functions
   function openEdit(coParent: CoParent) {
     setSelectedCoParent({
       userId: coParent.userId,
       name: coParent.name
     });
-    
+
     // Pre-select currently shared children
     setSelectedChildren(coParent.sharedChildren || []);
     setOpenEditDialog(true);
   }
-  
+
   function openDelete(coParent: CoParent) {
     setSelectedCoParent({
       userId: coParent.userId,
@@ -448,25 +446,25 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
     });
     setOpenDeleteDialog(true);
   }
-  
+
   function handleCloseEdit() {
     setOpenEditDialog(false);
     setSelectedCoParent(null);
     setSelectedChildren([]);
   }
-  
+
   function handleCloseDelete() {
     setOpenDeleteDialog(false);
     setSelectedCoParent(null);
   }
-  
+
   function handleCloseSnackbar(event?: React.SyntheticEvent | Event, reason?: string) {
     if (reason === 'clickaway') {
       return;
     }
     setSnackbar({ ...snackbar, open: false });
   }
-  
+
   function handleToggleChild(childId: string) {
     if (selectedChildren.includes(childId)) {
       setSelectedChildren(selectedChildren.filter(id => id !== childId));

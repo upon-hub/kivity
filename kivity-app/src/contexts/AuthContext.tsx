@@ -3,7 +3,7 @@ import { supabase } from '../config/supabase';
 import { User, Session } from '@supabase/supabase-js';
 import { createUserProfile, updateLastLogin, getUserProfile, updateUserProfile as updateUserData } from '../services/userService';
 import { UserProfile } from '../types/user';
-import { db, doc, getDoc, setDoc } from '../config/firebase';
+
 import {
   checkRateLimit,
   recordFailedAttempt,
@@ -119,11 +119,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      const userDocRef = doc(db, 'users', currentUser.uid);
-      const userDoc = await getDoc(userDocRef);
+      const userData = await getUserProfile(currentUser.uid);
 
-      if (userDoc.exists()) {
-        const userData = userDoc.data() as UserProfile;
+      if (userData) {
         setAuthState(prev => ({
           ...prev,
           userProfile: userData,
@@ -178,18 +176,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (currentUser) {
         // Handle User Profile creation for OAuth logins or normal logins
         try {
-          const userRef = doc(db, 'users', currentUser.uid);
-          const userSnap = await getDoc(userRef);
+          const userProfile = await getUserProfile(currentUser.uid);
 
-          if (!userSnap.exists()) {
+          if (!userProfile) {
             console.log('Creating new user profile via onAuthStateChange');
-            await setDoc(userRef, {
-              email: currentUser.email,
-              displayName: currentUser.displayName,
-              photoURL: currentUser.photoURL,
+            await createUserProfile(currentUser.uid, {
+              email: currentUser.email || '',
+              displayName: currentUser.displayName || '',
+              photoURL: currentUser.photoURL || '',
               createdAt: new Date().toISOString(),
               updatedAt: new Date().toISOString(),
-              isPremium: false
+              isPremium: false,
+              firstName: '',
+              lastName: ''
             });
           } else if (event === 'SIGNED_IN') {
             await updateLastLogin(currentUser.uid);

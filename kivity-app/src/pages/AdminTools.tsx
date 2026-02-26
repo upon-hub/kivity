@@ -1,16 +1,15 @@
 import React from 'react';
-import { 
-  Container, 
-  Typography, 
-  Box, 
-  Divider, 
-  Paper, 
+import {
+  Container,
+  Typography,
+  Box,
+  Divider,
+  Paper,
   Alert,
   Button
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import AdminCoParentTool from '../admin/AdminCoParentTool';
 
 const AdminTools: React.FC = () => {
   const { user, isAdmin } = useAuth();
@@ -65,9 +64,10 @@ const AdminTools: React.FC = () => {
       <Typography variant="h5" gutterBottom sx={{ mb: 2 }}>
         Co-Parent Management Tools
       </Typography>
-      
-      <AdminCoParentTool />
-      
+
+      <Typography color="textSecondary" sx={{ mb: 2 }}>
+        (Co-Parent management tools are currently under migration and unavailable.)
+      </Typography>
       <Box sx={{ mt: 4, mb: 2 }}>
         <Button variant="contained" onClick={() => navigate('/')}>
           Return to Dashboard

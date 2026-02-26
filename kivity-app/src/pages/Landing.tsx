@@ -37,6 +37,7 @@ import LandingHeroImg from '../assets/images/landing_hero.png';
 import FeatureMealImg from '../assets/images/feature_meal.png';
 import FeatureChatImg from '../assets/images/feature_chat.png';
 import FeatureChoresImg from '../assets/images/feature_chores.png';
+import Footer from '../components/Footer';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -63,31 +64,31 @@ const LandingPage: React.FC = () => {
   // --- Content Data ---
 
   const stats = [
-    { number: '2.5k+', label: language === 'zh' ? '活跃家庭' : 'Active Families' },
-    { number: '15k+', label: language === 'zh' ? '已安排活动' : 'Activities Planned' },
-    { number: '98%', label: language === 'zh' ? '用户满意' : 'Satisfaction Rate' },
+    { number: '100%', label: language === 'zh' ? '专为家庭打造' : 'Built for Families' },
+    { number: '🔒', label: language === 'zh' ? '私密且安全' : 'Private & Secure' },
+    { number: '🤝', label: language === 'zh' ? '共享育儿负荷' : 'Shared Co-parenting' },
   ];
 
   const features = [
     {
       image: FeatureMealImg,
-      title: language === 'zh' ? '智能膳食计划' : 'Smart Meal Planning',
-      desc: language === 'zh' ? '自动生成购物清单，提供丰富的食谱灵感，每周膳食一目了然，再也不用每天烦恼“吃什么”。' : 'Auto-generated grocery lists, recipe inspiration, and weekly visual meal views. Never wonder "what\'s for dinner?" again.',
+      title: language === 'zh' ? '智能日程与通讯' : 'Smart Tracking & Private Chat',
+      desc: language === 'zh' ? '在一个安全、专属的地方同步活动并保持联系。孩子们的日程绝对保密且不被追踪。' : 'Sync activities and stay connected in one secure, dedicated place. Your kids\' schedules are completely private and untracked.',
       color: '#06B6D4', // Cyan
     },
     {
       image: FeatureChatImg,
       icon: <CheckCircleIcon fontSize="large" />,
-      title: language === 'zh' ? '专注的家谱通讯' : 'Focused Co-parent Chat',
-      desc: language === 'zh' ? '在一个安全、专属的地方保持同步。讨论日程表、分享生活点滴，告别混乱的群聊和遗漏的信息。' : 'Keep family logistics conversations in one secure, dedicated place. Discuss schedules and share updates without the noise of group texts.',
-      color: '#8B5CF6', // Violet
+      title: language === 'zh' ? '分担育儿负荷' : 'Share the Co-parenting Load',
+      desc: language === 'zh' ? '无论您是忙碌的父母还是共同抚养的离异家庭，Kivity 都能帮助您轻松协作，告别混乱，找回平静。' : 'Whether you are busy parents or co-parenting across households, Kivity helps you collaborate easily, end the chaos, and find peace.',
+      color: '#F59E0B', // Amber
     },
     {
       image: FeatureChoresImg,
-      icon: <AssignmentIcon fontSize="large" />,
-      title: language === 'zh' ? '游戏化家务追踪' : 'Gamified Chore Tracking',
-      desc: language === 'zh' ? '赋予孩子责任感。通过清晰的任务清单、积分和徽章奖励，让孩子通过游戏化方式主动完成家务。' : 'Empower your kids with responsibility. Track daily chores, award points, and celebrate achievements with engaging gamification.',
-      color: '#F59E0B', // Amber
+      icon: <SecurityIcon fontSize="large" />,
+      title: language === 'zh' ? '银行级安全保障' : 'Bank-Level Security',
+      desc: language === 'zh' ? '作为一家以使命为导向的初创公司，我们坚决保护您的数据安全。您的家庭信息对我们来说至高无上，绝不会被出售或泄露。' : 'As a mission-driven startup, we fiercely protect your data. Your family\'s information is sacred, secure from tracking and never sold.',
+      color: '#4ADE80', // Green
     },
   ];
 
@@ -107,7 +108,7 @@ const LandingPage: React.FC = () => {
         width: 600,
         height: 600,
         borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, rgba(139,92,246,0.05) 50%, transparent 100%)',
+        background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, rgba(245,158,11,0.05) 50%, transparent 100%)',
         filter: 'blur(60px)',
         zIndex: 0,
         animation: 'float 20s infinite ease-in-out',
@@ -155,28 +156,6 @@ const LandingPage: React.FC = () => {
               >
                 {t('landing.header.login')}
               </Button>
-              <Button
-                component={RouterLink}
-                to="/register"
-                variant="contained"
-                sx={{
-                  background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
-                  color: 'white',
-                  borderRadius: '50px',
-                  px: 3,
-                  py: 1,
-                  fontWeight: 600,
-                  boxShadow: '0 4px 14px 0 rgba(6, 182, 212, 0.4)',
-                  transition: 'all 0.2s',
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    boxShadow: '0 6px 20px rgba(139, 92, 246, 0.5)',
-                  },
-                  display: { xs: 'none', sm: 'flex' }
-                }}
-              >
-                {t('landing.header.signup')}
-              </Button>
               <LanguageSwitcher />
             </Stack>
           </Stack>
@@ -212,13 +191,13 @@ const LandingPage: React.FC = () => {
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}>
-                  {language === 'zh' ? '让家庭生活' : 'Bring Harmony to'} <br />
+                  {language === 'zh' ? '育儿生活，' : 'Parenting,'} <br />
                   <Box component="span" sx={{
-                    background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+                    background: 'linear-gradient(135deg, #06B6D4 0%, #F59E0B 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                   }}>
-                    {language === 'zh' ? '井井有条' : 'Family Life'}
+                    {language === 'zh' ? '共同分担且简单' : 'Shared & Simplified'}
                   </Box>
                 </Typography>
 
@@ -230,8 +209,8 @@ const LandingPage: React.FC = () => {
                   fontSize: { xs: '1.1rem', md: '1.25rem' }
                 }}>
                   {language === 'zh'
-                    ? '告别混乱的日程表。Kivity 帮助现代家庭在一个简单、美观的应用中同步活动、家务和膳食。'
-                    : 'Stop the chaos. Kivity helps modern families sync activities, chores, and meals in one beautiful, private app.'}
+                    ? '育儿是一段美好的旅程，但也可能充满混乱。无论是在一个家庭中适应育儿生活，还是在不同家庭间共同抚养孩子，Kivity 都能帮助您分担负荷。一个用于管理活动和交流的安全私密空间——让您可以专注于陪伴孩子。'
+                    : 'Parenting is beautiful, but it can get chaotic. Whether adapting to family life or co-parenting across households, Kivity helps you share the load. A private, secure space to manage activities and communication—so you can focus on your kids.'}
                 </Typography>
 
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -246,13 +225,13 @@ const LandingPage: React.FC = () => {
                       px: 4,
                       py: 1.5,
                       borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+                      background: 'linear-gradient(135deg, #06B6D4 0%, #F59E0B 100%)',
                       boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
                       transition: 'all 0.3s',
                       textTransform: 'none',
                       '&:hover': {
                         transform: 'translateY(-2px)',
-                        boxShadow: '0 20px 30px -10px rgba(139, 92, 246, 0.6)',
+                        boxShadow: '0 20px 30px -10px rgba(245, 158, 11, 0.6)',
                       }
                     }}
                   >
@@ -296,7 +275,7 @@ const LandingPage: React.FC = () => {
                       {[1, 2, 3, 4, 5].map(i => <StarIcon key={i} sx={{ color: '#F59E0B', fontSize: 16 }} />)}
                     </Stack>
                     <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                      {language === 'zh' ? '受到2500+家庭的信赖' : 'Trusted by 2,500+ families'}
+                      {language === 'zh' ? '作为一个初创公司，我们正在帮助越来越多的家庭解决混乱' : 'A startup helping families tackle the chaos together'}
                     </Typography>
                   </Box>
                 </Stack>
@@ -513,12 +492,12 @@ const LandingPage: React.FC = () => {
                 px: 6,
                 py: 2,
                 borderRadius: '50px',
-                background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
+                background: 'linear-gradient(135deg, #06B6D4 0%, #F59E0B 100%)',
                 color: 'white',
                 boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
                 '&:hover': {
                   transform: 'scale(1.05)',
-                  boxShadow: '0 20px 30px -10px rgba(139, 92, 246, 0.6)',
+                  boxShadow: '0 20px 30px -10px rgba(245, 158, 11, 0.6)',
                 },
                 transition: 'all 0.3s'
               }}
@@ -531,6 +510,8 @@ const LandingPage: React.FC = () => {
           </Stack>
         </Container>
       </Box>
+
+      <Footer />
 
       {/* --- Global CSS for Animations --- */}
       <style>{`

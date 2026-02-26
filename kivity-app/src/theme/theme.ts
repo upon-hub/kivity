@@ -43,7 +43,7 @@ const appleColors = {
   systemGreen: '#34C759',
   systemOrange: '#FF9500',
   systemYellow: '#FFCC00',
-  systemPurple: '#AF52DE',
+  systemAmber: '#F59E0B',
   systemPink: '#FF2D92',
   systemTeal: '#5AC8FA',
   systemIndigo: '#5856D6',

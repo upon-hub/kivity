@@ -1,6 +1,7 @@
-import { doc, updateDoc, addDoc, collection, serverTimestamp, query, where, orderBy, limit, getDocs, getDoc } from 'firebase/firestore';
-import { db } from '../config/firebase';
-import { getUserProfile } from './userService';
+import { supabase } from '../config/supabase';
+import { getUserProfile, upgradeToPremium as userServiceUpgradeToPremium } from './userService';
+
+const PAYMENTS_TABLE = 'Payment';
 
 export interface PaymentData {
   id?: string;
@@ -41,38 +42,56 @@ export interface InvoiceData {
   invoiceNumber: string;
 }
 
-/**
- * Create a payment record in Firestore
- */
+const mapPayment = (data: any): PaymentData => ({
+  id: data.id,
+  userId: data.userId,
+  email: data.email || '',
+  amount: data.amount,
+  currency: data.currency,
+  paypalOrderId: data.paypalOrderId || '',
+  paypalPaymentId: data.paypalPaymentId,
+  status: data.status,
+  description: data.description,
+  createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
+  completedAt: data.completedAt ? new Date(data.completedAt) : null,
+});
+
 export const createPaymentRecord = async (paymentData: Omit<PaymentData, 'createdAt'>): Promise<string> => {
   try {
-    const docRef = await addDoc(collection(db, 'payments'), {
-      ...paymentData,
-      createdAt: serverTimestamp()
-    });
+    const { id, ...cleanData } = paymentData as any;
 
-    console.log('Payment record created:', docRef.id);
-    return docRef.id;
+    const { data, error } = await supabase
+      .from(PAYMENTS_TABLE)
+      .insert([cleanData])
+      .select('id')
+      .single();
+
+    if (error) throw error;
+    console.log('Payment record created:', data.id);
+    return data.id;
   } catch (error) {
     console.error('Error creating payment record:', error);
     throw error;
   }
 };
 
-/**
- * Update payment record status
- */
 export const updatePaymentRecord = async (
   paymentId: string,
   updates: Partial<PaymentData>
 ): Promise<void> => {
   try {
-    const paymentRef = doc(db, 'payments', paymentId);
-    await updateDoc(paymentRef, {
-      ...updates,
-      ...(updates.status === 'completed' && { completedAt: serverTimestamp() })
-    });
+    const { id, createdAt, ...cleanUpdates } = updates as any;
 
+    if (updates.status === 'completed') {
+      cleanUpdates.completedAt = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from(PAYMENTS_TABLE)
+      .update(cleanUpdates)
+      .eq('id', paymentId);
+
+    if (error) throw error;
     console.log('Payment record updated:', paymentId);
   } catch (error) {
     console.error('Error updating payment record:', error);
@@ -80,21 +99,13 @@ export const updatePaymentRecord = async (
   }
 };
 
-/**
- * Upgrade user to premium after successful payment
- */
 export const upgradeToPremium = async (upgradeData: PremiumUpgradeData): Promise<void> => {
   try {
-    // Update user profile to premium
-    const userRef = doc(db, 'users', upgradeData.userId);
-    await updateDoc(userRef, {
-      isPremium: true,
-      premiumUpgradeDate: upgradeData.upgradeDate,
-      updatedAt: serverTimestamp()
-    });
+    const upgradeDate = upgradeData.upgradeDate instanceof Date
+      ? upgradeData.upgradeDate
+      : new Date(upgradeData.upgradeDate || new Date());
 
-    // Create premium upgrade record
-    await addDoc(collection(db, 'premiumUpgrades'), upgradeData);
+    await userServiceUpgradeToPremium(upgradeData.userId, new Date(upgradeDate.getTime() + (100 * 365 * 24 * 60 * 60 * 1000))); // lifetime
 
     console.log('User upgraded to premium:', upgradeData.userId);
   } catch (error) {
@@ -103,9 +114,6 @@ export const upgradeToPremium = async (upgradeData: PremiumUpgradeData): Promise
   }
 };
 
-/**
- * Create PayPal order data
- */
 export const createPayPalOrderData = (amount: number, currency: string = 'NZD') => {
   return {
     intent: 'CAPTURE',
@@ -128,9 +136,6 @@ export const createPayPalOrderData = (amount: number, currency: string = 'NZD') 
   };
 };
 
-/**
- * Verify user's premium status
- */
 export const verifyPremiumStatus = async (userId: string): Promise<boolean> => {
   try {
     const userProfile = await getUserProfile(userId);
@@ -141,18 +146,17 @@ export const verifyPremiumStatus = async (userId: string): Promise<boolean> => {
   }
 };
 
-/**
- * Cancel premium subscription (for future use)
- */
 export const cancelPremiumSubscription = async (userId: string): Promise<void> => {
   try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      isPremium: false,
-      premiumCancelledDate: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
+    const { error } = await supabase
+      .from('User')
+      .update({
+        isPremium: false,
+        updatedAt: new Date().toISOString()
+      })
+      .eq('id', userId);
 
+    if (error) throw error;
     console.log('Premium subscription cancelled for user:', userId);
   } catch (error) {
     console.error('Error cancelling premium subscription:', error);
@@ -160,109 +164,72 @@ export const cancelPremiumSubscription = async (userId: string): Promise<void> =
   }
 };
 
-/**
- * Get user's payment history
- */
 export const getUserPaymentHistory = async (userId: string): Promise<PaymentData[]> => {
   try {
-    const paymentsQuery = query(
-      collection(db, 'payments'),
-      where('userId', '==', userId),
-      orderBy('createdAt', 'desc'),
-      limit(50) // Limit to last 50 payments
-    );
+    const { data, error } = await supabase
+      .from(PAYMENTS_TABLE)
+      .select('*')
+      .eq('userId', userId)
+      .order('createdAt', { ascending: false })
+      .limit(50);
 
-    const querySnapshot = await getDocs(paymentsQuery);
-    const payments: PaymentData[] = [];
+    if (error) throw error;
 
-    querySnapshot.forEach((doc) => {
-      const data = doc.data();
-      payments.push({
-        id: doc.id,
-        ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
-        completedAt: data.completedAt?.toDate() || null,
-      } as PaymentData);
-    });
-
-    console.log('Retrieved payment history for user:', userId, payments.length, 'payments');
-    return payments;
+    console.log('Retrieved payment history for user:', userId, (data || []).length, 'payments');
+    return (data || []).map(mapPayment);
   } catch (error) {
     console.error('Error retrieving payment history:', error);
     throw error;
   }
 };
 
-/**
- * Get specific payment details by payment ID
- */
 export const getPaymentDetails = async (paymentId: string, userId: string): Promise<PaymentData | null> => {
   try {
-    const paymentRef = doc(db, 'payments', paymentId);
-    const paymentDoc = await getDoc(paymentRef);
+    const { data, error } = await supabase
+      .from(PAYMENTS_TABLE)
+      .select('*')
+      .eq('id', paymentId)
+      .single();
 
-    if (!paymentDoc.exists()) {
-      console.log('Payment not found:', paymentId);
-      return null;
+    if (error) {
+      if (error.code === 'PGRST116') return null;
+      throw error;
     }
 
-    const data = paymentDoc.data();
-
-    // Verify the payment belongs to the user
     if (data.userId !== userId) {
       console.log('Payment does not belong to user:', paymentId, userId);
       return null;
     }
 
-    return {
-      id: paymentDoc.id,
-      ...data,
-      createdAt: data.createdAt?.toDate() || new Date(),
-      completedAt: data.completedAt?.toDate() || null,
-    } as PaymentData;
+    return mapPayment(data);
   } catch (error) {
     console.error('Error retrieving payment details:', error);
     throw error;
   }
 };
 
-/**
- * Get payment details by PayPal order ID
- */
 export const getPaymentByOrderId = async (orderId: string, userId: string): Promise<PaymentData | null> => {
   try {
-    const paymentsQuery = query(
-      collection(db, 'payments'),
-      where('paypalOrderId', '==', orderId),
-      where('userId', '==', userId),
-      limit(1)
-    );
+    const { data, error } = await supabase
+      .from(PAYMENTS_TABLE)
+      .select('*')
+      .eq('paypalOrderId', orderId)
+      .eq('userId', userId)
+      .limit(1)
+      .single();
 
-    const querySnapshot = await getDocs(paymentsQuery);
-
-    if (querySnapshot.empty) {
-      console.log('Payment not found for order ID:', orderId);
-      return null;
+    if (error) {
+      if (error.code === 'PGRST116') return null;
+      throw error;
     }
 
-    const doc = querySnapshot.docs[0];
-    const data = doc.data();
-
-    return {
-      id: doc.id,
-      ...data,
-      createdAt: data.createdAt?.toDate() || new Date(),
-      completedAt: data.completedAt?.toDate() || null,
-    } as PaymentData;
+    return mapPayment(data);
   } catch (error) {
     console.error('Error retrieving payment by order ID:', error);
     throw error;
   }
 };
 
-/**
- * Generate invoice data from payment
- */
 export const generateInvoiceData = (payment: PaymentData): InvoiceData => {
   const invoiceNumber = `KIV-${payment.createdAt.getFullYear()}-${String(payment.createdAt.getMonth() + 1).padStart(2, '0')}-${payment.paypalOrderId?.slice(-6) || 'XXXXXX'}`;
 
@@ -282,35 +249,21 @@ export const generateInvoiceData = (payment: PaymentData): InvoiceData => {
   };
 };
 
-/**
- * Get user's completed payments (for billing history)
- */
 export const getUserCompletedPayments = async (userId: string): Promise<PaymentData[]> => {
   try {
-    const paymentsQuery = query(
-      collection(db, 'payments'),
-      where('userId', '==', userId),
-      where('status', '==', 'completed'),
-      orderBy('completedAt', 'desc'),
-      limit(20)
-    );
+    const { data, error } = await supabase
+      .from(PAYMENTS_TABLE)
+      .select('*')
+      .eq('userId', userId)
+      .eq('status', 'completed')
+      .order('completedAt', { ascending: false })
+      .limit(20);
 
-    const querySnapshot = await getDocs(paymentsQuery);
-    const payments: PaymentData[] = [];
+    if (error) throw error;
 
-    querySnapshot.forEach((doc) => {
-      const data = doc.data();
-      payments.push({
-        id: doc.id,
-        ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
-        completedAt: data.completedAt?.toDate() || null,
-      } as PaymentData);
-    });
-
-    return payments;
+    return (data || []).map(mapPayment);
   } catch (error) {
     console.error('Error retrieving completed payments:', error);
     throw error;
   }
-}; 
+};

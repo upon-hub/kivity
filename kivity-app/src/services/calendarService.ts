@@ -1,27 +1,5 @@
-import { db, collection, getDocs, query, where } from '../config/firebase';
 import { Activity } from '../types/activity';
 import { getActivities } from './activityService';
-
-/**
- * Helper function to convert a document to an Activity object
- */
-const docToActivity = (doc: any): Activity => {
-  const data = doc.data();
-  return {
-    id: doc.id,
-    title: data?.title || '',
-    description: data?.description || '',
-    parentId: data?.parentId || '',
-    childId: data?.childId || '',
-    startTime: data?.startTime || '',
-    endTime: data?.endTime || '',
-    date: data?.date || '',
-    status: data?.status || 'pending',
-    colorCode: data?.colorCode || '#1976d2',
-    createdAt: data?.createdAt || new Date().toISOString(),
-    updatedAt: data?.updatedAt || new Date().toISOString()
-  };
-};
 
 /**
  * Get all activities for a user in a date range
@@ -61,14 +39,8 @@ export const getActivitiesByDate = async (
   try {
     console.log(`Getting activities for user ${userId} on ${date}`);
     // Get all activities for the user
-    const activitiesRef = collection(db, 'activities');
-    const q = query(activitiesRef, 
-      where("parentId", "==", userId),
-      where("date", "==", date)
-    );
-    const querySnapshot = await getDocs(q);
-    
-    return querySnapshot.docs.map(docToActivity);
+    const allActivities = await getActivities(userId);
+    return allActivities.filter(activity => activity.date === date);
   } catch (error) {
     console.error('Error getting activities by date:', error);
     return [];
@@ -84,13 +56,13 @@ export const getActivitiesForCurrentWeek = async (userId: string): Promise<Activ
   const today = new Date();
   const startOfWeek = new Date(today);
   startOfWeek.setDate(today.getDate() - today.getDay());
-  
+
   const endOfWeek = new Date(today);
   endOfWeek.setDate(today.getDate() + (6 - today.getDay()));
-  
+
   const startDate = startOfWeek.toISOString().split('T')[0];
   const endDate = endOfWeek.toISOString().split('T')[0];
-  
+
   return getActivitiesByDateRange(userId, startDate, endDate);
 };
 
@@ -103,9 +75,9 @@ export const getActivitiesForCurrentMonth = async (userId: string): Promise<Acti
   const today = new Date();
   const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-  
+
   const startDate = startOfMonth.toISOString().split('T')[0];
   const endDate = endOfMonth.toISOString().split('T')[0];
-  
+
   return getActivitiesByDateRange(userId, startDate, endDate);
 }; 

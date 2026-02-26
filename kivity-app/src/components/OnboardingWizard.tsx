@@ -48,7 +48,7 @@ interface OnboardingWizardProps {
 
 const childColors = [
   '#06B6D4', // Cyan
-  '#8B5CF6', // Purple
+  '#F59E0B', // Amber
   '#F59E0B', // Amber
   '#10B981', // Emerald
   '#EC4899', // Pink

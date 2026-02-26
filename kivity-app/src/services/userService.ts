@@ -1,12 +1,6 @@
-import { 
-  db, 
-  collection, 
-  doc, 
-  setDoc, 
-  getDoc, 
-  updateDoc,
-  serverTimestamp,
-} from '../config/firebase';
+import { supabase } from '../config/supabase';
+
+const TABLE_NAME = 'User';
 
 export interface UserProfile {
   firstName?: string;
@@ -32,53 +26,54 @@ export interface UserProfile {
 export const createUserProfile = async (userId: string, userData: UserProfile): Promise<void> => {
   try {
     console.log('Creating user profile for:', userId);
-    const userRef = doc(db, 'users', userId);
-    
+
     // Set default values for new users
-    const userProfile: UserProfile = {
-      ...userData,
+    const userProfile = {
+      id: userId,
+      email: userData.email,
+      firstName: userData.firstName || null,
+      lastName: userData.lastName || null,
+      phone: userData.phone || null,
+      photoURL: userData.photoURL || null,
+      displayName: userData.displayName || `${userData.firstName || ''} ${userData.lastName || ''}`.trim() || null,
       isPremium: false,
       createdAt: userData.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       lastLoginAt: new Date().toISOString(),
       preferences: {
         emailNotifications: true,
         pushNotifications: false,
         theme: 'system',
+        ...(userData.preferences || {})
       }
     };
-    
-    await setDoc(userRef, userProfile);
+
+    const { error } = await supabase
+      .from(TABLE_NAME)
+      .upsert(userProfile)
+      .eq('id', userId);
+
+    if (error) throw error;
+
     console.log('User profile created successfully');
-    
-    // Call Firebase function to send welcome email
-    if (process.env.REACT_APP_FIREBASE_FUNCTIONS_URL) {
+
+    // Call backend to send welcome email if needed
+    if (process.env.REACT_APP_API_URL) {
       try {
-        console.log('Sending welcome email via Firebase Function');
-        const response = await fetch(`${process.env.REACT_APP_FIREBASE_FUNCTIONS_URL}/sendWelcomeEmail`, {
+        console.log('Sending welcome email via API');
+        const response = await fetch(`${process.env.REACT_APP_API_URL}/api/users/welcome`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: userData.email,
-            name: userData.firstName,
-          }),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: userData.email, name: userData.firstName }),
         });
-        
+
         if (response.ok) {
-          console.log('Welcome email sent successfully');
-        } else {
-          console.error('Failed to send welcome email:', await response.text());
+          console.log('Welcome email queued successfully');
         }
       } catch (error) {
-        // Don't throw error for non-critical operation
-        console.error('Error sending welcome email:', error);
-        console.log('Welcome email will be sent by the Firestore trigger instead');
+        console.error('Error triggering welcome email:', error);
       }
-    } else {
-      console.log('Firebase Functions URL not configured. Welcome email will be sent by the Firestore trigger instead.');
     }
-    
   } catch (error) {
     console.error('Error creating user profile:', error);
     throw error;
@@ -90,14 +85,15 @@ export const createUserProfile = async (userId: string, userData: UserProfile): 
  */
 export const getUserProfile = async (userId: string): Promise<UserProfile | null> => {
   try {
-    const userRef = doc(db, 'users', userId);
-    const userDoc = await getDoc(userRef);
-    
-    if (userDoc.exists()) {
-      return userDoc.data() as UserProfile;
-    }
-    
-    return null;
+    const { data, error } = await supabase
+      .from(TABLE_NAME)
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    if (error && error.code !== 'PGRST116') throw error; // PGRST116 implies not found
+
+    return data ? (data as UserProfile) : null;
   } catch (error) {
     console.error('Error getting user profile:', error);
     throw error;
@@ -109,11 +105,15 @@ export const getUserProfile = async (userId: string): Promise<UserProfile | null
  */
 export const updateUserProfile = async (userId: string, updates: Partial<UserProfile>): Promise<void> => {
   try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    });
+    const { error } = await supabase
+      .from(TABLE_NAME)
+      .update({
+        ...updates,
+        updatedAt: new Date().toISOString()
+      })
+      .eq('id', userId);
+
+    if (error) throw error;
   } catch (error) {
     console.error('Error updating user profile:', error);
     throw error;
@@ -125,10 +125,14 @@ export const updateUserProfile = async (userId: string, updates: Partial<UserPro
  */
 export const updateLastLogin = async (userId: string): Promise<void> => {
   try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      lastLoginAt: new Date().toISOString(),
-    });
+    const { error } = await supabase
+      .from(TABLE_NAME)
+      .update({
+        lastLoginAt: new Date().toISOString()
+      })
+      .eq('id', userId);
+
+    if (error) throw error;
   } catch (error) {
     console.error('Error updating last login:', error);
     // Don't throw error for this non-critical operation
@@ -140,12 +144,16 @@ export const updateLastLogin = async (userId: string): Promise<void> => {
  */
 export const upgradeToPremium = async (userId: string, expiryDate: Date): Promise<void> => {
   try {
-    const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      isPremium: true,
-      premiumExpiryDate: expiryDate.toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+    const { error } = await supabase
+      .from(TABLE_NAME)
+      .update({
+        isPremium: true,
+        premiumExpiryDate: expiryDate.toISOString(),
+        updatedAt: new Date().toISOString()
+      })
+      .eq('id', userId);
+
+    if (error) throw error;
   } catch (error) {
     console.error('Error upgrading to premium:', error);
     throw error;

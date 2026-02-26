@@ -10,8 +10,7 @@ import {
   Alert
 } from '@mui/material';
 import { useAuth } from '../contexts/AuthContext';
-import { getDoc, doc, updateDoc, Timestamp } from '../config/firebase';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 
 interface InvitationData {
   id: string;
@@ -29,11 +28,11 @@ const AcceptInvitation: React.FC = () => {
   const { token } = useParams<{ token?: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [invitationData, setInvitationData] = useState<InvitationData | null>(null);
-  
+
   useEffect(() => {
     const processInvitation = async () => {
       if (!token) {
@@ -41,16 +40,16 @@ const AcceptInvitation: React.FC = () => {
         setLoading(false);
         return;
       }
-      
+
       try {
         // Decode token
         const decodedData = Buffer.from(token, 'base64').toString().split(':');
         if (decodedData.length !== 2) {
           throw new Error('Invalid invitation format');
         }
-        
+
         const [invitationId, recipientEmail] = decodedData;
-        
+
         // Check if user is logged in
         if (!user) {
           // Store invitation data in sessionStorage for after login
@@ -59,33 +58,34 @@ const AcceptInvitation: React.FC = () => {
           setLoading(false);
           return;
         }
-        
+
         // Verify if the logged in user's email matches the invitation
         if (user.email !== recipientEmail) {
           setError(`This invitation was sent to ${recipientEmail}. Please login with that email address.`);
           setLoading(false);
           return;
         }
-        
-        // Fetch invitation data
-        const invitationRef = doc(db, 'coParentInvitations', invitationId);
-        const invitationDoc = await getDoc(invitationRef);
-        
-        if (!invitationDoc.exists()) {
+
+        const { data: invitationList, error: fetchError } = await supabase
+          .from('coParentInvitations')
+          .select('*')
+          .eq('id', invitationId);
+
+        if (fetchError || !invitationList || invitationList.length === 0) {
           setError('Invitation not found or has been removed');
           setLoading(false);
           return;
         }
-        
-        const data = invitationDoc.data();
-        
+
+        const data = invitationList[0];
+
         // Check if invitation is still pending
         if (data.status !== 'pending') {
           setError(`This invitation has already been ${data.status}`);
           setLoading(false);
           return;
         }
-        
+
         setInvitationData({
           id: invitationId,
           senderName: data.senderName || '',
@@ -94,10 +94,10 @@ const AcceptInvitation: React.FC = () => {
           childId: data.childId || '',
           childName: data.childName || '',
           status: data.status || '',
-          createdAt: data.createdAt ? new Date(data.createdAt.seconds * 1000) : new Date(),
-          updatedAt: data.updatedAt ? new Date(data.updatedAt.seconds * 1000) : new Date()
+          createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
+          updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date()
         });
-        
+
         setLoading(false);
       } catch (error: any) {
         console.error('Error processing invitation:', error);
@@ -105,22 +105,21 @@ const AcceptInvitation: React.FC = () => {
         setLoading(false);
       }
     };
-    
+
     processInvitation();
   }, [token, user]);
-  
+
   const handleAccept = async () => {
     if (!invitationData || !invitationData.id) return;
-    
+
     setLoading(true);
     try {
       // Update invitation status
-      const invitationRef = doc(db, 'coParentInvitations', invitationData.id);
-      await updateDoc(invitationRef, {
+      await supabase.from('coParentInvitations').update({
         status: 'accepted',
-        updatedAt: Timestamp.fromDate(new Date())
-      });
-      
+        updatedAt: new Date().toISOString()
+      }).eq('id', invitationData.id);
+
       // Navigate to children page
       setLoading(false);
       navigate('/children');
@@ -130,19 +129,18 @@ const AcceptInvitation: React.FC = () => {
       setLoading(false);
     }
   };
-  
+
   const handleReject = async () => {
     if (!invitationData || !invitationData.id) return;
-    
+
     setLoading(true);
     try {
       // Update invitation status
-      const invitationRef = doc(db, 'coParentInvitations', invitationData.id);
-      await updateDoc(invitationRef, {
+      await supabase.from('coParentInvitations').update({
         status: 'rejected',
-        updatedAt: Timestamp.fromDate(new Date())
-      });
-      
+        updatedAt: new Date().toISOString()
+      }).eq('id', invitationData.id);
+
       // Navigate to dashboard
       setLoading(false);
       navigate('/dashboard');
@@ -152,7 +150,7 @@ const AcceptInvitation: React.FC = () => {
       setLoading(false);
     }
   };
-  
+
   if (loading) {
     return (
       <Container maxWidth="sm" sx={{ mt: 8, textAlign: 'center' }}>
@@ -163,7 +161,7 @@ const AcceptInvitation: React.FC = () => {
       </Container>
     );
   }
-  
+
   if (error) {
     return (
       <Container maxWidth="sm" sx={{ mt: 8 }}>
@@ -171,31 +169,31 @@ const AcceptInvitation: React.FC = () => {
           <Alert severity="error" sx={{ mb: 3 }}>
             {error}
           </Alert>
-          
+
           {!user && (
             <Box sx={{ mt: 3 }}>
-              <Button 
-                variant="contained" 
-                color="primary" 
+              <Button
+                variant="contained"
+                color="primary"
                 onClick={() => navigate('/login')}
                 sx={{ mr: 2 }}
               >
                 Login
               </Button>
-              <Button 
-                variant="outlined" 
+              <Button
+                variant="outlined"
                 onClick={() => navigate('/register')}
               >
                 Register
               </Button>
             </Box>
           )}
-          
+
           {user && invitationData && user.email !== invitationData.recipientEmail && (
             <Box sx={{ mt: 3 }}>
-              <Button 
-                variant="contained" 
-                color="primary" 
+              <Button
+                variant="contained"
+                color="primary"
                 onClick={() => {
                   if (token) {
                     sessionStorage.setItem('pendingInvitation', token);
@@ -211,28 +209,28 @@ const AcceptInvitation: React.FC = () => {
       </Container>
     );
   }
-  
+
   return (
     <Container maxWidth="sm" sx={{ mt: 8 }}>
       <Paper sx={{ p: 4 }}>
         <Typography variant="h4" gutterBottom align="center">
           Co-Parent Invitation
         </Typography>
-        
+
         {invitationData && (
           <Box sx={{ my: 3 }}>
             <Typography variant="body1" paragraph>
               <strong>{invitationData.senderName}</strong> ({invitationData.senderEmail}) has invited you to co-parent.
             </Typography>
-            
+
             <Typography variant="body1" paragraph>
               Child: <strong>{invitationData.childName}</strong>
             </Typography>
-            
+
             <Typography variant="body1">
               By accepting this invitation, you'll be able to:
             </Typography>
-            
+
             <ul>
               <li>View and manage this child's activities</li>
               <li>Add and edit activities</li>
@@ -240,19 +238,19 @@ const AcceptInvitation: React.FC = () => {
             </ul>
           </Box>
         )}
-        
+
         <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
-          <Button 
-            variant="outlined" 
+          <Button
+            variant="outlined"
             color="error"
             onClick={handleReject}
             disabled={loading}
           >
             Reject
           </Button>
-          
-          <Button 
-            variant="contained" 
+
+          <Button
+            variant="contained"
             color="primary"
             onClick={handleAccept}
             disabled={loading}

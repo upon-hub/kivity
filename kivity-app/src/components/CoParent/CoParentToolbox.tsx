@@ -13,7 +13,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import CoParentInvitations from './CoParentInvitations';
 import CoParentList from './CoParentList';
-import AdminCoParentFix from './AdminCoParentFix';
+
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -23,7 +23,7 @@ interface TabPanelProps {
 
 function TabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
-  
+
   return (
     <div
       role="tabpanel"
@@ -45,7 +45,7 @@ export default function CoParentToolbox() {
   const theme = useTheme();
   const { isAdmin } = useAuth();
   const [tabValue, setTabValue] = useState(0);
-  
+
   const handleChange = (event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
   };
@@ -69,15 +69,15 @@ export default function CoParentToolbox() {
             <Typography variant="body2" paragraph>
               Manage your co-parent relationships and invitations. Send invitations to other caregivers to share your child's activities and schedule.
             </Typography>
-            
+
             <Box mt={3}>
               <CoParentInvitations />
             </Box>
-            
+
             <Box mt={4}>
               <CoParentList />
             </Box>
-            
+
             <Box mt={4} textAlign="center">
               <Button
                 variant="contained"

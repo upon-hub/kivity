@@ -4,11 +4,24 @@
  * Compliant with GDPR Article 30 and ISO 27001 A.12.4
  */
 
-import { collection, addDoc, query, where, orderBy, limit as firestoreLimit, getDocs, Timestamp } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { AdminAuditLog, AdminAction, ResourceType, AuditLogQuery } from '../types/auditLog';
+import { logger } from '../utils/logger';
 
-const AUDIT_LOG_COLLECTION = 'adminAuditLogs';
+const AUDIT_LOG_TABLE = 'AdminAuditLog';
+
+const mapAuditLog = (data: any): AdminAuditLog => ({
+  id: data.id,
+  adminId: data.adminId,
+  adminEmail: data.adminEmail,
+  action: data.action,
+  resourceType: data.resourceType,
+  resourceId: data.resourceId,
+  metadata: data.metadata,
+  timestamp: new Date(data.timestamp),
+  ipAddress: data.ipAddress,
+  userAgent: data.userAgent,
+});
 
 /**
  * Log an admin action
@@ -23,33 +36,27 @@ export async function logAdminAccess(
   metadata?: Record<string, any>
 ): Promise<void> {
   try {
-    const auditLog: Omit<AdminAuditLog, 'id'> = {
+    const auditLog = {
       adminId,
       adminEmail,
-      action,
-      resourceType,
+      action: action as string,
+      resourceType: resourceType as string,
       resourceId,
-      metadata,
-      timestamp: new Date(),
-      // Optional: Add IP and user agent if available
-      ipAddress: undefined, // Would require backend implementation
-      userAgent: navigator.userAgent,
+      metadata: metadata || null,
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Unknown',
+      timestamp: new Date().toISOString()
     };
 
-    // Write to Firestore (append-only collection)
-    await addDoc(collection(db, AUDIT_LOG_COLLECTION), {
-      ...auditLog,
-      timestamp: Timestamp.fromDate(auditLog.timestamp),
-    });
+    const { error } = await supabase.from(AUDIT_LOG_TABLE).insert([auditLog]);
 
-    // Optional: Console log for development (remove in production)
+    if (error) throw error;
+
     if (process.env.NODE_ENV === 'development') {
       console.log('[AUDIT]', action, resourceType, resourceId);
     }
   } catch (error) {
     // Critical: Audit logging failure should be logged but not block operations
     console.error('Failed to write audit log:', error);
-    // In production, consider sending alert to monitoring service
   }
 }
 
@@ -61,53 +68,34 @@ export async function queryAuditLogs(
   queryParams: AuditLogQuery
 ): Promise<AdminAuditLog[]> {
   try {
-    let q = query(collection(db, AUDIT_LOG_COLLECTION));
+    let query = supabase.from(AUDIT_LOG_TABLE).select('*');
 
-    // Apply filters
     if (queryParams.adminId) {
-      q = query(q, where('adminId', '==', queryParams.adminId));
+      query = query.eq('adminId', queryParams.adminId);
     }
     if (queryParams.action) {
-      q = query(q, where('action', '==', queryParams.action));
+      query = query.eq('action', queryParams.action);
     }
     if (queryParams.resourceType) {
-      q = query(q, where('resourceType', '==', queryParams.resourceType));
+      query = query.eq('resourceType', queryParams.resourceType);
     }
     if (queryParams.startDate) {
-      q = query(q, where('timestamp', '>=', Timestamp.fromDate(queryParams.startDate)));
+      query = query.gte('timestamp', new Date(queryParams.startDate).toISOString());
     }
     if (queryParams.endDate) {
-      q = query(q, where('timestamp', '<=', Timestamp.fromDate(queryParams.endDate)));
+      query = query.lte('timestamp', new Date(queryParams.endDate).toISOString());
     }
 
-    // Order by timestamp (newest first)
-    q = query(q, orderBy('timestamp', 'desc'));
+    query = query.order('timestamp', { ascending: false });
 
-    // Apply limit
     if (queryParams.limit) {
-      q = query(q, firestoreLimit(queryParams.limit));
+      query = query.limit(queryParams.limit);
     }
 
-    const snapshot = await getDocs(q);
-    const logs: AdminAuditLog[] = [];
+    const { data, error } = await query;
+    if (error) throw error;
 
-    snapshot.forEach((doc) => {
-      const data = doc.data();
-      logs.push({
-        id: doc.id,
-        adminId: data.adminId,
-        adminEmail: data.adminEmail,
-        action: data.action,
-        resourceType: data.resourceType,
-        resourceId: data.resourceId,
-        metadata: data.metadata,
-        timestamp: data.timestamp.toDate(),
-        ipAddress: data.ipAddress,
-        userAgent: data.userAgent,
-      });
-    });
-
-    return logs;
+    return (data || []).map(mapAuditLog);
   } catch (error) {
     console.error('Failed to query audit logs:', error);
     throw error;

@@ -1,119 +1,81 @@
-import { 
-  collection, 
-  doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  getDoc, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy,
-  serverTimestamp,
-  onSnapshot
-} from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { Task, CreateTaskData, UpdateTaskData } from '../types/task';
+import { logger } from '../utils/logger';
 
-const TASKS_COLLECTION = 'tasks';
+const TASKS_TABLE = 'Task';
 
 /**
- * Convert Firestore document to Task object
+ * Convert Supabase record to Task object
  */
-const docToTask = (docSnap: any): Task => {
-  const data = docSnap.data();
+const mapTask = (data: any): Task => {
   return {
-    id: docSnap.id,
-    title: data.title || '',
-    description: data.description || '',
-    assignedTo: data.assignedTo || '',
+    ...data,
     assignedToType: data.assignedToType || 'family',
     priority: data.priority || 'medium',
-    dueDate: data.dueDate || '',
     isCompleted: data.isCompleted || false,
-    completedBy: data.completedBy || '',
-    completedAt: data.completedAt || '',
-    parentId: data.parentId || '',
-    category: data.category || '',
-    createdAt: data.createdAt?.toDate?.()?.toISOString() || data.createdAt || new Date().toISOString(),
-    updatedAt: data.updatedAt?.toDate?.()?.toISOString() || data.updatedAt || new Date().toISOString()
+    createdAt: data.createdAt ? new Date(data.createdAt).toISOString() : new Date().toISOString(),
+    updatedAt: data.updatedAt ? new Date(data.updatedAt).toISOString() : new Date().toISOString()
   };
 };
 
-/**
- * Create a new task
- */
 export const createTask = async (taskData: CreateTaskData, userId: string): Promise<Task> => {
   try {
-    const taskRef = await addDoc(collection(db, TASKS_COLLECTION), {
+    const taskToInsert = {
       ...taskData,
       parentId: userId,
-      isCompleted: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
+      isCompleted: false
+    };
 
-    const taskDoc = await getDoc(taskRef);
-    if (!taskDoc.exists()) {
-      throw new Error('Task was created but could not be retrieved');
-    }
+    const { data, error } = await supabase
+      .from(TASKS_TABLE)
+      .insert([taskToInsert])
+      .select()
+      .single();
 
-    return docToTask(taskDoc);
+    if (error) throw error;
+    return mapTask(data);
   } catch (error) {
-    console.error('Error creating task:', error);
+    logger.error('Error creating task:', error);
     throw error;
   }
 };
 
-/**
- * Get all tasks for a user
- */
 export const getTasks = async (userId: string): Promise<Task[]> => {
   try {
-    // Get all tasks first, then sort in memory to avoid index requirement for optional dueDate
-    const q = query(
-      collection(db, TASKS_COLLECTION),
-      where('parentId', '==', userId)
-    );
+    const { data, error } = await supabase
+      .from(TASKS_TABLE)
+      .select('*')
+      .eq('parentId', userId);
 
-    const querySnapshot = await getDocs(q);
-    const tasks = querySnapshot.docs.map(docToTask);
-    
-    // Sort in memory: tasks with dueDate first (sorted by date), then tasks without dueDate
+    if (error) throw error;
+
+    const tasks = (data || []).map(mapTask);
+
     return tasks.sort((a, b) => {
       if (!a.dueDate && !b.dueDate) return 0;
       if (!a.dueDate) return 1;
       if (!b.dueDate) return -1;
       return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
     });
-  } catch (error: any) {
-    // If error is due to missing index, return empty array instead of throwing
-    if (error?.code === 'failed-precondition' || error?.message?.includes('index')) {
-      console.warn('Index not found for tasks query, returning empty array:', error);
-      return [];
-    }
-    console.error('Error fetching tasks:', error);
-    // Return empty array instead of throwing to prevent UI errors
+  } catch (error) {
+    logger.error('Error fetching tasks:', error);
     return [];
   }
 };
 
-/**
- * Get tasks by priority
- */
 export const getTasksByPriority = async (userId: string, priority: 'low' | 'medium' | 'high'): Promise<Task[]> => {
   try {
-    const q = query(
-      collection(db, TASKS_COLLECTION),
-      where('parentId', '==', userId),
-      where('priority', '==', priority),
-      where('isCompleted', '==', false)
-    );
+    const { data, error } = await supabase
+      .from(TASKS_TABLE)
+      .select('*')
+      .eq('parentId', userId)
+      .eq('priority', priority)
+      .eq('isCompleted', false);
 
-    const querySnapshot = await getDocs(q);
-    const tasks = querySnapshot.docs.map(docToTask);
-    
-    // Sort in memory by dueDate
+    if (error) throw error;
+
+    const tasks = (data || []).map(mapTask);
+
     return tasks.sort((a, b) => {
       if (!a.dueDate && !b.dueDate) return 0;
       if (!a.dueDate) return 1;
@@ -121,30 +83,29 @@ export const getTasksByPriority = async (userId: string, priority: 'low' | 'medi
       return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
     });
   } catch (error) {
-    console.error('Error fetching tasks by priority:', error);
+    logger.error('Error fetching tasks by priority:', error);
     throw error;
   }
 };
 
-/**
- * Update a task
- */
 export const updateTask = async (taskId: string, updateData: UpdateTaskData): Promise<void> => {
   try {
-    const taskRef = doc(db, TASKS_COLLECTION, taskId);
-    await updateDoc(taskRef, {
-      ...updateData,
-      updatedAt: serverTimestamp()
-    });
+    const { id, createdAt, ...cleanData } = updateData as any;
+    const { error } = await supabase
+      .from(TASKS_TABLE)
+      .update({
+        ...cleanData,
+        updatedAt: new Date().toISOString()
+      })
+      .eq('id', taskId);
+
+    if (error) throw error;
   } catch (error) {
-    console.error('Error updating task:', error);
+    logger.error('Error updating task:', error);
     throw error;
   }
 };
 
-/**
- * Mark task as completed
- */
 export const completeTask = async (taskId: string, userId: string): Promise<void> => {
   try {
     await updateTask(taskId, {
@@ -153,61 +114,53 @@ export const completeTask = async (taskId: string, userId: string): Promise<void
       completedAt: new Date().toISOString()
     });
   } catch (error) {
-    console.error('Error completing task:', error);
+    logger.error('Error completing task:', error);
     throw error;
   }
 };
 
-/**
- * Mark task as incomplete
- */
 export const uncompleteTask = async (taskId: string): Promise<void> => {
   try {
     await updateTask(taskId, {
       isCompleted: false,
-      completedBy: '',
-      completedAt: ''
+      completedBy: null as any,
+      completedAt: null as any
     });
   } catch (error) {
-    console.error('Error uncompleting task:', error);
+    logger.error('Error uncompleting task:', error);
     throw error;
   }
 };
 
-/**
- * Delete a task
- */
 export const deleteTask = async (taskId: string): Promise<void> => {
   try {
-    const taskRef = doc(db, TASKS_COLLECTION, taskId);
-    await deleteDoc(taskRef);
+    const { error } = await supabase.from(TASKS_TABLE).delete().eq('id', taskId);
+    if (error) throw error;
   } catch (error) {
-    console.error('Error deleting task:', error);
+    logger.error('Error deleting task:', error);
     throw error;
   }
 };
 
-/**
- * Subscribe to real-time task updates
- */
 export const subscribeToTasks = (
   userId: string,
   callback: (tasks: Task[]) => void
 ): (() => void) => {
-  const q = query(
-    collection(db, TASKS_COLLECTION),
-    where('parentId', '==', userId)
-  );
-
-  return onSnapshot(q, (snapshot) => {
-    const tasks = snapshot.docs.map(docToTask);
-    // Sort in memory by dueDate
-    const sortedTasks = tasks.sort((a, b) => {
-      if (!a.dueDate && !b.dueDate) return 0;
-      if (!a.dueDate) return 1;
-      if (!b.dueDate) return -1;
-      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+  const channel = supabase.channel(`tasks_${userId}`)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: TASKS_TABLE,
+      filter: `parentId=eq.${userId}`
+    }, async () => {
+      const tasks = await getTasks(userId);
+      callback(tasks);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        getTasks(userId).then(callback).catch(e => logger.error('Initial fetch failed', e));
+      }
     });
-    callback(sortedTasks);
-  });
+
+  return () => { supabase.removeChannel(channel); };
 };

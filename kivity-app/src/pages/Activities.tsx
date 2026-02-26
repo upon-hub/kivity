@@ -91,16 +91,13 @@ import {
 import { useLanguage } from '../contexts/LanguageContext';
 import { Child } from '../types/child';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
-import { deepOrange, deepPurple, blue, pink, green, red, amber, teal, indigo } from '@mui/material/colors';
+import { deepOrange, cyan, blue, pink, green, red, amber, teal, indigo } from '@mui/material/colors';
 import dayjs from 'dayjs';
 import { format, parse } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
 import ActivityFormDialog from '../components/ActivityFormDialog';
 import ActivityCard from '../components/Cards/ActivityCard';
 import { ActivityCardSkeleton } from '../components/Cards/CardSkeleton';
-import { doc, getDoc, updateDoc, deleteDoc } from '../config/firebase';
-import { db } from '../config/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
 
 interface ActivityState extends Activity {
   recurring?: boolean;
@@ -228,7 +225,7 @@ const createMapLink = (location?: string): string => {
 const activityColors = [
   { name: 'Blue', value: blue[500] },
   { name: 'Pink', value: pink[500] },
-  { name: 'Purple', value: deepPurple[500] },
+  { name: 'Cyan', value: cyan[500] },
   { name: 'Orange', value: deepOrange[500] },
   { name: 'Green', value: green[500] },
   { name: 'Red', value: red[500] },

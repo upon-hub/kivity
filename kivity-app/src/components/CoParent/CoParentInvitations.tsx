@@ -62,19 +62,7 @@ import {
 import { CoParentInvitation } from '../../types/coParent';
 import { Child } from '../../types/child';
 import { getUserProfile } from '../../services/userService';
-import { 
-  doc, 
-  updateDoc, 
-  arrayRemove, 
-  collection, 
-  query, 
-  where, 
-  getDocs, 
-  serverTimestamp,
-  writeBatch,
-  getDoc
-} from 'firebase/firestore';
-import { db } from '../../config/firebase';
+import { supabase } from '../../config/supabase';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 
@@ -121,12 +109,12 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showPremiumDialog, setShowPremiumDialog] = useState(false);
-  
+
   // Form state
   const [email, setEmail] = useState('');
   const [selectedChild, setSelectedChild] = useState('');
   const [children, setChildren] = useState<Child[]>([]);
-  
+
   // Invitations state
   const [sentInvitations, setSentInvitations] = useState<CoParentInvitation[]>([]);
   const [receivedInvitations, setReceivedInvitations] = useState<CoParentInvitation[]>([]);
@@ -272,20 +260,20 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const handleUpgradeAccount = () => {
     // Close the premium dialog first
     setShowPremiumDialog(false);
-    
+
     // Navigate using React Router instead of window.location
     navigate('/premium-upgrade');
   };
 
   const handleSendInvitation = async () => {
     if (!user || !selectedChild) return;
-    
+
     // Double-check premium status before sending invitation
     if (!userProfile?.isPremium) {
       setError(t('coparent.invitation.errorPremiumRequired'));
       return;
     }
-    
+
     setError('');
     setSuccess('');
     setLoading(true);
@@ -388,72 +376,67 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   // Add new function to remove co-parent relationship
   const handleRemoveCoParent = async (coParentEmail: string, childId: string) => {
     if (!user) return;
-    
+
     try {
       setLoading(true);
       setError('');
-      
-      // First, find the co-parent's user ID from their email
-      const coParentQuery = query(
-        collection(db, 'users'),
-        where('email', '==', coParentEmail)
-      );
-      const coParentSnapshot = await getDocs(coParentQuery);
 
-      if (coParentSnapshot.empty) {
+      const { data: coParentUsers, error: coParentErr } = await supabase
+        .from('User')
+        .select('*')
+        .eq('email', coParentEmail.toLowerCase().trim());
+
+      if (coParentErr || !coParentUsers || coParentUsers.length === 0) {
         throw new Error(t('coparent.invitation.errorCoParentNotFound'));
       }
 
-      const coParentUserId = coParentSnapshot.docs[0].id;
+      const coParentUser = coParentUsers[0];
+      const coParentUserId = coParentUser.id;
 
-      // Get both user profiles
-      const currentUserProfile = await getUserProfile(user.uid);
-      const coParentProfile = await getUserProfile(coParentUserId);
+      const [currentUserProfile, coParentProfile] = await Promise.all([
+        getUserProfile(user.uid),
+        getUserProfile(coParentUserId)
+      ]);
 
       if (!currentUserProfile || !coParentProfile) {
         throw new Error(t('coparent.invitation.errorProfileNotFound'));
       }
 
-      // First update the invitation status
-      const invitationQuery = query(
-        collection(db, 'coParentInvitations'),
-        where('childId', '==', childId),
-        where('senderId', '==', user.uid),
-        where('recipientEmail', '==', coParentEmail)
-      );
-      const invitationSnapshot = await getDocs(invitationQuery);
-      
-      if (!invitationSnapshot.empty) {
-        const invitationDoc = invitationSnapshot.docs[0];
-        await updateDoc(doc(db, 'coParentInvitations', invitationDoc.id), {
-          status: 'removed',
-          updatedAt: serverTimestamp()
-        });
+      // 1. Update invitation status to removed
+      const { data: invitations } = await supabase
+        .from('CoParentInvitation')
+        .select('id')
+        .eq('childId', childId)
+        .eq('senderId', user.uid)
+        .eq('recipientEmail', coParentEmail.toLowerCase().trim());
+
+      if (invitations && invitations.length > 0) {
+        await supabase
+          .from('CoParentInvitation')
+          .update({
+            status: 'removed',
+            respondedAt: new Date().toISOString()
+          })
+          .eq('id', invitations[0].id);
       }
 
-      // Then remove the co-parent entries
-      const batch = writeBatch(db);
+      // 2. Remove from current user's profile
+      const currentUserCoParents = Array.isArray(currentUserProfile.coParents) ? currentUserProfile.coParents : [];
+      const updatedUserCoParents = currentUserCoParents.filter((cp: any) => cp.userId !== coParentUserId);
 
-      // Remove from current user's profile
-      const currentUserRef = doc(db, 'users', user.uid);
-      const coParentEntry = currentUserProfile.coParents?.find((cp: { userId: string }) => cp.userId === coParentUserId);
-      if (coParentEntry) {
-        batch.update(currentUserRef, {
-          coParents: arrayRemove(coParentEntry)
-        });
-      }
+      await supabase
+        .from('User')
+        .update({ coParents: updatedUserCoParents })
+        .eq('id', user.uid);
 
-      // Remove from co-parent's profile
-      const coParentRef = doc(db, 'users', coParentUserId);
-      const userEntry = coParentProfile.coParents?.find((cp: { userId: string }) => cp.userId === user.uid);
-      if (userEntry) {
-        batch.update(coParentRef, {
-          coParents: arrayRemove(userEntry)
-        });
-      }
+      // 3. Remove from co-parent's profile
+      const coParentCoParents = Array.isArray(coParentProfile.coParents) ? coParentProfile.coParents : [];
+      const updatedCoParentCoParents = coParentCoParents.filter((cp: any) => cp.userId !== user.uid);
 
-      // Commit all changes in one batch
-      await batch.commit();
+      await supabase
+        .from('User')
+        .update({ coParents: updatedCoParentCoParents })
+        .eq('id', coParentUserId);
 
       setSuccess(t('coparent.invitation.successRemoved'));
       setTimeout(() => window.location.reload(), 2000);
@@ -523,10 +506,10 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Info Banner for Non-Premium Users with Pending Invitations */}
       {!isPremiumUser && receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
-        <Alert 
-          severity="success" 
+        <Alert
+          severity="success"
           icon={<CheckCircleIcon />}
-          sx={{ 
+          sx={{
             mb: 3,
             bgcolor: 'success.light',
             border: '2px solid',
@@ -547,9 +530,9 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Debug Info - Show invitation counts for troubleshooting */}
       {(process.env.NODE_ENV === 'development' || !isPremiumUser) && (
-        <Alert 
-          severity={receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? "success" : "info"} 
-          sx={{ 
+        <Alert
+          severity={receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? "success" : "info"}
+          sx={{
             mb: 2,
             border: receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? '2px solid' : '1px solid',
             borderColor: receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? 'success.main' : 'info.main'
@@ -559,8 +542,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             📬 Invitation Status
           </Typography>
           <Typography variant="body2" sx={{ mt: 0.5 }}>
-            <strong>Received:</strong> {receivedInvitations.length} | 
-            <strong> Pending:</strong> {receivedInvitations.filter(inv => inv.status === 'pending').length} | 
+            <strong>Received:</strong> {receivedInvitations.length} |
+            <strong> Pending:</strong> {receivedInvitations.filter(inv => inv.status === 'pending').length} |
             <strong> Sent:</strong> {sentInvitations.length}
           </Typography>
           {user?.email && (
@@ -700,8 +683,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Invitation dialog */}
       {openDialog && (
-        <Dialog 
-          open={openDialog} 
+        <Dialog
+          open={openDialog}
           onClose={handleCloseDialog}
           maxWidth="sm"
           fullWidth
@@ -787,10 +770,10 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       {/* Action Needed Section (Received Pending Invitations) - Always show for non-premium users */}
       {receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
         <Box ref={invitationsRef} sx={{ mb: { xs: 3, sm: 4 } }}>
-          <Alert 
-            severity="warning" 
+          <Alert
+            severity="warning"
             icon={<TimeIcon />}
-            sx={{ 
+            sx={{
               mb: 2,
               bgcolor: 'warning.light',
               border: '3px solid',
@@ -813,7 +796,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
               ⚠️ ACTION NEEDED: You have {receivedInvitations.filter(inv => inv.status === 'pending').length} pending invitation{receivedInvitations.filter(inv => inv.status === 'pending').length > 1 ? 's' : ''}
             </Typography>
             <Typography variant="body1" sx={{ mb: 1, fontWeight: 500 }}>
-              {!isPremiumUser 
+              {!isPremiumUser
                 ? "✨ You can accept these invitations without a premium account! Scroll down to see them and click Accept."
                 : "Review and respond to the invitations below."
               }
@@ -1025,72 +1008,72 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Empty State */}
       {sentInvitations.filter(inv => inv.status === 'pending').length === 0 &&
-       receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && (
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 4, sm: 6 },
-            textAlign: 'center',
-            bgcolor: 'grey.50',
-            borderRadius: { xs: 2, sm: 2 }
-          }}
-        >
-          <CheckCircleIcon sx={{
-            fontSize: { xs: 48, sm: 64 },
-            color: 'success.main',
-            mb: 2
-          }} />
-          <Typography
-            variant={isMobile ? "subtitle1" : "h6"}
-            gutterBottom
-            sx={{ fontSize: { xs: '1.1rem', sm: '1.25rem' } }}
-          >
-            No Pending Invitations
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
+        receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && (
+          <Paper
+            elevation={0}
             sx={{
-              mb: 3,
-              fontSize: { xs: '0.875rem', sm: '0.875rem' },
-              px: { xs: 2, sm: 0 }
+              p: { xs: 4, sm: 6 },
+              textAlign: 'center',
+              bgcolor: 'grey.50',
+              borderRadius: { xs: 2, sm: 2 }
             }}
           >
-            {isPremiumUser 
-              ? "You're all caught up! Invite a co-parent to start sharing schedules."
-              : "You don't have any pending invitations. When someone sends you a co-parent invitation, it will appear here. Upgrade to premium to send your own invitations."
-            }
-          </Typography>
-          {isPremiumUser && (
-            <Button
-              variant="contained"
-              startIcon={<SendIcon />}
-              onClick={handleOpenDialog}
-              size={isMobile ? "medium" : "large"}
+            <CheckCircleIcon sx={{
+              fontSize: { xs: 48, sm: 64 },
+              color: 'success.main',
+              mb: 2
+            }} />
+            <Typography
+              variant={isMobile ? "subtitle1" : "h6"}
+              gutterBottom
+              sx={{ fontSize: { xs: '1.1rem', sm: '1.25rem' } }}
+            >
+              No Pending Invitations
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
               sx={{
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                px: { xs: 3, sm: 4 }
+                mb: 3,
+                fontSize: { xs: '0.875rem', sm: '0.875rem' },
+                px: { xs: 2, sm: 0 }
               }}
             >
-              Invite Co-Parent
-            </Button>
-          )}
-          {!isPremiumUser && (
-            <Button
-              variant="contained"
-              startIcon={<DiamondIcon />}
-              onClick={() => setShowPremiumDialog(true)}
-              size={isMobile ? "medium" : "large"}
-              sx={{
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                px: { xs: 3, sm: 4 }
-              }}
-            >
-              Upgrade to Send Invitations
-            </Button>
-          )}
-        </Paper>
-      )}
+              {isPremiumUser
+                ? "You're all caught up! Invite a co-parent to start sharing schedules."
+                : "You don't have any pending invitations. When someone sends you a co-parent invitation, it will appear here. Upgrade to premium to send your own invitations."
+              }
+            </Typography>
+            {isPremiumUser && (
+              <Button
+                variant="contained"
+                startIcon={<SendIcon />}
+                onClick={handleOpenDialog}
+                size={isMobile ? "medium" : "large"}
+                sx={{
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  px: { xs: 3, sm: 4 }
+                }}
+              >
+                Invite Co-Parent
+              </Button>
+            )}
+            {!isPremiumUser && (
+              <Button
+                variant="contained"
+                startIcon={<DiamondIcon />}
+                onClick={() => setShowPremiumDialog(true)}
+                size={isMobile ? "medium" : "large"}
+                sx={{
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  px: { xs: 3, sm: 4 }
+                }}
+              >
+                Upgrade to Send Invitations
+              </Button>
+            )}
+          </Paper>
+        )}
 
       {/* Loading State - Show when loading invitations */}
       {loading && receivedInvitations.length === 0 && sentInvitations.length === 0 && (
@@ -1110,11 +1093,11 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
           setSuccess('');
         }}
       >
-        <Alert 
+        <Alert
           onClose={() => {
             setError('');
             setSuccess('');
-          }} 
+          }}
           severity={error ? "error" : "success"}
         >
           {error || success}

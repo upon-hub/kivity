@@ -52,7 +52,7 @@ const formatDateDisplay = (dateString: string): string => {
 
 const getActivityColor = (title: string): string => {
   const lower = title.toLowerCase();
-  if (lower.includes('school') || lower.includes('class')) return '#8b5cf6'; // Purple
+  if (lower.includes('school') || lower.includes('class')) return '#f59e0b'; // Amber
   if (lower.includes('sport') || lower.includes('soccer') || lower.includes('swim')) return '#f97316'; // Orange
   if (lower.includes('party') || lower.includes('play')) return '#ec4899'; // Pink
   if (lower.includes('doctor') || lower.includes('dentist')) return '#ef4444'; // Red

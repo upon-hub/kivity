@@ -1,18 +1,16 @@
 import React, { useState } from 'react';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
-import { 
-  Box, 
-  Typography, 
-  Alert, 
-  CircularProgress, 
+import {
+  Box,
+  Typography,
+  Alert,
+  CircularProgress,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
   Button
 } from '@mui/material';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '../../config/firebase';
 import { useAuth } from '../../contexts/AuthContext';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorIcon from '@mui/icons-material/Error';
@@ -46,8 +44,8 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   const paypalClientId = process.env.REACT_APP_PAYPAL_CLIENT_ID || "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
   const isClientIdConfigured = paypalClientId && paypalClientId !== "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
 
-  const createPayPalOrder = httpsCallable(functions, 'createPayPalOrder');
-  const capturePayPalPayment = httpsCallable(functions, 'capturePayPalPayment');
+  // Add YOUR Render backend URL here
+  const BACKEND_URL = process.env.REACT_APP_API_URL || 'http://localhost:10000';
 
   const showMessage = (message: string, type: 'success' | 'error') => {
     setDialogMessage(message);
@@ -65,15 +63,23 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
       }
 
       console.log('Creating PayPal order for amount:', amount, currency);
-      
-      const result = await createPayPalOrder({ 
-        amount: amount, 
-        currency: currency 
+
+      const response = await fetch(`${BACKEND_URL}/api/payments/create-paypal-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user.uid}` // Or session token
+        },
+        body: JSON.stringify({ amount, currency })
       });
 
-      const data = result.data as any;
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+
+      const data = await response.json();
       console.log('PayPal order created:', data.orderId);
-      
+
       return data.orderId;
     } catch (error: any) {
       console.error('Error creating PayPal order:', error);
@@ -90,14 +96,23 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
     try {
       setLoading(true);
       setError(null);
-      
+
       console.log('Capturing PayPal payment for order:', data.orderID);
-      
-      const result = await capturePayPalPayment({ 
-        orderId: data.orderID 
+
+      const response = await fetch(`${BACKEND_URL}/api/payments/capture-paypal-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${user?.uid || ''}`
+        },
+        body: JSON.stringify({ orderId: data.orderID })
       });
 
-      const captureData = result.data as any;
+      if (!response.ok) {
+        throw new Error('Failed to capture payment');
+      }
+
+      const captureData = await response.json();
       console.log('Payment capture result:', captureData);
 
       if (captureData.success) {
@@ -106,7 +121,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
           'Payment successful! Your account has been upgraded to Premium. You now have access to unlimited children and co-parent features!',
           'success'
         );
-        
+
         if (onSuccess) {
           onSuccess({
             orderID: data.orderID,
@@ -114,7 +129,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
             status: captureData.status
           });
         }
-        
+
         // Redirect to success page with order ID for invoice display
         setTimeout(() => {
           window.location.href = `/premium-success?orderId=${data.orderID}`;
@@ -162,7 +177,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
             Payment System Configuration Required
           </Typography>
           <Typography variant="body2" paragraph>
-            PayPal payment integration is not yet configured for this environment. 
+            PayPal payment integration is not yet configured for this environment.
             The PayPal client ID needs to be set up by the administrator.
           </Typography>
           <Typography variant="body2" paragraph>
@@ -172,7 +187,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
             <strong>For administrators:</strong> Set the REACT_APP_PAYPAL_CLIENT_ID environment variable with your PayPal client ID.
           </Typography>
         </Alert>
-        
+
         <Box sx={{ textAlign: 'center', p: 3, border: '2px dashed #ccc', borderRadius: 2 }}>
           <Typography variant="h6" color="text.secondary" gutterBottom>
             💳 PayPal Payment Button
@@ -181,9 +196,9 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
             (Temporarily unavailable - configuration required)
           </Typography>
           <Box sx={{ mt: 2 }}>
-            <Button 
-              variant="contained" 
-              color="primary" 
+            <Button
+              variant="contained"
+              color="primary"
               disabled
               sx={{ mr: 2 }}
             >
@@ -205,15 +220,15 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
           {error}
         </Alert>
       )}
-      
+
       {success && (
         <Alert severity="success" sx={{ mb: 2 }} icon={<CheckCircleIcon />}>
           Payment successful! Your account has been upgraded to Premium.
         </Alert>
       )}
 
-      <PayPalScriptProvider 
-        options={{ 
+      <PayPalScriptProvider
+        options={{
           clientId: paypalClientId,
           currency: currency,
           intent: "capture"
@@ -239,7 +254,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
               <CircularProgress />
             </Box>
           )}
-          
+
           <PayPalButtons
             style={{
               layout: "vertical",
@@ -260,8 +275,8 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
         💳 Secure payment powered by PayPal
       </Typography>
 
-      <Dialog 
-        open={showDialog} 
+      <Dialog
+        open={showDialog}
         onClose={() => setShowDialog(false)}
         maxWidth="sm"
         fullWidth
@@ -280,7 +295,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button 
+          <Button
             onClick={() => setShowDialog(false)}
             variant="contained"
             color={dialogType === 'success' ? 'success' : 'primary'}

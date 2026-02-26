@@ -530,8 +530,8 @@ const getActivityColor = (activity: Activity, children: Child[]): string => {
   const activityChildren = activity.children || [];
 
   if (activityChildren.length > 1) {
-    // Multi-child activity - use a purple gradient to indicate shared activity
-    return 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+    // Multi-child activity - use an amber gradient to indicate shared activity
+    return 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)';
   } else if (activityChildren.length === 1) {
     // Single child - use that child's color
     const childObj = children.find(c => c.id === activityChildren[0]);

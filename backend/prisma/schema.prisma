@@ -15,12 +15,18 @@ enum Role {
 model User {
   id            String    @id @default(uuid())
   email         String    @unique
+  firstName     String?
+  lastName      String?
+  phone         String?
   passwordHash  String?   // Nullable for OAuth users initially
   displayName   String?
   photoURL      String?
   role          Role      @default(USER)
   isPremium     Boolean   @default(false)
   premiumExpiry DateTime?
+  lastLoginAt   DateTime?
+  preferences   Json?     @default("{\"emailNotifications\":true,\"pushNotifications\":false,\"theme\":\"system\"}")
+  coParents     Json?     // Array of CoParentEntry objects
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -30,12 +36,17 @@ model User {
   sentInvitations    CoParentInvitation[] @relation("Sender")
   notifications      Notification[]
   payments           Payment[]
+  tasks              Task[]
+  chores             Chore[]
+  groceryLists       GroceryList[]
+  addedGroceries     GroceryItem[] @relation("GroceryAddedBy")
+  purchasedGroceries GroceryItem[] @relation("GroceryPurchasedBy")
   
   // Co-parenting (Many-to-Many via implicit join table or explicit if needed metadata)
   // For simplicity, using explicit CoParent relation if we need status, 
   // but Firestore had a simple list. Let's make a CoParent relation for structure.
-  coParents          CoParentRelation[]   @relation("UserCoParents")
-  coParentOf         CoParentRelation[]   @relation("CoParentOfUser")
+  coParentRelations          CoParentRelation[]   @relation("UserCoParents")
+  coParentOfRelations        CoParentRelation[]   @relation("CoParentOfUser")
 }
 
 model SystemSetting {
@@ -53,6 +64,19 @@ model BackupLog {
   status      String   // success, failed
   createdAt   DateTime @default(now())
   createdBy   String?  // Admin User ID
+}
+
+model AdminAuditLog {
+  id           String   @id @default(uuid())
+  adminId      String
+  adminEmail   String
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json?
+  ipAddress    String?
+  userAgent    String?
+  timestamp    DateTime @default(now())
 }
 
 model CoParentRelation {
@@ -86,6 +110,7 @@ model ChildProfile {
   parent      User       @relation(fields: [parentId], references: [id])
   activities  Activity[]
   assignments ActivityAssignment[]
+  chores      Chore[]
   
   // Explicit sharing if needed, but often implies all co-parents see all kids?
   // Let's stick to the Firestore model which had "sharedWith".
@@ -142,8 +167,12 @@ model ActivityAssignment {
 model CoParentInvitation {
   id             String   @id @default(uuid())
   senderId       String
+  senderEmail    String?
+  senderName     String?
   recipientEmail String
-  status         String   @default("pending") // pending, accepted, declined
+  childId        String?
+  childName      String?
+  status         String   @default("pending") // pending, accepted, declined, removed
   sentAt         DateTime @default(now())
   respondedAt    DateTime?
 
@@ -164,13 +193,91 @@ model Notification {
 }
 
 model Payment {
-  id             String   @id @default(uuid())
-  userId         String
-  amount         Float
-  currency       String
-  paypalOrderId  String?
-  status         String
-  createdAt      DateTime @default(now())
+  id              String   @id @default(uuid())
+  userId          String
+  email           String?
+  amount          Float
+  currency        String
+  description     String?
+  paypalOrderId   String?
+  paypalPaymentId String?
+  status          String
+  createdAt       DateTime @default(now())
+  completedAt     DateTime?
 
-  user           User     @relation(fields: [userId], references: [id])
+  user            User     @relation(fields: [userId], references: [id])
+}
+
+model Task {
+  id              String   @id @default(uuid())
+  title           String
+  description     String?
+  assignedTo      String?
+  assignedToType  String   @default("family") // 'parent', 'child', 'family'
+  priority        String   @default("medium") // 'low', 'medium', 'high'
+  dueDate         String?
+  isCompleted     Boolean  @default(false)
+  completedBy     String?
+  completedAt     String?
+  parentId        String
+  category        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  parent          User     @relation(fields: [parentId], references: [id])
+}
+
+model Chore {
+  id              String   @id @default(uuid())
+  title           String
+  description     String?
+  childId         String?
+  children        String[]
+  frequency       String   @default("weekly")
+  dayOfWeek       String[]
+  dueDate         String?
+  points          Int      @default(0)
+  isCompleted     Boolean  @default(false)
+  completedBy     String?
+  completedAt     String?
+  parentId        String
+  colorCode       String   @default("#06B6D4")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  parent          User          @relation(fields: [parentId], references: [id])
+  child           ChildProfile? @relation(fields: [childId], references: [id])
+}
+
+model GroceryItem {
+  id            String   @id @default(uuid())
+  name          String
+  listId        String
+  category      String   @default("other")
+  isPurchased   Boolean  @default(false)
+  quantity      String?  @default("1")
+  notes         String?
+  parentId      String
+  purchasedBy   String?
+  purchasedAt   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  list          GroceryList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  userAddedBy   User        @relation("GroceryAddedBy", fields: [parentId], references: [id])
+  userPurchased User?       @relation("GroceryPurchasedBy", fields: [purchasedBy], references: [id])
+}
+
+model GroceryList {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  parentId    String
+  sharedWith  String[]
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items       GroceryItem[]
+  owner       User          @relation(fields: [parentId], references: [id])
 }

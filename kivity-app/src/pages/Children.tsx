@@ -70,8 +70,8 @@ type SnackbarState = {
 const colors = [
   { name: 'Red', value: '#f44336' },
   { name: 'Pink', value: '#e91e63' },
-  { name: 'Purple', value: '#9c27b0' },
-  { name: 'Deep Purple', value: '#673ab7' },
+  { name: 'Teal', value: '#009688' },
+  { name: 'Amber', value: '#F59E0B' },
   { name: 'Indigo', value: '#3f51b5' },
   { name: 'Blue', value: '#2196f3' },
   { name: 'Light Blue', value: '#03a9f4' },

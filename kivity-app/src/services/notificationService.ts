@@ -1,6 +1,7 @@
 import api from './api';
 import { Activity } from '../types/activity';
 import { logger } from '../utils/logger';
+import { getUserProfile, updateUserProfile } from './userService';
 
 export interface QuietHours {
   enabled: boolean;
@@ -48,32 +49,38 @@ export interface SmartReminder {
 const ENDPOINT = '/notifications';
 
 export const getNotificationPreferences = async (userId: string): Promise<NotificationPreferences> => {
+  const defaults: NotificationPreferences = {
+    emailNotifications: true,
+    pushNotifications: false,
+    reminderTiming: 30,
+    conflictAlerts: true,
+    weeklyDigest: true,
+    mobileCalendarIntegration: true,
+    autoDownloadICS: false,
+    showCalendarActions: true,
+    quietHours: { enabled: false, startTime: '22:00', endTime: '08:00', days: [] },
+    notificationSounds: true,
+    vibration: true,
+    badgeCount: true
+  };
+
   try {
-    const response = await api.get(`${ENDPOINT}/preferences/${userId}`);
-    return response.data;
+    const profile = await getUserProfile(userId);
+    if (profile && profile.preferences) {
+      return { ...defaults, ...(profile.preferences as any) };
+    }
+    return defaults;
   } catch (error) {
     logger.error('Error getting notification preferences', error);
-    // Return defaults on error
-    return {
-      emailNotifications: true,
-      pushNotifications: false,
-      reminderTiming: 30,
-      conflictAlerts: true,
-      weeklyDigest: true,
-      mobileCalendarIntegration: true,
-      autoDownloadICS: false,
-      showCalendarActions: true,
-      quietHours: { enabled: false, startTime: '22:00', endTime: '08:00', days: [] },
-      notificationSounds: true,
-      vibration: true,
-      badgeCount: true
-    };
+    return defaults;
   }
 };
 
 export const updateNotificationPreferences = async (userId: string, preferences: Partial<NotificationPreferences>): Promise<void> => {
   try {
-    await api.put(`${ENDPOINT}/preferences/${userId}`, preferences);
+    const current = await getNotificationPreferences(userId);
+    const updated = { ...current, ...preferences };
+    await updateUserProfile(userId, { preferences: updated as any });
   } catch (error) {
     logger.error('Error updating notification preferences', error);
     throw error;

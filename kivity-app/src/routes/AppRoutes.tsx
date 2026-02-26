@@ -29,11 +29,7 @@ const CoParentManagement = React.lazy(() => import('../pages/CoParentManagement'
 const Chores = React.lazy(() => import('../pages/Chores'));
 const Tasks = React.lazy(() => import('../pages/Tasks'));
 const Grocery = React.lazy(() => import('../pages/Grocery'));
-const DatabaseDebug = React.lazy(() => import('../pages/DatabaseDebug'));
-const DataRecoveryTool = React.lazy(() => import('../debug/DataRecoveryTool'));
-const DatabaseDebugTool = React.lazy(() => import('../debug/DatabaseDebugTool'));
-const SafariDebugTool = React.lazy(() => import('../debug/SafariDebugTool'));
-const ChildrenPageDiagnostic = React.lazy(() => import('../debug/ChildrenPageDiagnostic'));
+
 const SystemAdmin = React.lazy(() => import('../pages/SystemAdmin'));
 const AdminTools = React.lazy(() => import('../pages/AdminTools'));
 const AdminDebug = React.lazy(() => import('../pages/AdminDebug'));
@@ -355,59 +351,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           }
         />
 
-        {/* Add Database Debug Route */}
-        <Route
-          path="/debug-database"
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <DatabaseDebug />
-              </AppLayout>
-            </ProtectedRoute>
-          }
-        />
 
-        {/* Add Data Recovery Tool Route */}
-        <Route
-          path="/data-recovery"
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <DataRecoveryTool />
-              </AppLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Add Database Debug Tool Route */}
-        <Route
-          path="/debug-database-tool"
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <DatabaseDebugTool />
-              </AppLayout>
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Safari Debug Tool Route - Public access for troubleshooting */}
-        <Route
-          path="/debug-safari"
-          element={<SafariDebugTool />}
-        />
-
-        {/* Children Page Diagnostic Tool */}
-        <Route
-          path="/debug-children"
-          element={
-            <ProtectedRoute>
-              <AppLayout>
-                <ChildrenPageDiagnostic />
-              </AppLayout>
-            </ProtectedRoute>
-          }
-        />
 
         {/* System Admin Routes - Protected by Admin Role */}
         <Route element={<AdminRoute />}>

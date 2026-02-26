@@ -1,143 +1,104 @@
-import { 
-  collection, 
-  doc, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
-  getDoc, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy,
-  Timestamp,
-  onSnapshot,
-  serverTimestamp
-} from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { Chore, CreateChoreData, UpdateChoreData } from '../types/chore';
+import { logger } from '../utils/logger';
 
-const CHORES_COLLECTION = 'chores';
+const CHORES_TABLE = 'Chore';
 
 /**
- * Convert Firestore document to Chore object
+ * Convert Supabase record to Chore object
  */
-const docToChore = (docSnap: any): Chore => {
-  const data = docSnap.data();
+const mapChore = (data: any): Chore => {
   return {
-    id: docSnap.id,
-    title: data.title || '',
-    description: data.description || '',
-    childId: data.childId || '',
-    children: data.children || [],
+    ...data,
     frequency: data.frequency || 'weekly',
     dayOfWeek: data.dayOfWeek || [],
-    dueDate: data.dueDate || '',
+    children: data.children || [],
     points: data.points || 0,
     isCompleted: data.isCompleted || false,
-    completedBy: data.completedBy || '',
-    completedAt: data.completedAt || '',
-    parentId: data.parentId || '',
     colorCode: data.colorCode || '#06B6D4',
-    createdAt: data.createdAt?.toDate?.()?.toISOString() || data.createdAt || new Date().toISOString(),
-    updatedAt: data.updatedAt?.toDate?.()?.toISOString() || data.updatedAt || new Date().toISOString()
+    createdAt: data.createdAt ? new Date(data.createdAt).toISOString() : new Date().toISOString(),
+    updatedAt: data.updatedAt ? new Date(data.updatedAt).toISOString() : new Date().toISOString()
   };
 };
 
-/**
- * Create a new chore
- */
 export const createChore = async (choreData: CreateChoreData, userId: string): Promise<Chore> => {
   try {
-    const choreRef = await addDoc(collection(db, CHORES_COLLECTION), {
+    const choreToInsert = {
       ...choreData,
       parentId: userId,
       isCompleted: false,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
+      dayOfWeek: choreData.dayOfWeek || [],
+      children: choreData.children || []
+    };
 
-    const choreDoc = await getDoc(choreRef);
-    if (!choreDoc.exists()) {
-      throw new Error('Chore was created but could not be retrieved');
-    }
+    const { data, error } = await supabase
+      .from(CHORES_TABLE)
+      .insert([choreToInsert])
+      .select()
+      .single();
 
-    return docToChore(choreDoc);
+    if (error) throw error;
+    return mapChore(data);
   } catch (error) {
-    console.error('Error creating chore:', error);
+    logger.error('Error creating chore:', error);
     throw error;
   }
 };
 
-/**
- * Get all chores for a user
- */
 export const getChores = async (userId: string): Promise<Chore[]> => {
   try {
-    const q = query(
-      collection(db, CHORES_COLLECTION),
-      where('parentId', '==', userId)
-    );
+    const { data, error } = await supabase
+      .from(CHORES_TABLE)
+      .select('*')
+      .eq('parentId', userId)
+      .order('createdAt', { ascending: false });
 
-    const querySnapshot = await getDocs(q);
-    const chores = querySnapshot.docs.map(docToChore);
-    
-    // Sort in memory by createdAt (descending)
-    return chores.sort((a, b) => {
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-      return dateB - dateA;
-    });
-  } catch (error: any) {
-    // If error is due to missing index, return empty array instead of throwing
-    if (error?.code === 'failed-precondition' || error?.message?.includes('index')) {
-      console.warn('Index not found for chores query, returning empty array:', error);
-      return [];
-    }
-    console.error('Error fetching chores:', error);
-    // Return empty array instead of throwing to prevent UI errors
+    if (error) throw error;
+
+    return (data || []).map(mapChore);
+  } catch (error) {
+    logger.error('Error fetching chores:', error);
     return [];
   }
 };
 
-/**
- * Get chores for a specific child
- */
 export const getChoresByChild = async (userId: string, childId: string): Promise<Chore[]> => {
   try {
-    const q = query(
-      collection(db, CHORES_COLLECTION),
-      where('parentId', '==', userId),
-      where('childId', '==', childId),
-      orderBy('createdAt', 'desc')
-    );
+    const { data, error } = await supabase
+      .from(CHORES_TABLE)
+      .select('*')
+      .eq('parentId', userId)
+      .eq('childId', childId)
+      .order('createdAt', { ascending: false });
 
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(docToChore);
+    if (error) throw error;
+
+    return (data || []).map(mapChore);
   } catch (error) {
-    console.error('Error fetching child chores:', error);
+    logger.error('Error fetching child chores:', error);
     throw error;
   }
 };
 
-/**
- * Update a chore
- */
 export const updateChore = async (choreId: string, updateData: UpdateChoreData): Promise<void> => {
   try {
-    const choreRef = doc(db, CHORES_COLLECTION, choreId);
-    await updateDoc(choreRef, {
-      ...updateData,
-      updatedAt: serverTimestamp()
-    });
+    const { id, createdAt, ...cleanData } = updateData as any;
+
+    const { error } = await supabase
+      .from(CHORES_TABLE)
+      .update({
+        ...cleanData,
+        updatedAt: new Date().toISOString()
+      })
+      .eq('id', choreId);
+
+    if (error) throw error;
   } catch (error) {
-    console.error('Error updating chore:', error);
+    logger.error('Error updating chore:', error);
     throw error;
   }
 };
 
-/**
- * Mark chore as completed
- */
 export const completeChore = async (choreId: string, userId: string): Promise<void> => {
   try {
     await updateChore(choreId, {
@@ -146,55 +107,53 @@ export const completeChore = async (choreId: string, userId: string): Promise<vo
       completedAt: new Date().toISOString()
     });
   } catch (error) {
-    console.error('Error completing chore:', error);
+    logger.error('Error completing chore:', error);
     throw error;
   }
 };
 
-/**
- * Mark chore as incomplete
- */
 export const uncompleteChore = async (choreId: string): Promise<void> => {
   try {
     await updateChore(choreId, {
       isCompleted: false,
-      completedBy: '',
-      completedAt: ''
+      completedBy: null as any,
+      completedAt: null as any
     });
   } catch (error) {
-    console.error('Error uncompleting chore:', error);
+    logger.error('Error uncompleting chore:', error);
     throw error;
   }
 };
 
-/**
- * Delete a chore
- */
 export const deleteChore = async (choreId: string): Promise<void> => {
   try {
-    const choreRef = doc(db, CHORES_COLLECTION, choreId);
-    await deleteDoc(choreRef);
+    const { error } = await supabase.from(CHORES_TABLE).delete().eq('id', choreId);
+    if (error) throw error;
   } catch (error) {
-    console.error('Error deleting chore:', error);
+    logger.error('Error deleting chore:', error);
     throw error;
   }
 };
 
-/**
- * Subscribe to real-time chore updates
- */
 export const subscribeToChores = (
   userId: string,
   callback: (chores: Chore[]) => void
 ): (() => void) => {
-  const q = query(
-    collection(db, CHORES_COLLECTION),
-    where('parentId', '==', userId),
-    orderBy('createdAt', 'desc')
-  );
+  const channel = supabase.channel(`chores_${userId}`)
+    .on('postgres_changes', {
+      event: '*',
+      schema: 'public',
+      table: CHORES_TABLE,
+      filter: `parentId=eq.${userId}`
+    }, async () => {
+      const chores = await getChores(userId);
+      callback(chores);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        getChores(userId).then(callback).catch(e => logger.error('Initial fetch failed', e));
+      }
+    });
 
-  return onSnapshot(q, (snapshot) => {
-    const chores = snapshot.docs.map(docToChore);
-    callback(chores);
-  });
+  return () => { supabase.removeChannel(channel); };
 };

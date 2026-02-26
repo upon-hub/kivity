@@ -1,13 +1,10 @@
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { storage } from '../config/firebase';
+import { supabase } from '../config/supabase';
 import { logger } from '../utils/logger';
 
+const STORAGE_BUCKET = 'profiles'; // Requires a 'profiles' bucket to be created in Supabase Dashboard
+
 /**
- * Upload a photo to Firebase Storage and return the download URL
- * @param userId - The user ID to organize photos by user
- * @param file - The image file to upload
- * @param previousPhotoURL - Optional previous photo URL to delete
- * @returns The download URL of the uploaded photo
+ * Upload a photo to Supabase Storage and return the public URL
  */
 export const uploadUserPhoto = async (
   userId: string,
@@ -15,47 +12,41 @@ export const uploadUserPhoto = async (
   previousPhotoURL?: string
 ): Promise<string> => {
   try {
-    logger.info('Uploading user photo', { userId, fileName: file.name, fileSize: file.size });
+    logger.info('Uploading user photo to Supabase', { userId, fileName: file.name, fileSize: file.size });
 
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       throw new Error('File must be an image');
     }
 
-    // Validate file size (max 5MB)
     const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
       throw new Error('Image size must be less than 5MB');
     }
 
-    // Create a unique filename with timestamp
     const timestamp = Date.now();
     const fileExtension = file.name.split('.').pop() || 'jpg';
     const fileName = `profile_${timestamp}.${fileExtension}`;
+    const filePath = `${userId}/${fileName}`;
 
-    // Create a reference to the storage location
-    const storageRef = ref(storage, `users/${userId}/profile/${fileName}`);
+    const { error: uploadError } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(filePath, file, { upsert: true });
 
-    // Upload the file
-    logger.info('Uploading file to Firebase Storage', { path: storageRef.fullPath });
-    const uploadResult = await uploadBytes(storageRef, file);
-    logger.info('File uploaded successfully', { path: uploadResult.ref.fullPath });
+    if (uploadError) throw uploadError;
 
-    // Get the download URL
-    const downloadURL = await getDownloadURL(uploadResult.ref);
-    logger.info('Download URL obtained', { url: downloadURL });
+    const { data } = supabase.storage
+      .from(STORAGE_BUCKET)
+      .getPublicUrl(filePath);
 
-    // Delete the previous photo if it exists and is from Firebase Storage
-    if (previousPhotoURL && previousPhotoURL.includes('firebasestorage.googleapis.com')) {
+    if (previousPhotoURL && previousPhotoURL.includes('supabase.co')) {
       try {
         await deleteUserPhoto(previousPhotoURL);
-      } catch (deleteError) {
-        logger.warn('Failed to delete previous photo', deleteError);
-        // Don't throw - the new photo was uploaded successfully
+      } catch (e) {
+        logger.warn('Failed to delete previous photo', e);
       }
     }
 
-    return downloadURL;
+    return data.publicUrl;
   } catch (error) {
     logger.error('Error uploading user photo', error);
     throw error;
@@ -63,39 +54,27 @@ export const uploadUserPhoto = async (
 };
 
 /**
- * Delete a user photo from Firebase Storage
- * @param photoURL - The download URL of the photo to delete
+ * Delete a user photo from Supabase Storage
  */
 export const deleteUserPhoto = async (photoURL: string): Promise<void> => {
   try {
-    // Only delete if it's a Firebase Storage URL
-    if (!photoURL || !photoURL.includes('firebasestorage.googleapis.com')) {
-      logger.warn('Photo URL is not from Firebase Storage, skipping delete', { photoURL });
+    if (!photoURL || !photoURL.includes('supabase.co')) {
       return;
     }
 
-    logger.info('Deleting user photo', { photoURL });
+    // Extract file path from URL (e.g., https://[project].supabase.co/storage/v1/object/public/profiles/userId/fileName)
+    const urlParts = photoURL.split(`/public/${STORAGE_BUCKET}/`);
+    if (urlParts.length < 2) return;
 
-    // Extract the storage path from the URL
-    // URL format: https://firebasestorage.googleapis.com/v0/b/[bucket]/o/[path]?token=[token]
-    const urlParts = photoURL.split('/o/');
-    if (urlParts.length < 2) {
-      logger.error('Invalid Firebase Storage URL format', { photoURL });
-      return;
-    }
+    const filePath = decodeURIComponent(urlParts[1]);
 
-    const pathWithToken = urlParts[1];
-    const path = decodeURIComponent(pathWithToken.split('?')[0]);
+    const { error } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .remove([filePath]);
 
-    const storageRef = ref(storage, path);
-    await deleteObject(storageRef);
-    logger.info('Photo deleted successfully', { path });
-  } catch (error: any) {
-    // Ignore 'object not found' errors
-    if (error?.code === 'storage/object-not-found') {
-      logger.warn('Photo already deleted or not found', { photoURL });
-      return;
-    }
+    if (error) throw error;
+    logger.info('Photo deleted successfully', { path: filePath });
+  } catch (error) {
     logger.error('Error deleting user photo', error);
     throw error;
   }
@@ -103,11 +82,6 @@ export const deleteUserPhoto = async (photoURL: string): Promise<void> => {
 
 /**
  * Compress an image file before uploading
- * @param file - The image file to compress
- * @param maxWidth - Maximum width in pixels
- * @param maxHeight - Maximum height in pixels
- * @param quality - JPEG quality (0-1)
- * @returns Compressed image file
  */
 export const compressImage = async (
   file: File,
@@ -124,7 +98,6 @@ export const compressImage = async (
         let width = img.width;
         let height = img.height;
 
-        // Calculate new dimensions while maintaining aspect ratio
         if (width > height) {
           if (width > maxWidth) {
             height = Math.round((height * maxWidth) / width);
@@ -148,7 +121,6 @@ export const compressImage = async (
 
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Convert canvas to blob
         canvas.toBlob(
           (blob) => {
             if (!blob) {
