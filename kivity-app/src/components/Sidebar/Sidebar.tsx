@@ -55,7 +55,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose, variant, collapsed = f
     const { user, userProfile, logout, isAdmin } = useAuth();
 
     const menuItems = [
-        // { text: t('nav.search'), icon: <SearchIcon />, action: onSearch, path: '#' }, // Moved to Header
+        { text: t('nav.search'), icon: <SearchIcon />, action: onSearch, path: '#' },
         { text: t('nav.dashboard'), icon: <DashboardIcon />, path: '/dashboard' },
         ...(isAdmin ? [{ text: t('nav.adminPanel'), icon: <SettingsIcon />, path: '/admin-panel' }] : []),
         { text: t('nav.children'), icon: <ChildCareIcon />, path: '/children' },
@@ -230,15 +230,28 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose, variant, collapsed = f
                 {drawerContent}
             </Drawer>
 
-            {/* Desktop Drawer - Removed as part of Top Nav migration */}
-            {/* 
+            {/* Desktop Drawer */}
             <Drawer
                 variant="permanent"
-                ...
+                open
+                sx={{
+                    display: { xs: 'none', md: 'block' },
+                    '& .MuiDrawer-paper': {
+                        boxSizing: 'border-box',
+                        width: collapsed ? collapsedDrawerWidth : drawerWidth,
+                        border: 'none',
+                        borderRight: `1px solid ${alpha('#ffffff', 0.1)}`,
+                        bgcolor: 'transparent',
+                        overflowX: 'hidden',
+                        transition: theme.transitions.create('width', {
+                            easing: theme.transitions.easing.sharp,
+                            duration: theme.transitions.duration.enteringScreen,
+                        }),
+                    },
+                }}
             >
                 {drawerContent}
-            </Drawer> 
-            */}
+            </Drawer>
         </Box>
     );
 };

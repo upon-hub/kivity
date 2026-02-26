@@ -343,113 +343,101 @@ const Dashboard: React.FC = () => {
             <CircularProgress />
           </Box>
         ) : (
-          <Grid container spacing={3}>
-            {/* Top Row: Widgets */}
+          <Grid container spacing={4}>
+            {/* Quadrant 1: SCHEDULES (Upcoming Activities) */}
             <Grid item xs={12} md={6}>
-              <NextActivityCountdown
-                activities={uiActivities}
-                children={children}
-              />
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <ActivityStatsCard
-                stats={activityStats}
-                t={t}
-              />
+              <Paper sx={{
+                p: 3,
+                borderRadius: '24px',
+                height: '100%',
+                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>SCHEDULES</Typography>
+                <UpcomingActivities activities={upcomingActivities} loading={loading} t={t} />
+              </Paper>
             </Grid>
 
-            {/* Main Content: Upcoming & children */}
-            <Grid item xs={12} md={8}>
-              <Box sx={{ mb: 3 }}>
-                <UpcomingActivities
-                  activities={upcomingActivities}
-                  loading={loading}
-                  t={t}
-                />
-              </Box>
-              <TodayActivities
-                activities={todayActivities}
-                loading={loading}
-                t={t}
-              />
+            {/* Quadrant 2: CHORES (Activity Stats mapping) */}
+            <Grid item xs={12} md={6}>
+              <Paper sx={{
+                p: 3,
+                borderRadius: '24px',
+                height: '100%',
+                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(245,158,11,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#F59E0B', mb: 2, display: 'block' }}>ACTIVITY OVERVIEW</Typography>
+                <ActivityStatsCard stats={activityStats} t={t} />
+              </Paper>
             </Grid>
 
-            {/* Sidebar: Children List */}
-            <Grid item xs={12} md={4}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 3,
-                  borderRadius: '16px',
-                  height: '100%',
-                  background: isDarkMode
-                    ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
-                    : 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
-                  border: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)'}`,
-                  backdropFilter: 'blur(20px)',
-                }}
-              >
+            {/* Quadrant 3: ENTATINLES / ROUTINES (Children & Today's Activities) */}
+            <Grid item xs={12} md={6}>
+              <Paper sx={{
+                p: 3,
+                borderRadius: '24px',
+                height: '100%',
+                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
-                    👨‍👩‍👧‍👦 {t('dashboard.children')}
-                  </Typography>
-                  <IconButton
-                    component={Link}
-                    to="/children"
-                    size="small"
-                    sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}
-                  >
-                    <AddIcon fontSize="small" />
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#8B5CF6' }}>HOUSEHOLD DIRECTORY</Typography>
+                  <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
+                    <AddIcon fontSize="small" sx={{ color: '#8B5CF6' }} />
                   </IconButton>
                 </Box>
-
                 {children.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 3 }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                      {t('dashboard.noChildren')}
-                    </Typography>
-                  </Box>
+                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>{t('dashboard.noChildren')}</Typography>
                 ) : (
                   <Grid container spacing={2}>
-                    {children.map((child) => (
+                    {children.map(child => (
                       <Grid item xs={12} key={child.id}>
-                        <Card sx={{
-                          borderRadius: '12px',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                          '&:hover': {
-                            transform: 'translateY(-2px)',
-                            boxShadow: theme.shadows[2]
-                          }
-                        }} onClick={() => navigate(`/children`)}>
-                          <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                              <Avatar
-                                sx={{
-                                  bgcolor: child.colorCode || '#F472B6',
-                                  width: 36,
-                                  height: 36,
-                                  fontSize: '1rem',
-                                  fontWeight: 'bold',
-                                }}
-                              >
-                                {child.name.charAt(0).toUpperCase()}
-                              </Avatar>
-                              <Box>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-                                  {child.name}
-                                </Typography>
-                                <Typography variant="caption" color="text.secondary">
-                                  {child.age ? `${child.age} yrs` : ''}
-                                </Typography>
-                              </Box>
-                            </Box>
-                          </CardContent>
-                        </Card>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '12px', bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', '&:hover': { bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', cursor: 'pointer' } }} onClick={() => navigate('/children')}>
+                          <Avatar sx={{ bgcolor: child.colorCode || '#8B5CF6', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
+                          <Box>
+                            <Typography variant="subtitle2" fontWeight="bold">{child.name}</Typography>
+                            <Typography variant="caption" color="text.secondary">{child.age ? `${child.age} yrs` : 'Family Member'}</Typography>
+                          </Box>
+                        </Box>
                       </Grid>
                     ))}
                   </Grid>
                 )}
+              </Paper>
+            </Grid>
+
+            {/* Quadrant 4: MEAL PLANS / NEXT ACTIVITY (Next Activity Countdown) */}
+            <Grid item xs={12} md={6}>
+              <Paper sx={{
+                p: 3,
+                borderRadius: '24px',
+                height: '100%',
+                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#EC4899', mb: 2, display: 'block' }}>UP NEXT</Typography>
+                <NextActivityCountdown activities={uiActivities} children={children} />
               </Paper>
             </Grid>
           </Grid>

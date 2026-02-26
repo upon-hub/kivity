@@ -82,6 +82,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const isDarkMode = theme.palette.mode === 'dark';
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   // Phase 2 UX Revolution states
@@ -351,8 +352,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           borderBottom: `1px solid ${theme.palette.divider}`,
           width: '100%',
           ml: 0,
-          // Show on all devices now
-          // display: { xs: 'flex', md: 'none' }, // REMOVED to show on desktop
+          display: { xs: 'flex', md: 'none' }, // Hide on desktop
+
           zIndex: (theme) => theme.zIndex.drawer + 1, // Ensure it sits above drawer
           backgroundColor: theme.palette.background.paper,
           backgroundImage: 'none',
@@ -532,9 +533,10 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       <Sidebar
         open={mobileOpen}
         onClose={handleDrawerToggle}
-        variant="temporary" // Sidebar is now ALWAYS temporary (mobile only)
+        variant={isMobile ? "temporary" : "permanent"}
         collapsed={sidebarCollapsed}
         onCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        onSearch={handleSearchOpen}
       />
 
       {/* Main content */}
@@ -543,14 +545,16 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         sx={{
           flexGrow: 1,
           p: { xs: 1, sm: 2, md: 3 },
-          width: '100%',
-          ml: 0,
-          // Remove top margin on desktop since AppBar is hidden
-          // Top margin on all devices (since AppBar is now always visible)
-          mt: { xs: '56px', sm: '64px' },
-          backgroundColor: theme.palette.background.default,
+          width: { xs: '100%', md: `calc(100% - ${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px)` },
+          ml: { xs: 0, md: `${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px` },
+          mt: { xs: '56px', sm: '64px', md: 0 },
+          backgroundColor: isDarkMode ? '#0f172a' : theme.palette.background.default,
+          backgroundImage: isDarkMode ? 'radial-gradient(circle at top right, rgba(6,182,212,0.1), transparent 400px), radial-gradient(circle at bottom left, rgba(236,72,153,0.1), transparent 400px)' : 'none',
           minHeight: '100vh',
-          // Mobile-specific optimizations
+          transition: theme.transitions.create(['margin', 'width'], {
+            easing: theme.transitions.easing.sharp,
+            duration: theme.transitions.duration.leavingScreen,
+          }),
           ...(isSmallScreen && {
             p: 1,
             mt: '56px',
