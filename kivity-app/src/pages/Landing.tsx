@@ -155,20 +155,11 @@ const LandingPage: React.FC = () => {
               <Button
                 component={RouterLink}
                 to="/register"
-                variant="contained"
+                variant="text"
                 sx={{
-                  bgcolor: alpha('#3B82F6', 0.1),
-                  color: isDarkMode ? '#60A5FA' : '#3B82F6',
-                  border: `1px solid ${alpha('#3B82F6', 0.3)}`,
+                  color: isDarkMode ? 'white' : 'text.primary',
                   fontWeight: 600,
-                  borderRadius: '12px',
-                  display: { xs: 'none', sm: 'block' },
-                  boxShadow: 'none',
-                  textTransform: 'none',
-                  '&:hover': {
-                    bgcolor: alpha('#3B82F6', 0.2),
-                    boxShadow: `0 4px 12px ${alpha('#3B82F6', 0.3)}`,
-                  }
+                  display: { xs: 'none', sm: 'block' }
                 }}
               >
                 {language === 'zh' ? '注册' : 'Sign Up'}
