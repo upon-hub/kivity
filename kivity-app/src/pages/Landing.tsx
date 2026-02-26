@@ -19,24 +19,22 @@ import {
   Slide,
   IconButton,
   Divider,
+  AvatarGroup,
 } from '@mui/material';
 import {
   PlayCircle as PlayIcon,
   Security as SecurityIcon,
-  EmojiEvents as TrophyIcon,
   CheckCircle as CheckCircleIcon,
-  Assignment as AssignmentIcon,
   ArrowForward as ArrowForwardIcon,
   Star as StarIcon,
+  Event as EventIcon,
+  Groups as GroupsIcon,
+  Favorite as FavoriteIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useLanguage } from '../contexts/LanguageContext';
-import LandingHeroImg from '../assets/images/landing_hero.png';
-import FeatureMealImg from '../assets/images/feature_meal.png';
-import FeatureChatImg from '../assets/images/feature_chat.png';
-import FeatureChoresImg from '../assets/images/feature_chores.png';
 import Footer from '../components/Footer';
 
 const LandingPage: React.FC = () => {
@@ -64,31 +62,29 @@ const LandingPage: React.FC = () => {
   // --- Content Data ---
 
   const stats = [
-    { number: '100%', label: language === 'zh' ? '专为家庭打造' : 'Built for Families' },
-    { number: '🔒', label: language === 'zh' ? '私密且安全' : 'Private & Secure' },
-    { number: '🤝', label: language === 'zh' ? '共享育儿负荷' : 'Shared Co-parenting' },
+    { number: '100%', label: language === 'zh' ? '专为社区设计' : 'Community Focused' },
+    { number: '🏡', label: language === 'zh' ? '邻里友好' : 'Neighborhood Friendly' },
+    { number: '🤝', label: language === 'zh' ? '互助育儿' : 'Shared Co-parenting' },
   ];
 
   const features = [
     {
-      image: FeatureMealImg,
-      title: language === 'zh' ? '智能日程与通讯' : 'Smart Tracking & Private Chat',
-      desc: language === 'zh' ? '在一个安全、专属的地方同步活动并保持联系。孩子们的日程绝对保密且不被追踪。' : 'Sync activities and stay connected in one secure, dedicated place. Your kids\' schedules are completely private and untracked.',
-      color: '#06B6D4', // Cyan
+      icon: <EventIcon sx={{ fontSize: 50 }} />,
+      title: language === 'zh' ? '轻松协调邻里活动' : 'Coordinate Local Activities',
+      desc: language === 'zh' ? '轻松邀请其他家庭加入游乐约会、拼车和社区活动，告别混乱的群聊。' : 'Easily invite other families to playdates, carpools, and community events, saying goodbye to chaotic group chats.',
+      color: '#3B82F6', // Soft Blue
     },
     {
-      image: FeatureChatImg,
-      icon: <CheckCircleIcon fontSize="large" />,
-      title: language === 'zh' ? '分担育儿负荷' : 'Share the Co-parenting Load',
-      desc: language === 'zh' ? '无论您是忙碌的父母还是共同抚养的离异家庭，Kivity 都能帮助您轻松协作，告别混乱，找回平静。' : 'Whether you are busy parents or co-parenting across households, Kivity helps you collaborate easily, end the chaos, and find peace.',
-      color: '#F59E0B', // Amber
+      icon: <GroupsIcon sx={{ fontSize: 50 }} />,
+      title: language === 'zh' ? '更亲密的社区联系' : 'Closer Community Ties',
+      desc: language === 'zh' ? '与其他父母互帮互助，分担接送孩子的日常任务，建立可靠的邻里互助网络。' : 'Help each other out and share the load of picking up and dropping off kids with other parents in your local area.',
+      color: '#10B981', // Soft Emerald
     },
     {
-      image: FeatureChoresImg,
-      icon: <SecurityIcon fontSize="large" />,
-      title: language === 'zh' ? '银行级安全保障' : 'Bank-Level Security',
-      desc: language === 'zh' ? '作为一家以使命为导向的初创公司，我们坚决保护您的数据安全。您的家庭信息对我们来说至高无上，绝不会被出售或泄露。' : 'As a mission-driven startup, we fiercely protect your data. Your family\'s information is sacred, secure from tracking and never sold.',
-      color: '#4ADE80', // Green
+      icon: <FavoriteIcon sx={{ fontSize: 50 }} />,
+      title: language === 'zh' ? '属于家庭的安全空间' : 'A Safe Space for Families',
+      desc: language === 'zh' ? '私密且友好的平台，致力于支持您的家庭并保护您孩子的数据和隐私。' : 'A private, friendly platform dedicated to supporting your family and protecting your children\'s data and privacy.',
+      color: '#F59E0B', // Soft Amber
     },
   ];
 
@@ -108,7 +104,7 @@ const LandingPage: React.FC = () => {
         width: 600,
         height: 600,
         borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, rgba(245,158,11,0.05) 50%, transparent 100%)',
+        background: 'radial-gradient(circle, rgba(59,130,246,0.1) 0%, rgba(16,185,129,0.05) 50%, transparent 100%)',
         filter: 'blur(60px)',
         zIndex: 0,
         animation: 'float 20s infinite ease-in-out',
@@ -120,7 +116,7 @@ const LandingPage: React.FC = () => {
         width: 500,
         height: 500,
         borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(236,72,153,0.1) 0%, rgba(249,115,22,0.05) 50%, transparent 100%)',
+        background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(245,158,11,0.05) 50%, transparent 100%)',
         filter: 'blur(80px)',
         zIndex: 0,
       }} />
@@ -161,17 +157,17 @@ const LandingPage: React.FC = () => {
                 to="/register"
                 variant="contained"
                 sx={{
-                  bgcolor: alpha('#06B6D4', 0.1),
-                  color: isDarkMode ? '#06B6D4' : '#0891B2',
-                  border: `1px solid ${alpha('#06B6D4', 0.3)}`,
+                  bgcolor: alpha('#3B82F6', 0.1),
+                  color: isDarkMode ? '#60A5FA' : '#3B82F6',
+                  border: `1px solid ${alpha('#3B82F6', 0.3)}`,
                   fontWeight: 600,
                   borderRadius: '12px',
                   display: { xs: 'none', sm: 'block' },
                   boxShadow: 'none',
                   textTransform: 'none',
                   '&:hover': {
-                    bgcolor: alpha('#06B6D4', 0.2),
-                    boxShadow: `0 4px 12px ${alpha('#06B6D4', 0.3)}`,
+                    bgcolor: alpha('#3B82F6', 0.2),
+                    boxShadow: `0 4px 12px ${alpha('#3B82F6', 0.3)}`,
                   }
                 }}
               >
@@ -190,11 +186,11 @@ const LandingPage: React.FC = () => {
             <Fade in={heroVisible} timeout={800}>
               <Box>
                 <Chip
-                  label={language === 'zh' ? '✨ #1 家庭管理应用' : '✨ #1 Family Management App'}
+                  label={language === 'zh' ? '✨ 属于您社区的育儿助手' : '✨ Your Neighborhood Parenting Assistant'}
                   sx={{
                     mb: 3,
-                    bgcolor: alpha('#06B6D4', 0.1),
-                    color: '#0891B2',
+                    bgcolor: alpha('#3B82F6', 0.1),
+                    color: '#3B82F6',
                     fontWeight: 700,
                     borderRadius: '8px',
                     px: 1
@@ -202,7 +198,7 @@ const LandingPage: React.FC = () => {
                 />
 
                 <Typography variant="h1" sx={{
-                  fontSize: { xs: '2.5rem', md: '4.5rem' },
+                  fontSize: { xs: '2.5rem', md: '4rem' },
                   fontWeight: 800,
                   lineHeight: { xs: 1.2, md: 1.1 },
                   mb: 3,
@@ -212,13 +208,13 @@ const LandingPage: React.FC = () => {
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}>
-                  {language === 'zh' ? '育儿生活，' : 'Parenting,'} <br />
+                  {language === 'zh' ? '邻里活动，' : 'Neighborhood Activities,'} <br />
                   <Box component="span" sx={{
-                    background: 'linear-gradient(135deg, #06B6D4 0%, #F59E0B 100%)',
+                    background: 'linear-gradient(135deg, #3B82F6 0%, #10B981 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                   }}>
-                    {language === 'zh' ? '共同分担且简单' : 'Shared & Simplified'}
+                    {language === 'zh' ? '轻松共享' : 'Shared & Simplified'}
                   </Box>
                 </Typography>
 
@@ -230,8 +226,8 @@ const LandingPage: React.FC = () => {
                   fontSize: { xs: '1.1rem', md: '1.25rem' }
                 }}>
                   {language === 'zh'
-                    ? '育儿是一段美好的旅程，但也可能充满混乱。无论是在一个家庭中适应育儿生活，还是在不同家庭间共同抚养孩子，Kivity 都能帮助您分担负荷。一个用于管理活动和交流的安全私密空间——让您可以专注于陪伴孩子。'
-                    : 'Parenting is beautiful, but it can get chaotic. Whether adapting to family life or co-parenting across households, Kivity helps you share the load. A private, secure space to manage activities and communication—so you can focus on your kids.'}
+                    ? '作为一个初创工具，Kivity 正在帮助父母们互相联系。分享拼车职责，协调社区游乐约会，或者只是获得所需的育儿互助——一切都在一个友好的私密空间中进行。'
+                    : 'As a new, friendly startup, Kivity helps parents connect. Share carpool duties, coordinate local playdates, or just get the parenting support you need—all in one welcoming, private space.'}
                 </Typography>
 
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -246,13 +242,13 @@ const LandingPage: React.FC = () => {
                       px: 4,
                       py: 1.5,
                       borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #06B6D4 0%, #F59E0B 100%)',
-                      boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
+                      background: 'linear-gradient(135deg, #3B82F6 0%, #10B981 100%)',
+                      boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.4)',
                       transition: 'all 0.3s',
                       textTransform: 'none',
                       '&:hover': {
                         transform: 'translateY(-2px)',
-                        boxShadow: '0 20px 30px -10px rgba(245, 158, 11, 0.6)',
+                        boxShadow: '0 20px 30px -10px rgba(16, 185, 129, 0.5)',
                       }
                     }}
                   >
@@ -296,7 +292,7 @@ const LandingPage: React.FC = () => {
                       {[1, 2, 3, 4, 5].map(i => <StarIcon key={i} sx={{ color: '#F59E0B', fontSize: 16 }} />)}
                     </Stack>
                     <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                      {language === 'zh' ? '作为一个初创公司，我们正在帮助越来越多的家庭解决混乱' : 'A startup helping families tackle the chaos together'}
+                      {language === 'zh' ? '汇聚本地社区的友好育儿平台' : 'A welcoming platform bringing local communities together'}
                     </Typography>
                   </Box>
                 </Stack>
@@ -321,9 +317,9 @@ const LandingPage: React.FC = () => {
                   animationDelay: '1s'
                 }}>
                   <Paper elevation={4} sx={{ p: 2, borderRadius: 4, display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Avatar sx={{ bgcolor: '#06B6D4' }}>📅</Avatar>
+                    <Avatar sx={{ bgcolor: '#3B82F6' }}><EventIcon fontSize="small" /></Avatar>
                     <Box>
-                      <Typography variant="subtitle2" fontWeight="bold">Soccer Practice</Typography>
+                      <Typography variant="subtitle2" fontWeight="bold">Soccer Practice Pool</Typography>
                       <Typography variant="caption" color="text.secondary">Today, 4:00 PM</Typography>
                     </Box>
                   </Paper>
@@ -331,36 +327,77 @@ const LandingPage: React.FC = () => {
 
                 <Box sx={{
                   position: 'absolute',
-                  bottom: 40,
+                  bottom: 70,
                   left: -20,
                   zIndex: 2,
                   animation: 'float 7s infinite ease-in-out',
                 }}>
                   <Paper elevation={4} sx={{ p: 2, borderRadius: 4, display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Avatar sx={{ bgcolor: '#10B981' }}>🛒</Avatar>
+                    <Avatar sx={{ bgcolor: '#10B981' }}><GroupsIcon fontSize="small" /></Avatar>
                     <Box>
-                      <Typography variant="subtitle2" fontWeight="bold">Grocery Run</Typography>
-                      <Typography variant="caption" color="text.secondary">Milk, Eggs, Bananas...</Typography>
+                      <Typography variant="subtitle2" fontWeight="bold">Neighborhood Playdate</Typography>
+                      <Typography variant="caption" color="text.secondary">Saturday, 10:00 AM</Typography>
                     </Box>
                   </Paper>
                 </Box>
 
-                {/* Main Card */}
-                <Box
-                  component="img"
-                  src={LandingHeroImg}
+                {/* Main Card Custom UI Mockup Instead of Image */}
+                <Paper
                   sx={{
                     width: '100%',
+                    aspectRatio: '4/3',
                     borderRadius: '24px',
-                    boxShadow: '0 50px 100px -20px rgba(50,50,93,0.25), 0 30px 60px -30px rgba(0,0,0,0.3)',
+                    p: 3,
+                    background: isDarkMode
+                      ? 'linear-gradient(135deg, rgba(30,41,59,0.9) 0%, rgba(15,23,42,0.95) 100%)'
+                      : 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                    border: `1px solid ${isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000', 0.05)}`,
+                    boxShadow: '0 50px 100px -20px rgba(50,50,93,0.15), 0 30px 60px -30px rgba(0,0,0,0.1)',
                     transform: 'rotateY(-10deg) rotateX(5deg)',
                     transition: 'transform 0.5s',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
                     '&:hover': {
                       transform: 'rotateY(0deg) rotateX(0deg)',
                     }
                   }}
-                  alt="App Dashboard Mockup"
-                />
+                >
+                  {/* Mock Header */}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                    <Typography variant="h6" fontWeight="bold">My Kids' Schedule</Typography>
+                    <AvatarGroup max={3} sx={{ '& .MuiAvatar-root': { width: 32, height: 32, fontSize: '0.8rem' } }}>
+                      <Avatar sx={{ bgcolor: '#3B82F6' }}>A</Avatar>
+                      <Avatar sx={{ bgcolor: '#10B981' }}>B</Avatar>
+                      <Avatar sx={{ bgcolor: '#F59E0B' }}>C</Avatar>
+                    </AvatarGroup>
+                  </Box>
+
+                  {/* Mock Activity List */}
+                  {[
+                    { title: "Oliver's Piano Lesson", time: "3:30 PM", color: "#3B82F6", sub: "Carpool with Sarah's Mom" },
+                    { title: "Emma's Gymnastics", time: "5:00 PM", color: "#F59E0B", sub: "Drop-off only" },
+                    { title: "Community BBQ", time: "Tomorrow", color: "#10B981", sub: "Bringing salad" }
+                  ].map((act, i) => (
+                    <Box key={i} sx={{
+                      p: 2,
+                      borderRadius: 3,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 2,
+                      bgcolor: isDarkMode ? alpha(act.color, 0.1) : alpha(act.color, 0.05),
+                      borderLeft: `4px solid ${act.color}`
+                    }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Typography variant="body2" fontWeight="bold">{act.title}</Typography>
+                        <Stack direction="row" spacing={1} alignItems="center" mt={0.5}>
+                          <Chip size="small" label={act.time} sx={{ height: 20, fontSize: '0.65rem' }} />
+                          <Typography variant="caption" color="text.secondary">{act.sub}</Typography>
+                        </Stack>
+                      </Box>
+                    </Box>
+                  ))}
+                </Paper>
               </Box>
             </Slide>
           </Grid>
@@ -407,37 +444,23 @@ const LandingPage: React.FC = () => {
                     }
                   }}
                 >
-                  {feature.image ? (
-                    <Box
-                      sx={{
-                        height: 250,
-                        width: '100%',
-                        borderRadius: 4,
-                        backgroundImage: `url(${feature.image})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                        boxShadow: `0 10px 30px -10px ${alpha(feature.color, 0.5)}`
-                      }}
-                    />
-                  ) : (
-                    <Box sx={{ p: 4, pb: 0, textAlign: 'center' }}>
-                      <Avatar sx={{
-                        width: 64,
-                        height: 64,
-                        bgcolor: feature.color,
-                        color: 'white',
-                        mx: 'auto',
-                        boxShadow: `0 10px 20px -5px ${feature.color}`
-                      }}>
-                        {feature.icon}
-                      </Avatar>
-                    </Box>
-                  )}
-                  <CardContent sx={{ textAlign: 'center', p: 4, pt: feature.image ? 4 : 2 }}>
+                  <Box sx={{ p: 4, pb: 0, textAlign: 'center' }}>
+                    <Avatar sx={{
+                      width: 80,
+                      height: 80,
+                      bgcolor: isDarkMode ? alpha(feature.color, 0.2) : alpha(feature.color, 0.1),
+                      color: feature.color,
+                      mx: 'auto',
+                      boxShadow: `0 10px 20px -5px ${alpha(feature.color, 0.3)}`
+                    }}>
+                      {feature.icon}
+                    </Avatar>
+                  </Box>
+                  <CardContent sx={{ textAlign: 'center', p: 4, pt: 3 }}>
                     <Typography variant="h5" fontWeight={700} gutterBottom>
                       {feature.title}
                     </Typography>
-                    <Typography color="text.secondary">
+                    <Typography color="text.secondary" sx={{ lineHeight: 1.6 }}>
                       {feature.desc}
                     </Typography>
                   </CardContent>
@@ -469,14 +492,14 @@ const LandingPage: React.FC = () => {
               right: 0,
               width: '100%',
               height: '100%',
-              backgroundImage: 'radial-gradient(circle at 100% 0%, rgba(6,182,212,0.2) 0%, transparent 50%)',
+              backgroundImage: 'radial-gradient(circle at 100% 0%, rgba(59,130,246,0.2) 0%, transparent 50%)',
             }} />
 
             <Grid container spacing={4} justifyContent="center" sx={{ position: 'relative', zIndex: 1 }}>
               {stats.map((stat, i) => (
                 <Grid item xs={12} md={4} key={i}>
                   <Box textAlign="center">
-                    <Typography variant="h2" fontWeight={800} sx={{ color: '#06B6D4', mb: 1 }}>
+                    <Typography variant="h2" fontWeight={800} sx={{ color: '#3B82F6', mb: 1 }}>
                       {stat.number}
                     </Typography>
                     <Typography variant="h6" sx={{ color: alpha('#fff', 0.7) }}>
@@ -495,12 +518,12 @@ const LandingPage: React.FC = () => {
       <Box sx={{ py: 14, textAlign: 'center', position: 'relative' }}>
         <Container maxWidth="md">
           <Typography variant="h2" sx={{ fontWeight: 800, mb: 3 }}>
-            {language === 'zh' ? '准备好给家庭带来平静了吗？' : 'Ready to Bring Peace to Your Home?'}
+            {language === 'zh' ? '准备好连接您的社区了吗？' : 'Ready to Connect with Your Neighborhood?'}
           </Typography>
           <Typography variant="h5" color="text.secondary" sx={{ mb: 6, lineHeight: 1.6 }}>
             {language === 'zh'
-              ? '今天就加入成千上万体验到更轻松、更有条理育儿方式的家庭。从共享日历到智能家务追踪，我们拥有美妙管理家庭生活所需的一切。'
-              : 'Join thousands of families experiencing a lighter, more organized approach to parenting today. From shared calendars to smart chore tracking, we have everything you need to manage your family life beautifully.'}
+              ? '免费加入以协调活动、组织拼车，并在一个友好的、以隐私为首的空间中建立更强大的本地互助网络。'
+              : 'Join for free to coordinate activities, organize carpools, and build a stronger local support network in a friendly, privacy-first space.'}
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} justifyContent="center" alignItems="center">
             <Button
@@ -513,17 +536,17 @@ const LandingPage: React.FC = () => {
                 px: 6,
                 py: 2,
                 borderRadius: '50px',
-                background: 'linear-gradient(135deg, #06B6D4 0%, #F59E0B 100%)',
+                background: 'linear-gradient(135deg, #3B82F6 0%, #10B981 100%)',
                 color: 'white',
-                boxShadow: '0 10px 25px -5px rgba(6, 182, 212, 0.5)',
+                boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.4)',
                 '&:hover': {
                   transform: 'scale(1.05)',
-                  boxShadow: '0 20px 30px -10px rgba(245, 158, 11, 0.6)',
+                  boxShadow: '0 20px 30px -10px rgba(16, 185, 129, 0.5)',
                 },
                 transition: 'all 0.3s'
               }}
             >
-              {language === 'zh' ? '立即开始' : 'Start Now - It\'s Free'}
+              {language === 'zh' ? '免费开始' : 'Start Getting Connected'}
             </Button>
             <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
               {language === 'zh' ? '不需要信用卡 • 随时取消' : 'No credit card required • Cancel anytime'}
