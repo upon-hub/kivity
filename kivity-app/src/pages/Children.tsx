@@ -36,6 +36,7 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { CHILD_COLORS } from '../constants/childColors';
 import { addChild, updateChild, deleteChild, getAllAccessibleChildProfiles, checkChildHasActivities } from '../services/childProfileService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import ChildCard from '../components/Cards/ChildCard';
@@ -67,34 +68,13 @@ type SnackbarState = {
   severity: AlertColor;
 };
 
-const colors = [
-  { name: 'Red', value: '#f44336' },
-  { name: 'Pink', value: '#e91e63' },
-  { name: 'Teal', value: '#009688' },
-  { name: 'Amber', value: '#F59E0B' },
-  { name: 'Indigo', value: '#3f51b5' },
-  { name: 'Blue', value: '#2196f3' },
-  { name: 'Light Blue', value: '#03a9f4' },
-  { name: 'Cyan', value: '#00bcd4' },
-  { name: 'Teal', value: '#009688' },
-  { name: 'Green', value: '#4caf50' },
-  { name: 'Light Green', value: '#8bc34a' },
-  { name: 'Lime', value: '#cddc39' },
-  { name: 'Yellow', value: '#ffeb3b' },
-  { name: 'Amber', value: '#ffc107' },
-  { name: 'Orange', value: '#ff9800' },
-  { name: 'Deep Orange', value: '#ff5722' },
-  { name: 'Brown', value: '#795548' },
-  { name: 'Grey', value: '#9e9e9e' },
-  { name: 'Blue Grey', value: '#607d8b' }
-];
 
 const initialChildState: Child = {
   name: '',
-  age: 0,
+  age: undefined,
   gender: 'other',
-  colorCode: '#3f51b5',
-  color: '#3f51b5',
+  colorCode: CHILD_COLORS[0].value,
+  color: CHILD_COLORS[0].value,
   parentId: '',
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString()
@@ -349,7 +329,7 @@ const Children: React.FC = () => {
         activityConfigs.push({
           title: activity.title,
           // Prioritize activity.colorCode, then activity.color, then a fallback from the colors array
-          color: activity.colorCode || activity.color || colors[activityConfigs.length % colors.length].value
+          color: activity.colorCode || activity.color || CHILD_COLORS[activityConfigs.length % CHILD_COLORS.length].value
         });
       }
     });
@@ -726,7 +706,7 @@ const Children: React.FC = () => {
     } else {
       setCurrentChild(prev => ({
         ...prev,
-        [name]: name === 'age' ? Number(value) || 0 : value
+        [name]: name === 'age' ? (value === '' ? undefined : Number(value)) : value
       }));
     }
   };
@@ -758,14 +738,14 @@ const Children: React.FC = () => {
 
       const childData: Omit<Child, 'id'> = {
         name: currentChild.name,
-        age: currentChild.age || 0,
+        age: currentChild.age,
         gender: currentChild.gender || 'other',
         school: currentChild.school || '',
         grade: currentChild.grade || '',
         interests: interests.length > 0 ? interests : [],
         notes: currentChild.notes || '',
-        colorCode: currentChild.colorCode || '#3f51b5',
-        color: currentChild.colorCode || '#3f51b5',
+        colorCode: currentChild.colorCode || CHILD_COLORS[0].value,
+        color: currentChild.colorCode || CHILD_COLORS[0].value,
         parentId: user.uid,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -1556,7 +1536,7 @@ const Children: React.FC = () => {
                 label="Age"
                 name="age"
                 type="number"
-                value={currentChild.age}
+                value={currentChild.age ?? ''}
                 onChange={handleInputChange}
                 inputProps={{ min: 0 }}
               />
@@ -1610,31 +1590,29 @@ const Children: React.FC = () => {
             </Grid>
 
             <Grid item xs={12}>
-              <FormControl fullWidth required>
-                <InputLabel id="color-label">Color Code</InputLabel>
-                <Select
-                  labelId="color-label"
-                  name="colorCode"
-                  value={currentChild.colorCode}
-                  onChange={handleSelectChange}
-                  label="Color Code"
-                >
-                  {colors.map((color) => (
-                    <MenuItem key={color.name} value={color.value}>
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Box sx={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          bgcolor: color.value,
-                          mr: 1
-                        }} />
-                        {color.name}
-                      </Box>
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <Typography variant="body2" sx={{ mb: 1, color: 'text.secondary' }}>
+                Color
+              </Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                {CHILD_COLORS.map((color) => (
+                  <Tooltip key={color.value} title={color.label}>
+                    <Box
+                      onClick={() => setCurrentChild(prev => ({ ...prev, colorCode: color.value, color: color.value }))}
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        bgcolor: color.value,
+                        cursor: 'pointer',
+                        border: currentChild.colorCode === color.value ? '3px solid white' : '3px solid transparent',
+                        boxShadow: currentChild.colorCode === color.value ? `0 0 0 2px ${color.value}` : 'none',
+                        transition: 'transform 0.15s',
+                        '&:hover': { transform: 'scale(1.15)' },
+                      }}
+                    />
+                  </Tooltip>
+                ))}
+              </Box>
             </Grid>
 
             <Grid item xs={12}>
@@ -1656,7 +1634,7 @@ const Children: React.FC = () => {
           <Button
             onClick={handleAddChild}
             variant="contained"
-            disabled={!currentChild.name || (currentChild.age !== undefined && currentChild.age < 0) || !currentChild.gender}
+            disabled={!currentChild.name || !currentChild.gender}
           >
             {t('children.addChild')}
           </Button>
@@ -1684,7 +1662,7 @@ const Children: React.FC = () => {
                 label="Age"
                 name="age"
                 type="number"
-                value={currentChild.age}
+                value={currentChild.age ?? ''}
                 onChange={handleInputChange}
                 inputProps={{ min: 0 }}
               />
@@ -1738,31 +1716,29 @@ const Children: React.FC = () => {
             </Grid>
 
             <Grid item xs={12}>
-              <FormControl fullWidth required>
-                <InputLabel id="color-label-edit">Color Code</InputLabel>
-                <Select
-                  labelId="color-label-edit"
-                  name="colorCode"
-                  value={currentChild.colorCode}
-                  onChange={handleSelectChange}
-                  label="Color Code"
-                >
-                  {colors.map((color) => (
-                    <MenuItem key={color.name} value={color.value}>
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <Box sx={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          bgcolor: color.value,
-                          mr: 1
-                        }} />
-                        {color.name}
-                      </Box>
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <Typography variant="body2" sx={{ mb: 1, color: 'text.secondary' }}>
+                Color
+              </Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                {CHILD_COLORS.map((color) => (
+                  <Tooltip key={color.value} title={color.label}>
+                    <Box
+                      onClick={() => setCurrentChild(prev => ({ ...prev, colorCode: color.value, color: color.value }))}
+                      sx={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        bgcolor: color.value,
+                        cursor: 'pointer',
+                        border: currentChild.colorCode === color.value ? '3px solid white' : '3px solid transparent',
+                        boxShadow: currentChild.colorCode === color.value ? `0 0 0 2px ${color.value}` : 'none',
+                        transition: 'transform 0.15s',
+                        '&:hover': { transform: 'scale(1.15)' },
+                      }}
+                    />
+                  </Tooltip>
+                ))}
+              </Box>
             </Grid>
 
             <Grid item xs={12}>
@@ -1784,7 +1760,7 @@ const Children: React.FC = () => {
           <Button
             onClick={handleUpdateChild}
             variant="contained"
-            disabled={!currentChild.name || (currentChild.age !== undefined && currentChild.age <= 0) || !currentChild.gender}
+            disabled={!currentChild.name || !currentChild.gender}
           >
             Update Child
           </Button>

@@ -99,6 +99,7 @@ const translations = {
     'common.required': 'is required',
 
     // Children Management
+    'children.title': 'Children',
     'children.noChildrenYet': 'No children profiles added yet',
     'children.weeklyHours': 'Weekly Scheduled Hours',
     'children.noScheduledHours': 'No scheduled activity hours',
@@ -629,6 +630,7 @@ const translations = {
     'common.required': '是必填项',
 
     // Children Management
+    'children.title': '孩子',
     'children.noChildrenYet': '还没有添加孩子资料',
     'children.weeklyHours': '每周安排小时',
     'children.noScheduledHours': '没有安排的活动时间',
