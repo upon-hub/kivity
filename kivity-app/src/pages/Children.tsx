@@ -260,26 +260,20 @@ const Children: React.FC = () => {
   });
 
   const fetchChildren = async () => {
-    if (!user) {
-      console.log('fetchChildren: No user available');
-      return;
-    }
+    if (!user) return;
 
     setLoading(true);
     try {
-      console.log('Fetching all accessible children for user ID:', user.uid);
-      const childProfiles = await getAllAccessibleChildProfiles(user.uid);
-      console.log('Service returned', childProfiles.length, 'accessible children profiles');
-      setChildren(childProfiles);
+      // Fetch children and activities in parallel instead of sequentially
+      const [childProfiles, userActivities] = await Promise.all([
+        getAllAccessibleChildProfiles(user.uid),
+        getAllAccessibleActivities(user.uid),
+      ]);
 
-      // Fetch activities for the user
-      console.log('Fetching activities for user ID:', user.uid);
-      const userActivities = await getAllAccessibleActivities(user.uid);
+      setChildren(childProfiles);
       setActivities(userActivities || []);
-      console.log('Fetched', userActivities.length, 'activities');
 
       if (childProfiles.length === 0) {
-        console.log('No children found for user', user.uid);
         setSnackbar({
           open: true,
           message: t('children.noChildrenYet'),
@@ -287,22 +281,9 @@ const Children: React.FC = () => {
         });
       }
     } catch (error) {
-      console.error('Error fetching children:', error);
-      if (error instanceof Error) {
-        console.error('Error details:', {
-          message: error.message,
-          name: error.name,
-          stack: error.stack
-        });
-      }
-      console.log('Current auth state:', {
-        uid: user?.uid,
-        isAnonymous: user?.isAnonymous,
-        emailVerified: user?.emailVerified
-      });
       setSnackbar({
         open: true,
-        message: 'Error loading children profiles: ' + (error instanceof Error ? error.message : 'Missing or insufficient permissions'),
+        message: 'Error loading children: ' + (error instanceof Error ? error.message : 'Please try again'),
         severity: 'error'
       });
     } finally {

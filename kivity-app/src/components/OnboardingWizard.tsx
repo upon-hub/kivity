@@ -25,6 +25,7 @@ import {
   Stack,
   Fade,
   Tooltip,
+  Alert,
 } from '@mui/material';
 import {
   ChildCare as ChildIcon,
@@ -80,6 +81,10 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   // Created child reference
   const [createdChild, setCreatedChild] = useState<Child | null>(null);
 
+  // Error state shown inline to the user
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+
   const steps = [
     {
       label: 'Stop the Chaos',
@@ -116,7 +121,19 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   };
 
   const handleSaveChild = async () => {
-    if (!user || !childData.name.trim()) return;
+    // Reset previous errors
+    setErrorMessage(null);
+    setNameError(null);
+
+    if (!user) {
+      setErrorMessage('You must be signed in to add a child. Please refresh and try again.');
+      return;
+    }
+
+    if (!childData.name.trim()) {
+      setNameError("Child's name is required");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -135,8 +152,13 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       const createdChildResult = await createChildProfile(newChildData, user.uid);
       setCreatedChild(createdChildResult);
       setActiveStep(1);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating child:', error);
+      setErrorMessage(
+        error?.message
+          ? `Could not save child: ${error.message}`
+          : 'Could not save child — please check your connection and try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -169,8 +191,13 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       setActiveStep(2);
       setShowConfetti(true);
       setTimeout(() => setShowConfetti(false), 5000);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating activity:', error);
+      setErrorMessage(
+        error?.message
+          ? `Could not save activity: ${error.message}`
+          : 'Could not save activity — please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -202,13 +229,25 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               </Typography>
 
               <Stack spacing={3}>
+                {errorMessage && (
+                  <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                    {errorMessage}
+                  </Alert>
+                )}
+
                 <TextField
                   fullWidth
                   label="Child's Name"
                   value={childData.name}
-                  onChange={(e) => setChildData({ ...childData, name: e.target.value })}
+                  onChange={(e) => {
+                    setChildData({ ...childData, name: e.target.value });
+                    if (nameError) setNameError(null);
+                  }}
                   placeholder="Enter child's name"
                   autoFocus
+                  required
+                  error={!!nameError}
+                  helperText={nameError}
                 />
 
                 <TextField
@@ -292,6 +331,12 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 Chaos happens when plans are in your head. <br />
                 <strong>Put them in Kivity and never miss a beat again.</strong>
               </Typography>
+
+              {errorMessage && (
+                <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErrorMessage(null)}>
+                  {errorMessage}
+                </Alert>
+              )}
 
               <Stack spacing={3}>
                 <TextField
