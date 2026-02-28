@@ -24,6 +24,7 @@ import {
   MenuItem,
   Stack,
   Fade,
+  Tooltip,
 } from '@mui/material';
 import {
   ChildCare as ChildIcon,
@@ -39,21 +40,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { createChildProfile } from '../services/childProfileService';
 import { createActivity } from '../services/activityService';
 import { Child } from '../types/child';
+import { CHILD_COLORS, CHILD_COLOR_VALUES } from '../constants/childColors';
 
 interface OnboardingWizardProps {
   open: boolean;
   onClose: () => void;
   onComplete: () => void;
 }
-
-const childColors = [
-  '#06B6D4', // Cyan
-  '#F59E0B', // Amber
-  '#F59E0B', // Amber
-  '#10B981', // Emerald
-  '#EC4899', // Pink
-  '#3B82F6', // Blue
-];
 
 const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   open,
@@ -72,7 +65,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     name: '',
     age: '',
     gender: 'other' as 'male' | 'female' | 'other',
-    colorCode: childColors[0],
+    colorCode: CHILD_COLOR_VALUES[0],
   });
 
   // Activity form state
@@ -250,30 +243,36 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
                     Color Code (Visual Organization)
                   </Typography>
-                  <Stack direction="row" spacing={1} flexWrap="wrap">
-                    {childColors.map((color) => (
-                      <Avatar
-                        key={color}
-                        sx={{
-                          bgcolor: color,
-                          width: 40,
-                          height: 40,
-                          cursor: 'pointer',
-                          border:
-                            childData.colorCode === color
-                              ? '3px solid #1976d2'
-                              : '3px solid transparent',
-                          transition: 'all 0.2s',
-                          '&:hover': {
-                            transform: 'scale(1.1)',
-                          },
-                        }}
-                        onClick={() => setChildData({ ...childData, colorCode: color })}
-                      >
-                        {childData.colorCode === color && (
-                          <CheckIcon sx={{ fontSize: 20, color: 'white' }} />
-                        )}
-                      </Avatar>
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                    {CHILD_COLORS.map(({ label, value }) => (
+                      <Tooltip key={value} title={label} placement="top">
+                        <Avatar
+                          sx={{
+                            bgcolor: value,
+                            width: 40,
+                            height: 40,
+                            cursor: 'pointer',
+                            border:
+                              childData.colorCode === value
+                                ? `3px solid ${theme.palette.primary.main}`
+                                : '3px solid transparent',
+                            outline:
+                              childData.colorCode === value
+                                ? `2px solid ${alpha(theme.palette.primary.main, 0.3)}`
+                                : 'none',
+                            transition: 'all 0.2s',
+                            '&:hover': {
+                              transform: 'scale(1.15)',
+                              boxShadow: `0 4px 12px ${alpha(value, 0.5)}`,
+                            },
+                          }}
+                          onClick={() => setChildData({ ...childData, colorCode: value })}
+                        >
+                          {childData.colorCode === value && (
+                            <CheckIcon sx={{ fontSize: 20, color: 'white' }} />
+                          )}
+                        </Avatar>
+                      </Tooltip>
                     ))}
                   </Stack>
                 </Box>

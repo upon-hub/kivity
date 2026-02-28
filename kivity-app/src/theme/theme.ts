@@ -336,8 +336,8 @@ export const lightTheme = createTheme({
       contrastText: '#FFFFFF',
     },
     background: {
-      default: appleColors.systemBackground,
-      paper: appleColors.systemBackgroundSecondary,
+      default: '#F8FAFC', // Soft off-white — content canvas (cards pop out against it)
+      paper: '#FFFFFF',   // Pure white for cards and elevated surfaces
     },
     text: {
       primary: appleColors.label,

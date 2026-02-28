@@ -31,7 +31,6 @@ const FullScreenCalendar: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const isDarkMode = theme.palette.mode === 'dark';
 
   const [activities, setActivities] = useState<Activity[]>([]);
   const [children, setChildren] = useState<Child[]>([]);
@@ -94,7 +93,7 @@ const FullScreenCalendar: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          bgcolor: isDarkMode ? '#121212' : '#ffffff',
+          bgcolor: theme.palette.background.default,
           zIndex: 9999,
         }}
       >
@@ -111,7 +110,7 @@ const FullScreenCalendar: React.FC = () => {
         left: 0,
         right: 0,
         bottom: 0,
-        bgcolor: isDarkMode ? '#121212' : '#ffffff',
+        bgcolor: theme.palette.background.default,
         zIndex: 9999,
         display: 'flex',
         flexDirection: 'column',
@@ -125,17 +124,17 @@ const FullScreenCalendar: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           p: { xs: 2, md: 3 },
-          borderBottom: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
-          bgcolor: isDarkMode ? '#1e1e1e' : '#f5f5f5',
+          borderBottom: `1px solid ${theme.palette.divider}`,
+          bgcolor: theme.palette.background.paper,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <IconButton
             onClick={() => navigate('/calendar')}
             sx={{
-              color: isDarkMode ? '#ffffff' : '#000000',
+              color: theme.palette.text.primary,
               '&:hover': {
-                bgcolor: alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
+                bgcolor: alpha(theme.palette.text.primary, 0.08),
               },
             }}
           >
@@ -145,8 +144,7 @@ const FullScreenCalendar: React.FC = () => {
             variant="h5"
             sx={{
               fontWeight: 700,
-              color: isDarkMode ? '#ffffff' : '#000000',
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+              color: theme.palette.text.primary,
             }}
           >
             {format(currentDate, 'MMMM yyyy')}
@@ -156,10 +154,8 @@ const FullScreenCalendar: React.FC = () => {
           <IconButton
             onClick={() => setCurrentDate(subMonths(currentDate, 1))}
             sx={{
-              color: isDarkMode ? '#ffffff' : '#000000',
-              '&:hover': {
-                bgcolor: alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
-              },
+              color: theme.palette.text.primary,
+              '&:hover': { bgcolor: alpha(theme.palette.text.primary, 0.08) },
             }}
           >
             <ChevronLeftIcon />
@@ -167,11 +163,10 @@ const FullScreenCalendar: React.FC = () => {
           <IconButton
             onClick={() => setCurrentDate(new Date())}
             sx={{
-              color: isDarkMode ? '#ffffff' : '#000000',
+              color: theme.palette.primary.main,
+              fontWeight: 600,
               px: 2,
-              '&:hover': {
-                bgcolor: alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
-              },
+              '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.08) },
             }}
           >
             Today
@@ -179,10 +174,8 @@ const FullScreenCalendar: React.FC = () => {
           <IconButton
             onClick={() => setCurrentDate(addMonths(currentDate, 1))}
             sx={{
-              color: isDarkMode ? '#ffffff' : '#000000',
-              '&:hover': {
-                bgcolor: alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
-              },
+              color: theme.palette.text.primary,
+              '&:hover': { bgcolor: alpha(theme.palette.text.primary, 0.08) },
             }}
           >
             <ChevronRightIcon />
@@ -201,23 +194,24 @@ const FullScreenCalendar: React.FC = () => {
             fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
           },
           '& .fc-header-toolbar': {
-            display: 'none', // Hide default header, we have custom one
+            display: 'none',
           },
           '& .fc-daygrid-day': {
             minHeight: isMobile ? '80px' : '120px',
             cursor: 'pointer',
             transition: 'background-color 0.2s ease',
             '&:hover': {
-              bgcolor: alpha(theme.palette.primary.main, 0.1),
+              bgcolor: alpha(theme.palette.primary.main, 0.06),
             },
           },
           '& .fc-daygrid-day-number': {
             fontSize: isMobile ? '0.9rem' : '1.1rem',
             fontWeight: 600,
             padding: isMobile ? '4px' : '8px',
+            color: theme.palette.text.primary,
           },
           '& .fc-day-today': {
-            bgcolor: alpha(theme.palette.primary.main, 0.15),
+            bgcolor: `${alpha(theme.palette.primary.main, 0.1)} !important`,
             '& .fc-daygrid-day-number': {
               color: theme.palette.primary.main,
             },
@@ -238,21 +232,21 @@ const FullScreenCalendar: React.FC = () => {
             margin: '2px 0',
           },
           '& .fc-day-other': {
-            bgcolor: isDarkMode ? '#1a1a1a' : '#fafafa',
+            bgcolor: alpha(theme.palette.background.default, 0.6),
           },
           '& .fc-scrollgrid': {
             border: 'none',
           },
           '& .fc-col-header-cell': {
-            bgcolor: isDarkMode ? '#1e1e1e' : '#f5f5f5',
+            bgcolor: theme.palette.background.paper,
             border: 'none',
             padding: isMobile ? '8px 4px' : '12px 8px',
             fontSize: isMobile ? '0.85rem' : '1rem',
             fontWeight: 600,
-            color: isDarkMode ? '#ffffff' : '#000000',
+            color: theme.palette.text.secondary,
           },
           '& .fc-daygrid-day-frame': {
-            border: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
+            border: `1px solid ${theme.palette.divider}`,
           },
         }}
       >

@@ -1,9 +1,5 @@
 import React, { useState, useRef } from 'react';
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   TextField,
   Button,
   Box,
@@ -17,10 +13,15 @@ import {
   Paper,
   Avatar,
   IconButton,
-  SelectChangeEvent
+  SelectChangeEvent,
+  Stack,
+  Tooltip,
+  alpha,
+  useTheme,
 } from '@mui/material';
-import { CameraAlt as CameraIcon } from '@mui/icons-material';
+import { CameraAlt as CameraIcon, CheckCircle as CheckIcon } from '@mui/icons-material';
 import { CreateChildProfileData, UpdateChildProfileData } from '../../types/child';
+import { CHILD_COLORS, CHILD_COLOR_VALUES } from '../../constants/childColors';
 
 interface ChildProfileFormProps {
   open: boolean;
@@ -31,17 +32,6 @@ interface ChildProfileFormProps {
   title?: string;
 }
 
-const COLORS = [
-  { label: 'Blue', value: '#2196f3' },
-  { label: 'Green', value: '#4caf50' },
-  { label: 'Teal', value: '#009688' },
-  { label: 'Orange', value: '#ff9800' },
-  { label: 'Red', value: '#f44336' },
-  { label: 'Teal', value: '#009688' },
-  { label: 'Pink', value: '#e91e63' },
-  { label: 'Indigo', value: '#3f51b5' },
-];
-
 const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
   open,
   onClose,
@@ -50,10 +40,11 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
   isLoading = false,
   title = 'Add Child Profile',
 }) => {
+  const theme = useTheme();
   const [formData, setFormData] = useState<CreateChildProfileData | UpdateChildProfileData>(
     initialData || {
       name: '',
-      colorCode: COLORS[0].value,
+      colorCode: CHILD_COLOR_VALUES[0],
       age: undefined,
       school: '',
       grade: '',
@@ -179,7 +170,7 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
                     fontSize: '2.5rem',
                     cursor: 'pointer',
                     border: '3px solid',
-                    borderColor: formData.colorCode || COLORS[0].value,
+                    borderColor: formData.colorCode || CHILD_COLOR_VALUES[0],
                     '&:hover': {
                       opacity: 0.8
                     }
@@ -204,10 +195,10 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
                     position: 'absolute',
                     bottom: 0,
                     right: 0,
-                    backgroundColor: formData.colorCode || COLORS[0].value,
+                    backgroundColor: formData.colorCode || CHILD_COLOR_VALUES[0],
                     color: 'white',
                     '&:hover': {
-                      backgroundColor: formData.colorCode || COLORS[0].value,
+                      backgroundColor: formData.colorCode || CHILD_COLOR_VALUES[0],
                       opacity: 0.8
                     }
                   }}
@@ -261,32 +252,45 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
           </Grid>
 
           <Grid item xs={12} md={6}>
-            <FormControl fullWidth>
-              <InputLabel id="color-label">Color</InputLabel>
-              <Select
-                name="colorCode"
-                value={formData.colorCode || COLORS[0].value}
-                onChange={handleChange}
-                label="Color"
-              >
-                {COLORS.map((color) => (
-                  <MenuItem key={color.value} value={color.value}>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Box
-                        sx={{
-                          width: 20,
-                          height: 20,
-                          borderRadius: '50%',
-                          bgcolor: color.value,
-                          mr: 1
-                        }}
-                      />
-                      {color.label}
-                    </Box>
-                  </MenuItem>
+            <Box>
+              <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600, color: 'text.secondary' }}>
+                Colour
+              </Typography>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {CHILD_COLORS.map(({ label, value }) => (
+                  <Tooltip key={value} title={label} placement="top">
+                    <Avatar
+                      sx={{
+                        bgcolor: value,
+                        width: 36,
+                        height: 36,
+                        cursor: 'pointer',
+                        border:
+                          (formData.colorCode || CHILD_COLOR_VALUES[0]) === value
+                            ? `3px solid ${theme.palette.primary.main}`
+                            : '3px solid transparent',
+                        outline:
+                          (formData.colorCode || CHILD_COLOR_VALUES[0]) === value
+                            ? `2px solid ${alpha(theme.palette.primary.main, 0.3)}`
+                            : 'none',
+                        transition: 'all 0.2s',
+                        '&:hover': {
+                          transform: 'scale(1.15)',
+                          boxShadow: `0 4px 12px ${alpha(value, 0.5)}`,
+                        },
+                      }}
+                      onClick={() =>
+                        setFormData({ ...formData, colorCode: value })
+                      }
+                    >
+                      {(formData.colorCode || CHILD_COLOR_VALUES[0]) === value && (
+                        <CheckIcon sx={{ fontSize: 18, color: 'white' }} />
+                      )}
+                    </Avatar>
+                  </Tooltip>
                 ))}
-              </Select>
-            </FormControl>
+              </Stack>
+            </Box>
           </Grid>
 
           <Grid item xs={12} md={6}>
@@ -360,7 +364,7 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
                   width: 50,
                   height: 50,
                   borderRadius: '50%',
-                  bgcolor: formData.colorCode || COLORS[0].value,
+                  bgcolor: formData.colorCode || CHILD_COLOR_VALUES[0],
                   mr: 2,
                 }}
               />

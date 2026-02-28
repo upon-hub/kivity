@@ -349,18 +349,18 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         color="inherit"
         elevation={0}
         sx={{
-          borderBottom: `1px solid ${theme.palette.divider}`,
           width: '100%',
           ml: 0,
-          display: { xs: 'flex', md: 'none' }, // Hide on desktop
-
-          zIndex: (theme) => theme.zIndex.drawer + 1, // Ensure it sits above drawer
+          display: 'flex', // Visible on all screen sizes
+          zIndex: (theme) => theme.zIndex.drawer + 1,
           backgroundColor: theme.palette.background.paper,
           backgroundImage: 'none',
-          boxShadow: 'none',
-          // Remove any potential backdrop filters on mobile
-          backdropFilter: 'none',
-          WebkitBackdropFilter: 'none'
+          borderBottom: `1px solid ${theme.palette.divider}`,
+          boxShadow: isDarkMode
+            ? '0 1px 12px rgba(0,0,0,0.4)'
+            : '0 1px 8px rgba(0,0,0,0.06)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
         }}
       >
         <Toolbar>
@@ -378,40 +378,56 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           {/* Spacer to push navigation tabs to right */}
           <Box sx={{ flexGrow: 1 }} />
 
-          {/* Main navigation tabs - align to right */}
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
+          {/* Desktop top-bar navigation */}
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.25, ml: 2 }}>
             {[
-              { text: `📊 ${t('nav.dashboard')}`, icon: null, path: '/dashboard' },
-              { text: `💬 Messages`, icon: null, path: '/messages' },
-              { text: `👶 ${t('nav.children')}`, icon: null, path: '/children' },
-              { text: `⚽ ${t('nav.activities')}`, icon: null, path: '/activities' },
-              { text: `📅 ${t('nav.calendar')}`, icon: null, path: '/calendar' },
-              { text: `🧹 ${t('nav.chores')}`, icon: null, path: '/chores' },
-              { text: `✅ ${t('nav.tasks')}`, icon: null, path: '/tasks' },
-              { text: `🛒 ${t('nav.grocery')}`, icon: null, path: '/grocery' },
-              { text: `👥 ${t('nav.coparents')}`, icon: null, path: '/co-parent-management' },
-            ].map((item) => (
-              <Button
-                key={item.text}
-                component={RouterLink}
-                to={item.path}
-                // startIcon={item.icon} // Removed icon, using emoji in text
-                sx={{
-                  color: location.pathname.startsWith(item.path) ? theme.palette.primary.main : theme.palette.text.secondary,
-                  fontWeight: location.pathname.startsWith(item.path) ? 700 : 500,
-                  textTransform: 'none',
-                  minWidth: 'auto',
-                  px: 1.5,
-                  '&:hover': {
-                    backgroundColor: alpha(theme.palette.primary.main, 0.05),
-                    color: theme.palette.primary.main,
-                  }
-                }}
-              >
-                {item.text}
-              </Button>
-            ))}
-            {/* Admin Panel button removed as requested */}
+              { text: `📊 ${t('nav.dashboard')}`, path: '/dashboard' },
+              { text: `💬 Messages`, path: '/messages' },
+              { text: `👶 ${t('nav.children')}`, path: '/children' },
+              { text: `⚽ ${t('nav.activities')}`, path: '/activities' },
+              { text: `📅 ${t('nav.calendar')}`, path: '/calendar' },
+              { text: `🧹 ${t('nav.chores')}`, path: '/chores' },
+              { text: `✅ ${t('nav.tasks')}`, path: '/tasks' },
+              { text: `🛒 ${t('nav.grocery')}`, path: '/grocery' },
+              { text: `👥 ${t('nav.coparents')}`, path: '/co-parent-management' },
+            ].map((item) => {
+              const isActive = location.pathname.startsWith(item.path);
+              return (
+                <Button
+                  key={item.text}
+                  component={RouterLink}
+                  to={item.path}
+                  sx={{
+                    color: isActive ? theme.palette.primary.main : theme.palette.text.secondary,
+                    fontWeight: isActive ? 700 : 500,
+                    fontSize: '0.82rem',
+                    textTransform: 'none',
+                    minWidth: 'auto',
+                    px: 1.25,
+                    py: 0.75,
+                    borderRadius: 1.5,
+                    position: 'relative',
+                    backgroundColor: isActive ? alpha(theme.palette.primary.main, 0.08) : 'transparent',
+                    '&:hover': {
+                      backgroundColor: alpha(theme.palette.primary.main, 0.06),
+                      color: theme.palette.primary.main,
+                    },
+                    '&::after': isActive ? {
+                      content: '""',
+                      position: 'absolute',
+                      bottom: -1,
+                      left: '20%',
+                      width: '60%',
+                      height: 2,
+                      borderRadius: 1,
+                      backgroundColor: theme.palette.primary.main,
+                    } : {},
+                  }}
+                >
+                  {item.text}
+                </Button>
+              );
+            })}
           </Box>
 
 
@@ -528,40 +544,33 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         </Toolbar>
       </AppBar>
 
-      {/* Mobile drawer */}
-      {/* Sidebar Integration */}
+      {/* Sidebar — always temporary drawer (hamburger opens it on mobile) */}
       <Sidebar
         open={mobileOpen}
         onClose={handleDrawerToggle}
-        variant={isMobile ? "temporary" : "permanent"}
-        collapsed={sidebarCollapsed}
-        onCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        variant="temporary"
+        collapsed={false}
         onSearch={handleSearchOpen}
       />
 
-      {/* Main content */}
+      {/* Main content — no left sidebar offset; top bar is fixed on all screens */}
       <Box
         component="main"
         sx={{
           flexGrow: 1,
           p: { xs: 1, sm: 2, md: 3 },
-          width: { xs: '100%', md: `calc(100% - ${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px)` },
-          ml: { xs: 0, md: `${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px` },
-          mt: { xs: '56px', sm: '64px', md: 0 },
+          width: '100%',
+          ml: 0,
+          mt: { xs: '56px', sm: '64px' },
           backgroundColor: isDarkMode ? '#0f172a' : theme.palette.background.default,
-          backgroundImage: isDarkMode ? 'radial-gradient(circle at top right, rgba(6,182,212,0.1), transparent 400px), radial-gradient(circle at bottom left, rgba(236,72,153,0.1), transparent 400px)' : 'none',
+          backgroundImage: isDarkMode
+            ? 'radial-gradient(circle at top right, rgba(6,182,212,0.1), transparent 400px), radial-gradient(circle at bottom left, rgba(236,72,153,0.1), transparent 400px)'
+            : 'none',
           minHeight: '100vh',
-          transition: theme.transitions.create(['margin', 'width'], {
-            easing: theme.transitions.easing.sharp,
-            duration: theme.transitions.duration.leavingScreen,
-          }),
           ...(isSmallScreen && {
             p: 1,
-            mt: '56px',
-            width: '100%',
-            ml: 0,
             pb: '80px', // Extra padding for bottom navigation + FAB
-          })
+          }),
         }}
       >
         {/* Removed redundant toolbar spacer */}
