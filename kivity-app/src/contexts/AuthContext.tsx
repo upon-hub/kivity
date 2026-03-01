@@ -108,8 +108,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return true;
     }
     if (!email) return false;
-    const adminEmails = ['whm1919@hotmail.com'];
-    return adminEmails.includes(email);
+    const adminEmails = (process.env.REACT_APP_ADMIN_EMAILS || '')
+      .split(',').map(e => e.trim()).filter(Boolean);
+    return adminEmails.length > 0 && adminEmails.includes(email);
   }, []);
 
   const loadUserProfile = useCallback(async (currentUser: ExtendedUser | null) => {

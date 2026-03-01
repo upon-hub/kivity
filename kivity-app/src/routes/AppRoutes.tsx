@@ -30,10 +30,6 @@ const Chores = React.lazy(() => import('../pages/Chores'));
 const Tasks = React.lazy(() => import('../pages/Tasks'));
 const Grocery = React.lazy(() => import('../pages/Grocery'));
 
-const SystemAdmin = React.lazy(() => import('../pages/SystemAdmin'));
-const AdminTools = React.lazy(() => import('../pages/AdminTools'));
-const AdminDebug = React.lazy(() => import('../pages/AdminDebug'));
-const AdminPortal = React.lazy(() => import('../pages/AdminPortal'));
 const AdminLayout = React.lazy(() => import('../layouts/AdminLayout'));
 const AdminDashboard = React.lazy(() => import('../pages/admin/AdminDashboard'));
 const UserManagement = React.lazy(() => import('../pages/admin/UserManagement'));
@@ -81,7 +77,15 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
 // Public route - redirects to dashboard if already logged in
 const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontSize: '1.5rem' }}>
+        Authenticating...
+      </div>
+    );
+  }
 
   if (user) {
     return <Navigate to="/dashboard" replace />;

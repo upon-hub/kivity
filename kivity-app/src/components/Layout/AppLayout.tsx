@@ -50,7 +50,6 @@ import {
   Assignment as AssignmentIcon,
   CheckCircle as CheckCircleIcon,
   ShoppingCart as ShoppingCartIcon,
-  ChatBubble as ChatBubbleIcon,
 } from '@mui/icons-material';
 import { App as CapacitorApp } from '@capacitor/app'; // Import Capacitor App
 import { Keyboard } from '@capacitor/keyboard'; // Import Capacitor Keyboard
@@ -382,7 +381,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.25, ml: 2 }}>
             {[
               { text: `📊 ${t('nav.dashboard')}`, path: '/dashboard' },
-              { text: `💬 Messages`, path: '/messages' },
               { text: `👶 ${t('nav.children')}`, path: '/children' },
               { text: `⚽ ${t('nav.activities')}`, path: '/activities' },
               { text: `📅 ${t('nav.calendar')}`, path: '/calendar' },
@@ -700,11 +698,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               label={t('nav.dashboard')}
               value="/dashboard"
               icon={<DashboardIcon />}
-            />
-            <BottomNavigationAction
-              label="Chat"
-              value="/messages"
-              icon={<ChatBubbleIcon />}
             />
             <BottomNavigationAction
               label={t('nav.children')}
