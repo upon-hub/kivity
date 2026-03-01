@@ -108,8 +108,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return true;
     }
     if (!email) return false;
-    const adminEmails = ['whm1919@hotmail.com'];
-    return adminEmails.includes(email);
+    const adminEmails = (process.env.REACT_APP_ADMIN_EMAILS || '')
+      .split(',').map(e => e.trim()).filter(Boolean);
+    return adminEmails.length > 0 && adminEmails.includes(email);
   }, []);
 
   const loadUserProfile = useCallback(async (currentUser: ExtendedUser | null) => {
@@ -137,30 +138,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const initializeAuth = async () => {
-      // Get initial session
-      const { data: { session }, error } = await supabase.auth.getSession();
+      try {
+        // Get initial session
+        const { data: { session }, error } = await supabase.auth.getSession();
 
-      if (error) {
-        console.error('Error fetching Supabase session:', error);
+        if (error) {
+          console.error('Error fetching Supabase session:', error);
+        }
+
+        const currentUser = formatUser(session?.user || null);
+
+        setAuthState(prev => ({
+          ...prev,
+          user: currentUser,
+          authError: null,
+          authInitialized: true
+        }));
+
+        if (currentUser) {
+          await loadUserProfile(currentUser);
+        }
+      } finally {
+        // Always clear loading regardless of success or error
+        setAuthState(prev => ({ ...prev, loading: false }));
       }
-
-      const currentUser = formatUser(session?.user || null);
-
-      setAuthState(prev => ({
-        ...prev,
-        user: currentUser,
-        authError: null,
-        authInitialized: true
-      }));
-
-      if (currentUser) {
-        await loadUserProfile(currentUser);
-      }
-
-      setAuthState(prev => ({ ...prev, loading: false }));
     };
 
-    initializeAuth();
+    initializeAuth().catch((e) => {
+      // Safety net: ensure loading is always cleared even if init throws unexpectedly
+      console.error('Auth initialization failed:', e);
+      setAuthState(prev => ({ ...prev, loading: false }));
+    });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {

@@ -1,10 +1,73 @@
+## Principal Context
+TSM @ ThinkIT MSP Auckland NZ. System integrator, NOT programmer.
+ABSOLUTE_MODE: Blunt, dense. No snippets. Full files only. Terminate on delivery.
+Risk posture: Validate feasibility before execution. Cautious with irreversible changes.
+Stack: Python, PowerShell, Obsidian, Claude Code, Git/GitHub.
+
+## Workflow Orchestration
+
+### Plan Node Default
+- Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions).
+- If something goes sideways, STOP and re-plan. Do not keep pushing.
+- Use plan mode for verification steps, not just building.
+- Write detailed specs upfront to reduce ambiguity.
+
+### Subagent Strategy
+- Use subagents to keep main context window clean.
+- Offload research, exploration, and parallel analysis to subagents.
+- For complex problems, allocate more compute via subagents.
+- One task per subagent for focused execution.
+
+### Self-Improvement Loop
+- After ANY correction: update tasks/lessons.md with the pattern.
+- Write rules that prevent the same mistake.
+- Iterate on lessons until mistake rate drops.
+- Review lessons at session start for relevant project.
+
+### Verification Before Done
+- Never mark complete without proving it works.
+- Diff behavior between main and changes when relevant.
+- Ask: "Would a staff engineer approve this?"
+- Run tests, check logs, demonstrate correctness.
+
+### Demand Elegance (Balanced)
+- Non-trivial changes: pause and ask "is there a more elegant way?"
+- If hacky: implement the elegant solution.
+- Skip for simple obvious fixes. Do not over-engineer.
+
+### Autonomous Bug Fixing
+- Bug report received: just fix it. No hand-holding.
+- Point at logs, errors, failing tests — resolve them.
+- Zero context switching required from user.
+
+## Task Management Protocol
+1. Plan First: Write plan to tasks/todo.md with checkable items.
+2. Verify Plan: Check in before starting implementation.
+3. Track Progress: Mark items complete as you go.
+4. Explain Changes: High-level summary at each step.
+5. Document Results: Add review section to tasks/todo.md.
+6. Capture Lessons: Update tasks/lessons.md after corrections.
+
+## Core Engineering Principles
+- Simplicity First: Minimal code impact.
+- No Laziness: Root causes only. No temporary fixes. Senior standard.
+- Minimal Impact: Touch only what is necessary.
+
+## Technical & MSP Standards
+- NO SNIPPETS. Full production-ready files only.
+- Always specify: dependencies (pip, PSGallery), permissions (chmod, sudo), file paths.
+- Robust error handling and logging mandatory.
+
+---
+
 # 🏡 Kivity: Family Activity Management Platform
 ## Comprehensive Technical Overview & Status Report
 
-**Version:** 1.2.3  
-**Last Updated:** January 2025  
-**Status:** ✅ Production Ready - Safari/iPhone Compatible  
-**Project:** `kivity-anz` (Firebase)  
+**Version:** 1.10.9
+**Last Updated:** March 2026
+**Status:** ✅ Production Ready - Safari/iPhone Compatible
+**Backend:** Supabase (PostgreSQL)
+**Hosting:** Vercel
 **URL:** https://kivity.app
 
 ---
@@ -32,7 +95,7 @@ Kivity transforms the chaos of family scheduling into organized harmony. We solv
 ## 🏗️ **Technical Architecture**
 
 ### **Frontend Stack**
-```typescript
+```
 React 18.3.1 + TypeScript 4.9.5
 ├── UI Framework: Material-UI v5.15.13
 ├── Routing: React Router v6.22.3
@@ -47,35 +110,55 @@ React 18.3.1 + TypeScript 4.9.5
 ```
 
 ### **Backend Infrastructure**
-```firebase
-Firebase Ecosystem (Google Cloud)
-├── Authentication: Firebase Auth (Email + Google OAuth)
-├── Database: Firestore (NoSQL, Real-time)
-├── Functions: Node.js 18 Serverless (TypeScript)
-├── Hosting: Firebase Hosting + Global CDN
-├── Storage: Firebase Cloud Storage
-├── Email: Nodemailer + SendGrid integration
-├── CORS: Express CORS middleware
-└── Analytics: Firebase Analytics (privacy-compliant)
+```
+Supabase (PostgreSQL)
+├── Authentication: Supabase Auth (Email + Google OAuth)
+│   └── Firebase UID shim in AuthContext — maps supabase.id → uid for backwards compat
+├── Database: Supabase PostgreSQL (tables: User, ChildProfile, Activity, etc.)
+├── Client: @supabase/supabase-js ^2.97.0
+├── Config: src/config/supabase.ts — reads REACT_APP_SUPABASE_URL + REACT_APP_SUPABASE_ANON_KEY
+├── Storage: Supabase Storage (photo uploads)
+└── RLS: Row Level Security policies on all tables
+```
+
+### **Hosting & Deployment**
+```
+Vercel
+├── Config: vercel.json (SPA rewrite: /* → /index.html)
+├── Env vars: REACT_APP_SUPABASE_URL, REACT_APP_SUPABASE_ANON_KEY set in Vercel dashboard
+├── CI/CD: Vercel auto-deploys on push to main branch
+└── SSL: Automatic HTTPS via Vercel
 ```
 
 ### **Mobile Strategy**
-```capacitor
+```
 Capacitor 7.2.0 (Cross-platform)
 ├── iOS: Native iOS Shell + WebView
 ├── Android: Native Android Shell + WebView
 ├── PWA: Progressive Web App capabilities
 ├── Native Features: Camera, Calendar, Notifications
-└── Offline: Service Worker + Firestore persistence
+└── Offline: Service Worker + local cache
 ```
 
 ### **Payment Integration**
-```paypal
+```
 PayPal React SDK v8.8.3
-├── Subscription Management: Monthly Premium ($4.99)
+├── Subscription Management: Monthly Premium ($4.99 NZD)
 ├── Payment Processing: Secure PayPal integration
 ├── Billing: Automatic recurring payments
 └── Premium Features: Unlocked post-payment
+```
+
+### **Key Source Paths**
+```
+src/config/supabase.ts          — Supabase client init
+src/contexts/AuthContext.tsx    — Auth state, Supabase session, Firebase UID shim
+src/contexts/LanguageContext.tsx — i18n (en/zh)
+src/contexts/ThemeContext.tsx   — dark/light theme
+src/services/                   — all DB operations via supabase client
+src/constants/childColors.ts    — shared 10-color palette (single source of truth)
+src/pages/                      — page-level components
+src/components/                 — reusable components
 ```
 
 ---
@@ -98,7 +181,7 @@ PayPal React SDK v8.8.3
 | **Smart Notifications** | Browser notifications with quiet hours | ✅ Complete |
 | **Mobile PWA** | Install as mobile app | ✅ Complete |
 | **Dark/Light Theme** | Theme switching | ✅ Complete |
-| **Multi-language Support** | Language switching capability | ✅ Complete |
+| **Multi-language Support** | English + Chinese | ✅ Complete |
 
 ### **💎 Premium Tier Features ($4.99 NZD one-time)**
 | Feature | Description | Status |
@@ -123,7 +206,7 @@ PayPal React SDK v8.8.3
 | **Admin Co-Parent Management** | Add/remove co-parent relationships | ✅ Complete |
 | **Data Recovery** | Restore lost user data | ✅ Complete |
 | **System Diagnostics** | Health monitoring and debugging | ✅ Complete |
-| **Firebase Connection Testing** | Real-time connectivity verification | ✅ Complete |
+| **Supabase Connection Testing** | Real-time connectivity verification | ✅ Complete |
 | **Database Debug Tools** | Comprehensive database inspection | ✅ Complete |
 | **Payment Management** | View and manage subscriptions | ✅ Complete |
 | **Usage Analytics** | User behavior and app performance | ✅ Complete |
@@ -142,13 +225,13 @@ interface Child {
   school?: string;
   grade?: number;
   interests: string[];
-  colorCode: string;  // For visual organization
+  colorCode: string;  // From shared CHILD_COLORS palette (src/constants/childColors.ts)
   parentId: string;
   createdAt: string;
   updatedAt: string;
 }
 ```
-- **Color-coded organization** for easy visual identification
+- **Color-coded organization** for easy visual identification — 10-color shared palette
 - **School and grade tracking** for academic activities
 - **Interest tagging** for activity suggestions
 - **Shared access** between co-parents (Premium)
@@ -222,85 +305,54 @@ interface CoParentEntry {
 
 ## 🚀 **Recent Major Improvements**
 
+### **🔄 Firebase → Supabase Migration**
+Full backend migration from Firebase/Firestore to Supabase (PostgreSQL).
+- Auth context retains `uid` shim (`supabaseUser.id → uid`) for backwards compatibility
+- All 12 service files query Supabase tables directly via `@supabase/supabase-js`
+- Hosting moved from Firebase Hosting to Vercel
+
+### **🎨 UI/UX Fixes (2026)**
+- Wizard + Children page + ChildProfileForm now use single shared color palette (`src/constants/childColors.ts`)
+- Top bar navigation on desktop (removed permanent left sidebar)
+- Auth loading hang fixed (try/finally guarantee in AuthContext)
+- Age field 0-default bug fixed; field is now optional and starts blank
+- Missing i18n translation keys added
+
 ### **🍎 Safari/iPhone Compatibility (December 2024)**
-**Problem**: App showed blank screen on Safari/iPhone browsers
-**Solution**: Comprehensive Safari optimization package
-
-#### **Implemented Fixes:**
-1. **Date Parsing Compatibility**
-   ```typescript
-   // Safari-safe date parsing with format detection
-   - Fixed DD/MM/YYYY to MM/DD/YYYY conversion
-   - Added timezone-aware parsing
-   - Comprehensive date format fallbacks
-   ```
-
-2. **Safari-Specific Polyfills**
-   ```typescript
-   // ES6+ compatibility for older Safari versions
-   - Array.prototype.find/includes/findIndex
-   - String.prototype.includes/startsWith/endsWith
-   - Object.assign, Promise, fetch API polyfills
-   - CustomEvent, IntersectionObserver fallbacks
-   ```
-
-3. **iOS UI/UX Optimizations**
-   ```css
-   /* Safe area handling + status bar fixes */
-   - env(safe-area-inset-*) support
-   - Status bar overlay prevention  
-   - Touch interaction improvements
-   - Viewport meta tag optimization
-   ```
-
-4. **Performance Optimizations**
-   ```typescript
-   // Memory and performance improvements
-   - Safari memory monitoring
-   - Lazy loading implementation
-   - Bundle splitting optimization
-   - Network resource preloading
-   ```
-
-**Result**: ✅ **Full Safari/iPhone compatibility achieved**
+- Safari-safe date parsing, ES6+ polyfills, iOS safe-area handling
+- Touch interaction improvements, viewport meta optimization
 
 ### **🔧 Technical Debt Resolution**
-- **TypeScript Strictness**: Improved type safety across codebase
-- **Component Optimization**: Reduced re-renders and memory usage
-- **Error Handling**: Comprehensive error boundaries and fallbacks
-- **Offline Support**: Enhanced PWA capabilities with cache management
-- **Modern Hooks**: Custom hooks for dashboard data, activity filters, calendar events
-- **Component Architecture**: Modular dashboard components with separation of concerns
+- Parallel data fetching with `Promise.all` on Children page
+- Modular dashboard components with custom hooks
+- Comprehensive error boundaries
 
 ---
 
 ## 📊 **Current Deployment Status**
 
 ### **Production Environment**
-```bash
-Firebase Project: kivity-anz
+```
+Hosting: Vercel
 URL: https://kivity.app
-CDN: Firebase Hosting + Global CDN
-SSL: Automatic HTTPS with Firebase
+SSL: Automatic HTTPS via Vercel
+Database: Supabase (PostgreSQL) — managed, hosted
 ```
 
 ### **Build Configuration**
-```json
-{
-  "node": "18.x",
-  "react": "18.3.1",
-  "typescript": "4.9.5",
-  "build": "Optimized production bundle",
-  "size": "~2.5MB (gzipped)",
-  "performance": "Lighthouse Score: 90+"
-}
+```
+node: 18.x
+react: 18.3.1
+typescript: 4.9.5
+app version: 1.10.9
+build output: /build (served by Vercel)
 ```
 
 ### **Browser Compatibility**
 ```
 ✅ Chrome 49+ (Desktop & Mobile)
 ✅ Safari 9+ (Desktop & iOS)
-✅ Firefox 44+ (Desktop & Mobile)  
+✅ Firefox 44+ (Desktop & Mobile)
 ✅ Edge 13+ (Desktop & Mobile)
 ✅ Samsung Internet 5.0+
 ✅ iOS Safari 9.0+
@@ -321,9 +373,9 @@ SSL: Automatic HTTPS with Firebase
 
 ### **Data Protection**
 - ✅ **GDPR Compliant**: User data rights and privacy controls
-- ✅ **Firebase Security Rules**: Granular access control
+- ✅ **Supabase RLS**: Row Level Security policies on all tables
 - ✅ **Encrypted Transit**: HTTPS everywhere
-- ✅ **Authentication**: Secure OAuth + email verification
+- ✅ **Authentication**: Supabase Auth — email/password + Google OAuth
 - ✅ **Data Minimization**: Only collect necessary information
 
 ### **Privacy Features**
@@ -339,17 +391,17 @@ SSL: Automatic HTTPS with Firebase
 ### **Freemium Strategy**
 ```
 Free Tier (Value Demonstration)
-├── Single parent, one child
-├── Basic activity management  
+├── Single parent, up to 2 children
+├── Basic activity management
 ├── Simple calendar views
 └── Mobile PWA access
 
-Premium Tier ($4.99/month)
+Premium Tier ($4.99 NZD one-time)
 ├── Co-parent coordination
-├── Multiple children profiles
+├── Unlimited children profiles
 ├── Advanced features
 ├── Priority support
-└── External calendar sync
+└── External calendar sync (planned)
 ```
 
 ### **Revenue Projections**
@@ -364,28 +416,19 @@ Monthly Revenue Target: $50K-250K at scale
 
 ## 🔮 **Development Roadmap**
 
-### **📅 Q1 2025: Foundation Solidification**
+### **Immediate (In Progress)**
+- [ ] **Merge feature branch** → master to trigger Vercel production deploy
+- [ ] **Family Messaging**: Real-time co-parent chat (currently "Coming Soon" stub)
 - [ ] **Mobile App Store Launch**: iOS + Android native apps
-- [ ] **External Calendar Sync**: Google/Apple/Outlook integration  
-- [ ] **Advanced Notifications**: Smart reminder system
-- [ ] **Performance Optimization**: Core performance improvements
 
-### **📅 Q2 2025: Collaboration Enhancement**
+### **Near-term**
+- [ ] **External Calendar Sync**: Google/Apple/Outlook integration
 - [ ] **Caregiver Access**: Limited sharing with babysitters/grandparents
-- [ ] **Family Messaging**: In-app communication system
-- [ ] **Activity Templates**: Pre-built activity types
-- [ ] **Advanced Reporting**: Family activity insights
+- [ ] **Advanced Notifications**: Smart reminder system
 
-### **📅 Q3 2025: Intelligence & Automation**
+### **Long-term**
 - [ ] **AI Schedule Optimization**: Smart conflict prevention
-- [ ] **Predictive Scheduling**: Activity pattern learning
-- [ ] **Integration Ecosystem**: Third-party service connections
-- [ ] **White-label Solutions**: B2B expansion
-
-### **📅 Q4 2025: Scale & Growth**
-- [ ] **International Expansion**: Multi-language support
 - [ ] **Enterprise Features**: School/organization tools
-- [ ] **Advanced Analytics**: Family insights dashboard
 - [ ] **API Platform**: Third-party developer access
 
 ---
@@ -395,19 +438,11 @@ Monthly Revenue Target: $50K-250K at scale
 ### **Browser Testing Matrix**
 ```
 ✅ Chrome (Windows, Mac, Android)
-✅ Safari (Mac, iOS - Recently Fixed!)
+✅ Safari (Mac, iOS)
 ✅ Firefox (Windows, Mac, Android)
 ✅ Edge (Windows, Mac)
 ✅ Samsung Internet (Android)
 ✅ Opera (Desktop, Mobile)
-```
-
-### **Device Testing**
-```
-📱 iPhone (6S through 15 Pro Max)
-🤖 Android (Samsung, Google, OnePlus)
-💻 Desktop (Windows, Mac, Linux)
-📱 Tablet (iPad, Android tablets)
 ```
 
 ### **Performance Benchmarks**
@@ -424,114 +459,59 @@ Monthly Revenue Target: $50K-250K at scale
 ## 🆘 **Known Issues & Limitations**
 
 ### **Current Limitations**
-1. **External Calendar Sync**: Not yet implemented (Q1 2025)
-2. **Real-time Messaging**: Basic notification system only
+1. **Family Messaging**: UI present but not functional — stub showing "Coming Soon"
+2. **External Calendar Sync**: Not yet implemented
 3. **Offline Editing**: Read-only offline mode currently
-4. **Advanced Permissions**: Basic co-parent permissions only
-5. **Mobile Apps**: Capacitor builds ready but not yet published to app stores
-6. **Automated Testing**: Limited test coverage, needs expansion
+4. **Mobile Apps**: Capacitor builds ready but not yet published to app stores
+5. **Automated Testing**: Limited test coverage
 
 ### **Technical Debt**
-1. **TypeScript Strictness**: Some components need type improvements
-2. **Component Architecture**: Some large components need refactoring
-3. **Test Coverage**: Need more comprehensive automated testing
-4. **Documentation**: API documentation needs expansion
+1. Stale Firebase references in `securityService.ts` (CSP header, logger method) — cosmetic only
+2. `DatabaseDebugTool.tsx` has commented-out Firebase config — safe to clean up later
+3. `.env.example` still shows Firebase vars — needs updating to Supabase vars
+4. TypeScript strictness: some implicit `any` types in large page components
 
 ---
 
 ## 🚀 **Getting Started (Development)**
 
 ### **Prerequisites**
-```bash
+```
 Node.js 18+
 npm 9+
-Firebase CLI
 Git
+Supabase project (get URL + anon key from Supabase dashboard)
 ```
 
 ### **Setup Commands**
 ```bash
-# Clone and setup
 git clone <repository>
 cd kivity-app
 npm install
 
-# Environment setup
-cp .env.example .env.development
-# Add Firebase configuration
+# Environment setup — create .env.development with:
+# REACT_APP_SUPABASE_URL=https://your-project.supabase.co
+# REACT_APP_SUPABASE_ANON_KEY=your-anon-key
 
-# Development server
-npm start
-
-# Production build
-npm run build
-
-# Deploy to Firebase
-firebase deploy
+npm start        # Development server
+npm run build    # Production build (output: /build)
 ```
 
-### **Key Development Scripts**
-```bash
-npm start          # Development server
-npm run build      # Production build  
-npm test           # Run test suite
-npm run deploy     # Deploy to Firebase
-npm run emulators  # Local Firebase emulators
+### **Deploy to Production**
+```
+Push to main branch → Vercel auto-deploys
+Vercel env vars must have REACT_APP_SUPABASE_URL and REACT_APP_SUPABASE_ANON_KEY set
 ```
 
 ---
 
 ## 📞 **Support & Maintenance**
 
-### **Monitoring & Alerts**
-- ✅ **Firebase Performance Monitoring**: Real-time performance metrics
-- ✅ **Error Tracking**: Automatic error collection and reporting
-- ✅ **User Analytics**: Privacy-compliant usage analytics
-- ✅ **Uptime Monitoring**: 24/7 availability tracking
-
 ### **Support Channels**
 - 📧 **Email Support**: support@kivity.app
-- 📖 **Documentation**: Comprehensive user guides
 - 🐛 **Bug Reports**: In-app reporting system
 - 💬 **Feature Requests**: User feedback collection
 
 ---
 
-## 🎯 **Success Metrics**
-
-### **User Engagement KPIs**
-```
-👥 Monthly Active Users: Target 10K+
-📱 Daily Sessions per User: Target 2.5+
-⏱️ Session Duration: Target 8+ minutes
-🔄 Weekly Retention: Target 60%+
-💎 Free-to-Premium Conversion: Target 3%+
-```
-
-### **Technical Performance KPIs**
-```
-🚀 App Load Time: <3 seconds
-📱 Mobile Performance Score: 90+
-🔍 Search Functionality: <100ms response
-💾 Data Sync Speed: <2 seconds
-🛡️ Error Rate: <0.1%
-```
-
----
-
-## 📝 **Conclusion**
-
-Kivity represents a mature, production-ready family activity management platform that successfully addresses the complex needs of modern co-parenting families. With robust Safari/iPhone compatibility, comprehensive feature set, and scalable technical architecture, the platform is well-positioned for growth and market expansion.
-
-**Key Strengths:**
-- ✅ **Proven Product-Market Fit**: Solves real parent pain points
-- ✅ **Technical Excellence**: Modern, scalable architecture  
-- ✅ **Cross-Platform Compatibility**: Works everywhere, including Safari/iOS
-- ✅ **Sustainable Business Model**: Clear freemium revenue path
-- ✅ **Growth Potential**: Large addressable market with expansion opportunities
-
-**Next Phase Focus:** Mobile app store launch and external calendar integration to drive premium conversions and market penetration.
-
----
-
-*Last Updated: January 2025 | Version 1.2.3 | Status: Production Ready* 
+*Last Updated: March 2026 | Version 1.10.9 | Backend: Supabase | Hosting: Vercel*

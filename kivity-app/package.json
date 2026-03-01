@@ -50,14 +50,7 @@
     "build": "cross-env CI=false react-scripts build",
     "build-force": "set TSC_COMPILE_ON_ERROR=true && react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "deploy-rules": "firebase deploy --only firestore:rules",
-    "deploy-indexes": "firebase deploy --only firestore:indexes",
-    "firebase-deploy": "firebase deploy",
-    "emulators": "firebase emulators:start",
-    "emulators:export": "firebase emulators:export ./local-emulator-data",
-    "emulators:import": "firebase emulators:start --import=./local-emulator-data",
-    "dev": "start npm run emulators && npm start"
+    "eject": "react-scripts eject"
   },
   "eslintConfig": {
     "extends": [

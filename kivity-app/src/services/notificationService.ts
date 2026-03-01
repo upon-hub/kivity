@@ -1,4 +1,3 @@
-import api from './api';
 import { Activity } from '../types/activity';
 import { logger } from '../utils/logger';
 import { getUserProfile, updateUserProfile } from './userService';
@@ -46,7 +45,7 @@ export interface SmartReminder {
   message: string;
 }
 
-const ENDPOINT = '/notifications';
+// --- Preferences (persisted via Supabase user profile) ---
 
 export const getNotificationPreferences = async (userId: string): Promise<NotificationPreferences> => {
   const defaults: NotificationPreferences = {
@@ -87,61 +86,19 @@ export const updateNotificationPreferences = async (userId: string, preferences:
   }
 };
 
-export const getPendingReminders = async (userId: string): Promise<SmartReminder[]> => {
-  try {
-    const response = await api.get(`${ENDPOINT}/reminders/${userId}?status=pending`);
-    return response.data;
-  } catch (error) {
-    logger.error('Error getting pending reminders', error);
-    return [];
-  }
-};
-
-export const getUnresolvedConflicts = async (userId: string): Promise<ConflictDetection[]> => {
-  try {
-    const response = await api.get(`${ENDPOINT}/conflicts/${userId}?resolved=false`);
-    return response.data;
-  } catch (error) {
-    logger.error('Error getting unresolved conflicts', error);
-    return [];
-  }
-};
-
-export const resolveConflict = async (conflictId: string, resolution: string): Promise<void> => {
-  try {
-    await api.post(`${ENDPOINT}/conflicts/${conflictId}/resolve`, { resolution });
-  } catch (error) {
-    logger.error('Error resolving conflict', error);
-    throw error;
-  }
-};
-
-export const markReminderAsSent = async (reminderId: string): Promise<void> => {
-  try {
-    await api.post(`${ENDPOINT}/reminders/${reminderId}/sent`);
-  } catch (error) {
-    logger.error('Error marking reminder as sent:', error);
-    throw error;
-  }
-};
+// --- Browser push notifications (client-side, no backend needed) ---
 
 export const requestNotificationPermission = async (): Promise<boolean> => {
   if (typeof window === 'undefined' || !window.Notification) return false;
-
   if (window.Notification.permission === 'granted') return true;
   if (window.Notification.permission === 'denied') return false;
-
   const permission = await window.Notification.requestPermission();
   return permission === 'granted';
 };
 
 export const scheduleActivityReminder = (activity: Activity, childName: string, minutesBefore: number = 30): void => {
-  // Client-side local notification scheduling logic remains
-  // This is purely browser-side and doesn't necessarily need the backend API
-  // unless we want to persist the schedule.
-  // For now, keeping the lightweight browser implementation.
   const activityDateTime = new Date(`${activity.date}T${activity.startTime}`);
-  const reminderTime = new Date(activityDateTime.getTime() - (minutesBefore * 60 * 1000));
+  const reminderTime = new Date(activityDateTime.getTime() - minutesBefore * 60 * 1000);
   const now = new Date();
 
   if (reminderTime > now) {
@@ -157,84 +114,49 @@ export const scheduleActivityReminder = (activity: Activity, childName: string, 
   }
 };
 
-export const detectSchedulingConflicts = async (userId: string, activities: Activity[]): Promise<ConflictDetection[]> => {
-  // Simplified stub - this logic should ideally move to backend
-  // But for immediate compatibility, we can keep using a simplified local version 
-  // or rely on the backend to push conflicts.
-  // For this refactor, let's assume the backend 'detects' them async
-  // and we just fetch them.
-  // However, if the UI relies on immediate detection (e.g. before save), 
-  // we might need a specific 'check-conflict' endpoint.
-  try {
-    const response = await api.post(`${ENDPOINT}/detect-conflicts`, { userId, activities });
-    return response.data;
-  } catch (error) {
-    logger.error('Conflict detection failed', error);
-    return [];
-  }
+// --- Stubs for features requiring a backend server ---
+// These are planned features. They return safe empty values so callers don't break.
+
+export const getPendingReminders = async (_userId: string): Promise<SmartReminder[]> => {
+  return [];
 };
 
-export const getNotificationHistory = async (userId: string): Promise<any[]> => {
-  try {
-    const response = await api.get(`${ENDPOINT}/history/${userId}`);
-    return response.data;
-  } catch (error) {
-    logger.error('Error fetching notification history', error);
-    return [];
-  }
+export const getUnresolvedConflicts = async (_userId: string): Promise<ConflictDetection[]> => {
+  return [];
 };
 
-export const getNotificationStats = async (userId: string): Promise<any> => {
-  try {
-    const response = await api.get(`${ENDPOINT}/stats/${userId}`);
-    return response.data;
-  } catch (error) {
-    logger.error('Error fetching notification stats', error);
-    return { total: 0, unread: 0 };
-  }
+export const resolveConflict = async (_conflictId: string, _resolution: string): Promise<void> => {
+  // No-op: backend not yet implemented
+};
+
+export const markReminderAsSent = async (_reminderId: string): Promise<void> => {
+  // No-op: backend not yet implemented
+};
+
+export const detectSchedulingConflicts = async (_userId: string, _activities: Activity[]): Promise<ConflictDetection[]> => {
+  return [];
+};
+
+export const getNotificationHistory = async (_userId: string): Promise<any[]> => {
+  return [];
+};
+
+export const getNotificationStats = async (_userId: string): Promise<{ total: number; unread: number }> => {
+  return { total: 0, unread: 0 };
 };
 
 export const clearOldNotificationLogs = async (): Promise<void> => {
-  // Stub for cleaning up old logs locally or on server
-  try {
-    await api.delete(`${ENDPOINT}/logs/cleanup`);
-  } catch (error) {
-    // logs are low priority
-    console.warn('Failed to clear old logs', error);
-  }
+  // No-op: backend not yet implemented
 };
 
-export const downloadCalendarFile = async (userId: string): Promise<void> => {
-  try {
-    const response = await api.get(`${ENDPOINT}/calendar/${userId}/download`, { responseType: 'blob' });
-    const url = window.URL.createObjectURL(new Blob([response.data]));
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'kivity-calendar.ics');
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } catch (error) {
-    logger.error('Error downloading calendar', error);
-    throw error;
-  }
+export const downloadCalendarFile = async (_userId: string): Promise<void> => {
+  throw new Error('Calendar download requires a backend server. Not yet implemented.');
 };
 
-export const createMobileCalendarShareUrl = async (userId: string): Promise<string> => {
-  try {
-    const response = await api.post(`${ENDPOINT}/calendar/${userId}/share`);
-    return response.data.url;
-  } catch (error) {
-    logger.error('Error creating share URL', error);
-    throw error; // Let UI handle it
-  }
+export const createMobileCalendarShareUrl = async (_userId: string): Promise<string> => {
+  throw new Error('Calendar share URL requires a backend server. Not yet implemented.');
 };
 
-export const createSmartReminders = async (userId: string): Promise<void> => {
-  try {
-    await api.post(`${ENDPOINT}/reminders/${userId}/smart-generate`);
-  } catch (error) {
-    logger.error('Error generating smart reminders', error);
-    // Do not throw, just log
-  }
+export const createSmartReminders = async (_userId: string): Promise<void> => {
+  // No-op: backend not yet implemented
 };

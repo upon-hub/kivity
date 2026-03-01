@@ -24,6 +24,8 @@ import {
   MenuItem,
   Stack,
   Fade,
+  Tooltip,
+  Alert,
 } from '@mui/material';
 import {
   ChildCare as ChildIcon,
@@ -39,21 +41,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { createChildProfile } from '../services/childProfileService';
 import { createActivity } from '../services/activityService';
 import { Child } from '../types/child';
+import { CHILD_COLORS, CHILD_COLOR_VALUES } from '../constants/childColors';
 
 interface OnboardingWizardProps {
   open: boolean;
   onClose: () => void;
   onComplete: () => void;
 }
-
-const childColors = [
-  '#06B6D4', // Cyan
-  '#F59E0B', // Amber
-  '#F59E0B', // Amber
-  '#10B981', // Emerald
-  '#EC4899', // Pink
-  '#3B82F6', // Blue
-];
 
 const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   open,
@@ -72,7 +66,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     name: '',
     age: '',
     gender: 'other' as 'male' | 'female' | 'other',
-    colorCode: childColors[0],
+    colorCode: CHILD_COLOR_VALUES[0],
   });
 
   // Activity form state
@@ -86,6 +80,10 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
   // Created child reference
   const [createdChild, setCreatedChild] = useState<Child | null>(null);
+
+  // Error state shown inline to the user
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   const steps = [
     {
@@ -123,7 +121,19 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   };
 
   const handleSaveChild = async () => {
-    if (!user || !childData.name.trim()) return;
+    // Reset previous errors
+    setErrorMessage(null);
+    setNameError(null);
+
+    if (!user) {
+      setErrorMessage('You must be signed in to add a child. Please refresh and try again.');
+      return;
+    }
+
+    if (!childData.name.trim()) {
+      setNameError("Child's name is required");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -142,8 +152,13 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       const createdChildResult = await createChildProfile(newChildData, user.uid);
       setCreatedChild(createdChildResult);
       setActiveStep(1);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating child:', error);
+      setErrorMessage(
+        error?.message
+          ? `Could not save child: ${error.message}`
+          : 'Could not save child — please check your connection and try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -176,8 +191,13 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       setActiveStep(2);
       setShowConfetti(true);
       setTimeout(() => setShowConfetti(false), 5000);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating activity:', error);
+      setErrorMessage(
+        error?.message
+          ? `Could not save activity: ${error.message}`
+          : 'Could not save activity — please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -209,13 +229,25 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               </Typography>
 
               <Stack spacing={3}>
+                {errorMessage && (
+                  <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                    {errorMessage}
+                  </Alert>
+                )}
+
                 <TextField
                   fullWidth
                   label="Child's Name"
                   value={childData.name}
-                  onChange={(e) => setChildData({ ...childData, name: e.target.value })}
+                  onChange={(e) => {
+                    setChildData({ ...childData, name: e.target.value });
+                    if (nameError) setNameError(null);
+                  }}
                   placeholder="Enter child's name"
                   autoFocus
+                  required
+                  error={!!nameError}
+                  helperText={nameError}
                 />
 
                 <TextField
@@ -250,30 +282,36 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
                     Color Code (Visual Organization)
                   </Typography>
-                  <Stack direction="row" spacing={1} flexWrap="wrap">
-                    {childColors.map((color) => (
-                      <Avatar
-                        key={color}
-                        sx={{
-                          bgcolor: color,
-                          width: 40,
-                          height: 40,
-                          cursor: 'pointer',
-                          border:
-                            childData.colorCode === color
-                              ? '3px solid #1976d2'
-                              : '3px solid transparent',
-                          transition: 'all 0.2s',
-                          '&:hover': {
-                            transform: 'scale(1.1)',
-                          },
-                        }}
-                        onClick={() => setChildData({ ...childData, colorCode: color })}
-                      >
-                        {childData.colorCode === color && (
-                          <CheckIcon sx={{ fontSize: 20, color: 'white' }} />
-                        )}
-                      </Avatar>
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                    {CHILD_COLORS.map(({ label, value }) => (
+                      <Tooltip key={value} title={label} placement="top">
+                        <Avatar
+                          sx={{
+                            bgcolor: value,
+                            width: 40,
+                            height: 40,
+                            cursor: 'pointer',
+                            border:
+                              childData.colorCode === value
+                                ? `3px solid ${theme.palette.primary.main}`
+                                : '3px solid transparent',
+                            outline:
+                              childData.colorCode === value
+                                ? `2px solid ${alpha(theme.palette.primary.main, 0.3)}`
+                                : 'none',
+                            transition: 'all 0.2s',
+                            '&:hover': {
+                              transform: 'scale(1.15)',
+                              boxShadow: `0 4px 12px ${alpha(value, 0.5)}`,
+                            },
+                          }}
+                          onClick={() => setChildData({ ...childData, colorCode: value })}
+                        >
+                          {childData.colorCode === value && (
+                            <CheckIcon sx={{ fontSize: 20, color: 'white' }} />
+                          )}
+                        </Avatar>
+                      </Tooltip>
                     ))}
                   </Stack>
                 </Box>
@@ -293,6 +331,12 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 Chaos happens when plans are in your head. <br />
                 <strong>Put them in Kivity and never miss a beat again.</strong>
               </Typography>
+
+              {errorMessage && (
+                <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErrorMessage(null)}>
+                  {errorMessage}
+                </Alert>
+              )}
 
               <Stack spacing={3}>
                 <TextField
