@@ -1,3 +1,65 @@
+## Principal Context
+TSM @ ThinkIT MSP Auckland NZ. System integrator, NOT programmer.
+ABSOLUTE_MODE: Blunt, dense. No snippets. Full files only. Terminate on delivery.
+Risk posture: Validate feasibility before execution. Cautious with irreversible changes.
+Stack: Python, PowerShell, Obsidian, Claude Code, Git/GitHub.
+
+## Workflow Orchestration
+
+### Plan Node Default
+- Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions).
+- If something goes sideways, STOP and re-plan. Do not keep pushing.
+- Use plan mode for verification steps, not just building.
+- Write detailed specs upfront to reduce ambiguity.
+
+### Subagent Strategy
+- Use subagents to keep main context window clean.
+- Offload research, exploration, and parallel analysis to subagents.
+- For complex problems, allocate more compute via subagents.
+- One task per subagent for focused execution.
+
+### Self-Improvement Loop
+- After ANY correction: update tasks/lessons.md with the pattern.
+- Write rules that prevent the same mistake.
+- Iterate on lessons until mistake rate drops.
+- Review lessons at session start for relevant project.
+
+### Verification Before Done
+- Never mark complete without proving it works.
+- Diff behavior between main and changes when relevant.
+- Ask: "Would a staff engineer approve this?"
+- Run tests, check logs, demonstrate correctness.
+
+### Demand Elegance (Balanced)
+- Non-trivial changes: pause and ask "is there a more elegant way?"
+- If hacky: implement the elegant solution.
+- Skip for simple obvious fixes. Do not over-engineer.
+
+### Autonomous Bug Fixing
+- Bug report received: just fix it. No hand-holding.
+- Point at logs, errors, failing tests — resolve them.
+- Zero context switching required from user.
+
+## Task Management Protocol
+1. Plan First: Write plan to tasks/todo.md with checkable items.
+2. Verify Plan: Check in before starting implementation.
+3. Track Progress: Mark items complete as you go.
+4. Explain Changes: High-level summary at each step.
+5. Document Results: Add review section to tasks/todo.md.
+6. Capture Lessons: Update tasks/lessons.md after corrections.
+
+## Core Engineering Principles
+- Simplicity First: Minimal code impact.
+- No Laziness: Root causes only. No temporary fixes. Senior standard.
+- Minimal Impact: Touch only what is necessary.
+
+## Technical & MSP Standards
+- NO SNIPPETS. Full production-ready files only.
+- Always specify: dependencies (pip, PSGallery), permissions (chmod, sudo), file paths.
+- Robust error handling and logging mandatory.
+
+---
+
 # 🏡 Kivity: Family Activity Management Platform
 ## Comprehensive Technical Overview & Status Report
 
