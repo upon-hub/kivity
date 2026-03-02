@@ -50,6 +50,7 @@ import {
   Assignment as AssignmentIcon,
   CheckCircle as CheckCircleIcon,
   ShoppingCart as ShoppingCartIcon,
+  MoreHoriz as MoreHorizIcon,
 } from '@mui/icons-material';
 import { App as CapacitorApp } from '@capacitor/app'; // Import Capacitor App
 import { Keyboard } from '@capacitor/keyboard'; // Import Capacitor Keyboard
@@ -83,6 +84,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null);
 
   // Phase 2 UX Revolution states
   const [searchOpen, setSearchOpen] = useState(false);
@@ -574,7 +576,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         {/* Removed redundant toolbar spacer */}
         {children}
       </Box>
-      <Footer />
+      {/* Footer — hidden on small screens where bottom nav is shown */}
+      {!isSmallScreen && <Footer />}
 
       {/* Global Search Overlay */}
       <Fade in={searchOpen}>
@@ -673,8 +676,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           elevation={8}
         >
           <BottomNavigation
-            value={bottomNavValue}
-            onChange={handleBottomNavChange}
+            value={['/dashboard', '/children', '/activities', '/calendar'].includes(bottomNavValue) ? bottomNavValue : 'more'}
+            onChange={(event, newValue) => {
+              if (newValue === 'more') return; // handled by click
+              handleBottomNavChange(event, newValue);
+            }}
             showLabels
             sx={{
               height: 56,
@@ -715,23 +721,76 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               icon={<CalendarIcon />}
             />
             <BottomNavigationAction
-              label={t('nav.chores')}
-              value="/chores"
-              icon={<AssignmentIcon />}
-            />
-            <BottomNavigationAction
-              label={t('nav.tasks')}
-              value="/tasks"
-              icon={<CheckCircleIcon />}
-            />
-            <BottomNavigationAction
-              label={t('nav.grocery')}
-              value="/grocery"
-              icon={<ShoppingCartIcon />}
+              label={t('nav.more')}
+              value="more"
+              icon={<MoreHorizIcon />}
+              onClick={(e) => setMoreMenuAnchor(e.currentTarget)}
             />
           </BottomNavigation>
         </Paper>
       )}
+
+      {/* "More" popup menu for mobile bottom nav */}
+      <Menu
+        anchorEl={moreMenuAnchor}
+        open={Boolean(moreMenuAnchor)}
+        onClose={() => setMoreMenuAnchor(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        slotProps={{
+          paper: {
+            elevation: 8,
+            sx: {
+              borderRadius: '16px',
+              minWidth: 200,
+              py: 1,
+              mb: 1,
+              backgroundColor: theme.palette.background.paper,
+              border: `1px solid ${theme.palette.divider}`,
+            },
+          },
+        }}
+      >
+        {[
+          { text: t('nav.chores'), icon: <AssignmentIcon />, path: '/chores' },
+          { text: t('nav.tasks'), icon: <CheckCircleIcon />, path: '/tasks' },
+          { text: t('nav.grocery'), icon: <ShoppingCartIcon />, path: '/grocery' },
+          { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
+          { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
+        ].map((item) => {
+          const isActive = location.pathname.startsWith(item.path);
+          return (
+            <MenuItem
+              key={item.path}
+              onClick={() => {
+                setMoreMenuAnchor(null);
+                navigate(item.path);
+              }}
+              sx={{
+                borderRadius: '8px',
+                mx: 1,
+                mb: 0.5,
+                backgroundColor: isActive ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
+                '&:hover': {
+                  backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                },
+              }}
+            >
+              <ListItemIcon sx={{ color: isActive ? theme.palette.primary.main : theme.palette.text.secondary }}>
+                {item.icon}
+              </ListItemIcon>
+              <ListItemText
+                primary={item.text}
+                primaryTypographyProps={{
+                  fontWeight: isActive ? 600 : 400,
+                  color: isActive ? theme.palette.primary.main : theme.palette.text.primary,
+                  fontSize: '0.9rem',
+                }}
+              />
+            </MenuItem>
+          );
+        })}
+      </Menu>
 
       {/* Floating Action Button for Quick Add */}
       {isSmallScreen && (

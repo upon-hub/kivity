@@ -32,6 +32,7 @@ const translations = {
     'nav.about': 'About',
     'nav.logout': 'Logout',
     'nav.adminPanel': 'Admin Panel',
+    'nav.more': 'More',
 
     // Dashboard
     'dashboard.title': 'Dashboard',
@@ -563,6 +564,7 @@ const translations = {
     'nav.about': '关于',
     'nav.logout': '退出登录',
     'nav.adminPanel': '管理面板',
+    'nav.more': '更多',
 
     // Dashboard
     'dashboard.title': '控制台',
