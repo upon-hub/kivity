@@ -20,16 +20,16 @@ const SAFARI_MEMORY_LIMITS = {
 const detectSafariVersion = (): { version: number; isIOS: boolean; memoryLimit: number } => {
   const userAgent = navigator.userAgent;
   const isIOS = /iPad|iPhone|iPod/.test(userAgent);
-  
+
   let version = 0;
   let memoryLimit = SAFARI_MEMORY_LIMITS.default;
-  
+
   if (isIOS) {
     // Extract iOS version
     const match = userAgent.match(/OS (\d+)_(\d+)/);
     if (match) {
       version = parseInt(match[1]);
-      
+
       // Estimate memory based on iOS version (rough approximation)
       if (version >= 14) memoryLimit = SAFARI_MEMORY_LIMITS.iPhoneX;
       else if (version >= 11) memoryLimit = SAFARI_MEMORY_LIMITS.iPhone8;
@@ -44,7 +44,7 @@ const detectSafariVersion = (): { version: number; isIOS: boolean; memoryLimit: 
       memoryLimit = SAFARI_MEMORY_LIMITS.iPhoneX; // Desktop has more memory
     }
   }
-  
+
   return { version, isIOS, memoryLimit };
 };
 
@@ -53,11 +53,11 @@ let memoryCheckInterval: NodeJS.Timeout | null = null;
 
 export const enableSafariMemoryOptimization = () => {
   const safariInfo = detectSafariVersion();
-  
+
   // Only enable aggressive memory optimization on older/low-memory devices
   if (safariInfo.isIOS && safariInfo.version < 12) {
     console.log('[Safari] Enabling aggressive memory optimization for older iOS');
-    
+
     // Clear caches more frequently
     memoryCheckInterval = setInterval(() => {
       try {
@@ -68,25 +68,25 @@ export const enableSafariMemoryOptimization = () => {
             img.src = '';
           }
         });
-        
+
         // Clear unused React components (if possible)
         if ((window as any).__REACT_DEVTOOLS_GLOBAL_HOOK__) {
           // Force garbage collection if dev tools are available
-          (window as any).__REACT_DEVTOOLS_GLOBAL_HOOK__.onCommitFiberRoot = () => {};
+          (window as any).__REACT_DEVTOOLS_GLOBAL_HOOK__.onCommitFiberRoot = () => { };
         }
-        
+
         // Check performance memory (if available)
         if ((performance as any).memory) {
           const memory = (performance as any).memory;
           const usagePercent = (memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100;
-          
+
           if (usagePercent > 80) {
             console.warn('[Safari] High memory usage detected:', usagePercent.toFixed(1) + '%');
-            
+
             // Suggest page reload if memory is critically high
             if (usagePercent > 90) {
               console.error('[Safari] Critical memory usage - suggesting reload');
-              
+
               // Show user notification
               if (window.confirm('The app is using a lot of memory. Would you like to refresh for better performance?')) {
                 window.location.reload();
@@ -119,11 +119,11 @@ export const enableSafariLazyImages = () => {
     }, {
       rootMargin: '50px'
     });
-    
+
     // Observe all images with data-src
     const lazyImages = document.querySelectorAll('img[data-src]');
     lazyImages.forEach(img => imageObserver.observe(img));
-    
+
     console.log('[Safari] Lazy image loading enabled with IntersectionObserver');
   } else {
     // Fallback for older Safari
@@ -154,7 +154,7 @@ export const enableSafariNetworkOptimization = () => {
       '/static/css/main.css',
       '/static/js/main.js'
     ];
-    
+
     criticalResources.forEach(resource => {
       const link = document.createElement('link');
       link.rel = 'preload';
@@ -163,16 +163,15 @@ export const enableSafariNetworkOptimization = () => {
       document.head.appendChild(link);
     });
   };
-  
+
   // DNS prefetch for external resources
   const prefetchDNS = () => {
     const domains = [
       'https://fonts.googleapis.com',
       'https://fonts.gstatic.com',
-      'https://www.gstatic.com',
-      'https://firebaseapp.com'
+      'https://www.gstatic.com'
     ];
-    
+
     domains.forEach(domain => {
       const link = document.createElement('link');
       link.rel = 'dns-prefetch';
@@ -180,7 +179,7 @@ export const enableSafariNetworkOptimization = () => {
       document.head.appendChild(link);
     });
   };
-  
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       preloadCriticalResources();
@@ -190,18 +189,18 @@ export const enableSafariNetworkOptimization = () => {
     preloadCriticalResources();
     prefetchDNS();
   }
-  
+
   console.log('[Safari] Network optimizations enabled');
 };
 
 // Bundle splitting optimization for Safari
 export const enableSafariBundleSplitting = () => {
   // This is mainly handled by webpack configuration, but we can provide hints
-  
+
   // Dynamic import polyfill for older Safari
   if (!('import' in document.createElement('script'))) {
     console.log('[Safari] Dynamic imports not supported, using fallback loading');
-    
+
     // Override dynamic imports with traditional script loading
     (window as any).__dynamicImportPolyfill__ = (modulePath: string) => {
       return new Promise((resolve, reject) => {
@@ -226,40 +225,40 @@ export const initSafariOptimizations = (options: Partial<SafariOptimizations> = 
     enableMemoryOptimization: true,
     enableNetworkOptimization: true
   };
-  
+
   const config = { ...defaultOptions, ...options };
   const safariInfo = detectSafariVersion();
-  
+
   console.log('[Safari] Initializing optimizations for Safari', safariInfo.version, 'iOS:', safariInfo.isIOS);
-  
+
   try {
     if (config.enableMemoryOptimization) {
       enableSafariMemoryOptimization();
     }
-    
+
     if (config.enableLazyImages) {
       enableSafariLazyImages();
     }
-    
+
     if (config.enableNetworkOptimization) {
       enableSafariNetworkOptimization();
     }
-    
+
     if (config.enableBundleSplitting) {
       enableSafariBundleSplitting();
     }
-    
+
     // Set Safari-specific CSS variables
     document.documentElement.style.setProperty('--safari-version', safariInfo.version.toString());
     document.documentElement.style.setProperty('--is-ios', safariInfo.isIOS ? '1' : '0');
-    
+
     // Add Safari-specific classes
     document.body.classList.add('safari-optimized');
     if (safariInfo.isIOS) {
       document.body.classList.add('ios-optimized');
       document.body.classList.add(`ios-${safariInfo.version}`);
     }
-    
+
     console.log('[Safari] All optimizations initialized successfully');
     return true;
   } catch (error) {
@@ -274,7 +273,7 @@ export const cleanupSafariOptimizations = () => {
     clearInterval(memoryCheckInterval);
     memoryCheckInterval = null;
   }
-  
+
   console.log('[Safari] Optimizations cleaned up');
 };
 
@@ -282,15 +281,15 @@ export const cleanupSafariOptimizations = () => {
 export const monitorSafariPerformance = () => {
   const startTime = performance.now();
   let lastMemoryCheck = 0;
-  
+
   const checkPerformance = () => {
     const currentTime = performance.now();
     const timeSinceStart = currentTime - startTime;
-    
+
     // Check memory every 5 minutes
     if (currentTime - lastMemoryCheck > 300000) {
       lastMemoryCheck = currentTime;
-      
+
       if ((performance as any).memory) {
         const memory = (performance as any).memory;
         console.log('[Safari] Performance check:', {
@@ -302,7 +301,7 @@ export const monitorSafariPerformance = () => {
       }
     }
   };
-  
+
   setInterval(checkPerformance, 60000); // Check every minute
   console.log('[Safari] Performance monitoring started');
 };

@@ -43,10 +43,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Skip Firebase and external API calls (they handle offline themselves)
-  if (url.hostname.includes('firebase') || 
-      url.hostname.includes('googleapis.com') ||
-      url.hostname.includes('paypal.com')) {
+  // Skip Supabase and external API calls (they handle offline themselves)
+  if (url.hostname.includes('supabase') ||
+    url.hostname.includes('googleapis.com') ||
+    url.hostname.includes('paypal.com')) {
     return;
   }
 
@@ -99,9 +99,9 @@ self.addEventListener('activate', (event) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
           // Delete old caches
-          if (cacheName !== STATIC_CACHE && 
-              cacheName !== DYNAMIC_CACHE && 
-              cacheName !== CACHE_NAME) {
+          if (cacheName !== STATIC_CACHE &&
+            cacheName !== DYNAMIC_CACHE &&
+            cacheName !== CACHE_NAME) {
             console.log('[Service Worker] Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
@@ -122,7 +122,7 @@ async function cleanupCache() {
   try {
     const cache = await caches.open(DYNAMIC_CACHE);
     const keys = await cache.keys();
-    
+
     // If cache is too large, remove oldest entries
     if (keys.length > 100) {
       const toDelete = keys.slice(0, keys.length - 100);
@@ -145,8 +145,8 @@ self.addEventListener('sync', (event) => {
 self.addEventListener('push', (event) => {
   const options = {
     body: event.data ? event.data.text() : 'New activity reminder!',
-            icon: '/logo.png',
-        badge: '/logo.png',
+    icon: '/logo.png',
+    badge: '/logo.png',
     vibrate: [100, 50, 100],
     data: {
       dateOfArrival: Date.now(),
@@ -196,10 +196,10 @@ async function doBackgroundSync() {
   try {
     // This would sync pending changes when back online
     console.log('Background sync triggered');
-    
+
     // Get pending changes from IndexedDB or localStorage
     // and sync with server
-    
+
     return Promise.resolve();
   } catch (error) {
     console.error('Background sync failed:', error);

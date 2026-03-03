@@ -1,6 +1,6 @@
 // StorageMock.ts
-// This provides a mock implementation of Firebase Storage
-// that works without requiring a real Firebase project
+// This provides a mock implementation of file Storage
+// that works without requiring a real cloud storage backend
 
 // Local storage key for storing "uploaded" files
 const STORAGE_FILES_KEY = 'kivity_storage_files';
@@ -26,11 +26,11 @@ export const mockStorage = {
         const fullPath = path ? `${path}/${childPath}` : childPath;
         return mockStorage.ref(fullPath);
       },
-      
+
       // Mock put function (for file upload)
       put: (file: File) => {
         console.log(`Mock Storage: Uploading file to ${path}`);
-        
+
         // Create a new storage entry
         return new Promise<void>((resolve) => {
           // Simulate reading the file
@@ -40,42 +40,42 @@ export const mockStorage = {
             const files = getStorageFiles();
             files[path] = fileData;
             saveStorageFiles(files);
-            
+
             // Simulate a short delay
             setTimeout(() => {
               resolve();
             }, 300);
           };
-          
+
           // Read the file as a data URL
           reader.readAsDataURL(file);
         })
-        .then(() => {
-          // Return a mock UploadTaskSnapshot
-          return {
-            ref: {
-              getDownloadURL: () => {
-                // In real Firebase, this would be a URL
-                // For our mock, we just return the path which can be used as a key
-                return Promise.resolve(`mock-storage-url:${path}`);
+          .then(() => {
+            // Return a mock UploadTaskSnapshot
+            return {
+              ref: {
+                getDownloadURL: () => {
+                  // In production, this would be a real URL
+                  // For our mock, we just return the path which can be used as a key
+                  return Promise.resolve(`mock-storage-url:${path}`);
+                },
               },
-            },
-            state: 'success',
-            metadata: {
-              name: path.split('/').pop(),
-              contentType: file.type,
-              size: file.size,
-              timeCreated: new Date().toISOString(),
-            },
-          };
-        });
+              state: 'success',
+              metadata: {
+                name: path.split('/').pop(),
+                contentType: file.type,
+                size: file.size,
+                timeCreated: new Date().toISOString(),
+              },
+            };
+          });
       },
-      
+
       // Mock getDownloadURL function
       getDownloadURL: () => {
         console.log(`Mock Storage: Getting download URL for ${path}`);
         const files = getStorageFiles();
-        
+
         if (files[path]) {
           // Return the stored data URL
           return Promise.resolve(files[path]);
@@ -84,17 +84,17 @@ export const mockStorage = {
           return Promise.resolve(`mock-storage-url:${path}`);
         }
       },
-      
+
       // Mock delete function
       delete: () => {
         console.log(`Mock Storage: Deleting file at ${path}`);
         const files = getStorageFiles();
-        
+
         if (files[path]) {
           delete files[path];
           saveStorageFiles(files);
         }
-        
+
         return Promise.resolve();
       },
     };

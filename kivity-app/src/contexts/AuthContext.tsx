@@ -14,7 +14,7 @@ import {
   validatePasswordStrength
 } from '../services/securityService';
 
-// Adapter to keep backwards compatibility with Firebase user.uid properties used throughout the app
+// Adapter to keep backwards compatibility with legacy user.uid properties used throughout the app
 export interface ExtendedUser extends User {
   uid: string;
   displayName: string | null;
@@ -56,6 +56,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   signInWithGoogle: () => Promise<any>;
+  signInWithApple: () => Promise<any>;
   updateUserDisplayName: (displayName: string) => Promise<void>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   updateUserProfile: (data: { firstName?: string, lastName?: string, photoURL?: string }) => Promise<void>;
@@ -75,6 +76,7 @@ const AuthContext = createContext<AuthContextType>({
   logout: async () => { throw new Error('Not implemented'); },
   resetPassword: async () => { throw new Error('Not implemented'); },
   signInWithGoogle: async () => { throw new Error('Not implemented'); },
+  signInWithApple: async () => { throw new Error('Not implemented'); },
   updateUserDisplayName: async () => { throw new Error('Not implemented'); },
   updatePassword: async () => { throw new Error('Not implemented'); },
   updateUserProfile: async () => { throw new Error('Not implemented'); },
@@ -301,6 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
+          redirectTo: window.location.origin + '/dashboard',
           queryParams: {
             prompt: 'select_account',
           }
@@ -314,6 +317,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { user: null };
     } catch (error: any) {
       console.error('Google sign-in error:', error.message);
+      recordFailedAttempt(clientIP, 'ip', 'login');
+      throw error;
+    }
+  };
+
+  const signInWithApple = async (): Promise<any> => {
+    const clientIP = getClientIP();
+    const ipRateLimit = checkRateLimit(clientIP, 'ip', 'login');
+    if (!ipRateLimit.allowed) throw new Error(ipRateLimit.reason || 'Too many sign-in attempts.');
+
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'apple',
+        options: {
+          redirectTo: window.location.origin + '/dashboard',
+        }
+      });
+
+      if (error) throw error;
+      recordSuccess(clientIP, 'ip', 'login');
+
+      // Note: This redirects the browser. Profile creation is handled in onAuthStateChange interceptor.
+      return { user: null };
+    } catch (error: any) {
+      console.error('Apple sign-in error:', error.message);
       recordFailedAttempt(clientIP, 'ip', 'login');
       throw error;
     }
@@ -459,6 +487,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout,
     resetPassword,
     signInWithGoogle,
+    signInWithApple,
     updateUserDisplayName,
     updatePassword,
     updateUserProfile,
@@ -475,6 +504,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logout,
     resetPassword,
     signInWithGoogle,
+    signInWithApple,
     updateUserDisplayName,
     updatePassword,
     updateUserProfile,

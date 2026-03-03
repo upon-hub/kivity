@@ -56,10 +56,8 @@ const NotificationHistory: React.FC<NotificationHistoryProps> = ({ userId }) => 
 
   const [logs, setLogs] = useState<NotificationLog[]>([]);
   const [stats, setStats] = useState({
-    totalSent: 0,
-    totalFailed: 0,
-    totalSuppressed: 0,
-    byType: {} as Record<string, number>
+    total: 0,
+    unread: 0
   });
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -251,7 +249,7 @@ const NotificationHistory: React.FC<NotificationHistoryProps> = ({ userId }) => 
         <Stack direction="row" spacing={1} sx={{ mb: 3, flexWrap: 'wrap', gap: 1 }}>
           <Chip
             icon={<SuccessIcon />}
-            label={`${stats.totalSent} Sent`}
+            label={`${stats.total} Total`}
             sx={{
               backgroundColor: alpha('#10B981', 0.1),
               color: '#10B981',
@@ -259,22 +257,10 @@ const NotificationHistory: React.FC<NotificationHistoryProps> = ({ userId }) => 
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
             }}
           />
-          {stats.totalFailed > 0 && (
+          {stats.unread > 0 && (
             <Chip
-              icon={<ErrorIcon />}
-              label={`${stats.totalFailed} Failed`}
-              sx={{
-                backgroundColor: alpha('#EF4444', 0.1),
-                color: '#EF4444',
-                fontWeight: 600,
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
-              }}
-            />
-          )}
-          {stats.totalSuppressed > 0 && (
-            <Chip
-              icon={<SuppressedIcon />}
-              label={`${stats.totalSuppressed} Suppressed`}
+              icon={<PushIcon />}
+              label={`${stats.unread} Unread`}
               sx={{
                 backgroundColor: alpha('#F59E0B', 0.1),
                 color: '#F59E0B',

@@ -89,26 +89,63 @@ export const updateNotificationPreferences = async (userId: string, preferences:
 // --- Browser push notifications (client-side, no backend needed) ---
 
 export const requestNotificationPermission = async (): Promise<boolean> => {
-  if (typeof window === 'undefined' || !window.Notification) return false;
+  if (typeof window === 'undefined' || !window.Notification) {
+    logger.warn('Notifications not supported in this environment');
+    return false;
+  }
+
   if (window.Notification.permission === 'granted') return true;
   if (window.Notification.permission === 'denied') return false;
-  const permission = await window.Notification.requestPermission();
-  return permission === 'granted';
+
+  try {
+    const permission = await window.Notification.requestPermission();
+    if (permission === 'granted') {
+      logger.info('Notification permission granted');
+      // In a full implementation, here we would also get a push token (FCM/APNS)
+      // and send it to the backend `api.post('/notifications/token', { token })`
+      return true;
+    }
+  } catch (error) {
+    logger.error('Error requesting notification permission', error);
+  }
+
+  return false;
 };
 
 export const scheduleActivityReminder = (activity: Activity, childName: string, minutesBefore: number = 30): void => {
+  // Client-side local notification scheduling logic
+  // Works well for PWA/tab-open scenarios. A service worker would be needed for true background push.
+  if (typeof window === 'undefined' || !window.Notification || window.Notification.permission !== 'granted') {
+    return;
+  }
+
   const activityDateTime = new Date(`${activity.date}T${activity.startTime}`);
   const reminderTime = new Date(activityDateTime.getTime() - minutesBefore * 60 * 1000);
   const now = new Date();
 
-  if (reminderTime > now) {
+  // If reminder time is in the future but within the next 24 hours
+  if (reminderTime > now && (reminderTime.getTime() - now.getTime() < 24 * 60 * 60 * 1000)) {
     const timeUntilReminder = reminderTime.getTime() - now.getTime();
+
+    // Store timer ID to potentially clear it if activity changes/deletes (simplified here)
     setTimeout(() => {
-      if (window.Notification && window.Notification.permission === 'granted') {
-        new window.Notification(`Upcoming Activity: ${activity.title}`, {
+      try {
+        const notification = new window.Notification(`Upcoming Activity: ${activity.title}`, {
           body: `${childName}'s ${activity.title} starts in ${minutesBefore} minutes.`,
-          icon: '/logo.png'
+          icon: '/logo.png', // Assuming public/logo.png exists
+          badge: '/logo.png',
+          tag: `activity-${activity.id}`,
+          requireInteraction: true
         });
+
+        notification.onclick = function (event) {
+          event.preventDefault(); // prevent the browser from focusing the Notification's tab
+          window.focus();
+          // Optionally navigate to activity details
+          notification.close();
+        };
+      } catch (err) {
+        logger.error('Failed to show notification', err);
       }
     }, timeUntilReminder);
   }

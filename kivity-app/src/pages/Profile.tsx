@@ -116,7 +116,7 @@ const Profile: React.FC = () => {
       // Compress the image before uploading
       const compressedFile = await compressImage(file, 800, 800, 0.8);
 
-      // Upload to Firebase Storage and get download URL
+      // Upload to Supabase Storage and get download URL
       const downloadURL = await uploadUserPhoto(
         user.uid,
         compressedFile,

@@ -47,8 +47,14 @@ export default function SystemAdmin() {
     }
   };
 
-  const handleTestFirebaseConnection = async () => {
-    setTestConnectionMessage('Firebase is no longer integrated.');
+  const handleTestSupabaseConnection = async () => {
+    try {
+      const { data, error } = await (await import('../config/supabase')).supabase.from('user_profiles').select('id').limit(1);
+      if (error) throw error;
+      setTestConnectionMessage('Supabase connection successful!');
+    } catch (err: any) {
+      setTestConnectionMessage(`Supabase connection failed: ${err.message}`);
+    }
   };
 
   const handleToggleDebugInfo = async () => {
@@ -66,7 +72,7 @@ export default function SystemAdmin() {
 
   // Basic check if user is the designated admin
   // THIS IS NOT SECURE FOR PRODUCTION if email can be spoofed or changed easily client-side.
-  // Consider implementing proper role-based access control using Firebase Custom Claims for production.
+  // Consider implementing proper role-based access control using Supabase RLS policies for production.
   const isAdmin = user && user.email === 'kivity@upon.co.nz';
 
   if (!isAdmin) {
@@ -138,8 +144,8 @@ export default function SystemAdmin() {
             </Button>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
-            <Button fullWidth variant="outlined" onClick={handleTestFirebaseConnection} disabled={testConnectionLoading}>
-              {testConnectionLoading ? <CircularProgress size={24} /> : 'Test Firebase Connection'}
+            <Button fullWidth variant="outlined" onClick={handleTestSupabaseConnection} disabled={testConnectionLoading}>
+              {testConnectionLoading ? <CircularProgress size={24} /> : 'Test Supabase Connection'}
             </Button>
           </Grid>
 

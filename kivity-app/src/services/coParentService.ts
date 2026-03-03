@@ -189,36 +189,10 @@ export const updateInvitationStatus = async (
 
     if (updateErr) throw updateErr;
 
-    if (status === 'accepted') {
-      const recipientProfile = await getUserProfile(invitation.recipientEmail);
-      const senderProfile = await getUserProfile(invitation.senderId);
 
-      if (!recipientProfile || !senderProfile || !recipientProfile.id) {
-        throw new Error('User profiles not found.');
-      }
-
-      const senderChildren = await getChildProfiles(invitation.senderId);
-      const senderChildIds = senderChildren.map(c => c.id).filter((id): id is string => !!id);
-
-      const recipientEntryForSender: CoParentEntry = {
-        userId: recipientProfile.id,
-        email: recipientProfile.email,
-        name: `${recipientProfile.firstName || ''} ${recipientProfile.lastName || ''}`.trim() || 'Unknown User',
-        sharedChildren: senderChildIds,
-        since: now.toISOString()
-      };
-
-      const senderEntryForRecipient: CoParentEntry = {
-        userId: invitation.senderId,
-        email: invitation.senderEmail,
-        name: invitation.senderName,
-        sharedChildren: senderChildIds,
-        since: now.toISOString()
-      };
-
-      await updateCoParentInProfile(invitation.senderId, recipientEntryForSender);
-      await updateCoParentInProfile(recipientProfile.id, senderEntryForRecipient);
-    }
+    // DEPRECATION NOTE: We no longer update the `coParents` JSON array in the User profile 
+    // due to Row Level Security blocking cross-account updates.
+    // The presence of a `status = 'accepted'` CoParentInvitation row is the new source of truth.
   } catch (error) {
     logger.error('Error updating invitation status', error, { invitationId });
     throw error;
@@ -231,31 +205,6 @@ export const acceptInvitation = async (invitationId: string, recipientUserId: st
 
 export const declineInvitation = async (invitationId: string): Promise<void> => {
   return await updateInvitationStatus(invitationId, 'rejected');
-};
-
-const updateCoParentInProfile = async (targetUserId: string, coParentEntryToAdd: CoParentEntry): Promise<void> => {
-  try {
-    const profile = await getUserProfile(targetUserId);
-    if (!profile) throw new Error('Profile not found');
-
-    let current = ((profile.coParents as any) as CoParentEntry[]) || [];
-    const index = current.findIndex(cp => cp.userId === coParentEntryToAdd.userId);
-
-    if (index !== -1) {
-      current.splice(index, 1);
-    }
-    current.push(coParentEntryToAdd);
-
-    const { error } = await supabase
-      .from(USERS_TABLE)
-      .update({ coParents: current as any })
-      .eq('id', targetUserId);
-
-    if (error) throw error;
-  } catch (error) {
-    logger.error('Error updating coParents for user', error, { targetUserId });
-    throw error;
-  }
 };
 
 export const cancelInvitation = async (invitationId: string): Promise<void> => {
@@ -272,11 +221,93 @@ export const cancelSentInvitation = cancelInvitation;
 
 export const getCoParents = async (userId: string): Promise<CoParent[]> => {
   try {
-    const profile = await getUserProfile(userId);
-    return profile && profile.coParents ? (profile.coParents as any as CoParent[]) : [];
+    const userProfile = await getUserProfile(userId);
+    if (!userProfile) return [];
+
+    // The new source of truth for co-parent relationships is accepted invitations
+    // Fetch all accepted invitations where the user is EITHER the sender OR the recipient
+    const { data: sentInvitations, error: sentErr } = await supabase
+      .from(INVITATIONS_TABLE)
+      .select('*')
+      .eq('senderId', userId)
+      .eq('status', 'accepted');
+
+    const { data: receivedInvitations, error: recErr } = await supabase
+      .from(INVITATIONS_TABLE)
+      .select('*')
+      .eq('recipientEmail', userProfile.email.toLowerCase().trim())
+      .eq('status', 'accepted');
+
+    if (sentErr || recErr) {
+      throw sentErr || recErr;
+    }
+
+    const coParentMap = new Map<string, CoParent>();
+
+    // Process sent invitations (where current user invited someone else)
+    for (const inv of sentInvitations || []) {
+      // We need the recipient's user ID. Let's look up their profile by email.
+      const { data: recipientData } = await supabase
+        .from(USERS_TABLE)
+        .select('id, firstName, lastName')
+        .eq('email', inv.recipientEmail.toLowerCase().trim())
+        .single();
+
+      if (recipientData) {
+        const cpId = recipientData.id;
+        const name = `${recipientData.firstName || ''} ${recipientData.lastName || ''}`.trim() || inv.recipientEmail;
+
+        if (!coParentMap.has(cpId)) {
+          coParentMap.set(cpId, {
+            userId: cpId,
+            email: inv.recipientEmail,
+            name: name,
+            sharedChildren: [], // We'll populate this
+            since: inv.respondedAt || inv.sentAt
+          });
+        }
+
+        // Add the shared child
+        const entry = coParentMap.get(cpId);
+        if (entry && inv.childId && !entry.sharedChildren.includes(inv.childId)) {
+          entry.sharedChildren.push(inv.childId);
+        }
+      }
+    }
+
+    // Process received invitations (where someone else invited current user)
+    for (const inv of receivedInvitations || []) {
+      const cpId = inv.senderId;
+
+      if (!coParentMap.has(cpId)) {
+        coParentMap.set(cpId, {
+          userId: cpId,
+          email: inv.senderEmail,
+          name: inv.senderName || inv.senderEmail,
+          sharedChildren: [],
+          since: inv.respondedAt || inv.sentAt
+        });
+      }
+
+      // Add the shared child
+      const entry = coParentMap.get(cpId);
+      if (entry && inv.childId && !entry.sharedChildren.includes(inv.childId)) {
+        entry.sharedChildren.push(inv.childId);
+      }
+    }
+
+    return Array.from(coParentMap.values());
   } catch (error) {
-    logger.error('Error getting co-parents', error);
-    return [];
+    logger.error('Error getting co-parents from invitations', error);
+
+    // Fallback fully to the old JSON array approach if the new query fails 
+    // to prevent breaking existing setups before migration is done
+    try {
+      const profile = await getUserProfile(userId);
+      return profile && profile.coParents ? (profile.coParents as any as CoParent[]) : [];
+    } catch (e) {
+      return [];
+    }
   }
 };
 
@@ -327,39 +358,35 @@ export const updateSharedChildren = async (
 export const removeCoParent = async (userId: string, coParentUserId: string): Promise<boolean> => {
   try {
     const userProfile = await getUserProfile(userId);
-    if (!userProfile) throw new Error('Profile not found');
+    const coParentProfile = await getUserProfile(coParentUserId);
 
-    let userCoParents = ((userProfile.coParents as any) as CoParentEntry[]) || [];
-    const entry = userCoParents.find(cp => cp.userId === coParentUserId);
-    const coParentEmail = entry?.email;
+    if (!userProfile || !coParentProfile) throw new Error('Profiles not found');
 
-    userCoParents = userCoParents.filter(cp => cp.userId !== coParentUserId);
-    await supabase.from(USERS_TABLE).update({ coParents: userCoParents as any }).eq('id', userId);
+    // 1. Mark invitations sent BY current user TO co-parent as removed
+    await supabase
+      .from(INVITATIONS_TABLE)
+      .update({ status: 'removed', respondedAt: new Date().toISOString() })
+      .eq('senderId', userId)
+      .eq('recipientEmail', coParentProfile.email.toLowerCase().trim());
 
+    // 2. Mark invitations sent BY co-parent TO current user as removed
+    await supabase
+      .from(INVITATIONS_TABLE)
+      .update({ status: 'removed', respondedAt: new Date().toISOString() })
+      .eq('senderId', coParentUserId)
+      .eq('recipientEmail', userProfile.email.toLowerCase().trim());
+
+    // DEPRECATED CLEANUP: Also remove from the legacy JSON arrays (best effort, ignore errors)
     try {
-      const cpProfile = await getUserProfile(coParentUserId);
-      if (cpProfile) {
-        let cpCoParents = ((cpProfile.coParents as any) as CoParentEntry[]) || [];
-        cpCoParents = cpCoParents.filter(cp => cp.userId !== userId);
-        await supabase.from(USERS_TABLE).update({ coParents: cpCoParents as any }).eq('id', coParentUserId);
-      }
-    } catch (err) {
-      // Best effort remote update
-    }
+      let userCoParents = ((userProfile.coParents as any) as CoParentEntry[]) || [];
+      userCoParents = userCoParents.filter(cp => cp.userId !== coParentUserId);
+      await supabase.from(USERS_TABLE).update({ coParents: userCoParents as any }).eq('id', userId);
 
-    // Update invitations
-    if (coParentEmail) {
-      await supabase
-        .from(INVITATIONS_TABLE)
-        .update({ status: 'removed' })
-        .eq('senderId', userId)
-        .eq('recipientEmail', coParentEmail);
-
-      await supabase
-        .from(INVITATIONS_TABLE)
-        .update({ status: 'removed' })
-        .eq('senderId', coParentUserId)
-        .eq('recipientEmail', userProfile.email);
+      let cpCoParents = ((coParentProfile.coParents as any) as CoParentEntry[]) || [];
+      cpCoParents = cpCoParents.filter(cp => cp.userId !== userId);
+      await supabase.from(USERS_TABLE).update({ coParents: cpCoParents as any }).eq('id', coParentUserId);
+    } catch (e) {
+      // Ignored RLS errors for cross-account legacy JSON array cleanups
     }
 
     return true;

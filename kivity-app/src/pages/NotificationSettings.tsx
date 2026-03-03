@@ -88,7 +88,7 @@ const NotificationSettings: React.FC = () => {
     vibration: true,
     badgeCount: true
   });
-  
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [snackbar, setSnackbar] = useState({
@@ -112,16 +112,16 @@ const NotificationSettings: React.FC = () => {
         setLoading(false);
         return;
       }
-      
+
       try {
         setLoading(true);
         console.log('Loading notification preferences for user:', user.uid);
-        
+
         const userPrefs = await getNotificationPreferences(user.uid);
         console.log('Loaded preferences:', userPrefs);
-        
+
         setPreferences(userPrefs);
-        
+
         setSnackbar({
           open: true,
           message: 'Notification settings loaded successfully',
@@ -129,7 +129,7 @@ const NotificationSettings: React.FC = () => {
         });
       } catch (error) {
         console.error('Error loading notification preferences:', error);
-        
+
         // Set default preferences as fallback
         setPreferences({
           emailNotifications: true,
@@ -150,7 +150,7 @@ const NotificationSettings: React.FC = () => {
           vibration: true,
           badgeCount: true
         });
-        
+
         setSnackbar({
           open: true,
           message: 'Using default notification settings. Some features may be limited.',
@@ -163,7 +163,7 @@ const NotificationSettings: React.FC = () => {
 
     // Add a small delay to ensure user is fully loaded
     const timeoutId = setTimeout(loadPreferences, 100);
-    
+
     return () => clearTimeout(timeoutId);
   }, [user?.uid]);
 
@@ -180,14 +180,14 @@ const NotificationSettings: React.FC = () => {
     try {
       setSaving(true);
       console.log(`Updating ${key} to ${value} for user ${user.uid}`);
-      
+
       // Optimistically update UI
       const updatedPreferences = { ...preferences, [key]: value };
       setPreferences(updatedPreferences);
-      
+
       // Update in database
       await updateNotificationPreferences(user.uid, { [key]: value });
-      
+
       setSnackbar({
         open: true,
         message: `${key.charAt(0).toUpperCase() + key.slice(1)} updated successfully`,
@@ -195,10 +195,10 @@ const NotificationSettings: React.FC = () => {
       });
     } catch (error) {
       console.error('Error updating preferences:', error);
-      
+
       // Revert the optimistic update
       setPreferences(prev => ({ ...prev, [key]: typeof value === 'boolean' ? !value : prev[key] }));
-      
+
       setSnackbar({
         open: true,
         message: `Failed to update ${key}. Please try again.`,
@@ -213,7 +213,7 @@ const NotificationSettings: React.FC = () => {
     try {
       const granted = await requestNotificationPermission();
       setBrowserNotificationPermission(granted ? 'granted' : 'denied');
-      
+
       if (granted) {
         await handlePreferenceChange('pushNotifications', true);
         setSnackbar({
@@ -259,11 +259,11 @@ const NotificationSettings: React.FC = () => {
     try {
       setTestingEmail(true);
       const success = await testEmailConfiguration(user.email);
-      
+
       setSnackbar({
         open: true,
-        message: success 
-          ? '✅ Email test completed! Email notifications are currently in demo mode. Check the browser console for test details.' 
+        message: success
+          ? '✅ Email test completed! Email notifications are currently in demo mode. Check the browser console for test details.'
           : '❌ Email test failed. Email service is currently in demo mode - configure SMTP settings for production use.',
         severity: success ? 'info' : 'error'
       });
@@ -271,7 +271,7 @@ const NotificationSettings: React.FC = () => {
       console.error('Email test error:', error);
       setSnackbar({
         open: true,
-        message: '⚠️ Email service is currently in demo mode. Configure SMTP credentials in Firebase Functions for production email delivery.',
+        message: '⚠️ Email service is currently in demo mode. Configure SMTP credentials in your backend environment variables for production email delivery.',
         severity: 'info'
       });
     } finally {
@@ -289,11 +289,11 @@ const NotificationSettings: React.FC = () => {
 
   if (loading) {
     return (
-      <Box sx={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        height: '50vh' 
+      <Box sx={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '50vh'
       }}>
         <CircularProgress sx={{ color: '#06B6D4' }} />
       </Box>
@@ -301,7 +301,7 @@ const NotificationSettings: React.FC = () => {
   }
 
   return (
-    <Box sx={{ 
+    <Box sx={{
       p: isMobile ? 2 : 3,
       backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
       minHeight: '100vh',
@@ -312,11 +312,11 @@ const NotificationSettings: React.FC = () => {
         p: 3,
         mb: 3,
         borderRadius: '16px',
-        background: isDarkMode 
+        background: isDarkMode
           ? 'linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)'
           : 'linear-gradient(135deg, rgba(6, 182, 212, 0.05) 0%, rgba(59, 130, 246, 0.05) 100%)',
         backdropFilter: 'blur(10px)',
-        border: isDarkMode 
+        border: isDarkMode
           ? '1px solid rgba(6, 182, 212, 0.3)'
           : '1px solid rgba(6, 182, 212, 0.1)',
         boxShadow: isDarkMode
@@ -337,12 +337,12 @@ const NotificationSettings: React.FC = () => {
             Back to Settings
           </Button>
         </Box>
-        
+
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
           <NotificationsIcon sx={{ mr: 2, color: '#06B6D4', fontSize: '2rem' }} />
-          <Typography 
-            variant="h4" 
-            sx={{ 
+          <Typography
+            variant="h4"
+            sx={{
               fontWeight: 600,
               color: isDarkMode ? '#FFFFFF' : '#333333',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -351,10 +351,10 @@ const NotificationSettings: React.FC = () => {
             Smart Reminders
           </Typography>
         </Box>
-        
-        <Typography 
-          variant="body1" 
-          sx={{ 
+
+        <Typography
+          variant="body1"
+          sx={{
             color: isDarkMode ? '#9CA3AF' : '#666666',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           }}
@@ -375,9 +375,9 @@ const NotificationSettings: React.FC = () => {
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
           <EmailIcon sx={{ mr: 1, color: '#06B6D4' }} />
-          <Typography 
-            variant="h6" 
-            sx={{ 
+          <Typography
+            variant="h6"
+            sx={{
               fontWeight: 600,
               color: isDarkMode ? '#FFFFFF' : '#333333',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -386,13 +386,13 @@ const NotificationSettings: React.FC = () => {
             Email Notifications
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 2, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-        
+
         <FormControlLabel
           control={
-            <Switch 
-              checked={preferences.emailNotifications} 
+            <Switch
+              checked={preferences.emailNotifications}
               onChange={(e) => handlePreferenceChange('emailNotifications', e.target.checked)}
               color="primary"
               disabled={saving}
@@ -400,9 +400,9 @@ const NotificationSettings: React.FC = () => {
           }
           label={
             <Box>
-              <Typography 
-                variant="body1" 
-                sx={{ 
+              <Typography
+                variant="body1"
+                sx={{
                   fontWeight: 500,
                   color: isDarkMode ? '#FFFFFF' : '#333333',
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -410,9 +410,9 @@ const NotificationSettings: React.FC = () => {
               >
                 Enable Email Reminders
               </Typography>
-              <Typography 
-                variant="body2" 
-                sx={{ 
+              <Typography
+                variant="body2"
+                sx={{
                   color: isDarkMode ? '#9CA3AF' : '#666666',
                   mt: 0.5,
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -422,18 +422,18 @@ const NotificationSettings: React.FC = () => {
               </Typography>
             </Box>
           }
-          sx={{ 
+          sx={{
             display: 'flex',
             alignItems: 'flex-start',
             '.MuiFormControlLabel-label': { mt: 0.5 }
           }}
         />
-        
+
         {preferences.emailNotifications && (
           <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}` }}>
-            <Typography 
-              variant="body2" 
-              sx={{ 
+            <Typography
+              variant="body2"
+              sx={{
                 color: isDarkMode ? '#9CA3AF' : '#666666',
                 mb: 1,
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -461,9 +461,9 @@ const NotificationSettings: React.FC = () => {
               {testingEmail ? 'Sending...' : 'Send Test Email'}
             </Button>
             {user?.email && (
-              <Typography 
-                variant="caption" 
-                sx={{ 
+              <Typography
+                variant="caption"
+                sx={{
                   display: 'block',
                   color: isDarkMode ? '#9CA3AF' : '#666666',
                   mt: 0.5,
@@ -489,9 +489,9 @@ const NotificationSettings: React.FC = () => {
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
           <NotificationsIcon sx={{ mr: 1, color: '#06B6D4' }} />
-          <Typography 
-            variant="h6" 
-            sx={{ 
+          <Typography
+            variant="h6"
+            sx={{
               fontWeight: 600,
               color: isDarkMode ? '#FFFFFF' : '#333333',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -500,13 +500,13 @@ const NotificationSettings: React.FC = () => {
             Browser Notifications
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 2, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-        
+
         {browserNotificationPermission === 'denied' && (
-          <Alert 
-            severity="warning" 
-            sx={{ 
+          <Alert
+            severity="warning"
+            sx={{
               mb: 2,
               backgroundColor: isDarkMode ? alpha('#FF9800', 0.2) : alpha('#FF9800', 0.1),
               color: isDarkMode ? '#FFFFFF' : '#333333',
@@ -517,11 +517,11 @@ const NotificationSettings: React.FC = () => {
             Please enable notifications in your browser settings to receive push notifications.
           </Alert>
         )}
-        
+
         <FormControlLabel
           control={
-            <Switch 
-              checked={preferences.pushNotifications && browserNotificationPermission === 'granted'} 
+            <Switch
+              checked={preferences.pushNotifications && browserNotificationPermission === 'granted'}
               onChange={(e) => {
                 if (e.target.checked && browserNotificationPermission !== 'granted') {
                   handleRequestBrowserPermission();
@@ -535,9 +535,9 @@ const NotificationSettings: React.FC = () => {
           }
           label={
             <Box>
-              <Typography 
-                variant="body1" 
-                sx={{ 
+              <Typography
+                variant="body1"
+                sx={{
                   fontWeight: 500,
                   color: isDarkMode ? '#FFFFFF' : '#333333',
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -545,9 +545,9 @@ const NotificationSettings: React.FC = () => {
               >
                 Enable Browser Push Notifications
               </Typography>
-              <Typography 
-                variant="body2" 
-                sx={{ 
+              <Typography
+                variant="body2"
+                sx={{
                   color: isDarkMode ? '#9CA3AF' : '#666666',
                   mt: 0.5,
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -557,7 +557,7 @@ const NotificationSettings: React.FC = () => {
               </Typography>
             </Box>
           }
-          sx={{ 
+          sx={{
             display: 'flex',
             alignItems: 'flex-start',
             '.MuiFormControlLabel-label': { mt: 0.5 }
@@ -577,9 +577,9 @@ const NotificationSettings: React.FC = () => {
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
           <ScheduleIcon sx={{ mr: 1, color: '#06B6D4' }} />
-          <Typography 
-            variant="h6" 
-            sx={{ 
+          <Typography
+            variant="h6"
+            sx={{
               fontWeight: 600,
               color: isDarkMode ? '#FFFFFF' : '#333333',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -588,12 +588,12 @@ const NotificationSettings: React.FC = () => {
             Reminder Timing
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 3, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-        
-        <Typography 
-          variant="body2" 
-          sx={{ 
+
+        <Typography
+          variant="body2"
+          sx={{
             mb: 3,
             color: isDarkMode ? '#9CA3AF' : '#666666',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -601,7 +601,7 @@ const NotificationSettings: React.FC = () => {
         >
           How far in advance would you like to be reminded about activities?
         </Typography>
-        
+
         <Box sx={{ px: 2 }}>
           <Slider
             value={preferences.reminderTiming}
@@ -635,10 +635,10 @@ const NotificationSettings: React.FC = () => {
             disabled={saving}
           />
         </Box>
-        
-        <Typography 
-          variant="body2" 
-          sx={{ 
+
+        <Typography
+          variant="body2"
+          sx={{
             mt: 2,
             textAlign: 'center',
             color: isDarkMode ? '#06B6D4' : '#06B6D4',
@@ -662,9 +662,9 @@ const NotificationSettings: React.FC = () => {
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
           <SettingsIcon sx={{ mr: 1, color: '#06B6D4' }} />
-          <Typography 
-            variant="h6" 
-            sx={{ 
+          <Typography
+            variant="h6"
+            sx={{
               fontWeight: 600,
               color: isDarkMode ? '#FFFFFF' : '#333333',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -673,9 +673,9 @@ const NotificationSettings: React.FC = () => {
             Additional Settings
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 2, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-        
+
         <List sx={{ p: 0 }}>
           <ListItem sx={{ px: 0, py: 1 }}>
             <ListItemIcon>
@@ -683,9 +683,9 @@ const NotificationSettings: React.FC = () => {
             </ListItemIcon>
             <ListItemText
               primary={
-                <Typography 
-                  variant="body1" 
-                  sx={{ 
+                <Typography
+                  variant="body1"
+                  sx={{
                     fontWeight: 500,
                     color: isDarkMode ? '#FFFFFF' : '#333333',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -695,9 +695,9 @@ const NotificationSettings: React.FC = () => {
                 </Typography>
               }
               secondary={
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
+                <Typography
+                  variant="body2"
+                  sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                   }}
@@ -713,18 +713,18 @@ const NotificationSettings: React.FC = () => {
               disabled={saving}
             />
           </ListItem>
-          
+
           <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-          
+
           <ListItem sx={{ px: 0, py: 1 }}>
             <ListItemIcon>
               <ReportIcon sx={{ color: '#A855F7' }} />
             </ListItemIcon>
             <ListItemText
               primary={
-                <Typography 
-                  variant="body1" 
-                  sx={{ 
+                <Typography
+                  variant="body1"
+                  sx={{
                     fontWeight: 500,
                     color: isDarkMode ? '#FFFFFF' : '#333333',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -734,9 +734,9 @@ const NotificationSettings: React.FC = () => {
                 </Typography>
               }
               secondary={
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
+                <Typography
+                  variant="body2"
+                  sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                   }}
@@ -767,9 +767,9 @@ const NotificationSettings: React.FC = () => {
       }}>
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
           <MobileIcon sx={{ mr: 1, color: '#06B6D4' }} />
-          <Typography 
-            variant="h6" 
-            sx={{ 
+          <Typography
+            variant="h6"
+            sx={{
               fontWeight: 600,
               color: isDarkMode ? '#FFFFFF' : '#333333',
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -778,9 +778,9 @@ const NotificationSettings: React.FC = () => {
             Mobile Calendar Integration
           </Typography>
         </Box>
-        
+
         <Divider sx={{ mb: 2, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-        
+
         <List sx={{ p: 0 }}>
           <ListItem sx={{ px: 0, py: 1 }}>
             <ListItemIcon>
@@ -788,9 +788,9 @@ const NotificationSettings: React.FC = () => {
             </ListItemIcon>
             <ListItemText
               primary={
-                <Typography 
-                  variant="body1" 
-                  sx={{ 
+                <Typography
+                  variant="body1"
+                  sx={{
                     fontWeight: 500,
                     color: isDarkMode ? '#FFFFFF' : '#333333',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -800,9 +800,9 @@ const NotificationSettings: React.FC = () => {
                 </Typography>
               }
               secondary={
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
+                <Typography
+                  variant="body2"
+                  sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                   }}
@@ -818,20 +818,20 @@ const NotificationSettings: React.FC = () => {
               disabled={saving}
             />
           </ListItem>
-          
+
           {preferences.mobileCalendarIntegration && (
             <>
               <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-              
+
               <ListItem sx={{ px: 0, py: 1 }}>
                 <ListItemIcon>
                   <DownloadIcon sx={{ color: '#10B981' }} />
                 </ListItemIcon>
                 <ListItemText
                   primary={
-                    <Typography 
-                      variant="body1" 
-                      sx={{ 
+                    <Typography
+                      variant="body1"
+                      sx={{
                         fontWeight: 500,
                         color: isDarkMode ? '#FFFFFF' : '#333333',
                         fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -841,9 +841,9 @@ const NotificationSettings: React.FC = () => {
                     </Typography>
                   }
                   secondary={
-                    <Typography 
-                      variant="body2" 
-                      sx={{ 
+                    <Typography
+                      variant="body2"
+                      sx={{
                         color: isDarkMode ? '#9CA3AF' : '#666666',
                         fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                       }}
@@ -859,18 +859,18 @@ const NotificationSettings: React.FC = () => {
                   disabled={saving}
                 />
               </ListItem>
-              
+
               <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-              
+
               <ListItem sx={{ px: 0, py: 1 }}>
                 <ListItemIcon>
                   <ShareIcon sx={{ color: '#8B5CF6' }} />
                 </ListItemIcon>
                 <ListItemText
                   primary={
-                    <Typography 
-                      variant="body1" 
-                      sx={{ 
+                    <Typography
+                      variant="body1"
+                      sx={{
                         fontWeight: 500,
                         color: isDarkMode ? '#FFFFFF' : '#333333',
                         fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
@@ -880,9 +880,9 @@ const NotificationSettings: React.FC = () => {
                     </Typography>
                   }
                   secondary={
-                    <Typography 
-                      variant="body2" 
-                      sx={{ 
+                    <Typography
+                      variant="body2"
+                      sx={{
                         color: isDarkMode ? '#9CA3AF' : '#666666',
                         fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                       }}
@@ -1117,11 +1117,11 @@ const NotificationSettings: React.FC = () => {
       {/* Status Summary */}
       <Card sx={{
         borderRadius: '16px',
-        background: isDarkMode 
+        background: isDarkMode
           ? 'linear-gradient(135deg, rgba(244, 114, 182, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%)'
           : 'linear-gradient(135deg, rgba(244, 114, 182, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%)',
         backdropFilter: 'blur(10px)',
-        border: isDarkMode 
+        border: isDarkMode
           ? '1px solid rgba(244, 114, 182, 0.3)'
           : '1px solid rgba(244, 114, 182, 0.1)',
         boxShadow: isDarkMode
@@ -1129,9 +1129,9 @@ const NotificationSettings: React.FC = () => {
           : '0 4px 20px rgba(0, 0, 0, 0.05)',
       }}>
         <CardContent sx={{ p: 3 }}>
-          <Typography 
-            variant="h6" 
-            sx={{ 
+          <Typography
+            variant="h6"
+            sx={{
               mb: 2,
               fontWeight: 600,
               color: isDarkMode ? '#FFFFFF' : '#333333',
@@ -1140,58 +1140,58 @@ const NotificationSettings: React.FC = () => {
           >
             Smart Reminders Status
           </Typography>
-          
+
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             <Chip
               icon={<CheckIcon />}
               label={preferences.emailNotifications ? 'Email Enabled' : 'Email Disabled'}
               color={preferences.emailNotifications ? 'success' : 'default'}
               variant={preferences.emailNotifications ? 'filled' : 'outlined'}
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 500
               }}
             />
-            
+
             <Chip
               icon={<CheckIcon />}
               label={preferences.pushNotifications && browserNotificationPermission === 'granted' ? 'Push Enabled' : 'Push Disabled'}
               color={preferences.pushNotifications && browserNotificationPermission === 'granted' ? 'success' : 'default'}
               variant={preferences.pushNotifications && browserNotificationPermission === 'granted' ? 'filled' : 'outlined'}
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 500
               }}
             />
-            
+
             <Chip
               icon={<ScheduleIcon />}
               label={`${preferences.reminderTiming}min before`}
               color="primary"
               variant="outlined"
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 500
               }}
             />
-            
+
             <Chip
               icon={<WarningIcon />}
               label={preferences.conflictAlerts ? 'Conflicts On' : 'Conflicts Off'}
               color={preferences.conflictAlerts ? 'warning' : 'default'}
               variant={preferences.conflictAlerts ? 'filled' : 'outlined'}
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 500
               }}
             />
-            
+
             <Chip
               icon={<MobileIcon />}
               label={preferences.mobileCalendarIntegration ? 'Mobile Calendar On' : 'Mobile Calendar Off'}
               color={preferences.mobileCalendarIntegration ? 'info' : 'default'}
               variant={preferences.mobileCalendarIntegration ? 'filled' : 'outlined'}
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 500
               }}
@@ -1205,13 +1205,13 @@ const NotificationSettings: React.FC = () => {
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
       >
-        <Alert 
-          onClose={handleCloseSnackbar} 
+        <Alert
+          onClose={handleCloseSnackbar}
           severity={snackbar.severity}
-          sx={{ 
+          sx={{
             width: '100%',
-            backgroundColor: snackbar.severity === 'success' ? '#065F46' : 
-                            snackbar.severity === 'error' ? '#991B1B' : '#1E40AF',
+            backgroundColor: snackbar.severity === 'success' ? '#065F46' :
+              snackbar.severity === 'error' ? '#991B1B' : '#1E40AF',
             color: '#FFFFFF',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             borderRadius: '10px',

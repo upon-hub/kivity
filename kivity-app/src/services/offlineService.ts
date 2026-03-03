@@ -4,6 +4,7 @@ import { Child } from '../types/child';
 interface OfflineData {
   activities: Activity[];
   children: Child[];
+  chores?: any[];
   lastSync: string;
   pendingChanges: PendingChange[];
 }
@@ -11,7 +12,7 @@ interface OfflineData {
 interface PendingChange {
   id: string;
   type: 'create' | 'update' | 'delete';
-  collection: 'activities' | 'children';
+  collection: 'activities' | 'children' | 'chores';
   data: any;
   timestamp: string;
 }
@@ -49,11 +50,11 @@ let pendingSaveData: Partial<OfflineData> | null = null;
 export const saveOfflineData = (data: Partial<OfflineData>): void => {
   // Batch multiple save operations
   pendingSaveData = pendingSaveData ? { ...pendingSaveData, ...data } : data;
-  
+
   if (saveTimeout) {
     clearTimeout(saveTimeout);
   }
-  
+
   saveTimeout = setTimeout(() => {
     try {
       const existingData = getOfflineData() || {
@@ -62,13 +63,13 @@ export const saveOfflineData = (data: Partial<OfflineData>): void => {
         lastSync: new Date().toISOString(),
         pendingChanges: []
       };
-      
+
       const updatedData = {
         ...existingData,
         ...pendingSaveData!,
         lastSync: new Date().toISOString()
       };
-      
+
       localStorage.setItem(OFFLINE_STORAGE_KEY, JSON.stringify(updatedData));
       pendingSaveData = null;
     } catch (error) {
@@ -87,12 +88,12 @@ export const addPendingChange = (change: Omit<PendingChange, 'id' | 'timestamp'>
       id: `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       timestamp: new Date().toISOString()
     };
-    
+
     const offlineData = getOfflineData();
     if (offlineData) {
       // Use the debounced save instead of immediate save
-      saveOfflineData({ 
-        pendingChanges: [...offlineData.pendingChanges, pendingChange] 
+      saveOfflineData({
+        pendingChanges: [...offlineData.pendingChanges, pendingChange]
       });
     }
   } catch (error) {
@@ -134,6 +135,13 @@ export const cacheChildren = (children: Child[]): void => {
 };
 
 /**
+ * Cache chores for offline use
+ */
+export const cacheChores = (chores: any[]): void => {
+  saveOfflineData({ chores });
+};
+
+/**
  * Get cached activities
  */
 export const getCachedActivities = (): Activity[] => {
@@ -150,13 +158,21 @@ export const getCachedChildren = (): Child[] => {
 };
 
 /**
+ * Get cached chores
+ */
+export const getCachedChores = (): any[] => {
+  const offlineData = getOfflineData();
+  return offlineData?.chores || [];
+};
+
+/**
  * Register service worker for offline functionality
  */
 export const registerServiceWorker = async (): Promise<void> => {
   if ('serviceWorker' in navigator) {
     try {
       const registration = await navigator.serviceWorker.register('/sw.js');
-      
+
       // Listen for updates
       registration.addEventListener('updatefound', () => {
         const newWorker = registration.installing;
@@ -186,7 +202,7 @@ export const setupOfflineListeners = (
 ): (() => void) => {
   window.addEventListener('online', onOnline);
   window.addEventListener('offline', onOffline);
-  
+
   // Cleanup function
   return () => {
     window.removeEventListener('online', onOnline);
@@ -204,13 +220,13 @@ export const syncPendingChanges = async (
     console.log('Cannot sync: offline');
     return;
   }
-  
+
   const pendingChanges = getPendingChanges();
   if (pendingChanges.length === 0) {
     console.log('No pending changes to sync');
     return;
   }
-  
+
   try {
     await syncFunction(pendingChanges);
     clearPendingChanges();
@@ -229,11 +245,11 @@ export const isDataStale = (maxAgeMinutes: number = 30): boolean => {
   if (!offlineData?.lastSync) {
     return true;
   }
-  
+
   const lastSync = new Date(offlineData.lastSync);
   const now = new Date();
   const ageMinutes = (now.getTime() - lastSync.getTime()) / (1000 * 60);
-  
+
   return ageMinutes > maxAgeMinutes;
 };
 
@@ -244,10 +260,10 @@ export const getStorageInfo = (): { used: number; available: number } => {
   try {
     const data = localStorage.getItem(OFFLINE_STORAGE_KEY);
     const used = data ? new Blob([data]).size : 0;
-    
+
     // Estimate available storage (localStorage typically has 5-10MB limit)
     const estimated = 5 * 1024 * 1024; // 5MB
-    
+
     return {
       used,
       available: Math.max(0, estimated - used)

@@ -119,10 +119,10 @@ class Logger {
   }
 
   /**
-   * Log Firebase-specific operations
+   * Log Supabase-specific operations
    */
-  firebase(operation: string, details?: any): void {
-    this.debug(`[Firebase] ${operation}`, details);
+  supabase(operation: string, details?: any): void {
+    this.debug(`[Supabase] ${operation}`, details);
   }
 
   /**

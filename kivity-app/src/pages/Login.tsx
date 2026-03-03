@@ -13,7 +13,7 @@ import {
   CircularProgress,
   Divider
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon, Apple as AppleIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import Logo from '../components/Logo';
 import { useTheme } from '@mui/material/styles';
@@ -25,8 +25,9 @@ const Login = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
   const navigate = useNavigate();
-  const { login, signInWithGoogle } = useAuth();
+  const { login, signInWithGoogle, signInWithApple } = useAuth();
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
 
@@ -67,6 +68,20 @@ const Login = () => {
     }
   };
 
+  const handleAppleSignIn = async () => {
+    try {
+      setError('');
+      setAppleLoading(true);
+      await signInWithApple();
+      navigate('/dashboard');
+    } catch (err: any) {
+      console.error('Apple sign in error:', err.code, err.message);
+      setError('Failed to sign in with Apple. Please try again.');
+    } finally {
+      setAppleLoading(false);
+    }
+  };
+
   return (
     <Container component="main" maxWidth="sm">
       <Box
@@ -79,16 +94,16 @@ const Login = () => {
         }}
       >
         <Box sx={{ alignSelf: 'flex-start', mb: 2 }}>
-          <IconButton 
-            component={RouterLink} 
-            to="/" 
+          <IconButton
+            component={RouterLink}
+            to="/"
             color="primary"
             aria-label="back to home"
           >
             <ArrowBackIcon />
           </IconButton>
         </Box>
-      
+
         <Paper
           elevation={3}
           sx={{
@@ -103,22 +118,22 @@ const Login = () => {
           <Box sx={{ mb: 3 }}>
             <Logo variant="large" color={isDarkMode ? "#0A84FF" : "#007AFF"} />
           </Box>
-          
-          <Typography 
-            component="h1" 
-            variant="h4" 
-            color="primary.main" 
+
+          <Typography
+            component="h1"
+            variant="h4"
+            color="primary.main"
             sx={{ fontWeight: 'bold', mb: 3 }}
           >
             Welcome Back
           </Typography>
-          
+
           {error && (
             <Alert severity="error" sx={{ mt: 2, width: '100%', mb: 2 }}>
               {error}
             </Alert>
           )}
-          
+
           <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
             <TextField
               margin="normal"
@@ -144,13 +159,13 @@ const Login = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            
+
             <Button
               type="submit"
               fullWidth
               variant="contained"
-              sx={{ 
-                mt: 3, 
+              sx={{
+                mt: 3,
                 mb: 2,
                 py: 1.5,
                 fontWeight: 'medium',
@@ -160,23 +175,23 @@ const Login = () => {
             >
               {loading ? <CircularProgress size={24} /> : 'Sign In'}
             </Button>
-            
+
             <Box sx={{ textAlign: 'right', mb: 2 }}>
               <Link component={RouterLink} to="/password-reset" variant="body2">
                 Forgot password?
               </Link>
             </Box>
-            
+
             <Divider sx={{ my: 2 }}>
               <Typography variant="body2" color="text.secondary">
                 or
               </Typography>
             </Divider>
-            
+
             <Button
               fullWidth
               variant="outlined"
-              sx={{ 
+              sx={{
                 mb: 2,
                 py: 1.5,
                 fontWeight: 'medium',
@@ -196,16 +211,44 @@ const Login = () => {
               ) : (
                 <>
                   <svg width="18" height="18" viewBox="0 0 24 24" style={{ marginRight: '8px' }}>
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                   </svg>
                   Sign in with Google
                 </>
               )}
             </Button>
-            
+
+            <Button
+              fullWidth
+              variant="outlined"
+              sx={{
+                mb: 2,
+                py: 1.5,
+                fontWeight: 'medium',
+                fontSize: '1rem',
+                borderColor: isDarkMode ? '#fff' : '#000',
+                color: isDarkMode ? '#fff' : '#000',
+                '&:hover': {
+                  borderColor: isDarkMode ? '#ccc' : '#333',
+                  backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'
+                }
+              }}
+              disabled={loading || googleLoading || appleLoading}
+              onClick={handleAppleSignIn}
+            >
+              {appleLoading ? (
+                <CircularProgress size={24} />
+              ) : (
+                <>
+                  <AppleIcon sx={{ mr: 1 }} />
+                  Sign in with Apple
+                </>
+              )}
+            </Button>
+
             <Box sx={{ textAlign: 'center', mt: 2 }}>
               <Link component={RouterLink} to="/register" variant="body2">
                 Don't have an account? Sign Up

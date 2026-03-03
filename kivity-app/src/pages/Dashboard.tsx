@@ -27,24 +27,18 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
-  getPendingReminders,
-  getUnresolvedConflicts,
-  resolveConflict,
-  type SmartReminder,
-  type ConflictDetection
-} from '../services/notificationService';
-import {
   isOnline,
   setupOfflineListeners,
   syncPendingChanges
 } from '../services/offlineService';
 import { useDashboardData } from '../hooks/useDashboardData';
+import { useDashboardAlerts } from '../hooks/useDashboardAlerts';
 import { useActivityFilters } from '../hooks/useActivityFilters';
 import { TodayActivities } from '../components/Dashboard/TodayActivities';
 import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
 import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
-import { ActivityStatsCard } from '../components/Dashboard/ActivityStatsCard';
-import WeeklySavingsWidget from '../components/Dashboard/WeeklySavingsWidget';
+import { DashboardAlerts } from '../components/Dashboard/DashboardAlerts';
+import { ChoresWidget } from '../components/Dashboard/ChoresWidget';
 import OnboardingWizard from '../components/OnboardingWizard';
 
 const Dashboard: React.FC = () => {
@@ -69,8 +63,8 @@ const Dashboard: React.FC = () => {
       window.Notification.permission : 'default' as NotificationPermission
   });
 
-  // Use optimized data hook
-  const { children, activities: firestoreActivities, loading, error } = useDashboardData(user, uiState.isOffline);
+  const { children, activities: firestoreActivities, chores, loading, error } = useDashboardData(user, uiState.isOffline);
+  const alerts = useDashboardAlerts(user);
 
   // Check if user needs onboarding (no children and first time)
   useEffect(() => {
@@ -93,33 +87,8 @@ const Dashboard: React.FC = () => {
     window.location.reload();
   };
 
-  // Notification state - separate to avoid unnecessary re-renders
-  const [notifications, setNotifications] = useState({
-    pendingReminders: [] as SmartReminder[],
-    conflicts: [] as ConflictDetection[],
-    dismissedConflicts: [] as string[],
-    showCoparentCTA: true
-  });
-
-  // Check if co-parent CTA was dismissed
-  useEffect(() => {
-    if (user) {
-      const dismissed = localStorage.getItem('coparent_cta_dismissed');
-      if (dismissed) {
-        setNotifications(prev => ({ ...prev, showCoparentCTA: false }));
-      }
-    }
-  }, [user]);
-
   // Use activity filters hook
-  const { uiActivities, getTodayActivities, getUpcomingActivities, getActivityStats } = useActivityFilters(firestoreActivities, children);
-
-  // Get filtered activities
-  const todayActivities = getTodayActivities(uiActivities);
-  const upcomingActivities = getUpcomingActivities(uiActivities);
-  const activityStats = getActivityStats(uiActivities, children);
-
-  // Optimized Safari/mobile detection (run once)
+  const { uiActivities, getTodayActivities, getUpcomingActivities } = useActivityFilters(firestoreActivities, children);
   useEffect(() => {
     const isMobileOrSafari = /iPad|iPhone|iPod|Safari/i.test(navigator.userAgent) &&
       !/Chrome|Android/i.test(navigator.userAgent);
@@ -154,61 +123,8 @@ const Dashboard: React.FC = () => {
         setUiState(prev => ({ ...prev, isOffline: true }));
       }
     );
-
     return cleanup;
   }, []);
-
-  // Load notifications and conflicts
-  useEffect(() => {
-    const loadNotifications = async () => {
-      if (!user) return;
-
-      try {
-        const [pendingReminders, conflicts] = await Promise.all([
-          getPendingReminders(user.uid),
-          getUnresolvedConflicts(user.uid)
-        ]);
-
-        setNotifications(prev => ({
-          ...prev,
-          pendingReminders,
-          conflicts: conflicts.filter(c => c.id && !prev.dismissedConflicts.includes(c.id))
-        }));
-      } catch (error) {
-        console.error('Error loading notifications:', error);
-      }
-    };
-
-    loadNotifications();
-  }, [user, uiActivities]);
-
-  // Request notification permission on first load
-  useEffect(() => {
-    if (uiState.notificationPermission === 'default') {
-      // Stub for requestNotificationPermission if needed or use imported
-      // requestNotificationPermission().then(permission => ...);
-    }
-  }, [uiState.notificationPermission]);
-
-  const handleDismissConflict = (conflictId: string) => {
-    setNotifications(prev => ({
-      ...prev,
-      dismissedConflicts: [...prev.dismissedConflicts, conflictId],
-      conflicts: prev.conflicts.filter(c => c.id !== conflictId)
-    }));
-  };
-
-  const handleResolveConflict = async (conflictId: string, resolution?: string) => {
-    try {
-      await resolveConflict(conflictId, resolution || 'Resolved by user');
-      setNotifications(prev => ({
-        ...prev,
-        conflicts: prev.conflicts.filter(c => c.id !== conflictId)
-      }));
-    } catch (error) {
-      console.error('Error resolving conflict:', error);
-    }
-  };
 
   if (loading && !uiState.isInitialized) {
     return (
@@ -279,63 +195,64 @@ const Dashboard: React.FC = () => {
           </Box>
         </Box>
 
-        {/* Co-Parenting CTA Banner */}
-        {userProfile && !userProfile.isPremium && notifications.showCoparentCTA && (
-          <Alert
-            severity="info"
-            sx={{
-              mb: 3,
-              borderRadius: '12px',
-              bgcolor: alpha('#8B5CF6', 0.1),
-              border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
-              '& .MuiAlert-icon': { color: '#8B5CF6' }
-            }}
-            action={
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                <Button
-                  size="small"
-                  variant="contained"
-                  onClick={() => navigate('/co-parent-management')}
-                  sx={{ bgcolor: '#8B5CF6', '&:hover': { bgcolor: '#7C3AED' } }}
-                >
-                  Learn More
-                </Button>
-                <IconButton
-                  size="small"
-                  onClick={() => {
-                    localStorage.setItem('coparent_cta_dismissed', 'true');
-                    setNotifications(prev => ({ ...prev, showCoparentCTA: false }));
-                  }}
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </Box>
-            }
-          >
-            <AlertTitle sx={{ fontWeight: 600, color: '#8B5CF6' }}>
-              Unlock Co-Parent Coordination
-            </AlertTitle>
-            Real-time schedule sync between households. Both parents see changes instantly.
-          </Alert>
+        {/* Alerts Widget */}
+        {!loading && (
+          <DashboardAlerts alerts={alerts} userProfile={userProfile} />
         )}
 
-        {/* Conflicts Alert */}
-        {notifications.conflicts.length > 0 && (
-          <Alert
-            severity="warning"
-            sx={{ mb: 3, borderRadius: '12px' }}
-            action={
-              <IconButton
-                size="small"
-                onClick={() => setNotifications(prev => ({ ...prev, conflicts: [] }))}
-              >
-                <CloseIcon fontSize="small" />
-              </IconButton>
-            }
+        {/* Action Items Widget */}
+        {(notifications.pendingInvites.length > 0 || uiState.notificationPermission === 'default') && !loading && (
+          <Paper
+            sx={{
+              p: 2,
+              mb: 3,
+              borderRadius: '16px',
+              border: `1px solid ${isDarkMode ? 'rgba(239,68,68,0.3)' : 'rgba(239,68,68,0.2)'}`,
+              bgcolor: isDarkMode ? 'rgba(239,68,68,0.05)' : 'rgba(239,68,68,0.02)',
+            }}
           >
-            <AlertTitle>{t('dashboard.schedulingConflicts')}</AlertTitle>
-            {notifications.conflicts.length} scheduling conflict(s) detected.
-          </Alert>
+            <Typography variant="h6" sx={{ color: '#EF4444', fontWeight: 'bold', mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <span role="img" aria-label="alert">⚠️</span> Action Items
+            </Typography>
+
+            <Grid container spacing={2}>
+              {notifications.pendingInvites.length > 0 && (
+                <Grid item xs={12} sm={6}>
+                  <Alert
+                    severity="warning"
+                    icon={false}
+                    sx={{ borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}
+                    action={
+                      <Button size="small" variant="contained" color="warning" onClick={() => navigate('/co-parent-management')}>
+                        Review
+                      </Button>
+                    }
+                  >
+                    <Typography variant="subtitle2" fontWeight="bold">Pending Co-Parent Invite</Typography>
+                    <Typography variant="body2" color="text.secondary">You have {notifications.pendingInvites.length} pending invitation(s).</Typography>
+                  </Alert>
+                </Grid>
+              )}
+
+              {uiState.notificationPermission === 'default' && (
+                <Grid item xs={12} sm={6}>
+                  <Alert
+                    severity="info"
+                    icon={false}
+                    sx={{ borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}
+                    action={
+                      <Button size="small" variant="outlined" color="info" onClick={handleRequestPush}>
+                        Enable
+                      </Button>
+                    }
+                  >
+                    <Typography variant="subtitle2" fontWeight="bold">Enable Notifications</Typography>
+                    <Typography variant="body2" color="text.secondary">Get reminders for upcoming activities.</Typography>
+                  </Alert>
+                </Grid>
+              )}
+            </Grid>
+          </Paper>
         )}
 
         {loading ? (
@@ -363,23 +280,9 @@ const Dashboard: React.FC = () => {
               </Paper>
             </Grid>
 
-            {/* Quadrant 2: CHORES (Activity Stats mapping) */}
+            {/* Quadrant 2: CHORES */}
             <Grid item xs={12} md={6}>
-              <Paper sx={{
-                p: 3,
-                borderRadius: '24px',
-                height: '100%',
-                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
-                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
-                backdropFilter: 'blur(20px)',
-                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
-                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(245,158,11,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#F59E0B', mb: 2, display: 'block' }}>ACTIVITY OVERVIEW</Typography>
-                <ActivityStatsCard stats={activityStats} t={t} />
-              </Paper>
+              <ChoresWidget chores={chores} childrenList={children} t={t} />
             </Grid>
 
             {/* Quadrant 3: ENTATINLES / ROUTINES (Children & Today's Activities) */}

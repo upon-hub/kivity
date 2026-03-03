@@ -10,9 +10,9 @@ import {
   ListItemIcon,
   ListItemAvatar
 } from '@mui/material';
-import { 
-  AccessTime as TimeIcon, 
-  LocationOn as LocationIcon 
+import {
+  AccessTime as TimeIcon,
+  LocationOn as LocationIcon
 } from '@mui/icons-material';
 import { getActivityStatus, formatTime } from '../../utils/activityStatusUtils';
 
@@ -25,6 +25,8 @@ interface Activity {
   childColor: string;
   status?: string;
   date?: string;
+  assignedParentId?: string;
+  assignedParentName?: string;
 }
 
 interface ActivityCardProps {
@@ -58,7 +60,7 @@ export const ActivityCard = React.memo<ActivityCardProps>(({ activity, isDarkMod
       }}
     >
       <ListItemAvatar>
-        <Avatar sx={{ backgroundColor: activity.childColor, width: 32, height: 32 }}>
+        <Avatar sx={{ backgroundColor: activity.childColor, width: 36, height: 36, boxShadow: 1 }}>
           {activity.childName.charAt(0)}
         </Avatar>
       </ListItemAvatar>
@@ -91,6 +93,16 @@ export const ActivityCard = React.memo<ActivityCardProps>(({ activity, isDarkMod
                 <LocationIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                 <Typography variant="caption" color="text.secondary">
                   {activity.location}
+                </Typography>
+              </Box>
+            )}
+            {activity.assignedParentName && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 1 }}>
+                <Avatar sx={{ width: 14, height: 14, bgcolor: '#8B5CF6', fontSize: '10px' }}>
+                  {activity.assignedParentName.charAt(0)}
+                </Avatar>
+                <Typography variant="caption" color="text.secondary">
+                  {activity.assignedParentName}
                 </Typography>
               </Box>
             )}
