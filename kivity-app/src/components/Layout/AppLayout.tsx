@@ -350,9 +350,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         color="inherit"
         elevation={0}
         sx={{
-          width: '100%',
-          ml: 0,
-          display: 'flex', // Visible on all screen sizes
+          width: { xs: '100%', md: `calc(100% - ${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px)` },
+          ml: { xs: 0, md: `${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px` },
+          display: 'flex',
           zIndex: (theme) => theme.zIndex.drawer + 1,
           backgroundColor: theme.palette.background.paper,
           backgroundImage: 'none',
@@ -362,6 +362,10 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             : '0 1px 8px rgba(0,0,0,0.06)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
+          transition: theme.transitions.create(['width', 'margin'], {
+            easing: theme.transitions.easing.sharp,
+            duration: theme.transitions.duration.enteringScreen,
+          }),
         }}
       >
         <Toolbar>
@@ -376,60 +380,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             </RouterLink>
           </Box>
 
-          {/* Spacer to push navigation tabs to right */}
+          {/* Spacer */}
           <Box sx={{ flexGrow: 1 }} />
-
-          {/* Desktop top-bar navigation */}
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.25, ml: 2 }}>
-            {[
-              { text: `📊 ${t('nav.dashboard')}`, path: '/dashboard' },
-              { text: `👶 ${t('nav.children')}`, path: '/children' },
-              { text: `⚽ ${t('nav.activities')}`, path: '/activities' },
-              { text: `📅 ${t('nav.calendar')}`, path: '/calendar' },
-              { text: `🧹 ${t('nav.chores')}`, path: '/chores' },
-              { text: `✅ ${t('nav.tasks')}`, path: '/tasks' },
-              { text: `🛒 ${t('nav.grocery')}`, path: '/grocery' },
-              { text: `👥 ${t('nav.coparents')}`, path: '/co-parent-management' },
-            ].map((item) => {
-              const isActive = location.pathname.startsWith(item.path);
-              return (
-                <Button
-                  key={item.text}
-                  component={RouterLink}
-                  to={item.path}
-                  sx={{
-                    color: isActive ? theme.palette.primary.main : theme.palette.text.secondary,
-                    fontWeight: isActive ? 700 : 500,
-                    fontSize: '0.82rem',
-                    textTransform: 'none',
-                    minWidth: 'auto',
-                    px: 1.25,
-                    py: 0.75,
-                    borderRadius: 1.5,
-                    position: 'relative',
-                    backgroundColor: isActive ? alpha(theme.palette.primary.main, 0.08) : 'transparent',
-                    '&:hover': {
-                      backgroundColor: alpha(theme.palette.primary.main, 0.06),
-                      color: theme.palette.primary.main,
-                    },
-                    '&::after': isActive ? {
-                      content: '""',
-                      position: 'absolute',
-                      bottom: -1,
-                      left: '20%',
-                      width: '60%',
-                      height: 2,
-                      borderRadius: 1,
-                      backgroundColor: theme.palette.primary.main,
-                    } : {},
-                  }}
-                >
-                  {item.text}
-                </Button>
-              );
-            })}
-          </Box>
-
 
           {/* User profile and settings section */}
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
@@ -544,29 +496,34 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         </Toolbar>
       </AppBar>
 
-      {/* Sidebar — always temporary drawer (hamburger opens it on mobile) */}
+      {/* Sidebar — permanent on desktop, temporary (hamburger) on mobile */}
       <Sidebar
         open={mobileOpen}
         onClose={handleDrawerToggle}
-        variant="temporary"
-        collapsed={false}
+        variant={isMobile ? 'temporary' : 'permanent'}
+        collapsed={sidebarCollapsed}
+        onCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
         onSearch={handleSearchOpen}
       />
 
-      {/* Main content — no left sidebar offset; top bar is fixed on all screens */}
+      {/* Main content — offset for sidebar on desktop */}
       <Box
         component="main"
         sx={{
           flexGrow: 1,
           p: { xs: 1, sm: 2, md: 3 },
-          width: '100%',
-          ml: 0,
+          width: { xs: '100%', md: `calc(100% - ${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px)` },
+          ml: { xs: 0, md: `${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px` },
           mt: { xs: '56px', sm: '64px' },
           backgroundColor: isDarkMode ? '#0f172a' : theme.palette.background.default,
           backgroundImage: isDarkMode
             ? 'radial-gradient(circle at top right, rgba(6,182,212,0.1), transparent 400px), radial-gradient(circle at bottom left, rgba(236,72,153,0.1), transparent 400px)'
             : 'none',
           minHeight: '100vh',
+          transition: theme.transitions.create(['width', 'margin'], {
+            easing: theme.transitions.easing.sharp,
+            duration: theme.transitions.duration.enteringScreen,
+          }),
           ...(isSmallScreen && {
             p: 1,
             pb: '80px', // Extra padding for bottom navigation + FAB

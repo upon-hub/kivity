@@ -142,7 +142,6 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         age: childData.age ? parseInt(childData.age) : undefined,
         gender: childData.gender,
         colorCode: childData.colorCode,
-        color: childData.colorCode,
         parentId: user.uid,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

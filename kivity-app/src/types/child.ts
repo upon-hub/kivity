@@ -9,7 +9,7 @@ export interface Child {
   interests?: string[];
   notes?: string;
   colorCode: string;
-  color: string;
+  color?: string;
   photoURL?: string; // Profile picture URL
   createdAt: string;
   updatedAt: string;
@@ -19,9 +19,9 @@ export interface ChildProfile extends Omit<Child, 'id'> {
   id?: string;
 }
 
-export interface CreateChildProfileData extends Omit<Child, 'id'> {}
+export interface CreateChildProfileData extends Omit<Child, 'id'> { }
 
-export interface UpdateChildProfileData extends Partial<Omit<Child, 'id' | 'parentId' | 'createdAt'>> {}
+export interface UpdateChildProfileData extends Partial<Omit<Child, 'id' | 'parentId' | 'createdAt'>> { }
 
 // Helper types for child-related operations
 export interface ChildFormData {

@@ -83,8 +83,14 @@ const Dashboard: React.FC = () => {
       localStorage.setItem(`kivity_onboarding_${user.uid}`, 'true');
     }
     setShowOnboarding(false);
-    // Refresh the page to load new data
-    window.location.reload();
+  };
+
+  const handleOnboardingClose = () => {
+    // Treat close / skip the same as complete — don't re-show the wizard
+    if (user) {
+      localStorage.setItem(`kivity_onboarding_${user.uid}`, 'true');
+    }
+    setShowOnboarding(false);
   };
 
   // Use activity filters hook
@@ -296,7 +302,7 @@ const Dashboard: React.FC = () => {
       {/* Onboarding Wizard for new users */}
       <OnboardingWizard
         open={showOnboarding}
-        onClose={() => setShowOnboarding(false)}
+        onClose={handleOnboardingClose}
         onComplete={handleOnboardingComplete}
       />
     </>

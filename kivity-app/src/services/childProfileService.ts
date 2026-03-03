@@ -118,6 +118,9 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
       updatedAt: new Date().toISOString()
     };
 
+    // Strip 'color' — not a column in the ChildProfile table (derived from colorCode on read)
+    delete (childProfile as any).color;
+
     console.log('Profile after adding timestamps:', JSON.stringify(childProfile));
 
     try {
