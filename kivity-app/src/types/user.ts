@@ -1,7 +1,7 @@
 export interface UserPreferences {
   emailNotifications?: boolean;
   pushNotifications?: boolean;
-  theme?: string;
+  theme?: 'light' | 'dark' | 'system';
 }
 
 export interface UserProfile {

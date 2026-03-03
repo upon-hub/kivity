@@ -200,60 +200,6 @@ const Dashboard: React.FC = () => {
           <DashboardAlerts alerts={alerts} userProfile={userProfile} />
         )}
 
-        {/* Action Items Widget */}
-        {(notifications.pendingInvites.length > 0 || uiState.notificationPermission === 'default') && !loading && (
-          <Paper
-            sx={{
-              p: 2,
-              mb: 3,
-              borderRadius: '16px',
-              border: `1px solid ${isDarkMode ? 'rgba(239,68,68,0.3)' : 'rgba(239,68,68,0.2)'}`,
-              bgcolor: isDarkMode ? 'rgba(239,68,68,0.05)' : 'rgba(239,68,68,0.02)',
-            }}
-          >
-            <Typography variant="h6" sx={{ color: '#EF4444', fontWeight: 'bold', mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <span role="img" aria-label="alert">⚠️</span> Action Items
-            </Typography>
-
-            <Grid container spacing={2}>
-              {notifications.pendingInvites.length > 0 && (
-                <Grid item xs={12} sm={6}>
-                  <Alert
-                    severity="warning"
-                    icon={false}
-                    sx={{ borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}
-                    action={
-                      <Button size="small" variant="contained" color="warning" onClick={() => navigate('/co-parent-management')}>
-                        Review
-                      </Button>
-                    }
-                  >
-                    <Typography variant="subtitle2" fontWeight="bold">Pending Co-Parent Invite</Typography>
-                    <Typography variant="body2" color="text.secondary">You have {notifications.pendingInvites.length} pending invitation(s).</Typography>
-                  </Alert>
-                </Grid>
-              )}
-
-              {uiState.notificationPermission === 'default' && (
-                <Grid item xs={12} sm={6}>
-                  <Alert
-                    severity="info"
-                    icon={false}
-                    sx={{ borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}
-                    action={
-                      <Button size="small" variant="outlined" color="info" onClick={handleRequestPush}>
-                        Enable
-                      </Button>
-                    }
-                  >
-                    <Typography variant="subtitle2" fontWeight="bold">Enable Notifications</Typography>
-                    <Typography variant="body2" color="text.secondary">Get reminders for upcoming activities.</Typography>
-                  </Alert>
-                </Grid>
-              )}
-            </Grid>
-          </Paper>
-        )}
 
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
@@ -276,7 +222,7 @@ const Dashboard: React.FC = () => {
               }}>
                 <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
                 <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>SCHEDULES</Typography>
-                <UpcomingActivities activities={upcomingActivities} loading={loading} t={t} />
+                <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
               </Paper>
             </Grid>
 
