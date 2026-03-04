@@ -143,52 +143,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // SIGNED_IN after OAuth code exchange — no need for a separate getSession() call.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log('Supabase Auth Event:', event);
-      try {
-        const currentUser = formatUser(session?.user || null);
+      const currentUser = formatUser(session?.user || null);
 
-        setAuthState(prev => ({
-          ...prev,
-          user: currentUser,
-          authError: null,
-          authInitialized: true,
-        }));
+      // Clear loading IMMEDIATELY once session is known — do NOT block on profile fetch.
+      // Profile data is supplementary; routing decisions depend only on user presence.
+      setAuthState(prev => ({
+        ...prev,
+        user: currentUser,
+        authError: null,
+        authInitialized: true,
+        loading: false,
+      }));
 
-        if (currentUser) {
-          // Handle profile creation / last-login update
-          try {
-            const userProfile = await getUserProfile(currentUser.uid);
-            if (!userProfile) {
-              console.log('Creating new user profile via onAuthStateChange');
-              await createUserProfile(currentUser.uid, {
-                email: currentUser.email || '',
-                displayName: currentUser.displayName || '',
-                photoURL: currentUser.photoURL || '',
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-                isPremium: false,
-                firstName: '',
-                lastName: ''
-              });
-            } else if (event === 'SIGNED_IN') {
-              await updateLastLogin(currentUser.uid);
+      if (currentUser) {
+        // Profile fetch is non-blocking — errors are caught and logged, never hang the UI.
+        try {
+          const existingProfile = await getUserProfile(currentUser.uid);
+          if (!existingProfile) {
+            await createUserProfile(currentUser.uid, {
+              email: currentUser.email || '',
+              displayName: currentUser.displayName || '',
+              photoURL: currentUser.photoURL || '',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+              isPremium: false,
+              firstName: '',
+              lastName: ''
+            });
+            // Fetch the newly created profile
+            await loadUserProfile(currentUser);
+          } else {
+            if (event === 'SIGNED_IN') {
+              updateLastLogin(currentUser.uid).catch(e =>
+                console.error('Error updating last login:', e)
+              );
             }
-          } catch (e) {
-            console.error('Error creating/updating user profile on Auth state change', e);
+            // Use already-fetched profile — avoid redundant third query
+            setAuthState(prev => ({
+              ...prev,
+              userProfile: existingProfile,
+              isAdmin: checkIfAdmin(currentUser.email, existingProfile)
+            }));
           }
-          await loadUserProfile(currentUser);
-        } else {
-          setAuthState(prev => ({ ...prev, userProfile: null, isAdmin: false }));
+        } catch (e) {
+          console.error('Error handling user profile on auth state change:', e);
+          setAuthState(prev => ({ ...prev, userProfile: null }));
         }
-      } finally {
-        // Always clear loading — guaranteed even if profile fetch throws
-        setAuthState(prev => ({ ...prev, loading: false }));
+      } else {
+        setAuthState(prev => ({ ...prev, userProfile: null, isAdmin: false }));
       }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [loadUserProfile]);
+  }, [loadUserProfile, checkIfAdmin]);
 
   const login = async (email: string, password: string): Promise<any> => {
     if (!isValidEmail(email)) throw new Error('Invalid email format');
