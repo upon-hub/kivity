@@ -761,21 +761,23 @@ const Children: React.FC = () => {
       });
     } catch (error) {
       console.error('Error adding child:', error);
-      if (error instanceof Error) {
-        console.error('Error details:', {
-          message: error.message,
-          name: error.name,
-          stack: error.stack
-        });
-      }
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      const isPermissionError = errorMessage.includes('permission') ||
-        errorMessage.includes('unauthorized') ||
-        errorMessage.includes('permission_denied');
+      // PostgrestError from Supabase is not an Error instance — extract .message from either
+      const errorMessage = error instanceof Error
+        ? error.message
+        : (error && typeof (error as any).message === 'string')
+          ? (error as any).message
+          : JSON.stringify(error);
+      const errorCode = (error as any)?.code || '';
+      const errorDetails = (error as any)?.details || '';
+      console.error('Error details:', { message: errorMessage, code: errorCode, details: errorDetails });
+      const isPermissionError = errorCode === '42501' ||
+        errorMessage.includes('row-level security') ||
+        errorMessage.includes('permission') ||
+        errorMessage.includes('unauthorized');
       setSnackbar({
         open: true,
         message: t('children.errorCreating') + ': ' + (isPermissionError
-          ? 'Missing or insufficient permissions. Please check you are properly logged in.'
+          ? 'Permission denied — check Supabase RLS policies for ChildProfile INSERT.'
           : errorMessage),
         severity: 'error'
       });

@@ -109,9 +109,12 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
     }
 
     // Build insert using ONLY columns that exist in the ChildProfile table:
-    // id (auto), parentId, name, age, school, colorCode, interests, createdAt, updatedAt
+    // id, parentId, name, age, school, colorCode, interests, createdAt, updatedAt
     // gender, grade, notes, color are NOT columns — omit them entirely.
+    // NOTE: Prisma's @default(uuid()) is app-layer only — the DB column has no SQL DEFAULT.
+    // Supabase JS does not auto-generate IDs, so we must provide one explicitly.
     const childProfile: Record<string, any> = {
+      id: crypto.randomUUID(),
       parentId: userId,
       name: sanitizedName,
       school: typeof cleanedChildData.school === 'string' ? cleanedChildData.school || null : null,
