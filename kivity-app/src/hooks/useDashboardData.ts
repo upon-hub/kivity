@@ -117,7 +117,7 @@ export const useDashboardData = (user: ExtendedUser | null, isOffline: boolean):
         }));
       }
     }
-  }, [user?.uid, isOffline, data.initialLoad]);
+  }, [user?.uid, isOffline]);
 
   useEffect(() => {
     fetchData();

@@ -139,77 +139,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [checkIfAdmin]);
 
   useEffect(() => {
-    const initializeAuth = async () => {
+    // Supabase fires INITIAL_SESSION immediately for existing sessions and
+    // SIGNED_IN after OAuth code exchange — no need for a separate getSession() call.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('Supabase Auth Event:', event);
       try {
-        // Get initial session
-        const { data: { session }, error } = await supabase.auth.getSession();
-
-        if (error) {
-          console.error('Error fetching Supabase session:', error);
-        }
-
         const currentUser = formatUser(session?.user || null);
 
         setAuthState(prev => ({
           ...prev,
           user: currentUser,
           authError: null,
-          authInitialized: true
+          authInitialized: true,
         }));
 
         if (currentUser) {
+          // Handle profile creation / last-login update
+          try {
+            const userProfile = await getUserProfile(currentUser.uid);
+            if (!userProfile) {
+              console.log('Creating new user profile via onAuthStateChange');
+              await createUserProfile(currentUser.uid, {
+                email: currentUser.email || '',
+                displayName: currentUser.displayName || '',
+                photoURL: currentUser.photoURL || '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                isPremium: false,
+                firstName: '',
+                lastName: ''
+              });
+            } else if (event === 'SIGNED_IN') {
+              await updateLastLogin(currentUser.uid);
+            }
+          } catch (e) {
+            console.error('Error creating/updating user profile on Auth state change', e);
+          }
           await loadUserProfile(currentUser);
+        } else {
+          setAuthState(prev => ({ ...prev, userProfile: null, isAdmin: false }));
         }
       } finally {
-        // Always clear loading regardless of success or error
+        // Always clear loading — guaranteed even if profile fetch throws
         setAuthState(prev => ({ ...prev, loading: false }));
-      }
-    };
-
-    initializeAuth().catch((e) => {
-      // Safety net: ensure loading is always cleared even if init throws unexpectedly
-      console.error('Auth initialization failed:', e);
-      setAuthState(prev => ({ ...prev, loading: false }));
-    });
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('Supabase Auth Event:', event);
-      const currentUser = formatUser(session?.user || null);
-
-      setAuthState(prev => ({
-        ...prev,
-        user: currentUser,
-        authInitialized: true
-      }));
-
-      if (currentUser) {
-        // Handle User Profile creation for OAuth logins or normal logins
-        try {
-          const userProfile = await getUserProfile(currentUser.uid);
-
-          if (!userProfile) {
-            console.log('Creating new user profile via onAuthStateChange');
-            await createUserProfile(currentUser.uid, {
-              email: currentUser.email || '',
-              displayName: currentUser.displayName || '',
-              photoURL: currentUser.photoURL || '',
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              isPremium: false,
-              firstName: '',
-              lastName: ''
-            });
-          } else if (event === 'SIGNED_IN') {
-            await updateLastLogin(currentUser.uid);
-          }
-        } catch (e) {
-          console.error("Error creating/updating user profile on Auth state change", e);
-        }
-
-        await loadUserProfile(currentUser);
-      } else {
-        setAuthState(prev => ({ ...prev, userProfile: null, isAdmin: false }));
       }
     });
 

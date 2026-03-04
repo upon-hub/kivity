@@ -228,11 +228,13 @@ export const getChildProfile = async (id: string): Promise<Child | null> => {
  */
 export const updateChildProfile = async (id: string, data: UpdateChildProfileData): Promise<void> => {
   try {
-    // Clean up age field - remove if 0 or undefined
+    // Clean up fields not present as columns in the DB
     const cleanedData = { ...data };
     if (!cleanedData.age || cleanedData.age <= 0) {
       delete cleanedData.age;
     }
+    // color is derived from colorCode on read — never a DB column
+    delete (cleanedData as any).color;
 
     const { error } = await supabase
       .from(TABLE_NAME)
