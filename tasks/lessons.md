@@ -17,6 +17,17 @@ NOT columns (will cause insert/update failure): `gender`, `grade`, `notes`, `col
 - Never put `data.someStateField` inside a `useCallback` deps array when that field is only ever *written* (not read) inside the callback. Writing it changes the dep → new callback → useEffect fires → infinite loop.
 - Fix: remove state-only-written deps. Use `useRef` if you need a mutable flag inside a callback without triggering re-creation.
 
+## TypeScript: Interface Extending Partial — Null Override Conflict
+- If `UpdateFooData extends Partial<Omit<Foo, 'id'>>` and `Foo['field']` is `string | undefined`, you CANNOT redeclare `field?: string | null` in the child interface — TS rejects `null` as not assignable to the base `string | undefined`.
+- Fix: Omit the conflicting fields from the base before redeclaring: `extends Partial<Omit<Foo, 'id' | 'field'>> { field?: string | null; }`
+
+## FullCalendar Event ID — Use extendedProps for Source ID
+- Recurring events get synthetic IDs like `activityId_0`, `activityId_1`. Using `event.id.split('-')[0]` to recover the original ID is fragile (breaks when UUIDs contain hyphens, wrong separator).
+- Fix: Always store `originalId: activity.id` in `extendedProps` when building CalendarEvent objects, and read it back as `event.extendedProps.originalId`. Provide `event.id.split('_')[0]` only as a fallback.
+
+## Subagent Parameter Mismatch
+- When a subagent adds a parameter to function *call sites* but forgets to update the *function signature*, TS will silently pass the extra arg at runtime (JS ignores extra args) but `tsc --noEmit` will not error if the function was declared before the call sites in the same file. Always run `npx tsc --noEmit` after every subagent batch to catch signature drift.
+
 ## AuthContext Double-Init Anti-Pattern
 - Do NOT call `loadUserProfile` in both `initializeAuth` (getSession path) AND `onAuthStateChange` listener. Supabase fires `INITIAL_SESSION` when `onAuthStateChange` is registered, which overlaps with `getSession()` resolving — causing two concurrent profile loads and race-condition state updates.
 - Fix: Remove `initializeAuth` entirely. Rely solely on `onAuthStateChange` (Supabase v2 handles OAuth code exchange automatically via `detectSessionInUrl: true`). Use try-finally to guarantee `loading: false` is always cleared.
