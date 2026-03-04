@@ -1,15 +1,11 @@
-import React, { useState, useCallback, memo, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   AppBar,
   Box,
   CssBaseline,
   Divider,
-  Drawer,
   IconButton,
-  List,
-  ListItem,
-  ListItemButton,
   ListItemIcon,
   ListItemText,
   Toolbar,
@@ -29,20 +25,16 @@ import {
   Fab,
   InputBase,
   alpha,
-  Slide,
   Fade,
 } from '@mui/material';
 import {
-  Menu as MenuIcon,
   Dashboard as DashboardIcon,
   Person as PersonIcon,
   ChildCare as ChildCareIcon,
-  Event as EventIcon,
   CalendarMonth as CalendarIcon,
   Sports as SportsIcon,
   Settings as SettingsIcon,
   Info as InfoIcon,
-  Notifications as NotificationsIcon,
   Logout as LogoutIcon,
   Add as AddIcon,
   Search as SearchIcon,
@@ -53,52 +45,39 @@ import {
   MoreHoriz as MoreHorizIcon,
   Chat as ChatIcon,
 } from '@mui/icons-material';
-import { App as CapacitorApp } from '@capacitor/app'; // Import Capacitor App
-import { Keyboard } from '@capacitor/keyboard'; // Import Capacitor Keyboard
-import { Capacitor } from '@capacitor/core'; // Import Capacitor Core
+import { App as CapacitorApp } from '@capacitor/app';
+import { Keyboard } from '@capacitor/keyboard';
+import { Capacitor } from '@capacitor/core';
 import { useAuth } from '../../contexts/AuthContext';
-import UserAvatar from './UserAvatar';
 import ThemeToggle from './ThemeToggle';
 import LanguageToggle from './LanguageToggle';
 import Footer from './Footer';
 import Logo from '../Logo';
-import OfflineIndicator from '../OfflineIndicator'; // Import OfflineIndicator
+import OfflineIndicator from '../OfflineIndicator';
 import { useLanguage } from '../../contexts/LanguageContext';
-
-import Sidebar from '../Sidebar/Sidebar';
-
-const drawerWidth = 250;
-const collapsedDrawerWidth = 72;
 
 interface AppLayoutProps {
   children: React.ReactNode;
 }
 
 const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
-  const [mobileOpen, setMobileOpen] = useState(false);
   const { logout, isAdmin, user, userProfile } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null);
+  const [desktopMoreAnchor, setDesktopMoreAnchor] = useState<null | HTMLElement>(null);
 
-  // Phase 2 UX Revolution states
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-
-  // ... inside component
 
   const [bottomNavValue, setBottomNavValue] = useState('/dashboard');
-  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false); // Add keyboard state
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
-  // Handle Keyboard events
   // Handle Keyboard events
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -122,7 +101,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   }, []);
 
   // Handle Android Hardware Back Button
-  // Handle Android Hardware Back Button
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -133,10 +111,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         try {
           const listener = await CapacitorApp.addListener('backButton', ({ canGoBack }) => {
             if (location.pathname !== '/dashboard' && location.pathname !== '/') {
-              // Navigate back in history if not on root/dashboard
               navigate(-1);
             } else {
-              // Exit app if on root (or show toggle confirm)
               CapacitorApp.exitApp();
             }
           });
@@ -155,13 +131,10 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     }
   }, [location.pathname, navigate]);
 
-  // Close menu and drawer when location changes
+  // Close user menu when location changes
   useEffect(() => {
     setAnchorEl(null);
-    if (isMobile) {
-      setMobileOpen(false);
-    }
-  }, [location.pathname, isMobile]);
+  }, [location.pathname]);
 
   // Sync bottom navigation with current route
   useEffect(() => {
@@ -189,7 +162,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const handleSearchSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      // Navigate to activities page with search query
       navigate(`/activities?search=${encodeURIComponent(searchQuery.trim())}`);
       handleSearchClose();
     }
@@ -197,7 +169,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   // Quick add handler
   const handleQuickAdd = useCallback(() => {
-    // Navigate to activities page with add dialog open
     navigate('/activities?action=add');
   }, [navigate]);
 
@@ -210,17 +181,14 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+K or Cmd+K to open search
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
         setSearchOpen(true);
       }
-      // ESC to close search
       if (e.key === 'Escape' && searchOpen) {
         setSearchOpen(false);
         setSearchQuery('');
       }
-      // Ctrl+N or Cmd+N to quick add (when not in input)
       if ((e.ctrlKey || e.metaKey) && e.key === 'n' && !searchOpen) {
         const activeElement = document.activeElement;
         if (activeElement?.tagName !== 'INPUT' && activeElement?.tagName !== 'TEXTAREA') {
@@ -234,12 +202,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [searchOpen, handleQuickAdd]);
 
-  const handleDrawerToggle = useCallback(() => {
-    // Always close menu when toggling drawer
-    setAnchorEl(null);
-    setMobileOpen(!mobileOpen);
-  }, [mobileOpen]);
-
   const handleLogout = useCallback(async () => {
     try {
       await logout();
@@ -249,98 +211,52 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     }
   }, [logout, navigate]);
 
-  const handleTabChange = useCallback((_event: React.SyntheticEvent, newPath: string) => {
-    console.log('Navigating to path:', newPath);
-    // Close menu and drawer before navigation
-    setAnchorEl(null);
-    setMobileOpen(false);
-    navigate(newPath);
-  }, [navigate]);
-
-  // Get current tab value from location
-  const getCurrentTab = () => {
+  // Desktop tab nav: only return a value for the 6 main tabs to avoid MUI unmatched-value warning
+  const getTabValue = (): string | false => {
     const path = location.pathname;
-    console.log('Current path:', path);
     if (path.startsWith('/dashboard')) return '/dashboard';
     if (path.startsWith('/children')) return '/children';
     if (path.startsWith('/activities')) return '/activities';
     if (path.startsWith('/calendar')) return '/calendar';
-    if (path.startsWith('/co-parent-management')) return '/co-parent-management';
-    if (path.startsWith('/profile')) return '/profile';
-    if (path.startsWith('/settings')) return '/settings';
-    if (path.startsWith('/about')) return '/about';
-    if (path.startsWith('/admin-tools')) return '/admin-tools';
-    if (path.startsWith('/admin-panel')) return '/admin-panel';
-    if (path.startsWith('/admin-portal')) return '/admin-portal';
+    if (path.startsWith('/chores')) return '/chores';
+    if (path.startsWith('/messages')) return '/messages';
     return false;
   };
 
-  const handleNavClick = useCallback((path: string) => {
-    // Immediately close drawer and menu
-    setMobileOpen(false);
+  const handleTabChange = useCallback((_event: React.SyntheticEvent, newPath: string) => {
     setAnchorEl(null);
-
-    // Use startTransition to prevent UI blocking during heavy page loads
-    React.startTransition(() => {
-      navigate(path);
-    });
+    navigate(newPath);
   }, [navigate]);
 
   const handleOpenUserMenu = useCallback((event: React.MouseEvent<HTMLElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    // Close drawer when opening user menu
-    setMobileOpen(false);
     setAnchorEl(event.currentTarget);
   }, []);
 
   const handleCloseUserMenu = useCallback(() => {
-    // Force close menu and clear all states
     setAnchorEl(null);
-    setMobileOpen(false);
   }, []);
 
   const handleProfileClick = useCallback(() => {
-    // Force close menu immediately
     setAnchorEl(null);
-    setMobileOpen(false);
-    // Add delay to ensure menu closes before navigation
-    setTimeout(() => {
-      navigate('/profile');
-    }, 100);
+    setTimeout(() => { navigate('/profile'); }, 100);
   }, [navigate]);
 
   const handleSettingsClick = useCallback(() => {
-    // Force close menu immediately
     setAnchorEl(null);
-    setMobileOpen(false);
-    // Add delay to ensure menu closes before navigation
-    setTimeout(() => {
-      navigate('/settings');
-    }, 100);
+    setTimeout(() => { navigate('/settings'); }, 100);
   }, [navigate]);
 
   const handleAboutClick = useCallback(() => {
-    // Force close menu immediately
     setAnchorEl(null);
-    setMobileOpen(false);
-    // Add delay to ensure menu closes before navigation
-    setTimeout(() => {
-      navigate('/about');
-    }, 100);
+    setTimeout(() => { navigate('/about'); }, 100);
   }, [navigate]);
 
   const handleLogoutClick = useCallback(() => {
-    // Force close menu immediately
     setAnchorEl(null);
-    setMobileOpen(false);
-    // Add small delay before logout
-    setTimeout(() => {
-      handleLogout();
-    }, 100);
+    setTimeout(() => { handleLogout(); }, 100);
   }, [handleLogout]);
-
-
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
@@ -351,8 +267,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         color="inherit"
         elevation={0}
         sx={{
-          width: { xs: '100%', md: `calc(100% - ${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px)` },
-          ml: { xs: 0, md: `${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px` },
+          width: '100%',
+          ml: 0,
           display: 'flex',
           zIndex: (theme) => theme.zIndex.drawer + 1,
           backgroundColor: theme.palette.background.paper,
@@ -363,30 +279,46 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             : '0 1px 8px rgba(0,0,0,0.06)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          transition: theme.transitions.create(['width', 'margin'], {
-            easing: theme.transitions.easing.sharp,
-            duration: theme.transitions.duration.enteringScreen,
-          }),
         }}
       >
         <Toolbar>
-          <Box sx={{ display: { xs: 'flex', md: 'none' } }}>
-            <IconButton onClick={handleDrawerToggle} edge="start" sx={{ mr: 2 }}>
-              <MenuIcon />
-            </IconButton>
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', mr: 2 }}>
+          {/* Logo */}
+          <Box sx={{ display: 'flex', alignItems: 'center', mr: 2, flexShrink: 0 }}>
             <RouterLink to="/" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center' }}>
               <Logo variant="large" showText={true} />
             </RouterLink>
           </Box>
 
-          {/* Spacer */}
-          <Box sx={{ flexGrow: 1 }} />
+          {/* Desktop nav tabs — visible on md+ */}
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, flexGrow: 1, alignItems: 'center' }}>
+            <Tabs
+              value={getTabValue()}
+              onChange={handleTabChange}
+              variant="scrollable"
+              scrollButtons="auto"
+              sx={{ flex: 1 }}
+            >
+              <Tab label={t('nav.dashboard')} value="/dashboard" />
+              <Tab label={t('nav.children')} value="/children" />
+              <Tab label={t('nav.activities')} value="/activities" />
+              <Tab label={t('nav.calendar')} value="/calendar" />
+              <Tab label={t('nav.chores')} value="/chores" />
+              <Tab label={t('nav.messages') || 'Messages'} value="/messages" />
+            </Tabs>
+            <Button
+              endIcon={<MoreHorizIcon />}
+              onClick={(e) => setDesktopMoreAnchor(e.currentTarget)}
+              sx={{ ml: 1, flexShrink: 0 }}
+            >
+              More
+            </Button>
+          </Box>
 
-          {/* User profile and settings section */}
+          {/* Mobile spacer — pushes right controls to the edge on small screens */}
+          <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }} />
+
+          {/* Right controls */}
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
-            {/* Global Search Button */}
             <Tooltip title="Search activities (Ctrl+K)">
               <IconButton
                 onClick={handleSearchOpen}
@@ -417,6 +349,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             </Tooltip>
           </Box>
 
+          {/* User account menu */}
           <Menu
             sx={{ mt: '45px' }}
             id="menu-appbar"
@@ -497,43 +430,67 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         </Toolbar>
       </AppBar>
 
-      {/* Sidebar — permanent on desktop, temporary (hamburger) on mobile */}
-      <Sidebar
-        open={mobileOpen}
-        onClose={handleDrawerToggle}
-        variant={isMobile ? 'temporary' : 'permanent'}
-        collapsed={sidebarCollapsed}
-        onCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-        onSearch={handleSearchOpen}
-      />
+      {/* Desktop "More" dropdown menu */}
+      <Menu
+        anchorEl={desktopMoreAnchor}
+        open={Boolean(desktopMoreAnchor)}
+        onClose={() => setDesktopMoreAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{
+          paper: {
+            elevation: 3,
+            sx: {
+              borderRadius: '12px',
+              minWidth: 180,
+              py: 1,
+            },
+          },
+        }}
+      >
+        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/co-parent-management'); }}>
+          <ListItemIcon><PersonIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('nav.coparents') || 'Co-Parents'}</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/tasks'); }}>
+          <ListItemIcon><CheckCircleIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('nav.tasks') || 'Tasks'}</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/grocery'); }}>
+          <ListItemIcon><ShoppingCartIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('nav.grocery') || 'Grocery'}</ListItemText>
+        </MenuItem>
+        {isAdmin && (
+          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/admin-panel'); }}>
+            <ListItemIcon><SettingsIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>Admin Panel</ListItemText>
+          </MenuItem>
+        )}
+      </Menu>
 
-      {/* Main content — offset for sidebar on desktop */}
+      {/* Main content — full width, no sidebar offset */}
       <Box
         component="main"
         sx={{
           flexGrow: 1,
           p: { xs: 1, sm: 2, md: 3 },
-          width: { xs: '100%', md: `calc(100% - ${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px)` },
-          ml: { xs: 0, md: `${sidebarCollapsed ? collapsedDrawerWidth : drawerWidth}px` },
+          width: '100%',
+          ml: 0,
           mt: { xs: '56px', sm: '64px' },
           backgroundColor: isDarkMode ? '#0f172a' : theme.palette.background.default,
           backgroundImage: isDarkMode
             ? 'radial-gradient(circle at top right, rgba(6,182,212,0.1), transparent 400px), radial-gradient(circle at bottom left, rgba(236,72,153,0.1), transparent 400px)'
             : 'none',
           minHeight: '100vh',
-          transition: theme.transitions.create(['width', 'margin'], {
-            easing: theme.transitions.easing.sharp,
-            duration: theme.transitions.duration.enteringScreen,
-          }),
           ...(isSmallScreen && {
             p: 1,
-            pb: '80px', // Extra padding for bottom navigation + FAB
+            pb: '80px',
           }),
         }}
       >
-        {/* Removed redundant toolbar spacer */}
         {children}
       </Box>
+
       {/* Footer — hidden on small screens where bottom nav is shown */}
       {!isSmallScreen && <Footer />}
 
@@ -636,7 +593,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           <BottomNavigation
             value={['/dashboard', '/children', '/activities', '/calendar'].includes(bottomNavValue) ? bottomNavValue : 'more'}
             onChange={(event, newValue) => {
-              if (newValue === 'more') return; // handled by click
+              if (newValue === 'more') return;
               handleBottomNavChange(event, newValue);
             }}
             showLabels
@@ -759,7 +716,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           onClick={handleQuickAdd}
           sx={{
             position: 'fixed',
-            bottom: { xs: 72, sm: 80 }, // Above bottom nav
+            bottom: { xs: 72, sm: 80 },
             right: 16,
             zIndex: theme.zIndex.speedDial,
             boxShadow: theme.shadows[6],
@@ -776,4 +733,4 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   );
 };
 
-export default AppLayout; 
+export default AppLayout;

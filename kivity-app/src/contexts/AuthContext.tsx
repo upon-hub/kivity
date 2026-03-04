@@ -138,15 +138,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [checkIfAdmin]);
 
+  // Effect A: Auth subscription — SYNCHRONOUS callback only, no awaits.
+  // Supabase v2 holds an internal session lock during the onAuthStateChange callback.
+  // Any await inside that callback (including getUserProfile) will deadlock all other
+  // Supabase table queries until the callback resolves. Keep this handler sync only.
   useEffect(() => {
-    // Supabase fires INITIAL_SESSION immediately for existing sessions and
-    // SIGNED_IN after OAuth code exchange — no need for a separate getSession() call.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('Supabase Auth Event:', event);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const currentUser = formatUser(session?.user || null);
 
-      // Clear loading IMMEDIATELY once session is known — do NOT block on profile fetch.
-      // Profile data is supplementary; routing decisions depend only on user presence.
       setAuthState(prev => ({
         ...prev,
         user: currentUser,
@@ -155,49 +154,70 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading: false,
       }));
 
-      if (currentUser) {
-        // Profile fetch is non-blocking — errors are caught and logged, never hang the UI.
-        try {
-          const existingProfile = await getUserProfile(currentUser.uid);
-          if (!existingProfile) {
-            await createUserProfile(currentUser.uid, {
-              email: currentUser.email || '',
-              displayName: currentUser.displayName || '',
-              photoURL: currentUser.photoURL || '',
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-              isPremium: false,
-              firstName: '',
-              lastName: ''
-            });
-            // Fetch the newly created profile
-            await loadUserProfile(currentUser);
-          } else {
-            if (event === 'SIGNED_IN') {
-              updateLastLogin(currentUser.uid).catch(e =>
-                console.error('Error updating last login:', e)
-              );
-            }
-            // Use already-fetched profile — avoid redundant third query
-            setAuthState(prev => ({
-              ...prev,
-              userProfile: existingProfile,
-              isAdmin: checkIfAdmin(currentUser.email, existingProfile)
-            }));
-          }
-        } catch (e) {
-          console.error('Error handling user profile on auth state change:', e);
-          setAuthState(prev => ({ ...prev, userProfile: null }));
-        }
-      } else {
-        setAuthState(prev => ({ ...prev, userProfile: null, isAdmin: false }));
+      // Fire-and-forget via setTimeout — breaks out of the sync callback context
+      // so Supabase's session lock is released before this runs.
+      if (event === 'SIGNED_IN' && currentUser) {
+        setTimeout(() => {
+          updateLastLogin(currentUser.uid).catch(e =>
+            console.error('Error updating last login:', e)
+          );
+        }, 0);
       }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [loadUserProfile, checkIfAdmin]);
+  }, []);
+
+  // Effect B: Profile loader — runs freely after auth state is set, no session lock held.
+  // Keyed on user.uid so it re-runs on login/logout/user switch only.
+  useEffect(() => {
+    const currentUser = authState.user;
+
+    if (!currentUser?.uid) {
+      setAuthState(prev => ({ ...prev, userProfile: null, isAdmin: false }));
+      return;
+    }
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const existingProfile = await getUserProfile(currentUser.uid);
+        if (cancelled) return;
+
+        if (!existingProfile) {
+          await createUserProfile(currentUser.uid, {
+            email: currentUser.email || '',
+            displayName: currentUser.displayName || '',
+            photoURL: currentUser.photoURL || '',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            isPremium: false,
+            firstName: '',
+            lastName: ''
+          });
+          if (cancelled) return;
+          await loadUserProfile(currentUser);
+        } else {
+          if (cancelled) return;
+          setAuthState(prev => ({
+            ...prev,
+            userProfile: existingProfile,
+            isAdmin: checkIfAdmin(currentUser.email, existingProfile)
+          }));
+        }
+      } catch (e) {
+        console.error('Error loading user profile:', e);
+        if (!cancelled) {
+          setAuthState(prev => ({ ...prev, userProfile: null }));
+        }
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [authState.user?.uid, loadUserProfile, checkIfAdmin]);
 
   const login = async (email: string, password: string): Promise<any> => {
     if (!isValidEmail(email)) throw new Error('Invalid email format');
@@ -294,7 +314,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) throw error;
       recordSuccess(clientIP, 'ip', 'login');
 
-      // Note: This redirects the browser. Profile creation is handled in onAuthStateChange interceptor.
+      // Note: This redirects the browser. Profile creation is handled in Effect B.
       return { user: null };
     } catch (error: any) {
       console.error('Google sign-in error:', error.message);
@@ -319,7 +339,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) throw error;
       recordSuccess(clientIP, 'ip', 'login');
 
-      // Note: This redirects the browser. Profile creation is handled in onAuthStateChange interceptor.
+      // Note: This redirects the browser. Profile creation is handled in Effect B.
       return { user: null };
     } catch (error: any) {
       console.error('Apple sign-in error:', error.message);
