@@ -111,15 +111,27 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
       cleanedChildData.grade = gradeStr;
     }
 
-    const childProfile = {
-      ...cleanedChildData,
+    // Build insert using ONLY columns that exist in the ChildProfile table:
+    // id (auto), parentId, name, age, school, colorCode, interests, createdAt, updatedAt
+    // gender, grade, notes, color are NOT columns — omit them entirely.
+    const childProfile: Record<string, any> = {
       parentId: userId,
+      name: sanitizedName,
+      school: typeof cleanedChildData.school === 'string' ? cleanedChildData.school || null : null,
+      colorCode: cleanedChildData.colorCode || '#1976d2',
+      interests: Array.isArray(cleanedChildData.interests) ? cleanedChildData.interests : [],
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     };
 
-    // Strip 'color' — not a column in the ChildProfile table (derived from colorCode on read)
-    delete (childProfile as any).color;
+    // Only include age when it is a valid positive integer
+    const rawAge = cleanedChildData.age;
+    if (rawAge !== undefined && rawAge !== null) {
+      const ageNum = Math.floor(Number(rawAge));
+      if (!isNaN(ageNum) && ageNum > 0 && ageNum <= 150) {
+        childProfile.age = ageNum;
+      }
+    }
 
     console.log('Profile after adding timestamps:', JSON.stringify(childProfile));
 
@@ -228,20 +240,30 @@ export const getChildProfile = async (id: string): Promise<Child | null> => {
  */
 export const updateChildProfile = async (id: string, data: UpdateChildProfileData): Promise<void> => {
   try {
-    // Clean up fields not present as columns in the DB
-    const cleanedData = { ...data };
-    if (!cleanedData.age || cleanedData.age <= 0) {
-      delete cleanedData.age;
+    // Only update columns that actually exist in the ChildProfile table.
+    // gender, grade, notes, color are NOT columns — omit them.
+    const allowedUpdate: Record<string, any> = {
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (data.name !== undefined) allowedUpdate.name = data.name;
+    if ('school' in data) allowedUpdate.school = data.school || null;
+    if ('colorCode' in data) allowedUpdate.colorCode = data.colorCode;
+    if ('interests' in data) allowedUpdate.interests = Array.isArray(data.interests) ? data.interests : [];
+
+    // Age: only include when it is a valid positive integer
+    if ('age' in data) {
+      const ageNum = data.age !== undefined && data.age !== null ? Math.floor(Number(data.age)) : NaN;
+      if (!isNaN(ageNum) && ageNum > 0 && ageNum <= 150) {
+        allowedUpdate.age = ageNum;
+      } else {
+        allowedUpdate.age = null; // clear invalid age
+      }
     }
-    // color is derived from colorCode on read — never a DB column
-    delete (cleanedData as any).color;
 
     const { error } = await supabase
       .from(TABLE_NAME)
-      .update({
-        ...cleanedData,
-        updatedAt: new Date().toISOString()
-      })
+      .update(allowedUpdate)
       .eq('id', id);
 
     if (error) throw error;

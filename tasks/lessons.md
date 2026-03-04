@@ -5,8 +5,13 @@
 - Verification flow: `npx tsc --noEmit` → `git commit` → `git push origin` → user tests on deployed site (kivity.app).
 - Always commit and push changes to GitHub after code edits. The user tests on the live cloud deployment.
 
-## Supabase Schema
-- The `ChildProfile` table does NOT have a `color` column — only `colorCode`. The `color` field is derived on read by `docToChild()`. Never include `color` in insert/update payloads. Both `createChildProfile` and `updateChildProfile` now strip `color` defensively.
+## Supabase Schema — ChildProfile actual columns
+Actual columns: `id, parentId, name, age, school, colorCode, interests, createdAt, updatedAt`
+NOT columns (will cause insert/update failure): `gender`, `grade`, `notes`, `color`
+- `color` is derived from `colorCode` on read by `docToChild()` — never in DB
+- `gender`, `grade`, `notes` were in the TypeScript Child type but not in the Prisma schema / DB
+- Both `createChildProfile` and `updateChildProfile` now whitelist only valid DB columns
+- RULE: When adding fields to the Child type, check schema.prisma first. If not in the model, don't insert it.
 
 ## useDashboardData Loop Pattern
 - Never put `data.someStateField` inside a `useCallback` deps array when that field is only ever *written* (not read) inside the callback. Writing it changes the dep → new callback → useEffect fires → infinite loop.
