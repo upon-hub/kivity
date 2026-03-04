@@ -40,6 +40,7 @@ import { NextActivityCountdown } from '../components/Dashboard/NextActivityCount
 import { DashboardAlerts } from '../components/Dashboard/DashboardAlerts';
 import { ChoresWidget } from '../components/Dashboard/ChoresWidget';
 import OnboardingWizard from '../components/OnboardingWizard';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 const Dashboard: React.FC = () => {
   const { user, userProfile } = useAuth();
@@ -203,7 +204,9 @@ const Dashboard: React.FC = () => {
 
         {/* Alerts Widget */}
         {!loading && (
-          <DashboardAlerts alerts={alerts} userProfile={userProfile} />
+          <ErrorBoundary>
+            <DashboardAlerts alerts={alerts} userProfile={userProfile} />
+          </ErrorBoundary>
         )}
 
 
@@ -215,30 +218,35 @@ const Dashboard: React.FC = () => {
           <Grid container spacing={4}>
             {/* Quadrant 1: SCHEDULES (Upcoming Activities) */}
             <Grid item xs={12} md={6}>
-              <Paper sx={{
-                p: 3,
-                borderRadius: '24px',
-                height: '100%',
-                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
-                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
-                backdropFilter: 'blur(20px)',
-                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
-                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>SCHEDULES</Typography>
-                <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
-              </Paper>
+              <ErrorBoundary>
+                <Paper sx={{
+                  p: 3,
+                  borderRadius: '24px',
+                  height: '100%',
+                  background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                  backdropFilter: 'blur(20px)',
+                  boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                  position: 'relative',
+                  overflow: 'hidden'
+                }}>
+                  <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>SCHEDULES</Typography>
+                  <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
+                </Paper>
+              </ErrorBoundary>
             </Grid>
 
             {/* Quadrant 2: CHORES */}
             <Grid item xs={12} md={6}>
-              <ChoresWidget chores={chores} childrenList={children} t={t} />
+              <ErrorBoundary>
+                <ChoresWidget chores={chores} childrenList={children} t={t} />
+              </ErrorBoundary>
             </Grid>
 
             {/* Quadrant 3: ENTATINLES / ROUTINES (Children & Today's Activities) */}
             <Grid item xs={12} md={6}>
+              <ErrorBoundary>
               <Paper sx={{
                 p: 3,
                 borderRadius: '24px',
@@ -275,25 +283,28 @@ const Dashboard: React.FC = () => {
                   </Grid>
                 )}
               </Paper>
+              </ErrorBoundary>
             </Grid>
 
             {/* Quadrant 4: MEAL PLANS / NEXT ACTIVITY (Next Activity Countdown) */}
             <Grid item xs={12} md={6}>
-              <Paper sx={{
-                p: 3,
-                borderRadius: '24px',
-                height: '100%',
-                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
-                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
-                backdropFilter: 'blur(20px)',
-                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                position: 'relative',
-                overflow: 'hidden'
-              }}>
-                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#EC4899', mb: 2, display: 'block' }}>UP NEXT</Typography>
-                <NextActivityCountdown activities={uiActivities} children={children} />
-              </Paper>
+              <ErrorBoundary>
+                <Paper sx={{
+                  p: 3,
+                  borderRadius: '24px',
+                  height: '100%',
+                  background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                  backdropFilter: 'blur(20px)',
+                  boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                  position: 'relative',
+                  overflow: 'hidden'
+                }}>
+                  <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#EC4899', mb: 2, display: 'block' }}>UP NEXT</Typography>
+                  <NextActivityCountdown activities={uiActivities} children={children} />
+                </Paper>
+              </ErrorBoundary>
             </Grid>
           </Grid>
         )}

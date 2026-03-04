@@ -51,6 +51,7 @@ import {
   CheckCircle as CheckCircleIcon,
   ShoppingCart as ShoppingCartIcon,
   MoreHoriz as MoreHorizIcon,
+  Chat as ChatIcon,
 } from '@mui/icons-material';
 import { App as CapacitorApp } from '@capacitor/app'; // Import Capacitor App
 import { Keyboard } from '@capacitor/keyboard'; // Import Capacitor Keyboard
@@ -692,7 +693,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         anchorEl={moreMenuAnchor}
         open={Boolean(moreMenuAnchor)}
         onClose={() => setMoreMenuAnchor(null)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         slotProps={{
           paper: {
@@ -713,6 +714,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           { text: t('nav.tasks'), icon: <CheckCircleIcon />, path: '/tasks' },
           { text: t('nav.grocery'), icon: <ShoppingCartIcon />, path: '/grocery' },
           { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
+          { text: t('nav.messages') || 'Messages', icon: <ChatIcon />, path: '/messages' },
           { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
         ].map((item) => {
           const isActive = location.pathname.startsWith(item.path);

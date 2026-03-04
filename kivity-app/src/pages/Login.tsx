@@ -45,10 +45,9 @@ const Login = () => {
       setLoading(true);
       await login(email, password);
       navigate('/dashboard');
-    } catch (err: any) {
-      console.error('Login error:', err.code, err.message);
-      // Use error message from security service (includes rate limit info)
-      setError(err.message || 'Failed to sign in. Please try again.');
+    } catch (err: unknown) {
+      console.error('Login error:', err);
+      setError(err instanceof Error ? err.message : 'Failed to sign in. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -60,8 +59,8 @@ const Login = () => {
       setGoogleLoading(true);
       await signInWithGoogle();
       navigate('/dashboard');
-    } catch (err: any) {
-      console.error('Google sign in error:', err.code, err.message);
+    } catch (err: unknown) {
+      console.error('Google sign in error:', err);
       setError('Failed to sign in with Google. Please try again.');
     } finally {
       setGoogleLoading(false);
@@ -74,8 +73,8 @@ const Login = () => {
       setAppleLoading(true);
       await signInWithApple();
       navigate('/dashboard');
-    } catch (err: any) {
-      console.error('Apple sign in error:', err.code, err.message);
+    } catch (err: unknown) {
+      console.error('Apple sign in error:', err);
       setError('Failed to sign in with Apple. Please try again.');
     } finally {
       setAppleLoading(false);

@@ -104,14 +104,16 @@ const Register = () => {
           navigate('/dashboard');
         }, 1500);
       }
-    } catch (err: any) {
-      console.error('Registration error:', err.code, err.message);
-      if (err?.code === 'auth/email-already-in-use') {
+    } catch (err: unknown) {
+      console.error('Registration error:', err);
+      const errMsg = err instanceof Error ? err.message : '';
+      const errCode = (err as { code?: string })?.code ?? '';
+      if (errCode === 'auth/email-already-in-use') {
         setError('This email is already in use. Try logging in instead.');
-      } else if (err?.code === 'auth/weak-password') {
+      } else if (errCode === 'auth/weak-password') {
         setError('Password should be at least 6 characters.');
       } else {
-        setError(`Failed to create account: ${err.message}`);
+        setError(`Failed to create account: ${errMsg || 'Unknown error'}`);
       }
     } finally {
       setLoading(false);
@@ -124,8 +126,8 @@ const Register = () => {
       setGoogleLoading(true);
       await signInWithGoogle();
       navigate('/dashboard');
-    } catch (err: any) {
-      console.error('Google sign in error:', err.code, err.message);
+    } catch (err: unknown) {
+      console.error('Google sign in error:', err);
       setError('Failed to sign up with Google. Please try again.');
     } finally {
       setGoogleLoading(false);
@@ -138,8 +140,8 @@ const Register = () => {
       setAppleLoading(true);
       await signInWithApple();
       navigate('/dashboard');
-    } catch (err: any) {
-      console.error('Apple sign in error:', err.code, err.message);
+    } catch (err: unknown) {
+      console.error('Apple sign in error:', err);
       setError('Failed to sign up with Apple. Please try again.');
     } finally {
       setAppleLoading(false);

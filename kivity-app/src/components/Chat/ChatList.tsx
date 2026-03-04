@@ -11,20 +11,21 @@ import {
     alpha,
     Box,
 } from '@mui/material';
-
-interface Conversation {
-    id: string;
-    name: string;
-    lastMessage: string;
-    timestamp: string;
-    unread: number;
-    avatar?: string;
-}
+import { ConversationSummary } from '../../types/message';
 
 interface ChatListProps {
-    conversations: Conversation[];
+    conversations: ConversationSummary[];
     selectedId: string | null;
-    onSelect: (id: string) => void;
+    onSelect: (conversationId: string) => void;
+}
+
+function formatTime(lastMessageAt: string): string {
+    if (!lastMessageAt) return '';
+    try {
+        return new Date(lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+        return '';
+    }
 }
 
 const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect }) => {
@@ -33,10 +34,10 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
     return (
         <List sx={{ width: '100%', p: 0 }}>
             {conversations.map((conv) => (
-                <React.Fragment key={conv.id}>
+                <React.Fragment key={conv.conversationId}>
                     <ListItemButton
-                        selected={selectedId === conv.id}
-                        onClick={() => onSelect(conv.id)}
+                        selected={selectedId === conv.conversationId}
+                        onClick={() => onSelect(conv.conversationId)}
                         sx={{
                             p: 2,
                             '&.Mui-selected': {
@@ -52,34 +53,45 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
                         }}
                     >
                         <ListItemAvatar>
-                            <Badge color="error" overlap="circular" badgeContent={conv.unread}>
-                                <Avatar src={conv.avatar}>{conv.name[0]}</Avatar>
+                            <Badge
+                                color="error"
+                                overlap="circular"
+                                badgeContent={conv.unreadCount}
+                                invisible={conv.unreadCount === 0}
+                            >
+                                <Avatar src={conv.avatar}>
+                                    {conv.otherUserName.charAt(0).toUpperCase()}
+                                </Avatar>
                             </Badge>
                         </ListItemAvatar>
                         <ListItemText
                             primary={
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                                    <Typography fontWeight={conv.unread > 0 ? 700 : 500} variant="body1">
-                                        {conv.name}
+                                    <Typography
+                                        fontWeight={conv.unreadCount > 0 ? 700 : 500}
+                                        variant="body1"
+                                        noWrap
+                                        sx={{ flex: 1, mr: 1 }}
+                                    >
+                                        {conv.otherUserName}
                                     </Typography>
-                                    <Typography variant="caption" color="text.secondary">
-                                        {conv.timestamp}
+                                    <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                                        {formatTime(conv.lastMessageAt)}
                                     </Typography>
                                 </Box>
                             }
                             secondary={
                                 <Typography
                                     variant="body2"
-                                    color="text.secondary"
                                     sx={{
                                         overflow: 'hidden',
                                         textOverflow: 'ellipsis',
                                         whiteSpace: 'nowrap',
-                                        fontWeight: conv.unread > 0 ? 600 : 400,
-                                        color: conv.unread > 0 ? 'text.primary' : 'text.secondary'
+                                        fontWeight: conv.unreadCount > 0 ? 600 : 400,
+                                        color: conv.unreadCount > 0 ? 'text.primary' : 'text.secondary',
                                     }}
                                 >
-                                    {conv.lastMessage}
+                                    {conv.lastMessage || '\u00A0'}
                                 </Typography>
                             }
                         />

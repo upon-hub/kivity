@@ -91,7 +91,7 @@ import {
 import { useLanguage } from '../contexts/LanguageContext';
 import { Child } from '../types/child';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
-import { deepOrange, cyan, blue, pink, green, red, amber, teal, indigo } from '@mui/material/colors';
+import { CHILD_COLORS } from '../constants/childColors';
 import dayjs from 'dayjs';
 import { format, parse } from 'date-fns';
 import { v4 as uuidv4 } from 'uuid';
@@ -222,17 +222,7 @@ const createMapLink = (location?: string): string => {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
 };
 
-const activityColors = [
-  { name: 'Blue', value: blue[500] },
-  { name: 'Pink', value: pink[500] },
-  { name: 'Cyan', value: cyan[500] },
-  { name: 'Orange', value: deepOrange[500] },
-  { name: 'Green', value: green[500] },
-  { name: 'Red', value: red[500] },
-  { name: 'Amber', value: amber[500] },
-  { name: 'Teal', value: teal[500] },
-  { name: 'Indigo', value: indigo[500] }
-];
+const activityColors = CHILD_COLORS;
 
 const weekdays = [
   { name: 'Monday', value: 'monday' },
@@ -663,40 +653,49 @@ const Activities: React.FC = () => {
     }
 
     try {
-      console.log('Activities: Adding new activity. Current state before processing:', JSON.stringify(currentActivity, null, 2)); // Log initial currentActivity
       setLoading(true);
 
-      // #### START DEBUG LOGGING for childId and children assignment ####
-      console.log(`[handleAddActivity DEBUG] currentActivity.childId before assignment: ${currentActivity.childId}`);
-      console.log(`[handleAddActivity DEBUG] currentActivity.children before assignment: ${JSON.stringify(currentActivity.children)}`);
-      // #### END DEBUG LOGGING for childId and children assignment ####
+      const startTime = currentActivity.startTime || '';
+      const endTime = currentActivity.endTime || '';
+      if (startTime && endTime && endTime <= startTime) {
+        setSnackbar({
+          open: true,
+          message: 'End time must be after start time',
+          severity: 'error'
+        });
+        setLoading(false);
+        return;
+      }
+
+      if (currentActivity.isRecurring && currentActivity.recurrence?.endDate && currentActivity.date) {
+        if (currentActivity.recurrence.endDate < currentActivity.date) {
+          setSnackbar({
+            open: true,
+            message: 'Recurrence end date must be on or after the activity date',
+            severity: 'error'
+          });
+          setLoading(false);
+          return;
+        }
+      }
 
       const activityChildren = Array.isArray(currentActivity.children) ? currentActivity.children : [];
       const derivedChildId = activityChildren.length > 0 ? activityChildren[0] : '';
 
-      // #### START DEBUG LOGGING for childId and children assignment ####
-      console.log(`[handleAddActivity DEBUG] Assigned derivedChildId variable: ${derivedChildId}`);
-      // #### END DEBUG LOGGING for childId and children assignment ####
-
       // Ensure proper date format
       const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
-      console.log('Formatted date:', formattedDate);
 
       // Create a properly formatted recurrence object if activity is recurring
       let recurrenceData = null;
       if (currentActivity.isRecurring) {
-        // Log the current end date for debugging
-        console.log('Current end date before creating recurrence object:', currentActivity.recurrence?.endDate);
-
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
           days: Array.isArray(currentActivity.recurrence?.days)
             ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
           interval: 1,
-          endDate: currentActivity.recurrence?.endDate || '' // Added endDate property
+          endDate: currentActivity.recurrence?.endDate || ''
         };
-        console.log('Recurrence data with endDate:', JSON.stringify(recurrenceData));
       }
 
       const activityData: CreateActivityData = {

@@ -18,23 +18,9 @@ import ChatList from '../components/Chat/ChatList';
 import ChatWindow from '../components/Chat/ChatWindow';
 import { getCoParents } from '../services/coParentService';
 import { CoParent } from '../types/coParent';
-
-interface Conversation {
-    id: string;
-    name: string;
-    lastMessage: string;
-    timestamp: string;
-    unread: number;
-    avatar?: string;
-}
-
-const mapCoParentToConversation = (cp: CoParent): Conversation => ({
-    id: cp.userId,
-    name: cp.name || cp.email,
-    lastMessage: 'Messaging coming soon',
-    timestamp: '',
-    unread: 0,
-});
+import { ConversationSummary, getConversationId } from '../types/message';
+import { getMessages, markAsRead, getUnreadCount } from '../services/messageService';
+import { logger } from '../utils/logger';
 
 const Messages: React.FC = () => {
     const { user } = useAuth();
@@ -42,7 +28,7 @@ const Messages: React.FC = () => {
     const navigate = useNavigate();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
-    const [conversations, setConversations] = useState<Conversation[]>([]);
+    const [conversations, setConversations] = useState<ConversationSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -50,29 +36,93 @@ const Messages: React.FC = () => {
     useEffect(() => {
         if (!user) return;
 
-        const loadCoParents = async () => {
+        const loadConversations = async () => {
             try {
                 setLoading(true);
-                const coParents = await getCoParents(user.uid);
-                setConversations(coParents.map(mapCoParentToConversation));
+                const coParents: CoParent[] = await getCoParents(user.uid);
+
+                const summaries: ConversationSummary[] = coParents.map((cp) => ({
+                    conversationId: getConversationId(user.uid, cp.userId),
+                    otherUserId: cp.userId,
+                    otherUserName: cp.name || cp.email,
+                    lastMessage: '',
+                    lastMessageAt: '',
+                    unreadCount: 0,
+                    avatar: undefined,
+                }));
+
+                // Enrich each conversation with its last message
+                const enriched = await Promise.all(
+                    summaries.map(async (conv) => {
+                        try {
+                            const msgs = await getMessages(conv.conversationId, 1);
+                            if (msgs.length > 0) {
+                                return {
+                                    ...conv,
+                                    lastMessage: msgs[0].content,
+                                    lastMessageAt: msgs[0].createdAt,
+                                };
+                            }
+                        } catch (err) {
+                            logger.error('Messages: failed to load last message for conversation', err instanceof Error ? err : new Error(String(err)));
+                        }
+                        return conv;
+                    })
+                );
+
+                // Load total unread count (used to trigger badge refresh if needed)
+                let unreadTotal = 0;
+                try {
+                    unreadTotal = await getUnreadCount(user.uid);
+                } catch (err) {
+                    logger.error('Messages: failed to load unread count', err instanceof Error ? err : new Error(String(err)));
+                }
+
+                // Distribute unread across conversations (best-effort: mark first conv if unread > 0)
+                // This is a simple heuristic; per-conversation counts require individual queries
+                const withUnread = enriched.map((conv, idx) => {
+                    if (idx === 0 && unreadTotal > 0) {
+                        return { ...conv, unreadCount: unreadTotal };
+                    }
+                    return conv;
+                });
+
+                setConversations(withUnread);
             } catch (err) {
-                console.error('Failed to load co-parents for messages:', err);
+                logger.error('Messages: failed to load co-parents', err instanceof Error ? err : new Error(String(err)));
             } finally {
                 setLoading(false);
             }
         };
 
-        loadCoParents();
+        loadConversations();
     }, [user]);
 
-    const handleSelect = (id: string) => {
-        setSelectedId(id);
+    const handleSelect = async (conversationId: string) => {
+        setSelectedId(conversationId);
+
         if (isMobile) {
             setMobileOpen(false);
         }
+
+        if (user) {
+            try {
+                await markAsRead(conversationId, user.uid);
+                // Clear unread count on the selected conversation
+                setConversations((prev) =>
+                    prev.map((conv) =>
+                        conv.conversationId === conversationId
+                            ? { ...conv, unreadCount: 0 }
+                            : conv
+                    )
+                );
+            } catch (err) {
+                logger.error('Messages: failed to mark as read', err instanceof Error ? err : new Error(String(err)));
+            }
+        }
     };
 
-    const selectedConversation = conversations.find(c => c.id === selectedId);
+    const selectedConversation = conversations.find((c) => c.conversationId === selectedId);
 
     const conversationList = (
         <>
@@ -185,14 +235,14 @@ const Messages: React.FC = () => {
                                         <ArrowBackIcon />
                                     </IconButton>
                                     <Typography variant="subtitle1" fontWeight="bold" sx={{ ml: 1 }}>
-                                        {selectedConversation.name}
+                                        {selectedConversation.otherUserName}
                                     </Typography>
                                 </Box>
                             )}
                             <ChatWindow
-                                conversationId={selectedConversation.id}
-                                recipientName={selectedConversation.name}
-                                recipientAvatar={selectedConversation.avatar}
+                                conversationId={selectedConversation.conversationId}
+                                currentUserId={user?.uid ?? ''}
+                                recipientName={selectedConversation.otherUserName}
                             />
                         </>
                     ) : (

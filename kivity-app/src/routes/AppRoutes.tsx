@@ -328,9 +328,11 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         <Route
           path="/accept-invitation/:token"
           element={
-            <React.Suspense fallback={fallback}>
-              <AcceptInvitation />
-            </React.Suspense>
+            <ProtectedRoute>
+              <AppLayout>
+                <AcceptInvitation />
+              </AppLayout>
+            </ProtectedRoute>
           }
         />
         <Route

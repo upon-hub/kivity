@@ -32,8 +32,8 @@ export const ChoresWidget: React.FC<ChoresWidgetProps> = ({ chores, childrenList
             return childrenList.find(c => c.id === childrenIds[0]);
         }
         // Fallback for older data format
-        if ((chore as any).childId) {
-            return childrenList.find(c => c.id === (chore as any).childId);
+        if (chore.childId) {
+            return childrenList.find(c => c.id === chore.childId);
         }
         return null;
     };

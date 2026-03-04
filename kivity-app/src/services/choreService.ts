@@ -7,7 +7,7 @@ const CHORES_TABLE = 'Chore';
 /**
  * Convert Supabase record to Chore object
  */
-const mapChore = (data: any): Chore => {
+const mapChore = (data: Partial<Chore>): Chore => {
   return {
     ...data,
     frequency: data.frequency || 'weekly',
@@ -18,7 +18,7 @@ const mapChore = (data: any): Chore => {
     colorCode: data.colorCode || '#06B6D4',
     createdAt: data.createdAt ? new Date(data.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: data.updatedAt ? new Date(data.updatedAt).toISOString() : new Date().toISOString()
-  };
+  } as Chore;
 };
 
 export const createChore = async (choreData: CreateChoreData, userId: string): Promise<Chore> => {
@@ -82,7 +82,7 @@ export const getChoresByChild = async (userId: string, childId: string): Promise
 
 export const updateChore = async (choreId: string, updateData: UpdateChoreData): Promise<void> => {
   try {
-    const { id, createdAt, ...cleanData } = updateData as any;
+    const cleanData = updateData;
 
     const { error } = await supabase
       .from(CHORES_TABLE)
@@ -116,8 +116,8 @@ export const uncompleteChore = async (choreId: string): Promise<void> => {
   try {
     await updateChore(choreId, {
       isCompleted: false,
-      completedBy: null as any,
-      completedAt: null as any
+      completedBy: null,
+      completedAt: null
     });
   } catch (error) {
     logger.error('Error uncompleting chore:', error);

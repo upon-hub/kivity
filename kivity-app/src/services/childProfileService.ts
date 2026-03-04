@@ -60,9 +60,6 @@ const docToChild = (data: any): Child => {
  */
 export const createChildProfile = async (childData: CreateChildProfileData, userId: string): Promise<Child> => {
   try {
-    console.log('Creating child profile with data:', JSON.stringify(childData));
-    console.log('Using user ID:', userId);
-
     // Validate and sanitize required fields
     if (!userId || typeof userId !== 'string') {
       throw new Error('Cannot create child: Valid user ID is required');
@@ -133,8 +130,6 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
       }
     }
 
-    console.log('Profile after adding timestamps:', JSON.stringify(childProfile));
-
     try {
       const { data: newChildData, error: insertError } = await supabase
         .from(TABLE_NAME)
@@ -145,7 +140,6 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
       if (insertError) throw insertError;
 
       const result = docToChild(newChildData);
-      console.log('Converted to child object:', JSON.stringify(result));
 
       // START: Logic to update co-parents when a child is created
       if (result && result.id && result.parentId) {
@@ -155,14 +149,12 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
         try {
           const parentProfile = await getUserProfile(parentId);
           if (parentProfile && parentProfile.coParents && parentProfile.coParents.length > 0) {
-            console.log(`New child ${newChildId} for parent ${parentId}. Updating co-parent shared lists.`);
             for (const coParent of parentProfile.coParents) {
               if (coParent.userId) {
                 const currentSharedChildren = coParent.sharedChildren || [];
                 if (!currentSharedChildren.includes(newChildId)) {
                   const newSharedChildrenList = [...currentSharedChildren, newChildId];
                   await updateSharedChildren(parentId, coParent.userId, newSharedChildrenList);
-                  console.log(`Updated shared children for ${parentId} and ${coParent.userId} to include ${newChildId}`);
                 }
               }
             }
@@ -189,8 +181,6 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
  */
 export const getChildProfiles = async (parentId: string): Promise<Child[]> => {
   try {
-    console.log(`[FETCH] Attempting to fetch child profiles for parentId: ${parentId}`);
-
     const { data, error } = await supabase
       .from(TABLE_NAME)
       .select('*')
@@ -198,10 +188,7 @@ export const getChildProfiles = async (parentId: string): Promise<Child[]> => {
 
     if (error) throw error;
 
-    console.log(`[FETCH] Query execution successful, found ${data?.length || 0} child profiles`);
-
     const results = (data || []).map(row => {
-      console.log(`[FETCH] Processing child: ${row.id}`);
       return docToChild(row);
     });
 
@@ -278,8 +265,6 @@ export const updateChildProfile = async (id: string, data: UpdateChildProfileDat
  */
 export const checkChildHasActivities = async (childId: string): Promise<{ hasActivities: boolean; activityCount: number; activities: any[] }> => {
   try {
-    console.log(`[CHECK] Checking activities for child ${childId}`);
-
     // Find activities where this child is the primary childId
     const { data: primaryActivities, error: primaryErr } = await supabase
       .from(ACTIVITIES_TABLE)
@@ -312,8 +297,6 @@ export const checkChildHasActivities = async (childId: string): Promise<{ hasAct
       }
     });
 
-    console.log(`[CHECK] Found ${activities.length} activities for child ${childId}`);
-
     return {
       hasActivities: activities.length > 0,
       activityCount: activities.length,
@@ -330,8 +313,6 @@ export const checkChildHasActivities = async (childId: string): Promise<{ hasAct
  */
 export const deleteChildProfile = async (id: string, userId: string): Promise<void> => {
   try {
-    console.log(`[DELETE] Starting to delete child profile with ID: ${id} for user: ${userId}`);
-
     // First, get the child profile to verify ownership
     const { data: childData, error: childErr } = await supabase
       .from(TABLE_NAME)
@@ -343,13 +324,6 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
       console.error(`[DELETE] Child profile not found with ID: ${id}`);
       throw new Error('Child profile not found');
     }
-
-    console.log(`[DELETE] Child data retrieved:`, {
-      childId: id,
-      childParentId: childData.parentId,
-      requestingUserId: userId,
-      isOwner: childData.parentId === userId
-    });
 
     // Verify that the current user is the parent of the child
     if (childData.parentId !== userId) {
@@ -365,12 +339,10 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
       try {
         const parentProfile = await getUserProfile(parentOfDeletedChild);
         if (parentProfile && parentProfile.coParents && parentProfile.coParents.length > 0) {
-          console.log(`Child ${childIdToDelete} (owned by ${parentOfDeletedChild}) is being deleted. Updating co-parent shared lists.`);
           for (const coParent of parentProfile.coParents) {
             if (coParent.userId && coParent.sharedChildren && coParent.sharedChildren.includes(childIdToDelete)) {
               const newSharedChildrenList = coParent.sharedChildren.filter((cid: string) => cid !== childIdToDelete);
               await updateSharedChildren(parentOfDeletedChild, coParent.userId, newSharedChildrenList);
-              console.log(`Updated shared children for ${parentOfDeletedChild} and ${coParent.userId}, removing ${childIdToDelete}`);
             }
           }
         }
@@ -381,8 +353,6 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
     // END: Logic to update co-parents
 
     // 1. Find all activities that reference this child
-    console.log(`[DELETE] Finding activities for child ${id}`);
-
     const { data: primaryActivities } = await supabase
       .from(ACTIVITIES_TABLE)
       .select('*')
@@ -393,15 +363,13 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
       .select('*')
       .contains('children', [id]);
 
-    // Supabase JS does not easily support a massive batch delete/update in one call 
+    // Supabase JS does not easily support a massive batch delete/update in one call
     // unless using a stored procedure, so we'll do them sequentially or in Promise.all()
 
     const updates: any[] = [];
     const deletes: any[] = [];
 
     (primaryActivities || []).forEach(activityData => {
-      console.log(`[DELETE] Processing activity ${activityData.id} - was using childId=${id}`);
-
       // If it's a multi-child activity (has children array with other children)
       if (activityData.children && Array.isArray(activityData.children) && activityData.children.length > 0) {
         const updatedChildren = activityData.children.filter((cid: string) => cid !== id);
@@ -437,11 +405,8 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
     await Promise.all([...updates, ...deletes]);
 
     // Finally, delete the child profile
-    console.log(`[DELETE] Deleting child profile ${id}`);
     const { error: deleteErr } = await supabase.from(TABLE_NAME).delete().eq('id', id);
     if (deleteErr) throw deleteErr;
-
-    console.log(`[DELETE] Successfully deleted child profile with ID: ${id} and updated related activities`);
   } catch (error) {
     console.error('[DELETE] Error deleting child profile:', error);
     throw error;
@@ -481,11 +446,8 @@ export const deleteChild = async (id: string, userId: string): Promise<void> => 
  */
 export const getAllAccessibleChildProfiles = async (userId: string): Promise<Child[]> => {
   try {
-    console.log(`Getting all accessible child profiles for user: ${userId}`);
-
     // Get user's own children
     const ownChildren = await getChildProfiles(userId);
-    console.log(`Found ${ownChildren.length} owned children for user ${userId}`);
 
     // Get user profile to check for coParents
     const userProfile = await getUserProfile(userId);
@@ -495,30 +457,16 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
       return ownChildren;
     }
 
-    console.log(`User profile found: ${userProfile.email}`);
     // Check if user has coParents
     if (!userProfile.coParents || !Array.isArray(userProfile.coParents) || userProfile.coParents.length === 0) {
-      console.log(`[getAllAccessibleChildProfiles] No co-parents found for user ${userProfile.email}, returning only own children:`, ownChildren.map(c => c.id));
       return ownChildren;
     }
-
-    console.log(`[getAllAccessibleChildProfiles] User ${userProfile.email} has ${userProfile.coParents.length} co-parent entries.`);
-    userProfile.coParents.forEach((cp, index) => {
-      console.log(`[getAllAccessibleChildProfiles] Co-parent entry ${index}:`, {
-        userId: cp.userId,
-        email: cp.email,
-        name: cp.name,
-        sharedChildrenCount: cp.sharedChildren?.length || 0,
-        sharedChildrenIds: cp.sharedChildren || []
-      });
-    });
 
     // Collect all shared children IDs from all co-parents
     const sharedChildrenIds: string[] = [];
 
     userProfile.coParents.forEach(coParent => {
       if (coParent.sharedChildren && Array.isArray(coParent.sharedChildren)) {
-        console.log(`Co-parent ${coParent.email} shares ${coParent.sharedChildren.length} children`);
         coParent.sharedChildren.forEach((childId: string) => {
           if (childId && !sharedChildrenIds.includes(childId)) {
             sharedChildrenIds.push(childId);
@@ -529,10 +477,7 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
       }
     });
 
-    console.log(`[getAllAccessibleChildProfiles] Total unique shared children IDs collected: ${sharedChildrenIds.length}`, sharedChildrenIds);
-
     if (sharedChildrenIds.length === 0) {
-      console.log('[getAllAccessibleChildProfiles] No shared children IDs found after processing coParents, returning only own children:', ownChildren.map(c => c.id));
       return ownChildren;
     }
 
@@ -565,8 +510,6 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
     const sharedChildrenResults = await Promise.all(sharedChildrenPromises);
     const sharedChildren = sharedChildrenResults.filter(child => child !== null) as Child[];
 
-    console.log(`[getAllAccessibleChildProfiles] Successfully retrieved ${sharedChildren.length} shared child documents:`, sharedChildren.map(c => c.id));
-
     // Combine own and shared children
     const allChildren = [...ownChildren];
 
@@ -577,10 +520,9 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
       }
     });
 
-    console.log(`[getAllAccessibleChildProfiles] Total accessible children for ${userProfile.email}: ${allChildren.length}`, allChildren.map(c => ({ id: c.id, name: c.name })));
     return allChildren;
   } catch (error) {
     console.error('Error getting all accessible child profiles:', error);
     throw error;
   }
-}; 
+};

@@ -419,7 +419,7 @@ const Chores: React.FC = () => {
             <InputLabel>{t('chores.frequency')}</InputLabel>
             <Select
               value={currentChore.frequency || 'weekly'}
-              onChange={(e) => setCurrentChore({ ...currentChore, frequency: e.target.value as any })}
+              onChange={(e) => setCurrentChore({ ...currentChore, frequency: e.target.value as Chore['frequency'] })}
             >
               <MenuItem value="daily">{t('chores.daily')}</MenuItem>
               <MenuItem value="weekly">{t('chores.weekly')}</MenuItem>

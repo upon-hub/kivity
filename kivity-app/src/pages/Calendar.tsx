@@ -995,12 +995,12 @@ const Calendar: React.FC = (): React.ReactElement => {
     try {
       console.log('Raw event click info:', info);
 
-      // Extract the activity ID from the event
+      // Extract the activity ID from the event via extendedProps (set by useCalendarEvents)
       let eventId: string | undefined;
-      if (info.event && info.event.id) {
-        eventId = info.event.id.split('-')[0]; // Extract the original activity ID
-      } else if (typeof info === 'object' && info.id) {
-        eventId = info.id.split('-')[0];
+      if (info.event?.extendedProps?.originalId) {
+        eventId = info.event.extendedProps.originalId as string;
+      } else if (info.event && info.event.id) {
+        eventId = info.event.id.split('_')[0]; // Fallback: recurring suffix uses '_' separator
       } else {
         console.warn('Unable to extract activity ID from event:', info);
         return;
@@ -1041,10 +1041,12 @@ const Calendar: React.FC = (): React.ReactElement => {
     try {
       console.log('Event dropped:', info);
 
-      // Extract the activity ID from the event
+      // Extract the activity ID from the event via extendedProps (set by useCalendarEvents)
       let eventId: string | undefined;
-      if (info.event && info.event.id) {
-        eventId = info.event.id.split('-')[0]; // Extract the original activity ID
+      if (info.event?.extendedProps?.originalId) {
+        eventId = info.event.extendedProps.originalId as string;
+      } else if (info.event && info.event.id) {
+        eventId = info.event.id.split('_')[0]; // Fallback: recurring suffix uses '_' separator
       }
 
       if (!eventId) {

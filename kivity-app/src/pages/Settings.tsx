@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -17,7 +17,9 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-  IconButton
+  IconButton,
+  CircularProgress,
+  Tooltip
 } from '@mui/material';
 import {
   DarkMode as DarkModeIcon,
@@ -34,6 +36,10 @@ import { useThemeContext } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
+import {
+  getNotificationPreferences,
+  updateNotificationPreferences
+} from '../services/notificationService';
 
 const Settings: React.FC = () => {
   const { t } = useLanguage();
@@ -43,38 +49,51 @@ const Settings: React.FC = () => {
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
 
-  // These would be connected to actual state management in a real implementation
   const [emailNotifications, setEmailNotifications] = React.useState(true);
-  const [calendarSync, setCalendarSync] = React.useState(false);
+  const [calendarSync] = React.useState(false);
+  const [notifLoading, setNotifLoading] = React.useState(false);
   const [snackbarOpen, setSnackbarOpen] = React.useState(false);
   const [snackbarMessage, setSnackbarMessage] = React.useState('');
+  const [snackbarSeverity, setSnackbarSeverity] = React.useState<'success' | 'error'>('success');
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    getNotificationPreferences(user.uid)
+      .then((prefs) => {
+        setEmailNotifications(prefs.emailNotifications);
+      })
+      .catch((error) => {
+        console.error('Failed to load notification preferences', error);
+      });
+  }, [user?.uid]);
 
   const handleThemeToggle = () => {
     toggleTheme();
     setSnackbarMessage(darkMode ? t('settings.lightModeEnabled') : t('settings.darkModeEnabled'));
+    setSnackbarSeverity('success');
     setSnackbarOpen(true);
   };
 
-  const handleNotificationsToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmailNotifications(e.target.checked);
-    setSnackbarMessage(e.target.checked ? t('settings.emailNotificationsEnabled') : t('settings.emailNotificationsDisabled'));
-    setSnackbarOpen(true);
-  };
-
-  const handleCalendarSyncToggle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setCalendarSync(e.target.checked);
-    setSnackbarMessage(e.target.checked ? t('settings.calendarSyncEnabled') : t('settings.calendarSyncDisabled'));
-    setSnackbarOpen(true);
+  const handleNotificationsToggle = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const checked = e.target.checked;
+    setEmailNotifications(checked);
+    setNotifLoading(true);
+    try {
+      await updateNotificationPreferences(user!.uid, { emailNotifications: checked });
+      setSnackbarMessage(checked ? t('settings.emailNotificationsEnabled') : t('settings.emailNotificationsDisabled'));
+      setSnackbarSeverity('success');
+      setSnackbarOpen(true);
+    } catch (error) {
+      setSnackbarMessage('Failed to save notification preference');
+      setSnackbarSeverity('error');
+      setSnackbarOpen(true);
+    } finally {
+      setNotifLoading(false);
+    }
   };
 
   const handleCloseSnackbar = () => {
     setSnackbarOpen(false);
-  };
-
-  const handleUpgradeToPremium = () => {
-    // This would connect to your payment processing in the real app
-    setSnackbarMessage('Premium upgrade feature coming soon!');
-    setSnackbarOpen(true);
   };
 
   return (
@@ -134,14 +153,20 @@ const Settings: React.FC = () => {
               checked={emailNotifications}
               onChange={handleNotificationsToggle}
               color="primary"
+              disabled={notifLoading}
             />
           }
           label={
-            <Box>
-              <Typography variant="body1">{t('settings.emailNotifications')}</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                {t('settings.emailNotificationsDesc')}
-              </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+              <Box>
+                <Typography variant="body1">{t('settings.emailNotifications')}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  {t('settings.emailNotificationsDesc')}
+                </Typography>
+              </Box>
+              {notifLoading && (
+                <CircularProgress size={16} sx={{ mt: 0.5, flexShrink: 0 }} />
+              )}
             </Box>
           }
           sx={{
@@ -243,6 +268,7 @@ const Settings: React.FC = () => {
               if (darkMode) {
                 toggleTheme();
                 setSnackbarMessage(t('settings.lightModeEnabled'));
+                setSnackbarSeverity('success');
                 setSnackbarOpen(true);
               }
             }}
@@ -258,6 +284,7 @@ const Settings: React.FC = () => {
               if (!darkMode) {
                 toggleTheme();
                 setSnackbarMessage(t('settings.darkModeEnabled'));
+                setSnackbarSeverity('success');
                 setSnackbarOpen(true);
               }
             }}
@@ -296,11 +323,15 @@ const Settings: React.FC = () => {
 
         <FormControlLabel
           control={
-            <Switch
-              checked={calendarSync}
-              onChange={handleCalendarSyncToggle}
-              color="primary"
-            />
+            <Tooltip title="External calendar sync coming soon">
+              <span>
+                <Switch
+                  checked={calendarSync}
+                  color="primary"
+                  disabled
+                />
+              </span>
+            </Tooltip>
           }
           label={
             <Box>
@@ -487,25 +518,22 @@ const Settings: React.FC = () => {
               {t('settings.paymentHistory')}
             </Button>
 
-            <Button
-              variant="outlined"
-              startIcon={<ReceiptIcon />}
-              sx={{
-                borderRadius: '12px',
-                borderColor: theme.palette.divider,
-                color: 'text.secondary',
-                '&:hover': {
-                  borderColor: theme.palette.primary.main,
-                  color: 'primary.main'
-                }
-              }}
-              onClick={() => {
-                setSnackbarMessage(t('settings.downloadInvoicesComingSoon'));
-                setSnackbarOpen(true);
-              }}
-            >
-              {t('settings.downloadAllInvoices')}
-            </Button>
+            <Tooltip title="Invoice downloads coming soon">
+              <span>
+                <Button
+                  variant="outlined"
+                  startIcon={<ReceiptIcon />}
+                  disabled
+                  sx={{
+                    borderRadius: '12px',
+                    borderColor: theme.palette.divider,
+                    color: 'text.secondary',
+                  }}
+                >
+                  {t('settings.downloadAllInvoices')}
+                </Button>
+              </span>
+            </Tooltip>
           </Box>
 
           <Box sx={{ mt: 3, pt: 2, borderTop: `1px solid ${theme.palette.divider}` }}>
@@ -530,15 +558,24 @@ const Settings: React.FC = () => {
         open={snackbarOpen}
         autoHideDuration={6000}
         onClose={handleCloseSnackbar}
-        message={snackbarMessage}
-        action={
-          <IconButton size="small" color="inherit" onClick={handleCloseSnackbar}>
-            <CloseIcon fontSize="small" />
-          </IconButton>
-        }
-      />
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity={snackbarSeverity}
+          variant="filled"
+          sx={{ width: '100%' }}
+          action={
+            <IconButton size="small" color="inherit" onClick={handleCloseSnackbar}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          }
+        >
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
 
-export default Settings; 
+export default Settings;

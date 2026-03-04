@@ -21,4 +21,7 @@ export interface CreateChoreData extends Omit<Chore, 'id' | 'parentId' | 'create
   isCompleted?: boolean;
 }
 
-export interface UpdateChoreData extends Partial<Omit<Chore, 'id' | 'parentId' | 'createdAt'>> {}
+export interface UpdateChoreData extends Partial<Omit<Chore, 'id' | 'parentId' | 'createdAt' | 'completedBy' | 'completedAt'>> {
+  completedBy?: string | null;
+  completedAt?: string | null;
+}

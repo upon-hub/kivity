@@ -774,7 +774,7 @@ const Children: React.FC = () => {
         errorMessage.includes('permission_denied');
       setSnackbar({
         open: true,
-        message: 'Failed to create child profile: ' + (isPermissionError
+        message: t('children.errorCreating') + ': ' + (isPermissionError
           ? 'Missing or insufficient permissions. Please check you are properly logged in.'
           : errorMessage),
         severity: 'error'

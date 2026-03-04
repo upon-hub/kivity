@@ -18,6 +18,7 @@ import {
   Tooltip,
   alpha,
   useTheme,
+  Chip,
 } from '@mui/material';
 import { CameraAlt as CameraIcon, CheckCircle as CheckIcon } from '@mui/icons-material';
 import { CreateChildProfileData, UpdateChildProfileData } from '../../types/child';
@@ -50,7 +51,8 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
       grade: '',
       notes: '',
       gender: 'other',
-      photoURL: undefined
+      photoURL: undefined,
+      interests: [] as string[],
     }
   );
 
@@ -60,6 +62,7 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
   }>({});
 
   const [imageUploading, setImageUploading] = useState(false);
+  const [interestInput, setInterestInput] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | SelectChangeEvent<string>) => {
@@ -69,6 +72,33 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
         ...formData,
         [name]: name === 'age' ? (value === '' ? undefined : Number(value)) : value
       });
+    }
+  };
+
+  const handleAddInterest = () => {
+    const trimmed = interestInput.trim();
+    if (!trimmed) return;
+    const currentInterests: string[] = Array.isArray(formData.interests) ? formData.interests : [];
+    if (currentInterests.includes(trimmed)) return;
+    setFormData({
+      ...formData,
+      interests: [...currentInterests, trimmed],
+    });
+    setInterestInput('');
+  };
+
+  const handleRemoveInterest = (interest: string) => {
+    const currentInterests: string[] = Array.isArray(formData.interests) ? formData.interests : [];
+    setFormData({
+      ...formData,
+      interests: currentInterests.filter(i => i !== interest),
+    });
+  };
+
+  const handleInterestInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddInterest();
     }
   };
 
@@ -137,6 +167,10 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
       newErrors.age = 'Please enter a valid age';
     }
 
+    if (formData.age !== undefined && (Number(formData.age) < 1 || Number(formData.age) > 18)) {
+      newErrors.age = 'Age must be between 1 and 18';
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
@@ -145,6 +179,8 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
     setErrors({});
     onSubmit(formData);
   };
+
+  const currentInterests: string[] = Array.isArray(formData.interests) ? formData.interests : [];
 
   return (
     <Paper elevation={3} sx={{ p: 4, maxWidth: 800, mx: 'auto' }}>
@@ -304,6 +340,7 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
               error={!!errors.age}
               helperText={errors.age}
               placeholder="Enter age"
+              inputProps={{ min: 1, max: 18 }}
             />
           </Grid>
 
@@ -342,6 +379,44 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
               value={formData.grade || ''}
               onChange={handleChange}
             />
+          </Grid>
+
+          {/* Interests field */}
+          <Grid item xs={12}>
+            <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600, color: 'text.secondary' }}>
+              Interests
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
+              <TextField
+                fullWidth
+                label="Add an interest"
+                value={interestInput}
+                onChange={(e) => setInterestInput(e.target.value)}
+                onKeyDown={handleInterestInputKeyDown}
+                size="small"
+              />
+              <Button
+                variant="outlined"
+                onClick={handleAddInterest}
+                disabled={!interestInput.trim()}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                Add
+              </Button>
+            </Box>
+            {currentInterests.length > 0 && (
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {currentInterests.map((interest) => (
+                  <Chip
+                    key={interest}
+                    label={interest}
+                    onDelete={() => handleRemoveInterest(interest)}
+                    size="small"
+                    sx={{ mt: 0.5 }}
+                  />
+                ))}
+              </Stack>
+            )}
           </Grid>
 
           <Grid item xs={12}>
@@ -400,4 +475,4 @@ const ChildProfileForm: React.FC<ChildProfileFormProps> = ({
   );
 };
 
-export default ChildProfileForm; 
+export default ChildProfileForm;
