@@ -31,7 +31,7 @@ import {
   Dashboard as DashboardIcon,
   Person as PersonIcon,
   ChildCare as ChildCareIcon,
-  CalendarMonth as CalendarIcon,
+  CalendarMonth as CalendarMonthIcon,
   Sports as SportsIcon,
   Settings as SettingsIcon,
   Info as InfoIcon,
@@ -258,6 +258,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     setTimeout(() => { handleLogout(); }, 100);
   }, [handleLogout]);
 
+  const displayName = userProfile?.displayName || user?.displayName || '';
+  const email = user?.email || '';
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <CssBaseline />
@@ -298,12 +301,48 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               scrollButtons="auto"
               sx={{ flex: 1 }}
             >
-              <Tab label={t('nav.dashboard')} value="/dashboard" />
-              <Tab label={t('nav.children')} value="/children" />
-              <Tab label={t('nav.activities')} value="/activities" />
-              <Tab label={t('nav.calendar')} value="/calendar" />
-              <Tab label={t('nav.chores')} value="/chores" />
-              <Tab label={t('nav.messages') || 'Messages'} value="/messages" />
+              <Tab
+                label={t('nav.dashboard')}
+                value="/dashboard"
+                icon={<DashboardIcon />}
+                iconPosition="start"
+                sx={{ minHeight: 48 }}
+              />
+              <Tab
+                label={t('nav.children')}
+                value="/children"
+                icon={<ChildCareIcon />}
+                iconPosition="start"
+                sx={{ minHeight: 48 }}
+              />
+              <Tab
+                label={t('nav.activities')}
+                value="/activities"
+                icon={<SportsIcon />}
+                iconPosition="start"
+                sx={{ minHeight: 48 }}
+              />
+              <Tab
+                label={t('nav.calendar')}
+                value="/calendar"
+                icon={<CalendarMonthIcon />}
+                iconPosition="start"
+                sx={{ minHeight: 48 }}
+              />
+              <Tab
+                label={t('nav.chores')}
+                value="/chores"
+                icon={<AssignmentIcon />}
+                iconPosition="start"
+                sx={{ minHeight: 48 }}
+              />
+              <Tab
+                label={t('nav.messages') || 'Messages'}
+                value="/messages"
+                icon={<ChatIcon />}
+                iconPosition="start"
+                sx={{ minHeight: 48 }}
+              />
             </Tabs>
             <Button
               endIcon={<MoreHorizIcon />}
@@ -401,6 +440,23 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               onClick: handleCloseUserMenu,
             }}
           >
+            {/* User identity header — non-clickable */}
+            <Box sx={{ px: 2, py: 1, pointerEvents: 'none' }}>
+              {displayName && (
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
+                  {displayName}
+                </Typography>
+              )}
+              {email && (
+                <Typography
+                  variant="caption"
+                  sx={{ color: theme.palette.text.secondary, display: 'block', lineHeight: 1.4 }}
+                >
+                  {email}
+                </Typography>
+              )}
+            </Box>
+            <Divider />
             <MenuItem onClick={handleProfileClick}>
               <ListItemIcon>
                 <PersonIcon fontSize="small" />
@@ -605,6 +661,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 color: theme.palette.text.secondary,
                 '&.Mui-selected': {
                   color: theme.palette.primary.main,
+                  backgroundColor: alpha(theme.palette.primary.main, 0.08),
+                  borderRadius: '8px',
                 },
               },
               '& .MuiBottomNavigationAction-label': {
@@ -633,7 +691,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             <BottomNavigationAction
               label={t('nav.calendar')}
               value="/calendar"
-              icon={<CalendarIcon />}
+              icon={<CalendarMonthIcon />}
             />
             <BottomNavigationAction
               label={t('nav.more')}

@@ -20,7 +20,8 @@ import {
   LocationOn as LocationIcon,
   Schedule as ScheduleIcon,
   People as PeopleIcon,
-  CheckCircle as CheckCircleIcon
+  CheckCircle as CheckCircleIcon,
+  Person as PersonIcon,
 } from '@mui/icons-material';
 import { Activity } from '../../types/activity';
 import { Child } from '../../types/child';
@@ -88,10 +89,10 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
   const isDark = theme.palette.mode === 'dark';
 
   // Format date and time
-  const formattedDate = activity.date 
+  const formattedDate = activity.date
     ? format(new Date(activity.date), isMobile ? 'MMM d' : 'MMM d, yyyy')
     : 'No date';
-  
+
   const timeRange = activity.startTime && activity.endTime
     ? `${activity.startTime} - ${activity.endTime}`
     : activity.startTime || 'No time';
@@ -104,6 +105,11 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
     }
   };
 
+  // Determine attribution label: prefer sharedBy (email) for display
+  const attributionLabel = activity.isShared
+    ? `Shared by ${activity.sharedBy || 'Co-parent'}`
+    : null;
+
   return (
     <Card
       onClick={handleCardClick}
@@ -111,7 +117,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
         mb: compact ? 1 : 2,
         cursor: onClick || (batchMode && onSelect) ? 'pointer' : 'default',
         transition: 'all 0.2s ease-in-out',
-        border: isSelected 
+        border: isSelected
           ? `2px solid ${theme.palette.primary.main}`
           : `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
         backgroundColor: isSelected
@@ -169,7 +175,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
           >
             {activity.title}
           </Typography>
-          
+
           {activity.status === 'confirmed' && (
             <Chip
               icon={<CheckCircleIcon sx={{ fontSize: 16 }} />}
@@ -260,6 +266,25 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
               border: `1px solid ${alpha(activityColor, 0.3)}`
             }}
           />
+        )}
+
+        {/* Shared activity attribution chip */}
+        {attributionLabel && (
+          <Box sx={{ mt: 1 }}>
+            <Chip
+              label={attributionLabel}
+              size="small"
+              icon={<PersonIcon sx={{ fontSize: '14px !important' }} />}
+              sx={{
+                height: 22,
+                fontSize: '0.65rem',
+                bgcolor: alpha('#8B5CF6', 0.15),
+                color: '#8B5CF6',
+                border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
+                '& .MuiChip-icon': { color: '#8B5CF6' },
+              }}
+            />
+          </Box>
         )}
       </CardContent>
 

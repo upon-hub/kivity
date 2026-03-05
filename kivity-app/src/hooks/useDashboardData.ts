@@ -4,22 +4,24 @@ import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import { Activity as FirestoreActivity } from '../types/activity';
 import { Child } from '../types/child';
+import { Task } from '../types/task';
 import {
   getCachedActivities,
   getCachedChildren,
   getCachedChores,
   cacheActivities,
   cacheChildren,
-  cacheChores,
-  isDataStale
+  cacheChores
 } from '../services/offlineService';
 import { getChores } from '../services/choreService';
 import { Chore } from '../types/chore';
+import { getTasks } from '../services/taskService';
 
 interface DashboardData {
   children: Child[];
   activities: FirestoreActivity[];
   chores: Chore[];
+  tasks: Task[];
   loading: boolean;
   error: string | null;
   initialLoad: boolean;
@@ -31,6 +33,7 @@ export const useDashboardData = (user: ExtendedUser | null, isOffline: boolean):
     children: [],
     activities: [],
     chores: [],
+    tasks: [],
     loading: true,
     error: null,
     initialLoad: true
@@ -52,6 +55,7 @@ export const useDashboardData = (user: ExtendedUser | null, isOffline: boolean):
           children: cachedChildren,
           activities: cachedActivities,
           chores: cachedChores,
+          tasks: [],
           loading: false,
           error: cachedChildren.length === 0 && cachedActivities.length === 0 && cachedChores.length === 0 ?
             'Failed to load data and no cache available' : null,
@@ -71,10 +75,11 @@ export const useDashboardData = (user: ExtendedUser | null, isOffline: boolean):
     try {
       setData(prev => ({ ...prev, loading: true, error: null }));
 
-      const [fetchedChildren, fetchedActivities, fetchedChores] = await Promise.all([
+      const [fetchedChildren, fetchedActivities, fetchedChores, fetchedTasks] = await Promise.all([
         getAllAccessibleChildProfiles(user.uid),
         getAllAccessibleActivities(user.uid),
-        getChores(user.uid)
+        getChores(user.uid),
+        getTasks(user.uid).catch((): Task[] => [])
       ]);
 
       // Cache data for offline use
@@ -86,13 +91,12 @@ export const useDashboardData = (user: ExtendedUser | null, isOffline: boolean):
         children: fetchedChildren,
         activities: fetchedActivities,
         chores: fetchedChores,
+        tasks: fetchedTasks,
         loading: false,
         error: null,
         initialLoad: false
       });
     } catch (error) {
-      console.error('Error fetching dashboard data:', error);
-
       // Fallback to cached data if available
       try {
         const cachedChildren = getCachedChildren();
@@ -103,6 +107,7 @@ export const useDashboardData = (user: ExtendedUser | null, isOffline: boolean):
           children: cachedChildren,
           activities: cachedActivities,
           chores: cachedChores,
+          tasks: [],
           loading: false,
           error: cachedChildren.length === 0 && cachedActivities.length === 0 && cachedChores.length === 0 ?
             'Failed to load data and no cache available' : null,

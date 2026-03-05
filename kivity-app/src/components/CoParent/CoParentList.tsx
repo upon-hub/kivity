@@ -18,7 +18,9 @@ import {
   Alert,
   useTheme,
   useMediaQuery,
-  CircularProgress
+  CircularProgress,
+  Stack,
+  Tooltip,
 } from '@mui/material';
 import {
   Delete as DeleteIcon,
@@ -44,12 +46,43 @@ interface CoParentListProps {
   onCoParentUpdate?: () => void;
 }
 
+/**
+ * Returns a human-readable relative time string.
+ */
+function getRelativeTime(dateStr: string | undefined): string {
+  if (!dateStr) return 'Unknown';
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) return 'Unknown';
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMinutes = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+  if (diffMinutes < 60) return 'Just now';
+  if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+  return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+}
+
+/**
+ * Returns true if lastLoginAt is within the last 24 hours.
+ */
+function isRecentlyActive(lastLoginAt: string | undefined): boolean {
+  if (!lastLoginAt) return false;
+  const date = new Date(lastLoginAt);
+  if (isNaN(date.getTime())) return false;
+  return (new Date().getTime() - date.getTime()) < 86400000;
+}
+
+interface CoParentWithActivity extends CoParent {
+  lastLoginAt?: string;
+}
+
 const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, refreshUserData } = useAuth();
   const { t } = useLanguage();
-  const [coParents, setCoParents] = useState<CoParent[]>([]);
+  const [coParents, setCoParents] = useState<CoParentWithActivity[]>([]);
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [selectedCoParent, setSelectedCoParent] = useState<{
     userId: string;
@@ -76,26 +109,30 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
     if (!user) return;
     try {
       setLoading(true);
-      console.log('CoParentList: 正在获取共同父母列表...');
       const coParentsList = await getCoParents(user.uid);
-      console.log('CoParentList: 获取到的共同父母列表:', coParentsList);
 
-      // 确保每个coParent都有有效的sharedChildren数组
       const validatedCoParents = coParentsList.map((coParent: CoParent) => ({
         ...coParent,
         sharedChildren: Array.isArray(coParent.sharedChildren) ? coParent.sharedChildren : []
       }));
 
-      console.log('CoParentList: 验证后的共同父母列表:', validatedCoParents);
-      setCoParents(validatedCoParents || []);
+      // Enrich each co-parent with lastLoginAt from their user profile
+      const enriched: CoParentWithActivity[] = await Promise.all(
+        validatedCoParents.map(async (cp) => {
+          try {
+            const profile = await getUserProfile(cp.userId);
+            return { ...cp, lastLoginAt: profile?.lastLoginAt };
+          } catch {
+            return { ...cp, lastLoginAt: undefined };
+          }
+        })
+      );
+
+      setCoParents(enriched);
       setLoading(false);
-    } catch (error: any) {
-      console.error('CoParentList: 获取共同父母列表时出错:', error);
-      setSnackbar({
-        open: true,
-        message: t('coparent.list.errorLoading'),
-        severity: 'error'
-      });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : t('coparent.list.errorLoading');
+      setSnackbar({ open: true, message: msg, severity: 'error' });
       setLoading(false);
     }
   };
@@ -105,8 +142,8 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
     try {
       const childrenData = await getChildProfiles(user.uid);
       setChildren(childrenData);
-    } catch (error: any) {
-      console.error('Error fetching children:', error);
+    } catch (error: unknown) {
+      // Non-fatal
     }
   };
 
@@ -120,9 +157,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
 
     setLoading(true);
     try {
-      console.log('Removing co-parent:', selectedCoParent);
       await removeCoParent(user.uid, selectedCoParent.userId);
-
 
       setSnackbar({
         open: true,
@@ -130,30 +165,17 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
         severity: 'success'
       });
 
-      // Refresh the list
       await fetchCoParents();
 
-      // Notify parent component
       if (onCoParentUpdate) {
         onCoParentUpdate();
       }
 
-      // Close the dialog
       setOpenDeleteDialog(false);
       setSelectedCoParent(null);
-    } catch (error: any) {
-      console.error('Error removing co-parent:', error);
-      let errorMessage = t('coparent.list.errorRemoving');
-
-      if (error.message) {
-        errorMessage = error.message;
-      }
-
-      setSnackbar({
-        open: true,
-        message: errorMessage,
-        severity: 'error'
-      });
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : t('coparent.list.errorRemoving');
+      setSnackbar({ open: true, message: msg, severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -166,31 +188,21 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
     try {
       await updateSharedChildren(user.uid, selectedCoParent.userId, selectedChildren);
 
-      setSnackbar({
-        open: true,
-        message: t('coparent.list.successUpdated'),
-        severity: 'success'
-      });
+      setSnackbar({ open: true, message: t('coparent.list.successUpdated'), severity: 'success' });
 
-      // Refresh the list
       await fetchCoParents();
 
-      // Close the dialog
       setOpenEditDialog(false);
       setSelectedCoParent(null);
       setSelectedChildren([]);
 
-      // Notify parent component
       if (onCoParentUpdate) {
         onCoParentUpdate();
       }
-    } catch (error: any) {
-      console.error('Error updating shared children:', error);
-      setSnackbar({
-        open: true,
-        message: t('coparent.list.errorUpdating'),
-        severity: 'error'
-      });
+    } catch (error: unknown) {
+      setSnackbar({ open: true, message: t('coparent.list.errorUpdating'), severity: 'error' });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -224,89 +236,125 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
 
         {coParents && coParents.length > 0 ? (
           <List>
-            {coParents.map((coParent) => (
-              <ListItem
-                key={coParent.userId}
-                secondaryAction={
-                  <Box sx={{
-                    display: 'flex',
-                    gap: { xs: 0.5, sm: 1 },
-                    flexWrap: 'nowrap'
-                  }}>
-                    <IconButton
-                      edge="end"
-                      aria-label="edit"
-                      onClick={() => openEdit(coParent)}
-                      size={isMobile ? 'small' : 'medium'}
-                    >
-                      <EditIcon />
-                    </IconButton>
-                    <IconButton
-                      edge="end"
-                      aria-label="delete"
-                      onClick={() => openDelete(coParent)}
-                      size={isMobile ? 'small' : 'medium'}
-                    >
-                      <DeleteIcon />
-                    </IconButton>
-                  </Box>
-                }
-                sx={{
-                  mb: 1,
-                  bgcolor: 'background.paper',
-                  borderRadius: 1,
-                  boxShadow: 1,
-                  flexDirection: { xs: 'column', sm: 'row' },
-                  alignItems: { xs: 'flex-start', sm: 'center' },
-                  py: { xs: 1.5, sm: 1 },
-                  px: { xs: 1.5, sm: 2 }
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                  <PersonIcon sx={{ mr: 2, color: 'primary.main' }} />
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="subtitle1" fontWeight="bold">
-                      {coParent.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {coParent.email}
-                    </Typography>
-                    <Box sx={{ mt: 1 }}>
-                      {coParent.sharedChildren && coParent.sharedChildren.length > 0 ? (
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                          {coParent.sharedChildren
-                            .map(childId => {
-                              const child = children.find(c => c.id === childId);
-                              return child && child.name && child.name !== 'Child' ? {
-                                id: childId,
-                                name: child.name,
-                                colorCode: child.colorCode
-                              } : null;
-                            })
-                            .filter(child => child !== null) // Filter out null entries (deleted children)
-                            .map(child => (
-                              <Chip
-                                key={child!.id}
-                                label={child!.name}
-                                size="small"
-                                sx={{
-                                  bgcolor: child!.colorCode || '#1976d2',
-                                  color: 'white'
-                                }}
-                              />
-                            ))
-                          }
-                        </Box>
-                      ) : (
-                        <Typography variant="body2" color="text.secondary">
-                          {t('coparent.list.noSharedChildren')}
+            {coParents.map((coParent) => {
+              const active = isRecentlyActive(coParent.lastLoginAt);
+              const relativeTime = getRelativeTime(coParent.lastLoginAt);
+
+              // Resolve shared children names
+              const sharedChildNames = (coParent.sharedChildren || [])
+                .map(childId => {
+                  const child = children.find(c => c.id === childId);
+                  return child && child.name && child.name !== 'Child' ? child.name : null;
+                })
+                .filter((name): name is string => name !== null)
+                .join(', ');
+
+              return (
+                <ListItem
+                  key={coParent.userId}
+                  secondaryAction={
+                    <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 }, flexWrap: 'nowrap' }}>
+                      <IconButton
+                        edge="end"
+                        aria-label="edit"
+                        onClick={() => openEdit(coParent)}
+                        size={isMobile ? 'small' : 'medium'}
+                      >
+                        <EditIcon />
+                      </IconButton>
+                      <IconButton
+                        edge="end"
+                        aria-label="delete"
+                        onClick={() => openDelete(coParent)}
+                        size={isMobile ? 'small' : 'medium'}
+                      >
+                        <DeleteIcon />
+                      </IconButton>
+                    </Box>
+                  }
+                  sx={{
+                    mb: 1,
+                    bgcolor: 'background.paper',
+                    borderRadius: 1,
+                    boxShadow: 1,
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'flex-start', sm: 'center' },
+                    py: { xs: 1.5, sm: 1 },
+                    px: { xs: 1.5, sm: 2 }
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', width: '100%', pr: { xs: 8, sm: 10 } }}>
+                    {/* Active status dot */}
+                    <Tooltip title={active ? 'Active in last 24 hours' : 'Not recently active'} arrow>
+                      <Box
+                        sx={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: '50%',
+                          bgcolor: active ? 'success.main' : 'grey.400',
+                          mt: 1,
+                          mr: 1.5,
+                          flexShrink: 0,
+                        }}
+                      />
+                    </Tooltip>
+
+                    <PersonIcon sx={{ mr: 1.5, color: 'primary.main', mt: 0.5, flexShrink: 0 }} />
+
+                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Typography variant="subtitle1" fontWeight="bold" noWrap>
+                        {coParent.name}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" noWrap>
+                        {coParent.email}
+                      </Typography>
+
+                      {/* Shared children names */}
+                      {sharedChildNames ? (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                          Sharing: {sharedChildNames}
                         </Typography>
+                      ) : (
+                        <Box sx={{ mt: 1 }}>
+                          {coParent.sharedChildren && coParent.sharedChildren.length > 0 ? (
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                              {coParent.sharedChildren
+                                .map(childId => {
+                                  const child = children.find(c => c.id === childId);
+                                  return child && child.name && child.name !== 'Child' ? {
+                                    id: childId,
+                                    name: child.name,
+                                    colorCode: child.colorCode
+                                  } : null;
+                                })
+                                .filter((child): child is { id: string; name: string; colorCode: string } => child !== null)
+                                .map(child => (
+                                  <Chip
+                                    key={child.id}
+                                    label={child.name}
+                                    size="small"
+                                    sx={{ bgcolor: child.colorCode || '#1976d2', color: 'white' }}
+                                  />
+                                ))
+                              }
+                            </Box>
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">
+                              {t('coparent.list.noSharedChildren')}
+                            </Typography>
+                          )}
+                        </Box>
                       )}
+
+                      {/* Last active indicator */}
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                        Last active: {relativeTime}
+                      </Typography>
                     </Box>
                   </Box>
-                </Box>
-              </ListItem>
-            ))}
+                </ListItem>
+              );
+            })}
           </List>
         ) : (
           <Typography color="textSecondary">{t('coparent.list.noCoParents')}</Typography>
@@ -325,11 +373,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
               children.map((child) => (
                 <Box
                   key={child.id}
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    mb: 1,
-                  }}
+                  sx={{ display: 'flex', alignItems: 'center', mb: 1 }}
                 >
                   <Chip
                     label={child.name}
@@ -338,13 +382,9 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                       bgcolor: selectedChildren.includes(child.id || '')
                         ? child.colorCode || '#2196f3'
                         : 'grey.300',
-                      color: selectedChildren.includes(child.id || '')
-                        ? 'white'
-                        : 'text.primary',
+                      color: selectedChildren.includes(child.id || '') ? 'white' : 'text.primary',
                       cursor: 'pointer',
-                      '&:hover': {
-                        opacity: 0.8,
-                      },
+                      '&:hover': { opacity: 0.8 },
                     }}
                   />
                 </Box>
@@ -360,10 +400,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
           px: { xs: 2, sm: 3 },
           pb: { xs: 2, sm: 2 }
         }}>
-          <Button
-            onClick={handleCloseEdit}
-            fullWidth={isMobile}
-          >
+          <Button onClick={handleCloseEdit} fullWidth={isMobile}>
             {t('coparent.list.cancelButton')}
           </Button>
           <Button
@@ -392,10 +429,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
           px: { xs: 2, sm: 3 },
           pb: { xs: 2, sm: 2 }
         }}>
-          <Button
-            onClick={handleCloseDelete}
-            fullWidth={isMobile}
-          >
+          <Button onClick={handleCloseDelete} fullWidth={isMobile}>
             {t('coparent.list.cancelButton')}
           </Button>
           <Button
@@ -428,22 +462,14 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
   );
 
   // Helper functions
-  function openEdit(coParent: CoParent) {
-    setSelectedCoParent({
-      userId: coParent.userId,
-      name: coParent.name
-    });
-
-    // Pre-select currently shared children
+  function openEdit(coParent: CoParentWithActivity) {
+    setSelectedCoParent({ userId: coParent.userId, name: coParent.name });
     setSelectedChildren(coParent.sharedChildren || []);
     setOpenEditDialog(true);
   }
 
-  function openDelete(coParent: CoParent) {
-    setSelectedCoParent({
-      userId: coParent.userId,
-      name: coParent.name
-    });
+  function openDelete(coParent: CoParentWithActivity) {
+    setSelectedCoParent({ userId: coParent.userId, name: coParent.name });
     setOpenDeleteDialog(true);
   }
 
@@ -459,9 +485,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
   }
 
   function handleCloseSnackbar(event?: React.SyntheticEvent | Event, reason?: string) {
-    if (reason === 'clickaway') {
-      return;
-    }
+    if (reason === 'clickaway') return;
     setSnackbar({ ...snackbar, open: false });
   }
 
