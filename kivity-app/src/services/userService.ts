@@ -50,8 +50,7 @@ export const createUserProfile = async (userId: string, userData: UserProfile): 
 
     const { error } = await supabase
       .from(TABLE_NAME)
-      .upsert(userProfile)
-      .eq('id', userId);
+      .upsert(userProfile, { onConflict: 'id' });
 
     if (error) throw error;
 

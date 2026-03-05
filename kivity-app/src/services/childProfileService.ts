@@ -134,6 +134,27 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
     }
 
     try {
+      // Safety net: ensure User row exists before inserting ChildProfile (FK guard).
+      // Covers users whose profile creation failed silently (bad upsert syntax pre-fix,
+      // race conditions, or account migration gaps).
+      const { data: authData } = await supabase.auth.getUser();
+      if (authData?.user && authData.user.id === userId) {
+        const { error: userUpsertError } = await supabase
+          .from('User')
+          .upsert(
+            {
+              id: userId,
+              email: authData.user.email || '',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+            { onConflict: 'id', ignoreDuplicates: true }
+          );
+        if (userUpsertError) {
+          throw new Error(`Failed to ensure user row: ${userUpsertError.message}`);
+        }
+      }
+
       const { data: newChildData, error: insertError } = await supabase
         .from(TABLE_NAME)
         .insert([childProfile])
