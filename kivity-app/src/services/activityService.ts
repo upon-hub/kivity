@@ -5,19 +5,53 @@ import { logger } from '../utils/logger';
 const TABLE_NAME = 'Activity';
 
 /**
- * Helper to ensure activity dates/times are strings (JSON friendly)
- * Also maps Supabase snake_case to frontend camelCase if needed, but Prisma uses exact casing 
- * so our columns in Supabase are "id", "title", "parentId", etc.
+ * Actual Activity DB columns (from migration.sql + fix-activity-schema.sql):
+ * id, parentId, childId, title, date, startTime, endTime, location,
+ * isRecurring, recurrence, isShared, status, description, colorCode,
+ * notes, isCompleted, children, createdAt, updatedAt
+ *
+ * NOT in DB (frontend-only or moved): color, childName, sharedBy, originalParentId
  */
-const sanitizeActivity = (activity: any): Activity => {
+const toDbPayload = (data: CreateActivityData | UpdateActivityData): Record<string, unknown> => {
+  const payload: Record<string, unknown> = {};
+
+  // Map color → colorCode (CreateActivityData uses 'color', DB column is 'colorCode')
+  const colorCode = (data as CreateActivityData).color ?? (data as UpdateActivityData).colorCode;
+
+  const fields: Array<keyof (CreateActivityData & UpdateActivityData)> = [
+    'title', 'description', 'childId', 'children',
+    'startTime', 'endTime', 'date', 'status',
+    'location', 'notes', 'isRecurring', 'recurrence',
+    'isCompleted', 'isShared', 'parentId'
+  ];
+
+  for (const field of fields) {
+    const value = (data as Record<string, unknown>)[field];
+    if (value !== undefined) {
+      payload[field] = value;
+    }
+  }
+
+  if (colorCode !== undefined) {
+    payload['colorCode'] = colorCode;
+  }
+
+  return payload;
+};
+
+/**
+ * Map Supabase record → Activity (normalise missing/null fields)
+ */
+const sanitizeActivity = (activity: Record<string, unknown>): Activity => {
   return {
-    ...activity,
-    createdAt: activity.createdAt || new Date().toISOString(),
-    updatedAt: activity.updatedAt || new Date().toISOString(),
-    // Ensure arrays are initialized (if we stored as children string[] in Prisma)
-    children: activity.children || [],
-    recurrence: activity.recurrence || null,
-    isRecurring: !!activity.isRecurring
+    ...(activity as unknown as Activity),
+    createdAt: (activity.createdAt as string) || new Date().toISOString(),
+    updatedAt: (activity.updatedAt as string) || new Date().toISOString(),
+    children: Array.isArray(activity.children) ? (activity.children as string[]) : [],
+    recurrence: (activity.recurrence as Activity['recurrence']) ?? null,
+    isRecurring: !!(activity.isRecurring),
+    // Expose colorCode as color for backward-compat with UI
+    color: (activity.colorCode as string) || (activity.color as string) || '#2196f3',
   };
 };
 
@@ -25,19 +59,19 @@ const sanitizeActivity = (activity: any): Activity => {
  * Create a new activity
  */
 export const createActivity = async (activityData: CreateActivityData, userId: string): Promise<Activity> => {
-  try {
-    const { data, error } = await supabase
-      .from(TABLE_NAME)
-      .insert([{ ...activityData, parentId: userId }])
-      .select()
-      .single();
+  const payload = {
+    ...toDbPayload(activityData),
+    parentId: userId,
+  };
 
-    if (error) throw error;
-    return sanitizeActivity(data);
-  } catch (error: any) {
-    logger.error('Error creating activity', error);
-    throw error;
-  }
+  const { data, error } = await supabase
+    .from(TABLE_NAME)
+    .insert([payload])
+    .select()
+    .single();
+
+  if (error) throw new Error(`Failed to create activity: ${error.message}`);
+  return sanitizeActivity(data as Record<string, unknown>);
 };
 
 /**
@@ -51,7 +85,7 @@ export const getActivities = async (userId: string): Promise<Activity[]> => {
       .eq('parentId', userId);
 
     if (error) throw error;
-    return Array.isArray(data) ? data.map(sanitizeActivity) : [];
+    return Array.isArray(data) ? (data as Record<string, unknown>[]).map(sanitizeActivity) : [];
   } catch (error) {
     logger.error('Error getting activities', error);
     return [];
@@ -63,14 +97,13 @@ export const getActivities = async (userId: string): Promise<Activity[]> => {
  */
 export const getActivitiesByChild = async (childId: string): Promise<Activity[]> => {
   try {
-    // Note: If childId is stored in a column `childId`, we query it directly.
     const { data, error } = await supabase
       .from(TABLE_NAME)
       .select('*')
       .eq('childId', childId);
 
     if (error) throw error;
-    return Array.isArray(data) ? data.map(sanitizeActivity) : [];
+    return Array.isArray(data) ? (data as Record<string, unknown>[]).map(sanitizeActivity) : [];
   } catch (error) {
     logger.error('Error getting activities by child', error);
     return [];
@@ -78,7 +111,7 @@ export const getActivitiesByChild = async (childId: string): Promise<Activity[]>
 };
 
 /**
- * Get a activity by ID
+ * Get an activity by ID
  */
 export const getActivity = async (id: string): Promise<Activity | null> => {
   try {
@@ -89,7 +122,7 @@ export const getActivity = async (id: string): Promise<Activity | null> => {
       .single();
 
     if (error) throw error;
-    return data ? sanitizeActivity(data) : null;
+    return data ? sanitizeActivity(data as Record<string, unknown>) : null;
   } catch (error) {
     logger.error('Error getting activity', error);
     return null;
@@ -97,62 +130,51 @@ export const getActivity = async (id: string): Promise<Activity | null> => {
 };
 
 /**
- * Update a activity
+ * Update an activity
  */
 export const updateActivity = async (activityId: string, activityData: UpdateActivityData): Promise<Activity> => {
-  try {
-    const { data, error } = await supabase
-      .from(TABLE_NAME)
-      .update(activityData)
-      .eq('id', activityId)
-      .select()
-      .single();
+  const payload = toDbPayload(activityData);
 
-    if (error) throw error;
-    return sanitizeActivity(data);
-  } catch (error) {
-    logger.error('Error updating activity', error);
-    throw error;
-  }
+  const { data, error } = await supabase
+    .from(TABLE_NAME)
+    .update(payload)
+    .eq('id', activityId)
+    .select()
+    .single();
+
+  if (error) throw new Error(`Failed to update activity: ${error.message}`);
+  return sanitizeActivity(data as Record<string, unknown>);
 };
 
 /**
- * Delete a activity
+ * Delete an activity
  */
 export const deleteActivity = async (id: string): Promise<void> => {
-  try {
-    const { error } = await supabase
-      .from(TABLE_NAME)
-      .delete()
-      .eq('id', id);
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .delete()
+    .eq('id', id);
 
-    if (error) throw error;
-  } catch (error) {
-    logger.error('Error deleting activity', error);
-    throw error;
-  }
+  if (error) throw new Error(`Failed to delete activity: ${error.message}`);
 };
 
-// Wrapper functions to maintain API compatibility
+// Aliases for backward compat
 export const addActivity = createActivity;
 export const getActivityById = getActivity;
 export const updateActivityById = updateActivity;
 export const deleteActivityById = deleteActivity;
 
 /**
- * Get all accessible activities (owned + shared)
+ * Get all accessible activities (owned + shared) — RLS handles filtering
  */
 export const getAllAccessibleActivities = async (userId: string): Promise<Activity[]> => {
   try {
-    // Relying on Row-Level Security! 
-    // Just select all from Activity, and the database will automatically filter 
-    // down to ONLY the activities the authenticated user is allowed to see.
     const { data, error } = await supabase
       .from(TABLE_NAME)
       .select('*');
 
     if (error) throw error;
-    return Array.isArray(data) ? data.map(sanitizeActivity) : [];
+    return Array.isArray(data) ? (data as Record<string, unknown>[]).map(sanitizeActivity) : [];
   } catch (error) {
     logger.error('Error getting accessible activities', error);
     return [];
