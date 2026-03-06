@@ -1,6 +1,7 @@
 import { supabase } from '../config/supabase';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 import { logger } from '../utils/logger';
+import { v4 as uuidv4 } from 'uuid';
 
 const TABLE_NAME = 'Activity';
 
@@ -60,6 +61,7 @@ const sanitizeActivity = (activity: Record<string, unknown>): Activity => {
  */
 export const createActivity = async (activityData: CreateActivityData, userId: string): Promise<Activity> => {
   const payload = {
+    id: uuidv4(),
     ...toDbPayload(activityData),
     parentId: userId,
   };

@@ -58,11 +58,11 @@ const mapPayment = (data: any): PaymentData => ({
 
 export const createPaymentRecord = async (paymentData: Omit<PaymentData, 'createdAt'>): Promise<string> => {
   try {
-    const { id, ...cleanData } = paymentData as any;
+    const { id: _id, ...cleanData } = paymentData as any;
 
     const { data, error } = await supabase
       .from(PAYMENTS_TABLE)
-      .insert([cleanData])
+      .insert([{ id: crypto.randomUUID(), ...cleanData }])
       .select('id')
       .single();
 

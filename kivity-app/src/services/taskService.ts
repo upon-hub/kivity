@@ -21,6 +21,7 @@ const mapTask = (data: any): Task => {
 export const createTask = async (taskData: CreateTaskData, userId: string): Promise<Task> => {
   try {
     const taskToInsert = {
+      id: crypto.randomUUID(),
       ...taskData,
       parentId: userId,
       isCompleted: false

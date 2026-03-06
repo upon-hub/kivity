@@ -37,6 +37,7 @@ export async function logAdminAccess(
 ): Promise<void> {
   try {
     const auditLog = {
+      id: crypto.randomUUID(),
       adminId,
       adminEmail,
       action: action as string,

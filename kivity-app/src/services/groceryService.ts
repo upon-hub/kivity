@@ -35,6 +35,7 @@ const mapGroceryItem = (data: any): GroceryItem => {
 export const createGroceryList = async (listData: CreateGroceryListData, userId: string): Promise<GroceryList> => {
   try {
     const listToInsert = {
+      id: crypto.randomUUID(),
       ...listData,
       parentId: userId,
       sharedWith: listData.sharedWith || [],
@@ -114,6 +115,7 @@ export const getGroceryItems = async (listId: string): Promise<GroceryItem[]> =>
 export const addGroceryItem = async (listId: string, itemData: CreateGroceryItemData, userId: string): Promise<GroceryItem> => {
   try {
     const itemToInsert = {
+      id: crypto.randomUUID(),
       ...itemData,
       listId,
       parentId: userId,

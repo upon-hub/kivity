@@ -24,6 +24,7 @@ const mapChore = (data: Partial<Chore>): Chore => {
 export const createChore = async (choreData: CreateChoreData, userId: string): Promise<Chore> => {
   try {
     const choreToInsert = {
+      id: crypto.randomUUID(),
       ...choreData,
       parentId: userId,
       isCompleted: false,

@@ -47,6 +47,7 @@ export const createInvitation = async (
     const { data, error } = await supabase
       .from(INVITATIONS_TABLE)
       .insert([{
+        id: crypto.randomUUID(),
         senderId,
         senderEmail: normalizedSenderEmail,
         senderName,
