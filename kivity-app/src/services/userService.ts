@@ -1,160 +1,152 @@
 import { supabase } from '../config/supabase';
+import { UserProfile } from '../types/user';
+
+export type { UserProfile };
 
 const TABLE_NAME = 'User';
 
-export interface UserProfile {
-  firstName?: string;
-  lastName?: string;
-  email: string;
-  phone?: string;
-  photoURL?: string;
-  isPremium?: boolean;
-  premiumExpiryDate?: string;
-  createdAt?: string;
-  lastLoginAt?: string;
-  preferences?: {
-    emailNotifications?: boolean;
-    pushNotifications?: boolean;
-    theme?: 'light' | 'dark' | 'system';
-  };
-  [key: string]: any;
-}
+/**
+ * Core columns guaranteed to exist in the User table from the initial migration.
+ * Extended columns (firstName, lastName, phone, lastLoginAt, preferences) are added
+ * by the alter-user-table.sql migration script and handled in a separate non-blocking step.
+ */
 
 /**
- * Creates a new user profile in Firestore
+ * Creates or upserts a user profile in Supabase.
+ *
+ * Two-phase approach:
+ * 1. Upsert core columns only — always safe regardless of schema state.
+ * 2. Update extended columns — non-throwing; succeeds once ALTER TABLE migration has run.
+ *
+ * This prevents silent auth failures caused by schema/code drift (42703 errors).
  */
 export const createUserProfile = async (userId: string, userData: UserProfile): Promise<void> => {
-  try {
-    console.log('Creating user profile for:', userId);
+  const displayName =
+    userData.displayName ||
+    `${userData.firstName || ''} ${userData.lastName || ''}`.trim() ||
+    null;
 
-    // Set default values for new users
-    const userProfile = {
-      id: userId,
-      email: userData.email,
-      firstName: userData.firstName || null,
-      lastName: userData.lastName || null,
-      phone: userData.phone || null,
-      photoURL: userData.photoURL || null,
-      displayName: userData.displayName || `${userData.firstName || ''} ${userData.lastName || ''}`.trim() || null,
-      isPremium: false,
-      createdAt: userData.createdAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      lastLoginAt: new Date().toISOString(),
-      preferences: {
-        emailNotifications: true,
-        pushNotifications: false,
-        theme: 'system',
-        ...(userData.preferences || {})
-      }
-    };
+  // Phase 1: core upsert — columns guaranteed to exist in the schema
+  const corePayload = {
+    id: userId,
+    email: userData.email,
+    displayName,
+    photoURL: userData.photoURL || null,
+    isPremium: false,
+    createdAt: userData.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
 
-    const { error } = await supabase
-      .from(TABLE_NAME)
-      .upsert(userProfile, { onConflict: 'id' });
+  const { error: coreError } = await supabase
+    .from(TABLE_NAME)
+    .upsert(corePayload, { onConflict: 'id' });
 
-    if (error) throw error;
+  if (coreError) {
+    throw new Error(`Failed to create user profile: ${coreError.message}`);
+  }
 
-    console.log('User profile created successfully');
+  // Phase 2: extended columns — optional, non-throwing.
+  // These columns are added by the alter-user-table.sql migration script.
+  // Until that script runs, this update is a no-op and does not block auth.
+  const extendedPayload: Record<string, unknown> = {
+    lastLoginAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    preferences: {
+      emailNotifications: true,
+      pushNotifications: false,
+      theme: 'system',
+      ...(userData.preferences || {}),
+    },
+  };
+  if (userData.firstName) extendedPayload.firstName = userData.firstName;
+  if (userData.lastName) extendedPayload.lastName = userData.lastName;
+  if (userData.phone) extendedPayload.phone = userData.phone;
 
-    // Call backend to send welcome email if needed
-    if (process.env.REACT_APP_API_URL) {
-      try {
-        console.log('Sending welcome email via API');
-        const response = await fetch(`${process.env.REACT_APP_API_URL}/api/users/welcome`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: userData.email, name: userData.firstName }),
-        });
+  const { error: extendedError } = await supabase
+    .from(TABLE_NAME)
+    .update(extendedPayload)
+    .eq('id', userId);
 
-        if (response.ok) {
-          console.log('Welcome email queued successfully');
-        }
-      } catch (error) {
-        console.error('Error triggering welcome email:', error);
-      }
-    }
-  } catch (error) {
-    console.error('Error creating user profile:', error);
-    throw error;
+  if (extendedError) {
+    // Log but do not throw — extended fields are non-critical.
+    // They will populate correctly once the ALTER TABLE migration runs.
+    console.error('userService: extended profile update failed (non-critical):', extendedError.message);
+  }
+
+  // Send welcome email if API is configured (fire-and-forget, non-blocking)
+  if (process.env.REACT_APP_API_URL) {
+    fetch(`${process.env.REACT_APP_API_URL}/api/users/welcome`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: userData.email, name: userData.firstName }),
+    }).catch((err: unknown) => {
+      console.error('userService: welcome email failed (non-critical):', err);
+    });
   }
 };
 
 /**
- * Gets a user profile from Firestore
+ * Retrieves a user profile from Supabase.
+ * Returns null if the user does not exist.
  */
 export const getUserProfile = async (userId: string): Promise<UserProfile | null> => {
-  try {
-    const { data, error } = await supabase
-      .from(TABLE_NAME)
-      .select('*')
-      .eq('id', userId)
-      .single();
+  const { data, error } = await supabase
+    .from(TABLE_NAME)
+    .select('*')
+    .eq('id', userId)
+    .single();
 
-    if (error && error.code !== 'PGRST116') throw error; // PGRST116 implies not found
-
-    return data ? (data as UserProfile) : null;
-  } catch (error) {
-    console.error('Error getting user profile:', error);
-    throw error;
+  if (error) {
+    if (error.code === 'PGRST116') return null; // Row not found
+    throw new Error(`Failed to get user profile: ${error.message}`);
   }
+
+  return data as UserProfile;
 };
 
 /**
- * Updates a user profile in Firestore
+ * Updates a user profile in Supabase.
  */
 export const updateUserProfile = async (userId: string, updates: Partial<UserProfile>): Promise<void> => {
-  try {
-    const { error } = await supabase
-      .from(TABLE_NAME)
-      .update({
-        ...updates,
-        updatedAt: new Date().toISOString()
-      })
-      .eq('id', userId);
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .update({ ...updates, updatedAt: new Date().toISOString() })
+    .eq('id', userId);
 
-    if (error) throw error;
-  } catch (error) {
-    console.error('Error updating user profile:', error);
-    throw error;
+  if (error) {
+    throw new Error(`Failed to update user profile: ${error.message}`);
   }
 };
 
 /**
- * Updates the last login timestamp for a user
+ * Updates the last login timestamp for a user.
+ * Non-throwing — this is a non-critical telemetry operation.
  */
 export const updateLastLogin = async (userId: string): Promise<void> => {
-  try {
-    const { error } = await supabase
-      .from(TABLE_NAME)
-      .update({
-        lastLoginAt: new Date().toISOString()
-      })
-      .eq('id', userId);
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .update({ lastLoginAt: new Date().toISOString() })
+    .eq('id', userId);
 
-    if (error) throw error;
-  } catch (error) {
-    console.error('Error updating last login:', error);
-    // Don't throw error for this non-critical operation
+  if (error) {
+    console.error('userService: updateLastLogin failed (non-critical):', error.message);
   }
 };
 
 /**
- * Upgrades a user to premium
+ * Upgrades a user to premium.
  */
 export const upgradeToPremium = async (userId: string, expiryDate: Date): Promise<void> => {
-  try {
-    const { error } = await supabase
-      .from(TABLE_NAME)
-      .update({
-        isPremium: true,
-        premiumExpiryDate: expiryDate.toISOString(),
-        updatedAt: new Date().toISOString()
-      })
-      .eq('id', userId);
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .update({
+      isPremium: true,
+      premiumUpgradeDate: expiryDate.toISOString(),
+      updatedAt: new Date().toISOString(),
+    })
+    .eq('id', userId);
 
-    if (error) throw error;
-  } catch (error) {
-    console.error('Error upgrading to premium:', error);
-    throw error;
+  if (error) {
+    throw new Error(`Failed to upgrade to premium: ${error.message}`);
   }
-}; 
+};
