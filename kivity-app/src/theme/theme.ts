@@ -220,8 +220,8 @@ const baseTheme: ThemeOptions = {
       styleOverrides: {
         root: ({ theme }) => ({
           background: theme.palette.mode === 'light'
-            ? 'rgba(255, 255, 255, 0.85)' // Better opacity balance
-            : 'rgba(255, 255, 255, 0.08)',
+            ? 'rgba(255, 255, 255, 0.85)'
+            : 'rgba(28, 28, 30, 0.9)',
           backdropFilter: 'blur(8px)', // Reduced for performance
           WebkitBackdropFilter: 'blur(8px)',
           border: `1px solid ${theme.palette.mode === 'light'
