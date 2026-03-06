@@ -98,7 +98,7 @@ const About: React.FC = () => {
 
   return (
     <Box sx={{ 
-      bgcolor: isDarkMode ? '#121212' : '#f5f5f5',
+      bgcolor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       py: 4
     }}>

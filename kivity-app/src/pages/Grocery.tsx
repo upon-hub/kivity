@@ -280,7 +280,7 @@ const Grocery: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
+    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
 
       {/* Header and Tabs */}
       <Box sx={{ mb: 3 }}>

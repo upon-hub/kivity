@@ -228,7 +228,7 @@ const Chores: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? '#121212' : '#f5f5f5', minHeight: '100vh' }}>
+    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography
           variant={isMobile ? "h5" : "h4"}

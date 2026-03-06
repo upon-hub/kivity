@@ -1280,7 +1280,7 @@ const Activities: React.FC = () => {
         justifyContent: 'center',
         alignItems: 'center',
         height: '50vh',
-        backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
+        backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
         color: isDarkMode ? '#EAEAEA' : '#333333'
       }}>
         <CircularProgress sx={{ color: '#06B6D4' }} />
@@ -1291,7 +1291,7 @@ const Activities: React.FC = () => {
   return (
     <Box sx={{
       p: isMobile ? 1 : 2,
-      backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
+      backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>

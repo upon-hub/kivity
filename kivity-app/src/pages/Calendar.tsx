@@ -1188,7 +1188,7 @@ const Calendar: React.FC = (): React.ReactElement => {
   return (
     <Box sx={{
       p: isMobile ? 1.5 : 3,
-      backgroundColor: theme.palette.mode === 'dark' ? '#121212' : '#f5f5f5',
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
       display: 'flex',

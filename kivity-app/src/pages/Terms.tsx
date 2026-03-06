@@ -13,7 +13,7 @@ const Terms = () => {
     <Box
       sx={{
         p: isMobile ? 1 : 2,
-        backgroundColor: isDarkMode ? '#121212' : '#f5f5f5',
+        backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
         minHeight: '100vh',
         color: isDarkMode ? '#EAEAEA' : '#333333'
       }}
