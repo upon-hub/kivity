@@ -150,8 +150,11 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
             },
             { onConflict: 'id', ignoreDuplicates: true }
           );
+        // Non-fatal: if the User table RLS blocks client-side inserts, swallow the error
+        // and let the ChildProfile insert proceed. If the User row truly doesn't exist,
+        // the FK violation will surface with a clear error message.
         if (userUpsertError) {
-          throw new Error(`Failed to ensure user row: ${userUpsertError.message}`);
+          console.error('User row safety-net failed (non-fatal):', userUpsertError.message);
         }
       }
 
