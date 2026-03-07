@@ -163,6 +163,10 @@ const Grocery: React.FC = () => {
         setSnackbar({ open: true, message: t('grocery.listCreated'), severity: 'success' });
       }
 
+      // Explicit refresh — don't rely solely on real-time subscription
+      const refreshed = await getGroceryLists(user.uid);
+      setLists(refreshed);
+
       handleCloseListDialog();
     } catch (error) {
       console.error('Error saving list:', error);

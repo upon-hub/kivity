@@ -173,6 +173,10 @@ const Chores: React.FC = () => {
         setSnackbar({ open: true, message: t('chores.choreCreated'), severity: 'success' });
       }
 
+      // Explicit refresh — don't rely solely on real-time subscription
+      const refreshed = await getChores(user.uid);
+      setChores(refreshed);
+
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving chore:', error);
