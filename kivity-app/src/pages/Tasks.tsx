@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
-  Container,
   Typography,
   Button,
   Paper,
@@ -239,11 +238,10 @@ const Tasks: React.FC = () => {
   }
 
   return (
-    <Container maxWidth="lg">
-    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+    <Box sx={{ p: 0, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
         <Typography
-          variant={isMobile ? "h5" : "h4"}
+          variant="h6"
           sx={{
             fontWeight: 800,
             fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
@@ -530,7 +528,6 @@ const Tasks: React.FC = () => {
         <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
       </Snackbar>
     </Box>
-    </Container>
   );
 };
 

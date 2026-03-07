@@ -956,9 +956,9 @@ const Children: React.FC = () => {
       }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography
-            variant={isMobile ? "h5" : "h4"}
+            variant="h6"
             sx={{
-              fontWeight: 800,
+              fontWeight: 700,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               background: isDarkMode
                 ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'

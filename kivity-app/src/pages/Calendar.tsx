@@ -1187,7 +1187,7 @@ const Calendar: React.FC = (): React.ReactElement => {
 
   return (
     <Box sx={{
-      p: isMobile ? 1.5 : 3,
+      p: 0,
       backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
@@ -1195,12 +1195,11 @@ const Calendar: React.FC = (): React.ReactElement => {
       flexDirection: 'column'
     }}>
       {/* Enhanced Header */}
-      <Box sx={{ mb: 3 }}>
+      <Box sx={{ mb: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Typography
-          variant={isMobile ? "h5" : "h4"}
+          variant="h6"
           sx={{
-            fontWeight: 800,
-            mb: 1,
+            fontWeight: 700,
             fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
             background: theme.palette.mode === 'dark'
               ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
@@ -1213,22 +1212,19 @@ const Calendar: React.FC = (): React.ReactElement => {
         >
           📅 {t('calendar.title')}
         </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-          Manage and view all your family activities in one place
-        </Typography>
       </Box>
 
       {/* Enhanced Controls Bar */}
       <Paper
         elevation={0}
         sx={{
-          p: 2,
-          mb: 3,
+          p: 1.5,
+          mb: 1.5,
           backgroundColor: theme.palette.mode === 'dark' ? '#1e1e1e' : '#ffffff',
-          borderRadius: 3,
+          borderRadius: 2,
           boxShadow: theme.palette.mode === 'dark'
-            ? '0 2px 8px rgba(0, 0, 0, 0.3)'
-            : '0 2px 8px rgba(0, 0, 0, 0.08)'
+            ? '0 1px 4px rgba(0, 0, 0, 0.3)'
+            : '0 1px 3px rgba(0, 0, 0, 0.08)'
         }}
       >
         <Box sx={{
