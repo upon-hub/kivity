@@ -28,6 +28,14 @@ NOT columns (will cause insert/update failure): `gender`, `grade`, `notes`, `col
 ## Subagent Parameter Mismatch
 - When a subagent adds a parameter to function *call sites* but forgets to update the *function signature*, TS will silently pass the extra arg at runtime (JS ignores extra args) but `tsc --noEmit` will not error if the function was declared before the call sites in the same file. Always run `npx tsc --noEmit` after every subagent batch to catch signature drift.
 
+## Activity / Service Layer — Schema Drift Pattern
+- When `CreateXData` types spread directly into Supabase `.insert()`, any field not in the DB schema causes 42703 ("column does not exist"). Because Supabase errors are plain objects (not `instanceof Error`), the catch block shows "Unknown error" — misleading.
+- Fix: always build an explicit whitelist payload in the service layer (`toDbPayload()`), never spread the full DTO. Throw `new Error(error.message)` so callers get real messages.
+- `color` vs `colorCode`: frontend DTOs may use `color`, DB column is `colorCode`. Map explicitly in `toDbPayload()`.
+- `updatedAt NOT NULL` with no DEFAULT: Prisma sets it via client; PostgREST (Supabase JS) does not. Add a `BEFORE INSERT OR UPDATE` trigger (`set_updated_at()`) to all tables with `updatedAt` so PostgREST inserts always satisfy the constraint.
+- `id TEXT NOT NULL` with no DEFAULT: same pattern. Prisma generates the UUID; PostgREST does not. All service `.insert()` calls must provide `id: crypto.randomUUID()` explicitly. Never spread a DTO that might not include `id`.
+- Tables in `schema.prisma` but NOT in `migration.sql` (Task, Chore, GroceryList, GroceryItem): likely created via `prisma db push`. If `apply-rls-complete.sql` succeeded against them, they exist.
+
 ## AuthContext Double-Init Anti-Pattern
 - Do NOT call `loadUserProfile` in both `initializeAuth` (getSession path) AND `onAuthStateChange` listener. Supabase fires `INITIAL_SESSION` when `onAuthStateChange` is registered, which overlaps with `getSession()` resolving — causing two concurrent profile loads and race-condition state updates.
 - Fix: Remove `initializeAuth` entirely. Rely solely on `onAuthStateChange` (Supabase v2 handles OAuth code exchange automatically via `detectSessionInUrl: true`). Use try-finally to guarantee `loading: false` is always cleared.

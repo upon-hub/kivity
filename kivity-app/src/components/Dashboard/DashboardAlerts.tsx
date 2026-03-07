@@ -73,6 +73,15 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                 >
                     <AlertTitle sx={{ fontWeight: 600 }}>{t('dashboard.schedulingConflicts')}</AlertTitle>
                     {alerts.conflicts.length} scheduling conflict(s) detected.
+                    {alerts.conflicts.slice(0, 2).map((conflict, idx) => {
+                        const acts = conflict.conflictingActivities as Array<{ title?: string }>;
+                        if (!acts || acts.length < 2) return null;
+                        return (
+                            <Typography key={idx} variant="caption" sx={{ display: 'block', mt: 0.5, opacity: 0.85 }}>
+                                • "{acts[0]?.title}" &amp; "{acts[1]?.title}"
+                            </Typography>
+                        );
+                    })}
                 </Alert>
             )}
 

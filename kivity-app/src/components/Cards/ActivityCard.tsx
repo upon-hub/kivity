@@ -114,7 +114,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
     <Card
       onClick={handleCardClick}
       sx={{
-        mb: compact ? 1 : 2,
+        mb: compact ? 0.5 : 1,
         cursor: onClick || (batchMode && onSelect) ? 'pointer' : 'default',
         transition: 'all 0.2s ease-in-out',
         border: isSelected
@@ -124,20 +124,18 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
           ? alpha(theme.palette.primary.main, 0.1)
           : isDark ? '#1e1e1e' : '#ffffff',
         boxShadow: isSelected
-          ? `0 4px 12px ${alpha(theme.palette.primary.main, 0.3)}`
-          : '0 2px 8px rgba(0, 0, 0, 0.1)',
+          ? `0 2px 8px ${alpha(theme.palette.primary.main, 0.2)}`
+          : '0 1px 3px rgba(0,0,0,0.08)',
         '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: `0 4px 16px ${alpha(activityColor, 0.3)}`,
+          boxShadow: `0 2px 8px ${alpha(activityColor, 0.25)}`,
           borderColor: activityColor,
           '& .activity-color-bar': {
             height: 6,
-            boxShadow: `0 2px 8px ${alpha(activityColor, 0.5)}`,
           }
         },
         position: 'relative',
         overflow: 'hidden',
-        borderRadius: '8px'
+        borderRadius: '6px'
       }}
     >
       {/* Color indicator bar */}
@@ -150,13 +148,13 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
           right: 0,
           height: 4,
           backgroundColor: activityColor,
-          borderRadius: '8px 8px 0 0',
+          borderRadius: '6px 6px 0 0',
           transition: 'all 0.2s ease-in-out',
           zIndex: 1,
         }}
       />
 
-      <CardContent sx={{ pt: 3, pb: compact ? 1.5 : 2, px: compact ? 1.5 : 2 }}>
+      <CardContent sx={{ pt: 2, pb: compact ? 1 : 1.5, px: compact ? 1 : 1.5 }}>
         {/* Header with title and status */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
           <Typography

@@ -79,7 +79,7 @@ const Chores: React.FC = () => {
     description: '',
     frequency: 'weekly',
     dayOfWeek: [],
-    points: 0,
+    points: 1,
     isCompleted: false
   });
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' });
@@ -131,7 +131,7 @@ const Chores: React.FC = () => {
         description: '',
         frequency: 'weekly',
         dayOfWeek: [],
-        points: 0,
+        points: 1,
         isCompleted: false
       });
     }
@@ -145,7 +145,7 @@ const Chores: React.FC = () => {
       description: '',
       frequency: 'weekly',
       dayOfWeek: [],
-      points: 0,
+      points: 1,
       isCompleted: false
     });
   };
@@ -165,7 +165,7 @@ const Chores: React.FC = () => {
         children: currentChore.children || [],
         frequency: currentChore.frequency || 'weekly',
         dayOfWeek: currentChore.dayOfWeek || [],
-        points: currentChore.points || 0,
+        points: currentChore.points ?? 1,
         colorCode: currentChore.colorCode || '#06B6D4'
       };
 

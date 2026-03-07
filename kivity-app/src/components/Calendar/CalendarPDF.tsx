@@ -94,11 +94,11 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
   page: {
     flexDirection: 'column',
     backgroundColor: '#ffffff',
-    padding: orientation === 'landscape' ? 20 : 30,
+    padding: orientation === 'landscape' ? 20 : 20,
     fontFamily: 'Helvetica',
   },
   header: {
-    marginBottom: 15,
+    marginBottom: 10,
     paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#cbd5e1', // Slate-300
@@ -122,16 +122,15 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
   // GRID LAYOUT STYLES
   gridContainer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 4,
+    flexWrap: 'nowrap',
+    gap: 3,
     height: '90%', // Fill remaining space
   },
   gridDayColumn: {
     flex: 1,
     borderWidth: 1,
     borderColor: '#e2e8f0', // Slate-200
-    borderRadius: 4,
-    minHeight: orientation === 'landscape' ? 300 : 100,
+    borderRadius: 3,
     backgroundColor: '#f8fafc', // Slate-50
     flexDirection: 'column',
   },
@@ -142,7 +141,7 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
     borderTopRightRadius: 3,
   },
   gridDayTitle: {
-    fontSize: 9,
+    fontSize: 7,
     fontWeight: 'bold',
     color: '#ffffff',
     textAlign: 'center',
@@ -176,7 +175,7 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
   // COMMON ACTIVITY ITEMS
   activityItem: {
     backgroundColor: '#ffffff',
-    padding: 5,
+    padding: 3,
     borderRadius: 3,
     borderLeftWidth: 3,
     borderLeftColor: '#3b82f6', // Default blue
@@ -185,17 +184,17 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
     marginBottom: 2,
   },
   activityTime: {
-    fontSize: 8,
+    fontSize: 6,
     fontWeight: 'bold',
     color: '#475569',
     marginBottom: 2,
   },
   activityTitle: {
-    fontSize: 9,
+    fontSize: 7,
     color: '#1e293b',
   },
   childBadge: {
-    fontSize: 6,
+    fontSize: 5,
     color: '#ffffff',
     backgroundColor: '#64748b',
     paddingHorizontal: 3,

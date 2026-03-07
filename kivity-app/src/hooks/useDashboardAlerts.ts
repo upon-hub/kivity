@@ -61,7 +61,7 @@ export const useDashboardAlerts = (user: ExtendedUser | null): DashboardAlerts =
                     ...prev,
                     pendingReminders,
                     pendingInvites,
-                    conflicts: conflicts.filter(c => c.id && !prev.dismissedConflicts.includes(c.id))
+                    conflicts: conflicts.filter(c => !c.id || !prev.dismissedConflicts.includes(c.id))
                 }));
             } catch (error) {
                 console.error('Error loading detailed alerts:', error);

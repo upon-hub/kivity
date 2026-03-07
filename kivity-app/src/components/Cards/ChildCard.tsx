@@ -54,15 +54,15 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
     <Card
       onClick={handleCardClick}
       sx={{
-        mb: compact ? 1 : 2,
+        mb: compact ? 0.5 : 1,
         cursor: onClick ? 'pointer' : 'default',
         transition: 'all 0.2s ease-in-out',
-        border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'}`,
+        border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'}`,
         backgroundColor: isDark ? '#1e1e1e' : '#ffffff',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+        borderRadius: '6px',
         '&:hover': {
-          transform: 'translateY(-2px)',
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.15)',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
           borderColor: color
         },
         position: 'relative',
@@ -78,7 +78,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
           right: 0,
           height: 4,
           backgroundColor: color,
-          borderRadius: '4px 4px 0 0'
+          borderRadius: '6px 6px 0 0'
         }}
       />
 

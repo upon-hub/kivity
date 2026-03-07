@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
-  IconButton,
+  Button,
   Typography,
   useTheme,
   useMediaQuery,
   alpha,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import {
   Close as CloseIcon,
@@ -19,9 +21,10 @@ import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import { Activity } from '../types/activity';
 import { Child } from '../types/child';
-import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isSameMonth, isSameDay, addMonths, subMonths } from 'date-fns';
+import { format, addMonths, subMonths, addWeeks, subWeeks } from 'date-fns';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import { useCalendarEvents } from '../hooks/useCalendarEvents';
 
@@ -36,6 +39,9 @@ const FullScreenCalendar: React.FC = () => {
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [calView, setCalView] = useState<'dayGridMonth' | 'timeGridWeek'>('dayGridMonth');
+
+  const calendarRef = useRef<FullCalendar>(null);
 
   // Convert activities to calendar format
   const calendarActivities = activities.map(activity => ({
@@ -81,6 +87,53 @@ const FullScreenCalendar: React.FC = () => {
     navigate('/activities', { state: { newActivityDate: info.dateStr } });
   };
 
+  const handlePrev = () => {
+    const api = calendarRef.current?.getApi();
+    if (api) {
+      api.prev();
+      setCurrentDate(api.getDate());
+    } else {
+      setCurrentDate(prev =>
+        calView === 'dayGridMonth' ? subMonths(prev, 1) : subWeeks(prev, 1)
+      );
+    }
+  };
+
+  const handleNext = () => {
+    const api = calendarRef.current?.getApi();
+    if (api) {
+      api.next();
+      setCurrentDate(api.getDate());
+    } else {
+      setCurrentDate(prev =>
+        calView === 'dayGridMonth' ? addMonths(prev, 1) : addWeeks(prev, 1)
+      );
+    }
+  };
+
+  const handleToday = () => {
+    const api = calendarRef.current?.getApi();
+    if (api) {
+      api.today();
+      setCurrentDate(api.getDate());
+    } else {
+      setCurrentDate(new Date());
+    }
+  };
+
+  const handleViewChange = (_: React.MouseEvent<HTMLElement>, newView: 'dayGridMonth' | 'timeGridWeek' | null) => {
+    if (!newView) return;
+    setCalView(newView);
+    const api = calendarRef.current?.getApi();
+    if (api) {
+      api.changeView(newView);
+    }
+  };
+
+  const headerLabel = calView === 'dayGridMonth'
+    ? format(currentDate, 'MMMM yyyy')
+    : `Week of ${format(currentDate, 'MMM d, yyyy')}`;
+
   if (loading) {
     return (
       <Box
@@ -123,63 +176,69 @@ const FullScreenCalendar: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          p: { xs: 2, md: 3 },
+          p: { xs: 1.5, md: 2 },
           borderBottom: `1px solid ${theme.palette.divider}`,
           bgcolor: theme.palette.background.paper,
+          flexWrap: 'wrap',
+          gap: 1,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <IconButton
+        {/* Left: close + title */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Button
+            startIcon={<CloseIcon />}
             onClick={() => navigate('/calendar')}
-            sx={{
-              color: theme.palette.text.primary,
-              '&:hover': {
-                bgcolor: alpha(theme.palette.text.primary, 0.08),
-              },
-            }}
+            variant="outlined"
+            size="small"
+            sx={{ borderRadius: '6px' }}
           >
-            <CloseIcon />
-          </IconButton>
-          <Typography
-            variant="h5"
-            sx={{
-              fontWeight: 700,
-              color: theme.palette.text.primary,
-            }}
-          >
-            {format(currentDate, 'MMMM yyyy')}
+            Close
+          </Button>
+          <Typography variant="h6" sx={{ fontWeight: 700, color: theme.palette.text.primary }}>
+            {headerLabel}
           </Typography>
         </Box>
+
+        {/* Center: view toggle */}
+        <ToggleButtonGroup
+          value={calView}
+          exclusive
+          onChange={handleViewChange}
+          size="small"
+          sx={{ '& .MuiToggleButton-root': { borderRadius: '6px', px: 2 } }}
+        >
+          <ToggleButton value="dayGridMonth">Month</ToggleButton>
+          <ToggleButton value="timeGridWeek">Week</ToggleButton>
+        </ToggleButtonGroup>
+
+        {/* Right: navigation */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <IconButton
-            onClick={() => setCurrentDate(subMonths(currentDate, 1))}
-            sx={{
-              color: theme.palette.text.primary,
-              '&:hover': { bgcolor: alpha(theme.palette.text.primary, 0.08) },
-            }}
+          <Button
+            startIcon={<ChevronLeftIcon />}
+            onClick={handlePrev}
+            variant="outlined"
+            size="medium"
+            sx={{ borderRadius: '6px', minWidth: 0 }}
           >
-            <ChevronLeftIcon />
-          </IconButton>
-          <IconButton
-            onClick={() => setCurrentDate(new Date())}
-            sx={{
-              color: theme.palette.primary.main,
-              fontWeight: 600,
-              px: 2,
-              '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.08) },
-            }}
+            {isMobile ? '' : 'Prev'}
+          </Button>
+          <Button
+            onClick={handleToday}
+            variant="outlined"
+            size="medium"
+            sx={{ borderRadius: '6px', color: theme.palette.primary.main }}
           >
             Today
-          </IconButton>
-          <IconButton
-            onClick={() => setCurrentDate(addMonths(currentDate, 1))}
-            sx={{
-              color: theme.palette.text.primary,
-              '&:hover': { bgcolor: alpha(theme.palette.text.primary, 0.08) },
-            }}
+          </Button>
+          <Button
+            endIcon={<ChevronRightIcon />}
+            onClick={handleNext}
+            variant="outlined"
+            size="medium"
+            sx={{ borderRadius: '6px', minWidth: 0 }}
           >
-            <ChevronRightIcon />
-          </IconButton>
+            {isMobile ? '' : 'Next'}
+          </Button>
         </Box>
       </Box>
 
@@ -187,8 +246,8 @@ const FullScreenCalendar: React.FC = () => {
       <Box
         sx={{
           flex: 1,
-          overflow: 'auto',
-          p: { xs: 1, md: 3 },
+          overflow: 'hidden',
+          p: { xs: 1, md: 2 },
           '& .fc': {
             height: '100%',
             fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
@@ -197,17 +256,13 @@ const FullScreenCalendar: React.FC = () => {
             display: 'none',
           },
           '& .fc-daygrid-day': {
-            minHeight: isMobile ? '80px' : '120px',
+            minHeight: isMobile ? '80px' : '100px',
             cursor: 'pointer',
-            transition: 'background-color 0.2s ease',
-            '&:hover': {
-              bgcolor: alpha(theme.palette.primary.main, 0.06),
-            },
           },
           '& .fc-daygrid-day-number': {
-            fontSize: isMobile ? '0.9rem' : '1.1rem',
+            fontSize: isMobile ? '0.9rem' : '1rem',
             fontWeight: 600,
-            padding: isMobile ? '4px' : '8px',
+            padding: isMobile ? '4px' : '6px',
             color: theme.palette.text.primary,
           },
           '& .fc-day-today': {
@@ -217,19 +272,14 @@ const FullScreenCalendar: React.FC = () => {
             },
           },
           '& .fc-event': {
-            borderRadius: '6px',
+            borderRadius: '3px',
             border: 'none',
-            padding: isMobile ? '2px 4px' : '4px 6px',
-            fontSize: isMobile ? '0.7rem' : '0.85rem',
+            padding: isMobile ? '1px 3px' : '2px 4px',
+            fontSize: isMobile ? '0.7rem' : '0.8rem',
             cursor: 'pointer',
-            transition: 'all 0.2s ease',
-            '&:hover': {
-              transform: 'scale(1.05)',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
-            },
           },
           '& .fc-daygrid-event': {
-            margin: '2px 0',
+            margin: '1px 0',
           },
           '& .fc-day-other': {
             bgcolor: alpha(theme.palette.background.default, 0.6),
@@ -240,26 +290,30 @@ const FullScreenCalendar: React.FC = () => {
           '& .fc-col-header-cell': {
             bgcolor: theme.palette.background.paper,
             border: 'none',
-            padding: isMobile ? '8px 4px' : '12px 8px',
-            fontSize: isMobile ? '0.85rem' : '1rem',
+            padding: isMobile ? '6px 4px' : '8px',
+            fontSize: isMobile ? '0.85rem' : '0.95rem',
             fontWeight: 600,
             color: theme.palette.text.secondary,
           },
           '& .fc-daygrid-day-frame': {
             border: `1px solid ${theme.palette.divider}`,
           },
+          '& .fc-timegrid-slot': {
+            height: '40px',
+          },
         }}
       >
         <FullCalendar
-          plugins={[dayGridPlugin, interactionPlugin]}
-          initialView="dayGridMonth"
+          ref={calendarRef}
+          plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+          initialView={calView}
           initialDate={currentDate}
           events={calendarEvents}
           eventClick={handleEventClick}
           dateClick={handleDateClick}
           headerToolbar={false}
-          height="auto"
-          dayMaxEvents={3}
+          height="100%"
+          dayMaxEvents={isMobile ? 2 : 4}
           moreLinkClick="popover"
           eventDisplay="block"
           eventTimeFormat={{

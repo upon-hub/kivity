@@ -44,6 +44,7 @@ import {
   ShoppingCart as ShoppingCartIcon,
   MoreHoriz as MoreHorizIcon,
   Chat as ChatIcon,
+  WorkspacePremium as WorkspacePremiumIcon,
 } from '@mui/icons-material';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Keyboard } from '@capacitor/keyboard';
@@ -516,6 +517,12 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           <ListItemIcon><ShoppingCartIcon fontSize="small" /></ListItemIcon>
           <ListItemText>{t('nav.grocery') || 'Grocery'}</ListItemText>
         </MenuItem>
+        {!userProfile?.isPremium && (
+          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/premium-upgrade'); }}>
+            <ListItemIcon><WorkspacePremiumIcon fontSize="small" color="secondary" /></ListItemIcon>
+            <ListItemText>Premium</ListItemText>
+          </MenuItem>
+        )}
         {isAdmin && (
           <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/admin-panel'); }}>
             <ListItemIcon><SettingsIcon fontSize="small" /></ListItemIcon>
@@ -731,6 +738,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
           { text: t('nav.messages') || 'Messages', icon: <ChatIcon />, path: '/messages' },
           { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
+          ...(!userProfile?.isPremium ? [{ text: 'Premium', icon: <WorkspacePremiumIcon />, path: '/premium-upgrade' }] : []),
         ].map((item) => {
           const isActive = location.pathname.startsWith(item.path);
           return (

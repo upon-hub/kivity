@@ -130,7 +130,7 @@ const baseTheme: ThemeOptions = {
   },
 
   shape: {
-    borderRadius: 16, // Increased for soft UI (from 12)
+    borderRadius: 6,
   },
 
   components: {
@@ -195,49 +195,46 @@ const baseTheme: ThemeOptions = {
       },
     },
 
-    // Paper component - subtle glassmorphism
+    // Paper component - minimal shadow
     MuiPaper: {
       styleOverrides: {
         root: ({ theme }) => ({
           background: theme.palette.mode === 'light'
-            ? 'rgba(255, 255, 255, 0.9)' // Higher opacity for readability
-            : 'rgba(28, 28, 30, 0.9)',
-          backdropFilter: 'blur(10px)', // Reduced blur
-          WebkitBackdropFilter: 'blur(10px)',
+            ? 'rgba(255, 255, 255, 0.95)'
+            : 'rgba(28, 28, 30, 0.95)',
+          backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
           border: `1px solid ${theme.palette.mode === 'light'
-            ? 'rgba(255, 255, 255, 0.3)'
-            : 'rgba(255, 255, 255, 0.1)'}`,
+            ? 'rgba(0, 0, 0, 0.06)'
+            : 'rgba(255, 255, 255, 0.08)'}`,
           boxShadow: theme.palette.mode === 'light'
-            ? '0 4px 16px 0 rgba(0, 0, 0, 0.08)' // Softer shadow
-            : '0 4px 16px 0 rgba(0, 0, 0, 0.3)',
+            ? '0 1px 3px rgba(0,0,0,0.08)'
+            : '0 1px 4px rgba(0,0,0,0.3)',
           transition: 'all 0.2s ease-out',
         }),
       },
     },
 
-    // Card component - optimized
+    // Card component - flat style
     MuiCard: {
       styleOverrides: {
         root: ({ theme }) => ({
           background: theme.palette.mode === 'light'
-            ? 'rgba(255, 255, 255, 0.85)'
-            : 'rgba(28, 28, 30, 0.9)',
-          backdropFilter: 'blur(8px)', // Reduced for performance
-          WebkitBackdropFilter: 'blur(8px)',
+            ? '#ffffff'
+            : 'rgba(28, 28, 30, 0.95)',
           border: `1px solid ${theme.palette.mode === 'light'
-            ? 'rgba(255, 255, 255, 0.4)'
-            : 'rgba(255, 255, 255, 0.12)'}`,
-          borderRadius: 24, // "Soft UI" large cards
+            ? 'rgba(0, 0, 0, 0.08)'
+            : 'rgba(255, 255, 255, 0.1)'}`,
+          borderRadius: 6,
           boxShadow: theme.palette.mode === 'light'
-            ? '0 2px 12px 0 rgba(0, 0, 0, 0.06)'
-            : '0 2px 12px 0 rgba(0, 0, 0, 0.25)',
+            ? '0 1px 3px rgba(0,0,0,0.08)'
+            : '0 1px 4px rgba(0,0,0,0.3)',
           transition: 'all 0.2s ease-out',
 
           '&:hover': {
-            transform: 'translateY(-2px)',
             boxShadow: theme.palette.mode === 'light'
-              ? '0 4px 20px 0 rgba(0, 0, 0, 0.1)'
-              : '0 4px 20px 0 rgba(0, 0, 0, 0.35)',
+              ? '0 2px 8px rgba(0,0,0,0.12)'
+              : '0 2px 8px rgba(0,0,0,0.4)',
           },
         }),
       },

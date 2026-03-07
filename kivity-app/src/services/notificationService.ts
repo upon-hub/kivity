@@ -1,6 +1,7 @@
 import { Activity } from '../types/activity';
 import { logger } from '../utils/logger';
 import { getUserProfile, updateUserProfile } from './userService';
+import { getAllAccessibleActivities } from './activityService';
 
 export interface QuietHours {
   enabled: boolean;
@@ -158,8 +159,14 @@ export const getPendingReminders = async (_userId: string): Promise<SmartReminde
   return [];
 };
 
-export const getUnresolvedConflicts = async (_userId: string): Promise<ConflictDetection[]> => {
-  return [];
+export const getUnresolvedConflicts = async (userId: string): Promise<ConflictDetection[]> => {
+  try {
+    const activities = await getAllAccessibleActivities(userId);
+    return detectSchedulingConflicts(userId, activities);
+  } catch (error) {
+    logger.error('Error detecting conflicts', error);
+    return [];
+  }
 };
 
 export const resolveConflict = async (_conflictId: string, _resolution: string): Promise<void> => {
@@ -170,8 +177,64 @@ export const markReminderAsSent = async (_reminderId: string): Promise<void> => 
   // No-op: backend not yet implemented
 };
 
-export const detectSchedulingConflicts = async (_userId: string, _activities: Activity[]): Promise<ConflictDetection[]> => {
-  return [];
+export const detectSchedulingConflicts = (userId: string, activities: Activity[]): ConflictDetection[] => {
+  // Group activities by date
+  const byDate = new Map<string, Activity[]>();
+  for (const activity of activities) {
+    if (!activity.date || !activity.startTime || !activity.endTime) continue;
+    const key = activity.date.substring(0, 10); // YYYY-MM-DD
+    if (!byDate.has(key)) byDate.set(key, []);
+    byDate.get(key)!.push(activity);
+  }
+
+  const timeToMinutes = (t: string): number => {
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  };
+
+  const conflicts: ConflictDetection[] = [];
+
+  byDate.forEach((dayActivities) => {
+    for (let i = 0; i < dayActivities.length; i++) {
+      for (let j = i + 1; j < dayActivities.length; j++) {
+        const a = dayActivities[i];
+        const b = dayActivities[j];
+
+        const aStart = timeToMinutes(a.startTime);
+        const aEnd = timeToMinutes(a.endTime);
+        const bStart = timeToMinutes(b.startTime);
+        const bEnd = timeToMinutes(b.endTime);
+
+        // Skip if times don't overlap
+        if (aStart >= bEnd || bStart >= aEnd) continue;
+
+        const aChildren = (a.children && a.children.length > 0) ? a.children : (a.childId ? [a.childId] : []);
+        const bChildren = (b.children && b.children.length > 0) ? b.children : (b.childId ? [b.childId] : []);
+
+        const sharedChild = aChildren.find(id => bChildren.includes(id));
+        const crossChild = aChildren.length > 0 && bChildren.length > 0 && !sharedChild;
+
+        if (sharedChild || crossChild) {
+          const type = sharedChild ? 'same_child' : 'cross_child';
+          const aTitle = a.title || 'Activity';
+          const bTitle = b.title || 'Activity';
+          const message = type === 'same_child'
+            ? `"${aTitle}" and "${bTitle}" overlap for the same child on ${a.date}`
+            : `"${aTitle}" and "${bTitle}" overlap — parent must be in two places on ${a.date}`;
+
+          conflicts.push({
+            userId,
+            conflictingActivities: [a, b],
+            detectedAt: new Date().toISOString(),
+            resolved: false,
+            resolution: message,
+          });
+        }
+      }
+    }
+  });
+
+  return conflicts;
 };
 
 export const getNotificationHistory = async (_userId: string): Promise<any[]> => {

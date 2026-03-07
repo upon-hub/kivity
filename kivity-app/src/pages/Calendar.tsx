@@ -1478,7 +1478,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                     variant={timePeriod === period.value ? "filled" : "outlined"}
                     sx={{
                       mb: isMobile ? 1 : 0,
-                      borderRadius: '8px',
+                      borderRadius: '4px',
                       fontWeight: 500,
                       fontSize: '0.8rem',
                       '&.MuiChip-filled': {
@@ -1787,7 +1787,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                     variant={timePeriod === period.value ? "filled" : "outlined"}
                     sx={{
                       mb: isMobile ? 1 : 0,
-                      borderRadius: '8px',
+                      borderRadius: '4px',
                       fontWeight: 500,
                       fontSize: '0.8rem',
                       '&.MuiChip-filled': {
@@ -1952,7 +1952,10 @@ const Calendar: React.FC = (): React.ReactElement => {
                                           )}
                                           <Typography variant="caption" sx={{
                                             fontWeight: 'bold',
-                                            display: 'block',
+                                            display: '-webkit-box',
+                                            WebkitLineClamp: 1,
+                                            WebkitBoxOrient: 'vertical',
+                                            overflow: 'hidden',
                                             lineHeight: 1.1,
                                           }}>
                                             {activity.title}
