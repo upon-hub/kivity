@@ -1290,7 +1290,7 @@ const Activities: React.FC = () => {
 
   return (
     <Box sx={{
-      p: isMobile ? 1 : 2,
+      p: 0,
       backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
@@ -1298,13 +1298,13 @@ const Activities: React.FC = () => {
       {/* Quick Access Buttons for mobile */}
       {isMobile && (
         <Paper sx={{
-          mb: 3,
-          p: 1.5,
-          borderRadius: '16px',
+          mb: 1.5,
+          p: 1,
+          borderRadius: '8px',
           backgroundColor: isDarkMode ? '#121212' : '#ffffff',
           boxShadow: isDarkMode
-            ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-            : '0 4px 20px rgba(0, 0, 0, 0.05)'
+            ? '0 1px 4px rgba(0, 0, 0, 0.3)'
+            : '0 1px 3px rgba(0, 0, 0, 0.08)'
         }}>
           <Grid container spacing={1}>
             <Grid item xs={3}>
@@ -1401,21 +1401,21 @@ const Activities: React.FC = () => {
       )}
 
       <Paper sx={{
-        p: isMobile ? 1.5 : 2.5,
-        mb: 2,
+        p: isMobile ? 1 : 1.5,
+        mb: 1.5,
         backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-        borderRadius: '14px',
+        borderRadius: '8px',
         boxShadow: isDarkMode
-          ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-          : '0 4px 20px rgba(0, 0, 0, 0.05)'
+          ? '0 1px 4px rgba(0, 0, 0, 0.3)'
+          : '0 1px 3px rgba(0, 0, 0, 0.08)'
       }}>
-        <Stack direction={isMobile ? "column" : "row"} justifyContent="space-between" alignItems="center" spacing={isMobile ? 2 : 0}>
+        <Stack direction={isMobile ? "column" : "row"} justifyContent="space-between" alignItems="center" spacing={isMobile ? 1 : 0}>
           <Typography
-            variant={isMobile ? "h5" : "h4"}
-            gutterBottom={!isMobile}
+            variant="h6"
+            gutterBottom={false}
             sx={{
-              mb: isMobile ? 1 : 0,
-              fontWeight: 800,
+              mb: 0,
+              fontWeight: 700,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               background: isDarkMode
                 ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
