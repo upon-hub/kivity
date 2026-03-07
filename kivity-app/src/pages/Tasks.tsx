@@ -24,8 +24,8 @@ import {
   useTheme,
   useMediaQuery,
   CircularProgress,
-  Tabs,
-  Tab,
+  ToggleButtonGroup,
+  ToggleButton,
   Tooltip,
   alpha,
   Checkbox
@@ -266,19 +266,39 @@ const Tasks: React.FC = () => {
         </Button>
       </Box>
 
-      <Paper sx={{ mb: 3, borderRadius: 2 }}>
-        <Tabs
+      <Box sx={{ mb: 1.5 }}>
+        <ToggleButtonGroup
           value={activeTab}
-          onChange={(_, newValue) => setActiveTab(newValue)}
-          indicatorColor="primary"
-          textColor="primary"
-          sx={{ '& .MuiTabs-indicator': { height: 3, borderRadius: '3px 3px 0 0' } }}
+          exclusive
+          onChange={(_, v) => v !== null && setActiveTab(v)}
+          sx={{
+            backgroundColor: isDarkMode ? 'rgba(102,126,234,0.15)' : 'rgba(102,126,234,0.08)',
+            borderRadius: '12px',
+            padding: '4px',
+            '& .MuiToggleButton-root': {
+              borderRadius: '8px !important',
+              fontWeight: 600,
+              textTransform: 'none',
+              px: 2,
+              py: 0.75,
+              border: 'none',
+              color: 'text.secondary',
+              '&.Mui-selected': {
+                backgroundColor: theme.palette.background.paper,
+                color: 'primary.main',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                '&:hover': {
+                  backgroundColor: theme.palette.background.paper,
+                }
+              }
+            }
+          }}
         >
-          <Tab label={`${t('tasks.all')} (${tasks.length})`} />
-          <Tab label={`${t('tasks.pending')} (${tasks.filter(t => !t.isCompleted).length})`} />
-          <Tab label={`${t('tasks.completed')} (${tasks.filter(t => t.isCompleted).length})`} />
-        </Tabs>
-      </Paper>
+          <ToggleButton value={0}>{`${t('tasks.all')} (${tasks.length})`}</ToggleButton>
+          <ToggleButton value={1}>{`${t('tasks.pending')} (${tasks.filter(t => !t.isCompleted).length})`}</ToggleButton>
+          <ToggleButton value={2}>{`${t('tasks.completed')} (${tasks.filter(t => t.isCompleted).length})`}</ToggleButton>
+        </ToggleButtonGroup>
+      </Box>
 
       <Grid container spacing={2}>
         {filteredTasks.map((task) => (
@@ -436,35 +456,80 @@ const Tasks: React.FC = () => {
             multiline
             rows={3}
           />
-          <FormControl fullWidth margin="normal">
-            <InputLabel>{t('tasks.priority')}</InputLabel>
-            <Select
+
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="body2" sx={{ mb: 0.5, color: 'text.secondary' }}>{t('tasks.priority')}</Typography>
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              size="small"
               value={currentTask.priority || 'medium'}
-              onChange={(e) => setCurrentTask({ ...currentTask, priority: e.target.value as any })}
+              onChange={(_, v) => v && setCurrentTask({ ...currentTask, priority: v })}
             >
-              <MenuItem value="low">{t('tasks.priorityLow')}</MenuItem>
-              <MenuItem value="medium">{t('tasks.priorityMedium')}</MenuItem>
-              <MenuItem value="high">{t('tasks.priorityHigh')}</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl fullWidth margin="normal">
-            <InputLabel>{t('tasks.assignTo')}</InputLabel>
-            <Select
+              <ToggleButton
+                value="low"
+                sx={{
+                  '&.Mui-selected': {
+                    bgcolor: alpha('#4CAF50', 0.15),
+                    borderColor: '#4CAF50 !important',
+                    color: '#4CAF50',
+                    '&:hover': { bgcolor: alpha('#4CAF50', 0.2) }
+                  }
+                }}
+              >
+                {t('tasks.priorityLow')}
+              </ToggleButton>
+              <ToggleButton
+                value="medium"
+                sx={{
+                  '&.Mui-selected': {
+                    bgcolor: alpha('#FF9800', 0.15),
+                    borderColor: '#FF9800 !important',
+                    color: '#FF9800',
+                    '&:hover': { bgcolor: alpha('#FF9800', 0.2) }
+                  }
+                }}
+              >
+                {t('tasks.priorityMedium')}
+              </ToggleButton>
+              <ToggleButton
+                value="high"
+                sx={{
+                  '&.Mui-selected': {
+                    bgcolor: alpha('#F44336', 0.15),
+                    borderColor: '#F44336 !important',
+                    color: '#F44336',
+                    '&:hover': { bgcolor: alpha('#F44336', 0.2) }
+                  }
+                }}
+              >
+                {t('tasks.priorityHigh')}
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+
+          <Box sx={{ mt: 2 }}>
+            <Typography variant="body2" sx={{ mb: 0.5, color: 'text.secondary' }}>{t('tasks.assignTo')}</Typography>
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              size="small"
               value={currentTask.assignedToType || 'family'}
-              onChange={(e) => {
-                const type = e.target.value as 'parent' | 'child' | 'family';
+              onChange={(_, v) => {
+                if (!v) return;
                 setCurrentTask({
                   ...currentTask,
-                  assignedToType: type,
-                  assignedTo: type === 'family' ? '' : currentTask.assignedTo
+                  assignedToType: v,
+                  assignedTo: v === 'family' ? '' : currentTask.assignedTo
                 });
               }}
             >
-              <MenuItem value="family">{t('tasks.familyAll')}</MenuItem>
-              <MenuItem value="parent">{t('tasks.meParent')}</MenuItem>
-              <MenuItem value="child">{t('tasks.specificChild')}</MenuItem>
-            </Select>
-          </FormControl>
+              <ToggleButton value="family">{t('tasks.familyAll')}</ToggleButton>
+              <ToggleButton value="parent">{t('tasks.meParent')}</ToggleButton>
+              <ToggleButton value="child">{t('tasks.specificChild')}</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+
           {currentTask.assignedToType === 'child' && (
             <FormControl fullWidth margin="normal">
               <InputLabel>{t('children.name')}</InputLabel>
@@ -480,6 +545,7 @@ const Tasks: React.FC = () => {
               </Select>
             </FormControl>
           )}
+
           <TextField
             fullWidth
             label={t('tasks.dueDate')}
