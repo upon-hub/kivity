@@ -176,7 +176,8 @@ const Chores: React.FC = () => {
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving chore:', error);
-      setSnackbar({ open: true, message: t('chores.failedToSave'), severity: 'error' });
+      const msg = error instanceof Error ? error.message : (error as { message?: string })?.message || t('chores.failedToSave');
+      setSnackbar({ open: true, message: msg, severity: 'error' });
     } finally {
       setLoading(false);
     }

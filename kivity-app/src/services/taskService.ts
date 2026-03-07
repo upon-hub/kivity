@@ -33,7 +33,7 @@ export const createTask = async (taskData: CreateTaskData, userId: string): Prom
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) throw new Error(`Failed to create task: ${error.message}`);
     return mapTask(data);
   } catch (error) {
     logger.error('Error creating task:', error);

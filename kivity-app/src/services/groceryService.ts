@@ -48,7 +48,7 @@ export const createGroceryList = async (listData: CreateGroceryListData, userId:
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) throw new Error(`Failed to create grocery list: ${error.message}`);
     return mapGroceryList(data);
   } catch (error) {
     logger.error('Error creating grocery list:', error);

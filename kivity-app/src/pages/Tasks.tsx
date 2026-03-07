@@ -176,7 +176,8 @@ const Tasks: React.FC = () => {
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving task:', error);
-      setSnackbar({ open: true, message: 'Failed to save task', severity: 'error' });
+      const msg = error instanceof Error ? error.message : (error as { message?: string })?.message || 'Failed to save task';
+      setSnackbar({ open: true, message: msg, severity: 'error' });
     } finally {
       setLoading(false);
     }

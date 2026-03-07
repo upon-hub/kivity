@@ -26,6 +26,8 @@ export const createChore = async (choreData: CreateChoreData, userId: string): P
     const choreToInsert = {
       id: crypto.randomUUID(),
       ...choreData,
+      // Send null (not empty string '') for optional FK columns — empty string violates FK constraint
+      childId: choreData.childId || null,
       parentId: userId,
       isCompleted: false,
       dayOfWeek: choreData.dayOfWeek || [],
@@ -38,7 +40,7 @@ export const createChore = async (choreData: CreateChoreData, userId: string): P
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) throw new Error(`Failed to create chore: ${error.message}`);
     return mapChore(data);
   } catch (error) {
     logger.error('Error creating chore:', error);

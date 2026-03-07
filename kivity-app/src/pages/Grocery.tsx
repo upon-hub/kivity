@@ -166,7 +166,8 @@ const Grocery: React.FC = () => {
       handleCloseListDialog();
     } catch (error) {
       console.error('Error saving list:', error);
-      setSnackbar({ open: true, message: 'Failed to save list', severity: 'error' });
+      const msg = error instanceof Error ? error.message : (error as { message?: string })?.message || 'Failed to save list';
+      setSnackbar({ open: true, message: msg, severity: 'error' });
     } finally {
       setLoading(false);
     }
