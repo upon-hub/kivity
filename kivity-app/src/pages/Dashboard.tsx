@@ -316,7 +316,7 @@ const Dashboard: React.FC = () => {
                   onClick={() => navigate('/activities')}
                   sx={{
                     p: 2,
-                    borderRadius: '16px',
+                    borderRadius: '10px',
                     borderLeft: `4px solid ${theme.palette.primary.main}`,
                     background: isDarkMode
                       ? `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`
@@ -338,7 +338,7 @@ const Dashboard: React.FC = () => {
                     sx={{
                       width: 44,
                       height: 44,
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       bgcolor: alpha(theme.palette.primary.main, 0.15),
                       display: 'flex',
                       alignItems: 'center',
@@ -366,7 +366,7 @@ const Dashboard: React.FC = () => {
                   onClick={() => navigate('/tasks')}
                   sx={{
                     p: 2,
-                    borderRadius: '16px',
+                    borderRadius: '10px',
                     borderLeft: `4px solid ${theme.palette.warning.main}`,
                     background: isDarkMode
                       ? `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.15)} 0%, ${alpha(theme.palette.warning.main, 0.05)} 100%)`
@@ -388,7 +388,7 @@ const Dashboard: React.FC = () => {
                     sx={{
                       width: 44,
                       height: 44,
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       bgcolor: alpha(theme.palette.warning.main, 0.15),
                       display: 'flex',
                       alignItems: 'center',
@@ -416,7 +416,7 @@ const Dashboard: React.FC = () => {
                   onClick={() => navigate('/chores')}
                   sx={{
                     p: 2,
-                    borderRadius: '16px',
+                    borderRadius: '10px',
                     borderLeft: `4px solid ${theme.palette.success.main}`,
                     background: isDarkMode
                       ? `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.15)} 0%, ${alpha(theme.palette.success.main, 0.05)} 100%)`
@@ -438,7 +438,7 @@ const Dashboard: React.FC = () => {
                     sx={{
                       width: 44,
                       height: 44,
-                      borderRadius: '12px',
+                      borderRadius: '8px',
                       bgcolor: alpha(theme.palette.success.main, 0.15),
                       display: 'flex',
                       alignItems: 'center',
@@ -470,7 +470,7 @@ const Dashboard: React.FC = () => {
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={() => navigate('/activities?action=add')}
-                sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}
+                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
               >
                 Activity
               </Button>
@@ -478,7 +478,7 @@ const Dashboard: React.FC = () => {
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={() => navigate('/tasks?action=add')}
-                sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}
+                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
               >
                 Task
               </Button>
@@ -486,7 +486,7 @@ const Dashboard: React.FC = () => {
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={() => navigate('/chores?action=add')}
-                sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}
+                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
               >
                 Chore
               </Button>
@@ -494,20 +494,20 @@ const Dashboard: React.FC = () => {
                 variant="outlined"
                 startIcon={<ChatIcon />}
                 onClick={() => navigate('/messages?action=add')}
-                sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}
+                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
               >
                 Message
               </Button>
             </Stack>
 
             {/* 4-Quadrant Grid */}
-            <Grid container spacing={4}>
+            <Grid container spacing={2}>
               {/* Quadrant 1: SCHEDULES (Upcoming Activities) */}
               <Grid item xs={12} md={6}>
                 <ErrorBoundary>
                   <Paper sx={{
                     p: 3,
-                    borderRadius: '24px',
+                    borderRadius: '12px',
                     height: '100%',
                     background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                     border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
@@ -535,7 +535,7 @@ const Dashboard: React.FC = () => {
                 <ErrorBoundary>
                   <Paper sx={{
                     p: 3,
-                    borderRadius: '24px',
+                    borderRadius: '12px',
                     height: '100%',
                     background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                     border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
@@ -557,7 +557,7 @@ const Dashboard: React.FC = () => {
                       <Grid container spacing={2}>
                         {children.map(child => (
                           <Grid item xs={12} key={child.id}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '12px', bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', '&:hover': { bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', cursor: 'pointer' } }} onClick={() => navigate('/children')}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '8px', bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', '&:hover': { bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', cursor: 'pointer' } }} onClick={() => navigate('/children')}>
                               <Avatar sx={{ bgcolor: child.colorCode || '#8B5CF6', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
                               <Box>
                                 <Typography variant="subtitle2" fontWeight="bold">{child.name}</Typography>
@@ -577,7 +577,7 @@ const Dashboard: React.FC = () => {
                 <ErrorBoundary>
                   <Paper sx={{
                     p: 3,
-                    borderRadius: '24px',
+                    borderRadius: '12px',
                     height: '100%',
                     background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                     border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
@@ -595,11 +595,11 @@ const Dashboard: React.FC = () => {
             </Grid>
 
             {/* Messages Preview Widget */}
-            <Box sx={{ mt: 4 }}>
+            <Box sx={{ mt: 2 }}>
               <Paper
                 sx={{
                   p: 3,
-                  borderRadius: '24px',
+                  borderRadius: '12px',
                   background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                   border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
                   backdropFilter: 'blur(20px)',
@@ -626,8 +626,8 @@ const Dashboard: React.FC = () => {
 
                 {messagesLoading ? (
                   <Stack spacing={2}>
-                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '12px' }} />
-                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '12px' }} />
+                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
+                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
                   </Stack>
                 ) : hasCoParents === false ? (
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, gap: 1.5 }}>
@@ -640,7 +640,7 @@ const Dashboard: React.FC = () => {
                       component={Link}
                       to="/co-parent"
                       endIcon={<ArrowForwardIcon />}
-                      sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}
+                      sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
                     >
                       Connect with your co-parent
                     </Button>
@@ -660,7 +660,7 @@ const Dashboard: React.FC = () => {
                           alignItems: 'center',
                           gap: 2,
                           p: 1.5,
-                          borderRadius: '12px',
+                          borderRadius: '8px',
                           bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
                           cursor: 'pointer',
                           transition: 'background-color 0.15s ease',

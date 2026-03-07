@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import {
   Box,
+  Container,
   Typography,
   Paper,
   Switch,
@@ -97,11 +98,7 @@ const Settings: React.FC = () => {
   };
 
   return (
-    <Box sx={{
-      p: { xs: 2, sm: 3 },
-      maxWidth: '800px',
-      margin: '0 auto'
-    }}>
+    <Container maxWidth="md" sx={{ py: { xs: 2, sm: 3 } }}>
       <Typography
         variant="h4"
         gutterBottom
@@ -574,7 +571,7 @@ const Settings: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
-    </Box>
+    </Container>
   );
 };
 

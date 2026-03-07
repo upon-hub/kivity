@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
+  Container,
   Typography,
   Button,
   Paper,
@@ -39,8 +40,10 @@ import {
   CheckCircle as CheckCircleIcon,
   RadioButtonUnchecked as UncheckedIcon,
   Assignment as AssignmentIcon,
-  People as PeopleIcon
+  People as PeopleIcon,
+  Lock as LockIcon
 } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
@@ -57,7 +60,8 @@ import { Chore, CreateChoreData } from '../types/chore';
 import { Child } from '../types/child';
 
 const Chores: React.FC = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
+  const navigate = useNavigate();
   const { t } = useLanguage();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -224,6 +228,21 @@ const Chores: React.FC = () => {
     return child?.name || 'Unknown';
   };
 
+  if (!userProfile?.isPremium) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
+        <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
+        <Typography variant="h5" gutterBottom>Premium Feature</Typography>
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
+          Chores management requires a Premium account.
+        </Typography>
+        <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
+          Upgrade to Premium
+        </Button>
+      </Container>
+    );
+  }
+
   if (loading && chores.length === 0) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
@@ -233,7 +252,8 @@ const Chores: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
+    <Container maxWidth="lg">
+      <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography
           variant={isMobile ? "h5" : "h4"}
@@ -262,7 +282,13 @@ const Chores: React.FC = () => {
       </Box>
 
       <Paper sx={{ mb: 3, borderRadius: 2 }}>
-        <Tabs value={activeTab} onChange={(_, newValue) => setActiveTab(newValue)}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, newValue) => setActiveTab(newValue)}
+          indicatorColor="primary"
+          textColor="primary"
+          sx={{ '& .MuiTabs-indicator': { height: 3, borderRadius: '3px 3px 0 0' } }}
+        >
           <Tab label={`${t('chores.all')} (${chores.length})`} />
           <Tab label={`${t('chores.pending')} (${chores.filter(c => !c.isCompleted).length})`} />
           <Tab label={`${t('chores.completed')} (${chores.filter(c => c.isCompleted).length})`} />
@@ -511,6 +537,7 @@ const Chores: React.FC = () => {
         <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
       </Snackbar>
     </Box>
+    </Container>
   );
 };
 

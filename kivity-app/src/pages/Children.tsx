@@ -25,7 +25,8 @@ import {
   CircularProgress,
   DialogContentText,
   Avatar,
-  Divider
+  Divider,
+  Container
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -939,6 +940,7 @@ const Children: React.FC = () => {
   );
 
   return (
+    <Container maxWidth="lg">
     <Box sx={{
       p: isMobile ? 1 : 2,
       backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
@@ -1986,6 +1988,7 @@ const Children: React.FC = () => {
         </Alert>
       </Snackbar>
     </Box >
+    </Container>
   );
 };
 

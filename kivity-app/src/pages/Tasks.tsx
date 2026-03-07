@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
+  Container,
   Typography,
   Button,
   Paper,
@@ -238,6 +239,7 @@ const Tasks: React.FC = () => {
   }
 
   return (
+    <Container maxWidth="lg">
     <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography
@@ -267,7 +269,13 @@ const Tasks: React.FC = () => {
       </Box>
 
       <Paper sx={{ mb: 3, borderRadius: 2 }}>
-        <Tabs value={activeTab} onChange={(_, newValue) => setActiveTab(newValue)}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, newValue) => setActiveTab(newValue)}
+          indicatorColor="primary"
+          textColor="primary"
+          sx={{ '& .MuiTabs-indicator': { height: 3, borderRadius: '3px 3px 0 0' } }}
+        >
           <Tab label={`${t('tasks.all')} (${tasks.length})`} />
           <Tab label={`${t('tasks.pending')} (${tasks.filter(t => !t.isCompleted).length})`} />
           <Tab label={`${t('tasks.completed')} (${tasks.filter(t => t.isCompleted).length})`} />
@@ -522,6 +530,7 @@ const Tasks: React.FC = () => {
         <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
       </Snackbar>
     </Box>
+    </Container>
   );
 };
 

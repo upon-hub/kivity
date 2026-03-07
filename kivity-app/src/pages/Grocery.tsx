@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Box,
+  Container,
   Typography,
   Button,
   Paper,
@@ -43,8 +44,10 @@ import {
   CheckCircle as CheckCircleIcon,
   RadioButtonUnchecked as UncheckedIcon,
   AddShoppingCart as AddShoppingCartIcon,
-  RestaurantMenu as RestaurantMenuIcon
+  RestaurantMenu as RestaurantMenuIcon,
+  Lock as LockIcon
 } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
@@ -75,7 +78,8 @@ const GROCERY_CATEGORIES = [
 ];
 
 const Grocery: React.FC = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
+  const navigate = useNavigate();
   const { t } = useLanguage();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -276,6 +280,21 @@ const Grocery: React.FC = () => {
     return grouped;
   };
 
+  if (!userProfile?.isPremium) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
+        <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
+        <Typography variant="h5" gutterBottom>Premium Feature</Typography>
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
+          Grocery & Meal Planning requires a Premium account.
+        </Typography>
+        <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
+          Upgrade to Premium
+        </Button>
+      </Container>
+    );
+  }
+
   if (loading && lists.length === 0) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
@@ -285,7 +304,8 @@ const Grocery: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
+    <Container maxWidth="lg">
+      <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
 
       {/* Header and Tabs */}
       <Box sx={{ mb: 3 }}>
@@ -581,6 +601,7 @@ const Grocery: React.FC = () => {
         <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
       </Snackbar>
     </Box>
+    </Container>
   );
 };
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
     Box,
+    Container,
     Paper,
     Typography,
     useTheme,
@@ -13,7 +14,7 @@ import {
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { ArrowBack as ArrowBackIcon, PeopleAlt as PeopleIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon, PeopleAlt as PeopleIcon, Lock as LockIcon } from '@mui/icons-material';
 import ChatList from '../components/Chat/ChatList';
 import ChatWindow from '../components/Chat/ChatWindow';
 import { getCoParents } from '../services/coParentService';
@@ -23,7 +24,7 @@ import { getMessages, markAsRead, getUnreadCount } from '../services/messageServ
 import { logger } from '../utils/logger';
 
 const Messages: React.FC = () => {
-    const { user } = useAuth();
+    const { user, userProfile } = useAuth();
     const theme = useTheme();
     const navigate = useNavigate();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -175,7 +176,23 @@ const Messages: React.FC = () => {
         </>
     );
 
+    if (!userProfile?.isPremium) {
+        return (
+            <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
+                <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
+                <Typography variant="h5" gutterBottom>Premium Feature</Typography>
+                <Typography color="text.secondary" sx={{ mb: 3 }}>
+                    Co-parent messaging requires a Premium account.
+                </Typography>
+                <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
+                    Upgrade to Premium
+                </Button>
+            </Container>
+        );
+    }
+
     return (
+        <Container maxWidth="lg">
         <Box sx={{ height: 'calc(100vh - 100px)', display: 'flex', flexDirection: 'column' }}>
             <Paper
                 elevation={0}
@@ -262,6 +279,7 @@ const Messages: React.FC = () => {
                 </Box>
             </Paper>
         </Box>
+        </Container>
     );
 };
 
