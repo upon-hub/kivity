@@ -947,16 +947,7 @@ const Children: React.FC = () => {
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>
-      <Paper sx={{
-        p: isMobile ? 1 : 1.5,
-        mb: 1.5,
-        backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-        borderRadius: '8px',
-        boxShadow: isDarkMode
-          ? '0 1px 4px rgba(0, 0, 0, 0.3)'
-          : '0 1px 3px rgba(0, 0, 0, 0.08)'
-      }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
           <Typography
             variant="h6"
             sx={{
@@ -992,8 +983,7 @@ const Children: React.FC = () => {
           >
             {t('children.addChild')}
           </Button>
-        </Box>
-      </Paper >
+      </Box>
 
       {/* Premium Upgrade Banner for Child Limit */}
       {

@@ -1402,15 +1402,7 @@ const Activities: React.FC = () => {
         </Paper>
       )}
 
-      <Paper sx={{
-        p: isMobile ? 1 : 1.5,
-        mb: 1.5,
-        backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-        borderRadius: '8px',
-        boxShadow: isDarkMode
-          ? '0 1px 4px rgba(0, 0, 0, 0.3)'
-          : '0 1px 3px rgba(0, 0, 0, 0.08)'
-      }}>
+      <Box sx={{ mb: 1.5 }}>
         <Stack direction={isMobile ? "column" : "row"} justifyContent="space-between" alignItems="center" spacing={isMobile ? 1 : 0}>
           <Typography
             variant="h6"
@@ -1691,7 +1683,7 @@ const Activities: React.FC = () => {
             </>
           )}
         </Menu>
-      </Paper>
+      </Box>
 
       {/* Batch Action Toolbar */}
       {batchMode && (
