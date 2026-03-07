@@ -282,7 +282,7 @@ const Dashboard: React.FC = () => {
                 fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                 background: isDarkMode
                   ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-                  : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+                  : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 backgroundClip: 'text',
@@ -546,9 +546,9 @@ const Dashboard: React.FC = () => {
                   }}>
                     <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                      <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#8B5CF6' }}>HOUSEHOLD DIRECTORY</Typography>
+                      <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>HOUSEHOLD DIRECTORY</Typography>
                       <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
-                        <AddIcon fontSize="small" sx={{ color: '#8B5CF6' }} />
+                        <AddIcon fontSize="small" sx={{ color: '#06B6D4' }} />
                       </IconButton>
                     </Box>
                     {children.length === 0 ? (
@@ -558,7 +558,7 @@ const Dashboard: React.FC = () => {
                         {children.map(child => (
                           <Grid item xs={12} key={child.id}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '8px', bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', '&:hover': { bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', cursor: 'pointer' } }} onClick={() => navigate('/children')}>
-                              <Avatar sx={{ bgcolor: child.colorCode || '#8B5CF6', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
+                              <Avatar sx={{ bgcolor: child.colorCode || '#06B6D4', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
                               <Box>
                                 <Typography variant="subtitle2" fontWeight="bold">{child.name}</Typography>
                                 <Typography variant="caption" color="text.secondary">{child.age ? `${child.age} yrs` : 'Family Member'}</Typography>
@@ -587,7 +587,7 @@ const Dashboard: React.FC = () => {
                     overflow: 'hidden'
                   }}>
                     <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                    <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#EC4899', mb: 2, display: 'block' }}>UP NEXT</Typography>
+                    <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>UP NEXT</Typography>
                     <NextActivityCountdown activities={uiActivities} children={children} />
                   </Paper>
                 </ErrorBoundary>

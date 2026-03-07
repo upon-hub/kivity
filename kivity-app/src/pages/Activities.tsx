@@ -1291,6 +1291,8 @@ const Activities: React.FC = () => {
   return (
     <Box sx={{
       p: 0,
+      maxWidth: '1200px',
+      mx: 'auto',
       backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
@@ -1419,7 +1421,7 @@ const Activities: React.FC = () => {
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               background: isDarkMode
                 ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-                : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+                : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',

@@ -26,10 +26,10 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                     sx={{
                         mb: 3,
                         borderRadius: '16px',
-                        bgcolor: alpha('#8B5CF6', 0.1),
-                        border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
+                        bgcolor: alpha('#06B6D4', 0.1),
+                        border: `1px solid ${alpha('#06B6D4', 0.3)}`,
                         backdropFilter: 'blur(10px)',
-                        '& .MuiAlert-icon': { color: '#8B5CF6' }
+                        '& .MuiAlert-icon': { color: '#06B6D4' }
                     }}
                     action={
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -37,7 +37,7 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                                 size="small"
                                 variant="contained"
                                 onClick={() => navigate('/co-parent-management')}
-                                sx={{ bgcolor: '#8B5CF6', '&:hover': { bgcolor: '#7C3AED' }, borderRadius: '8px' }}
+                                sx={{ bgcolor: '#06B6D4', '&:hover': { bgcolor: '#7C3AED' }, borderRadius: '8px' }}
                             >
                                 Learn More
                             </Button>
@@ -47,7 +47,7 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                         </Box>
                     }
                 >
-                    <AlertTitle sx={{ fontWeight: 600, color: '#8B5CF6' }}>
+                    <AlertTitle sx={{ fontWeight: 600, color: '#06B6D4' }}>
                         Unlock Co-Parent Coordination
                     </AlertTitle>
                     <Typography variant="body2" sx={{ color: isDarkMode ? alpha('#fff', 0.8) : alpha('#000', 0.7) }}>

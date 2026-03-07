@@ -941,6 +941,8 @@ const Children: React.FC = () => {
   return (
     <Box sx={{
       p: 0,
+      maxWidth: '1200px',
+      mx: 'auto',
       backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
@@ -962,7 +964,7 @@ const Children: React.FC = () => {
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               background: isDarkMode
                 ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-                : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+                : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
@@ -1348,11 +1350,11 @@ const Children: React.FC = () => {
                 <Paper sx={{
                   p: 2,
                   textAlign: 'center',
-                  background: isDarkMode ? alpha('#8B5CF6', 0.15) : alpha('#8B5CF6', 0.08),
-                  border: `2px solid ${isDarkMode ? alpha('#8B5CF6', 0.3) : alpha('#8B5CF6', 0.2)}`,
+                  background: isDarkMode ? alpha('#06B6D4', 0.15) : alpha('#06B6D4', 0.08),
+                  border: `2px solid ${isDarkMode ? alpha('#06B6D4', 0.3) : alpha('#06B6D4', 0.2)}`,
                   borderRadius: '16px'
                 }}>
-                  <Typography variant="h3" sx={{ color: '#8B5CF6', fontWeight: 'bold', mb: 1 }}>
+                  <Typography variant="h3" sx={{ color: '#06B6D4', fontWeight: 'bold', mb: 1 }}>
                     ⭐
                   </Typography>
                   <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>

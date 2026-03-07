@@ -1203,7 +1203,7 @@ const Calendar: React.FC = (): React.ReactElement => {
             fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
             background: theme.palette.mode === 'dark'
               ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-              : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',

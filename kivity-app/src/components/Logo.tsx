@@ -58,7 +58,7 @@ const Logo: React.FC<LogoProps> = ({
             fontSize: styles.fontSize,
             letterSpacing: '-0.02em',
             fontFamily: '"Inter", "SF Pro Display", "Poppins", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
-            background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+            background: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
