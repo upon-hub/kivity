@@ -3,44 +3,35 @@ import {
     Box,
     Typography,
     Grid,
-    Paper,
     Card,
     CardContent,
-    LinearProgress
+    LinearProgress,
+    Alert,
+    Button,
 } from '@mui/material';
 import {
     People as PeopleIcon,
-    Storage as StorageIcon,
+    WorkspacePremium as PremiumIcon,
     TrendingUp as TrendingIcon,
-    Warning as WarningIcon
+    PersonAdd as PersonAddIcon,
 } from '@mui/icons-material';
-import api from '../../services/api';
-
-interface DashboardStats {
-    totalUsers: number;
-    totalActivities: number;
-    systemHealth: string;
-    storageUsed: string;
-}
+import { useNavigate } from 'react-router-dom';
+import { getDashboardStats, DashboardStats } from '../../services/adminService';
 
 const AdminDashboard: React.FC = () => {
+    const navigate = useNavigate();
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchStats = async () => {
             try {
-                // Mocking for now as we haven't built a specific stats endpoint yet,
-                // or we could derive from existing list endpoints.
-                // In a real app, this would come from /api/admin/stats
-                setStats({
-                    totalUsers: 142,
-                    totalActivities: 3500,
-                    systemHealth: 'Healthy',
-                    storageUsed: '2.4 GB'
-                });
-            } catch (error) {
-                console.error(error);
+                const data = await getDashboardStats();
+                setStats(data);
+                setError(null);
+            } catch (err: any) {
+                setError(err?.message || 'Failed to load dashboard stats. Check REACT_APP_SUPABASE_SERVICE_KEY.');
             } finally {
                 setLoading(false);
             }
@@ -53,12 +44,41 @@ const AdminDashboard: React.FC = () => {
         return <LinearProgress />;
     }
 
-    const cards = [
-        { title: 'Total Users', value: stats?.totalUsers, icon: <PeopleIcon fontSize="large" color="primary" />, color: '#E3F2FD' },
-        { title: 'Activities', value: stats?.totalActivities, icon: <TrendingIcon fontSize="large" color="success" />, color: '#E8F5E9' },
-        { title: 'System Health', value: stats?.systemHealth, icon: <StorageIcon fontSize="large" color="info" />, color: '#E1F5FE' },
-        { title: 'Storage Used', value: stats?.storageUsed, icon: <WarningIcon fontSize="large" color="warning" />, color: '#FFF3E0' },
-    ];
+    const formatCurrency = (amount: number) =>
+        new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(amount);
+
+    const cards = stats
+        ? [
+              {
+                  title: 'Total Users',
+                  value: stats.totalUsers.toLocaleString(),
+                  icon: <PeopleIcon fontSize="large" color="primary" />,
+                  color: '#E3F2FD',
+                  action: () => navigate('/admin/users'),
+              },
+              {
+                  title: 'Premium Users',
+                  value: stats.premiumUsers.toLocaleString(),
+                  icon: <PremiumIcon fontSize="large" color="success" />,
+                  color: '#E8F5E9',
+                  action: () => navigate('/admin/users'),
+              },
+              {
+                  title: 'Total Revenue',
+                  value: formatCurrency(stats.totalRevenue),
+                  icon: <TrendingIcon fontSize="large" color="info" />,
+                  color: '#E1F5FE',
+                  action: () => navigate('/admin/payments'),
+              },
+              {
+                  title: 'New Users (Month)',
+                  value: stats.newUsersThisMonth.toLocaleString(),
+                  icon: <PersonAddIcon fontSize="large" color="warning" />,
+                  color: '#FFF3E0',
+                  action: null,
+              },
+          ]
+        : [];
 
     return (
         <Box>
@@ -66,17 +86,32 @@ const AdminDashboard: React.FC = () => {
                 Admin Dashboard
             </Typography>
 
-            <Grid container spacing={3} sx={{ mt: 2 }}>
+            {error && (
+                <Alert severity="error" sx={{ mb: 3 }}>
+                    {error}
+                </Alert>
+            )}
+
+            <Grid container spacing={3} sx={{ mt: 1 }}>
                 {cards.map((card) => (
                     <Grid item xs={12} sm={6} md={3} key={card.title}>
-                        <Card sx={{ bgcolor: card.color, height: '100%' }}>
+                        <Card
+                            sx={{
+                                bgcolor: card.color,
+                                height: '100%',
+                                cursor: card.action ? 'pointer' : 'default',
+                                transition: 'transform 0.15s',
+                                '&:hover': card.action ? { transform: 'translateY(-2px)', boxShadow: 3 } : {},
+                            }}
+                            onClick={card.action || undefined}
+                        >
                             <CardContent>
                                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                     <Box>
-                                        <Typography color="text.secondary" gutterBottom>
+                                        <Typography color="text.secondary" gutterBottom variant="body2">
                                             {card.title}
                                         </Typography>
-                                        <Typography variant="h4">
+                                        <Typography variant="h4" fontWeight="bold">
                                             {card.value}
                                         </Typography>
                                     </Box>
@@ -88,14 +123,17 @@ const AdminDashboard: React.FC = () => {
                 ))}
             </Grid>
 
-            <Paper sx={{ p: 3, mt: 4 }}>
-                <Typography variant="h6" gutterBottom>
-                    Recent Activity
-                </Typography>
-                <Typography color="text.secondary">
-                    No recent system alerts.
-                </Typography>
-            </Paper>
+            <Box sx={{ mt: 4, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button variant="contained" onClick={() => navigate('/admin/users')}>
+                    Manage Users
+                </Button>
+                <Button variant="outlined" onClick={() => navigate('/admin/payments')}>
+                    View Payments
+                </Button>
+                <Button variant="outlined" onClick={() => navigate('/admin/database')}>
+                    Database Tools
+                </Button>
+            </Box>
         </Box>
     );
 };

@@ -33,6 +33,7 @@ const Grocery = React.lazy(() => import('../pages/Grocery'));
 const AdminLayout = React.lazy(() => import('../layouts/AdminLayout'));
 const AdminDashboard = React.lazy(() => import('../pages/admin/AdminDashboard'));
 const UserManagement = React.lazy(() => import('../pages/admin/UserManagement'));
+const PaymentManagement = React.lazy(() => import('../pages/admin/PaymentManagement'));
 const SystemSettings = React.lazy(() => import('../pages/admin/SystemSettings'));
 const DatabaseOps = React.lazy(() => import('../pages/admin/DatabaseOps'));
 const Messages = React.lazy(() => import('../pages/Messages'));
@@ -364,6 +365,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="users" element={<UserManagement />} />
+            <Route path="payments" element={<PaymentManagement />} />
             <Route path="settings" element={<SystemSettings />} />
             <Route path="database" element={<DatabaseOps />} />
           </Route>
