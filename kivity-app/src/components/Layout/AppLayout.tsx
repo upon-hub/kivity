@@ -219,8 +219,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     if (path.startsWith('/children')) return '/children';
     if (path.startsWith('/activities')) return '/activities';
     if (path.startsWith('/calendar')) return '/calendar';
-    if (path.startsWith('/chores')) return '/chores';
-    if (path.startsWith('/messages')) return '/messages';
+    if (path.startsWith('/tasks')) return '/tasks';
+    if (path.startsWith('/co-parent-management')) return '/co-parent-management';
     return false;
   };
 
@@ -331,16 +331,16 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 sx={{ minHeight: 48 }}
               />
               <Tab
-                label={t('nav.chores')}
-                value="/chores"
-                icon={<AssignmentIcon />}
+                label={t('nav.tasks') || 'Tasks'}
+                value="/tasks"
+                icon={<CheckCircleIcon />}
                 iconPosition="start"
                 sx={{ minHeight: 48 }}
               />
               <Tab
-                label={t('nav.messages') || 'Messages'}
-                value="/messages"
-                icon={<ChatIcon />}
+                label={t('nav.coparents') || 'Co-Parents'}
+                value="/co-parent-management"
+                icon={<PersonIcon />}
                 iconPosition="start"
                 sx={{ minHeight: 48 }}
               />
@@ -505,13 +505,13 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           },
         }}
       >
-        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/co-parent-management'); }}>
-          <ListItemIcon><PersonIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('nav.coparents') || 'Co-Parents'}</ListItemText>
+        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/chores'); }}>
+          <ListItemIcon><AssignmentIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('nav.chores') || 'Chores'}</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/tasks'); }}>
-          <ListItemIcon><CheckCircleIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('nav.tasks') || 'Tasks'}</ListItemText>
+        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/messages'); }}>
+          <ListItemIcon><ChatIcon fontSize="small" /></ListItemIcon>
+          <ListItemText>{t('nav.messages') || 'Messages'}</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/grocery'); }}>
           <ListItemIcon><ShoppingCartIcon fontSize="small" /></ListItemIcon>
@@ -536,7 +536,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         component="main"
         sx={{
           flexGrow: 1,
-          p: { xs: 1, sm: 2, md: 3 },
+          p: { xs: 1, sm: 1.5, md: 2 },
           width: '100%',
           ml: 0,
           mt: { xs: '56px', sm: '64px' },
