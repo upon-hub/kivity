@@ -17,6 +17,7 @@ import {
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardStats, DashboardStats } from '../../services/adminService';
+import { hasServiceKey } from '../../config/supabaseAdmin';
 
 const AdminDashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -31,7 +32,12 @@ const AdminDashboard: React.FC = () => {
                 setStats(data);
                 setError(null);
             } catch (err: any) {
-                setError(err?.message || 'Failed to load dashboard stats. Check REACT_APP_SUPABASE_SERVICE_KEY.');
+                const detail =
+                    err?.message ||
+                    err?.details ||
+                    (typeof err === 'object' ? JSON.stringify(err) : String(err)) ||
+                    'Unknown error';
+                setError(detail);
             } finally {
                 setLoading(false);
             }
@@ -85,6 +91,14 @@ const AdminDashboard: React.FC = () => {
             <Typography variant="h4" gutterBottom>
                 Admin Dashboard
             </Typography>
+
+            {!hasServiceKey && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                    <strong>REACT_APP_SUPABASE_SERVICE_KEY is not set.</strong> Admin queries are
+                    running with the anon key and will be blocked by RLS. Add the Supabase secret
+                    (service role) key to Vercel environment variables, then redeploy.
+                </Alert>
+            )}
 
             {error && (
                 <Alert severity="error" sx={{ mb: 3 }}>

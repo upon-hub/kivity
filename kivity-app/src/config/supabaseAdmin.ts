@@ -17,6 +17,9 @@ if (!serviceKey) {
     );
 }
 
+/** True when the service role key is configured — admin queries will bypass RLS. */
+export const hasServiceKey = Boolean(serviceKey);
+
 // Service role key bypasses Row Level Security on all tables.
 // SECURITY: This key is intentionally only used in admin pages gated by AdminRoute (role === ADMIN).
 // It is still bundled client-side — acceptable for an internal-only admin tool, but do NOT
