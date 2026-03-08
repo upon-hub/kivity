@@ -60,7 +60,7 @@ const UserManagement: React.FC = () => {
             setUsers(data);
             setFiltered(data);
         } catch (err: any) {
-            setError(err?.message || 'Failed to load users. Check REACT_APP_SUPABASE_SERVICE_KEY.');
+            setError(err?.message || err?.details || 'Failed to load users. Check RLS policies and Supabase connection.');
         } finally {
             setLoading(false);
         }

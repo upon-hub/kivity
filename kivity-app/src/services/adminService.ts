@@ -9,7 +9,6 @@ export interface AdminUserData {
     lastName?: string;
     role?: 'USER' | 'ADMIN';
     isPremium?: boolean;
-    premiumUpgradeDate?: string | null;
     createdAt?: string;
     lastLoginAt?: string;
 }
@@ -41,7 +40,7 @@ export interface DashboardStats {
 export const getAllUsers = async (): Promise<AdminUserData[]> => {
     const { data, error } = await supabase
         .from('User')
-        .select('id, email, displayName, firstName, lastName, role, isPremium, premiumUpgradeDate, createdAt, lastLoginAt')
+        .select('id, email, displayName, firstName, lastName, role, isPremium, createdAt, lastLoginAt')
         .order('createdAt', { ascending: false });
 
     if (error) throw error;
@@ -58,16 +57,9 @@ export const setUserRole = async (userId: string, role: 'USER' | 'ADMIN'): Promi
 };
 
 export const setUserPremium = async (userId: string, isPremium: boolean): Promise<void> => {
-    const updates: Record<string, unknown> = { isPremium };
-    if (isPremium) {
-        updates.premiumUpgradeDate = new Date().toISOString();
-    } else {
-        updates.premiumUpgradeDate = null;
-    }
-
     const { error } = await supabase
         .from('User')
-        .update(updates)
+        .update({ isPremium })
         .eq('id', userId);
 
     if (error) throw error;

@@ -48,7 +48,7 @@ const PaymentManagement: React.FC = () => {
             const data = await getAllPayments();
             setPayments(data);
         } catch (err: any) {
-            setError(err?.message || 'Failed to load payments. Check REACT_APP_SUPABASE_SERVICE_KEY.');
+            setError(err?.message || err?.details || 'Failed to load payments. Check RLS policies and Supabase connection.');
         } finally {
             setLoading(false);
         }
