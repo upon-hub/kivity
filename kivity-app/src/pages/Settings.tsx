@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import {
   Box,
-  Container,
   Typography,
   Paper,
   Switch,
@@ -98,25 +97,31 @@ const Settings: React.FC = () => {
   };
 
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 2, sm: 3 } }}>
-      <Typography
-        variant="h4"
-        gutterBottom
-        sx={{
-          mb: 3,
-          fontWeight: 800,
-          fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-          background: theme.palette.mode === 'dark'
-            ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-            : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-          letterSpacing: '-0.02em',
-        }}
-      >
-        ⚙️ {t('settings.title')}
-      </Typography>
+    <Box sx={{
+      p: 0,
+      maxWidth: '1200px',
+      mx: 'auto',
+      minHeight: '100vh',
+      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : '#f5f5f5',
+      color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
+    }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+        <Typography
+          variant="h6"
+          sx={{
+            fontWeight: 700,
+            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+            background: theme.palette.mode === 'dark'
+              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
+              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            backgroundClip: 'text',
+          }}
+        >
+          {t('settings.title')}
+        </Typography>
+      </Box>
 
       <Paper
         sx={{
@@ -571,7 +576,7 @@ const Settings: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
-    </Container>
+    </Box>
   );
 };
 
