@@ -1,5 +1,4 @@
 import { supabase } from '../config/supabase';
-import { supabaseAdmin } from '../config/supabaseAdmin';
 import { UserProfile } from '../types/user';
 
 export interface AdminUserData {
@@ -40,7 +39,7 @@ export interface DashboardStats {
 }
 
 export const getAllUsers = async (): Promise<AdminUserData[]> => {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
         .from('User')
         .select('id, email, displayName, firstName, lastName, role, isPremium, premiumUpgradeDate, createdAt, lastLoginAt')
         .order('createdAt', { ascending: false });
@@ -50,7 +49,7 @@ export const getAllUsers = async (): Promise<AdminUserData[]> => {
 };
 
 export const setUserRole = async (userId: string, role: 'USER' | 'ADMIN'): Promise<void> => {
-    const { error } = await supabaseAdmin
+    const { error } = await supabase
         .from('User')
         .update({ role })
         .eq('id', userId);
@@ -66,7 +65,7 @@ export const setUserPremium = async (userId: string, isPremium: boolean): Promis
         updates.premiumUpgradeDate = null;
     }
 
-    const { error } = await supabaseAdmin
+    const { error } = await supabase
         .from('User')
         .update(updates)
         .eq('id', userId);
@@ -75,7 +74,7 @@ export const setUserPremium = async (userId: string, isPremium: boolean): Promis
 };
 
 export const getAllPayments = async (): Promise<AdminPaymentData[]> => {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabase
         .from('Payment')
         .select('*, User(email, displayName)')
         .order('createdAt', { ascending: false });
@@ -110,10 +109,10 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
         { data: revenueData, error: revenueErr },
         { count: newUsers, error: newUsersErr },
     ] = await Promise.all([
-        supabaseAdmin.from('User').select('id', { count: 'exact', head: true }),
-        supabaseAdmin.from('User').select('id', { count: 'exact', head: true }).eq('isPremium', true),
-        supabaseAdmin.from('Payment').select('amount').eq('status', 'completed'),
-        supabaseAdmin.from('User').select('id', { count: 'exact', head: true }).gte('createdAt', thisMonthStart.toISOString()),
+        supabase.from('User').select('id', { count: 'exact', head: true }),
+        supabase.from('User').select('id', { count: 'exact', head: true }).eq('isPremium', true),
+        supabase.from('Payment').select('amount').eq('status', 'completed'),
+        supabase.from('User').select('id', { count: 'exact', head: true }).gte('createdAt', thisMonthStart.toISOString()),
     ]);
 
     if (totalErr) throw totalErr;
