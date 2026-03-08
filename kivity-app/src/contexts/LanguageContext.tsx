@@ -403,6 +403,9 @@ const translations = {
     'profile.errorPasswordLength': 'New password must be at least 6 characters',
     'profile.errorPasswordMismatch': 'Passwords do not match',
     'profile.errorUpdatePassword': 'Failed to update password',
+    'profile.selectPhotoSource': 'Select Photo Source',
+    'profile.takePhoto': 'Take Photo',
+    'profile.chooseFromGallery': 'Choose from Gallery',
 
     // Settings Page
     'settings.title': 'Settings',
@@ -935,6 +938,9 @@ const translations = {
     'profile.errorPasswordLength': '新密码必须至少6个字符',
     'profile.errorPasswordMismatch': '密码不匹配',
     'profile.errorUpdatePassword': '更新密码失败',
+    'profile.selectPhotoSource': '选择照片来源',
+    'profile.takePhoto': '拍照',
+    'profile.chooseFromGallery': '从相册选择',
 
     // Settings Page
     'settings.title': '设置',
