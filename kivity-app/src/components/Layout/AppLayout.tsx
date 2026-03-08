@@ -524,7 +524,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           </MenuItem>
         )}
         {isAdmin && (
-          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/admin-panel'); }}>
+          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/admin'); }}>
             <ListItemIcon><SettingsIcon fontSize="small" /></ListItemIcon>
             <ListItemText>Admin Panel</ListItemText>
           </MenuItem>
