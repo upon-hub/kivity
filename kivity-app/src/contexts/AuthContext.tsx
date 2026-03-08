@@ -106,7 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const checkIfAdmin = useCallback((email: string | null | undefined, profile: UserProfile | null) => {
-    if (profile && (profile.isAdmin === true || profile.isSiteAdmin === true)) {
+    if (profile && (profile.role === 'ADMIN' || profile.isAdmin === true || profile.isSiteAdmin === true)) {
       return true;
     }
     if (!email) return false;
