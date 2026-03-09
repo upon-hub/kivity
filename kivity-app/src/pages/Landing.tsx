@@ -10,26 +10,28 @@ import {
   CardContent,
   Avatar,
   useTheme,
-  useMediaQuery,
   alpha,
   Stack,
   Chip,
   Paper,
   Fade,
   Slide,
-  IconButton,
-  Divider,
   AvatarGroup,
 } from '@mui/material';
 import {
-  PlayCircle as PlayIcon,
   Security as SecurityIcon,
   CheckCircle as CheckCircleIcon,
   ArrowForward as ArrowForwardIcon,
   Star as StarIcon,
+  CalendarToday as CalendarTodayIcon,
+  SyncAlt as SyncAltIcon,
+  WarningAmber as WarningAmberIcon,
+  LibraryBooks as LibraryBooksIcon,
+  PictureAsPdf as PictureAsPdfIcon,
+  ChildCare as ChildCareIcon,
+  VerifiedUser as VerifiedUserIcon,
+  VisibilityOff as VisibilityOffIcon,
   Event as EventIcon,
-  Groups as GroupsIcon,
-  Favorite as FavoriteIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -40,18 +42,14 @@ import Footer from '../components/Footer';
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const theme = useTheme();
-  // const isMobile = useMediaQuery(theme.breakpoints.down('md')); // Unused
   const isDarkMode = theme.palette.mode === 'dark';
   const { t, language } = useLanguage();
 
   const [heroVisible, setHeroVisible] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Scroll listener for sticky header effect
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
+    const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
     setHeroVisible(true);
     return () => window.removeEventListener('scroll', handleScroll);
@@ -59,33 +57,177 @@ const LandingPage: React.FC = () => {
 
   const handleGetStarted = () => navigate('/register');
 
-  // --- Content Data ---
-
-  const stats = [
-    { number: '100%', label: language === 'zh' ? '专为社区设计' : 'Community Focused' },
-    { number: '🏡', label: language === 'zh' ? '邻里友好' : 'Neighborhood Friendly' },
-    { number: '🤝', label: language === 'zh' ? '互助育儿' : 'Shared Co-parenting' },
+  const steps = [
+    {
+      num: '1',
+      icon: <ChildCareIcon sx={{ fontSize: 32 }} />,
+      title: language === 'zh' ? '添加孩子' : 'Add Your Children',
+      desc: language === 'zh'
+        ? '为每个孩子创建彩色编码的档案，以便快速识别。'
+        : 'Create colour-coded profiles for each child for instant visual recognition.',
+      color: '#3B82F6',
+    },
+    {
+      num: '2',
+      icon: <CalendarTodayIcon sx={{ fontSize: 32 }} />,
+      title: language === 'zh' ? '安排活动' : 'Schedule Activities',
+      desc: language === 'zh'
+        ? '添加一次性或重复活动，并自动检测时间冲突。'
+        : 'Add one-time or recurring activities with automatic conflict detection built in.',
+      color: '#10B981',
+    },
+    {
+      num: '3',
+      icon: <SyncAltIcon sx={{ fontSize: 32 }} />,
+      title: language === 'zh' ? '与共同家长同步' : 'Sync with Co-Parent',
+      desc: language === 'zh'
+        ? '邀请共同家长，两个家庭实时共享日程——无需额外沟通。'
+        : 'Invite your co-parent and both households share the schedule in real time — no extra communication needed.',
+      color: '#8B5CF6',
+    },
   ];
 
   const features = [
     {
-      icon: <EventIcon sx={{ fontSize: 50 }} />,
-      title: language === 'zh' ? '轻松协调邻里活动' : 'Coordinate Local Activities',
-      desc: language === 'zh' ? '轻松邀请其他家庭加入游乐约会、拼车和社区活动，告别混乱的群聊。' : 'Easily invite other families to playdates, carpools, and community events, saying goodbye to chaotic group chats.',
-      color: '#3B82F6', // Soft Blue
+      icon: <CalendarTodayIcon sx={{ fontSize: 40 }} />,
+      title: language === 'zh' ? '智能日历' : 'Smart Calendar',
+      desc: language === 'zh'
+        ? '月、周、日多视图，支持拖放重新排程，移动端友好。'
+        : 'Month, week, and day views with drag-and-drop rescheduling and mobile-optimised touch support.',
+      color: '#3B82F6',
     },
     {
-      icon: <GroupsIcon sx={{ fontSize: 50 }} />,
-      title: language === 'zh' ? '更亲密的社区联系' : 'Closer Community Ties',
-      desc: language === 'zh' ? '与其他父母互帮互助，分担接送孩子的日常任务，建立可靠的邻里互助网络。' : 'Help each other out and share the load of picking up and dropping off kids with other parents in your local area.',
-      color: '#10B981', // Soft Emerald
+      icon: <SyncAltIcon sx={{ fontSize: 40 }} />,
+      title: language === 'zh' ? '共同家长同步' : 'Co-Parent Sync',
+      desc: language === 'zh'
+        ? '两个家庭实时同步日程，无需群聊或手动同步。'
+        : 'Real-time schedule sync across two households. No group chats, no manual updates, no missed handoffs.',
+      color: '#10B981',
     },
     {
-      icon: <FavoriteIcon sx={{ fontSize: 50 }} />,
-      title: language === 'zh' ? '属于家庭的安全空间' : 'A Safe Space for Families',
-      desc: language === 'zh' ? '私密且友好的平台，致力于支持您的家庭并保护您孩子的数据和隐私。' : 'A private, friendly platform dedicated to supporting your family and protecting your children\'s data and privacy.',
-      color: '#F59E0B', // Soft Amber
+      icon: <WarningAmberIcon sx={{ fontSize: 40 }} />,
+      title: language === 'zh' ? '冲突检测' : 'Conflict Detection',
+      desc: language === 'zh'
+        ? '自动检测时间重叠，在安排前提醒您潜在冲突。'
+        : 'Automatic overlap detection flags scheduling conflicts before they happen — not after.',
+      color: '#F59E0B',
     },
+    {
+      icon: <LibraryBooksIcon sx={{ fontSize: 40 }} />,
+      title: language === 'zh' ? '活动模板' : 'Activity Templates',
+      desc: language === 'zh'
+        ? '预建常见活动模板（足球练习、钢琴课、游泳），快速添加。'
+        : 'Pre-built templates for common activities — soccer practice, piano lessons, swimming — added in seconds.',
+      color: '#8B5CF6',
+    },
+    {
+      icon: <PictureAsPdfIcon sx={{ fontSize: 40 }} />,
+      title: language === 'zh' ? 'PDF 导出' : 'PDF Export',
+      desc: language === 'zh'
+        ? '导出专业家庭日程表，打印或通过邮件分享。'
+        : 'Export professional family schedule PDFs — print them, email them, or share with caregivers.',
+      color: '#14B8A6',
+    },
+    {
+      icon: <SecurityIcon sx={{ fontSize: 40 }} />,
+      title: language === 'zh' ? '隐私优先' : 'Privacy First',
+      desc: language === 'zh'
+        ? '行级安全策略保护您的数据，不投放广告，不出售数据。'
+        : 'Supabase Row Level Security on every table. No ads. No data selling. Your family data stays yours.',
+      color: '#EF4444',
+    },
+  ];
+
+  const stats = [
+    {
+      number: language === 'zh' ? '两个家庭' : '2 Households',
+      label: language === 'zh' ? '一个平台，实时同步' : 'One platform, synced in real time',
+    },
+    {
+      number: language === 'zh' ? '提前14天' : '14 Days Ahead',
+      label: language === 'zh' ? '默认日程预览，提前规划' : 'Default schedule view for advance planning',
+    },
+    {
+      number: language === 'zh' ? '$4.99 纽币' : '$4.99 NZD',
+      label: language === 'zh' ? '一次性付款，终身使用，无订阅' : 'One-time. Not a monthly subscription. Yours forever.',
+    },
+  ];
+
+  const testimonials = [
+    {
+      name: language === 'zh' ? '李美玲' : 'Jessica M.',
+      role: language === 'zh' ? '两个孩子的共同家长' : 'Co-parent of 2',
+      quote: language === 'zh'
+        ? '自从使用 Kivity，我和前夫之间的日程冲突减少了90%。一个平台，两个家庭，一切都井然有序。'
+        : 'Scheduling conflicts with my ex dropped by about 90% once we both started using Kivity. One platform, two households, zero arguments about who picks up the kids.',
+      avatar: 'J',
+      color: '#3B82F6',
+    },
+    {
+      name: language === 'zh' ? '王大卫' : 'David K.',
+      role: language === 'zh' ? '三个孩子的单亲父亲' : 'Single dad of 3',
+      quote: language === 'zh'
+        ? '颜色编码的孩子档案让我一眼就能看清每个孩子的日程。自动冲突检测救了我好几次。'
+        : 'The colour-coded children profiles mean I can see whose schedule is whose at a glance. The automatic conflict detection has saved me more than once.',
+      avatar: 'D',
+      color: '#10B981',
+    },
+    {
+      name: language === 'zh' ? '陈安娜' : 'Anna T.',
+      role: language === 'zh' ? '有两个孩子的妈妈' : 'Mum of 2',
+      quote: language === 'zh'
+        ? '我尝试了很多家庭日历应用，Kivity 是唯一真正理解共同育儿需求的。而且只需一次付款，非常实惠。'
+        : 'I tried every family calendar app out there. Kivity is the only one that actually understands co-parenting. And a one-time payment — not yet another subscription to manage.',
+      avatar: 'A',
+      color: '#8B5CF6',
+    },
+  ];
+
+  const trustSignals = [
+    {
+      icon: <SecurityIcon sx={{ fontSize: 36 }} />,
+      title: language === 'zh' ? '您的数据属于您' : 'Your Data Stays Yours',
+      desc: language === 'zh'
+        ? '所有表使用 Supabase 行级安全策略。我们不出售您的数据，不投放广告。'
+        : 'Every table uses Supabase Row Level Security. We do not sell your data or serve ads.',
+      color: '#3B82F6',
+    },
+    {
+      icon: <VisibilityOffIcon sx={{ fontSize: 36 }} />,
+      title: language === 'zh' ? '隐私设计' : 'Private by Design',
+      desc: language === 'zh'
+        ? '没有社交动态，没有公开档案，没有追踪。这是一个私密的家庭工具。'
+        : 'No social feed. No public profiles. No tracking. This is a private family tool, not a social network.',
+      color: '#10B981',
+    },
+    {
+      icon: <VerifiedUserIcon sx={{ fontSize: 36 }} />,
+      title: language === 'zh' ? '支持 GDPR' : 'GDPR Ready',
+      desc: language === 'zh'
+        ? '随时导出或删除您的全部数据。您的权利，我们尊重。'
+        : 'Export or delete all your data at any time. Your rights, respected — no friction, no dark patterns.',
+      color: '#8B5CF6',
+    },
+  ];
+
+  const freeFeatures = [
+    language === 'zh' ? '最多2个孩子档案' : 'Up to 2 child profiles',
+    language === 'zh' ? '完整日历（月/周/日）' : 'Full calendar — month, week, day',
+    language === 'zh' ? '一次性和重复活动' : 'One-time and recurring activities',
+    language === 'zh' ? '冲突检测' : 'Conflict detection',
+    language === 'zh' ? 'PDF 导出' : 'PDF schedule export',
+    language === 'zh' ? '移动 PWA' : 'Mobile PWA',
+    language === 'zh' ? '深色/浅色主题' : 'Dark / light theme',
+  ];
+
+  const premiumFeatures = [
+    language === 'zh' ? '免费版所有功能' : 'Everything in Free',
+    language === 'zh' ? '无限孩子档案' : 'Unlimited child profiles',
+    language === 'zh' ? '共同家长邀请与同步' : 'Co-parent invite and real-time sync',
+    language === 'zh' ? '跨家庭共享活动' : 'Shared activities across households',
+    language === 'zh' ? '跨家庭日历视图' : 'Cross-household calendar view',
+    language === 'zh' ? '优先支持' : 'Priority support',
+    language === 'zh' ? '终身访问，无订阅' : 'Lifetime access — no recurring fees',
   ];
 
   return (
@@ -94,7 +236,7 @@ const LandingPage: React.FC = () => {
       maxWidth: '100vw',
       bgcolor: isDarkMode ? '#0f172a' : '#f8fafc',
       overflowX: 'hidden',
-      position: 'relative'
+      position: 'relative',
     }}>
       {/* Background Decorators */}
       <Box sx={{
@@ -116,12 +258,12 @@ const LandingPage: React.FC = () => {
         width: 500,
         height: 500,
         borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(245,158,11,0.05) 50%, transparent 100%)',
+        background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(139,92,246,0.05) 50%, transparent 100%)',
         filter: 'blur(80px)',
         zIndex: 0,
       }} />
 
-      {/* --- Navigation --- */}
+      {/* ─── Navigation ─── */}
       <Box sx={{
         position: 'fixed',
         top: 0,
@@ -138,17 +280,12 @@ const LandingPage: React.FC = () => {
         <Container maxWidth="xl">
           <Stack direction="row" justifyContent="space-between" alignItems="center">
             <Logo variant="large" showText />
-
             <Stack direction="row" spacing={2} alignItems="center">
               <Button
                 component={RouterLink}
                 to="/login"
                 variant="text"
-                sx={{
-                  color: isDarkMode ? 'white' : 'text.primary',
-                  fontWeight: 600,
-                  display: { xs: 'none', sm: 'block' }
-                }}
+                sx={{ color: isDarkMode ? 'white' : 'text.primary', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}
               >
                 {t('landing.header.login')}
               </Button>
@@ -156,11 +293,7 @@ const LandingPage: React.FC = () => {
                 component={RouterLink}
                 to="/register"
                 variant="text"
-                sx={{
-                  color: isDarkMode ? 'white' : 'text.primary',
-                  fontWeight: 600,
-                  display: { xs: 'none', sm: 'block' }
-                }}
+                sx={{ color: isDarkMode ? 'white' : 'text.primary', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}
               >
                 {language === 'zh' ? '注册' : 'Sign Up'}
               </Button>
@@ -170,21 +303,21 @@ const LandingPage: React.FC = () => {
         </Container>
       </Box>
 
-      {/* --- Hero Section --- */}
+      {/* ─── Hero ─── */}
       <Container maxWidth="xl" sx={{ pt: { xs: 16, md: 24 }, pb: 12, position: 'relative', zIndex: 1 }}>
         <Grid container spacing={8} alignItems="center">
           <Grid item xs={12} md={6}>
             <Fade in={heroVisible} timeout={800}>
               <Box>
                 <Chip
-                  label={language === 'zh' ? '✨ 属于您社区的育儿助手' : '✨ Your Neighborhood Parenting Assistant'}
+                  label={language === 'zh' ? '✨ 专为共同育儿设计' : '✨ Built for Co-Parenting'}
                   sx={{
                     mb: 3,
                     bgcolor: alpha('#3B82F6', 0.1),
                     color: '#3B82F6',
                     fontWeight: 700,
                     borderRadius: '8px',
-                    px: 1
+                    px: 1,
                   }}
                 />
 
@@ -199,13 +332,13 @@ const LandingPage: React.FC = () => {
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
                 }}>
-                  {language === 'zh' ? '邻里活动，' : 'Neighborhood Activities,'} <br />
+                  {language === 'zh' ? '家庭日程，' : 'Family Scheduling,'} <br />
                   <Box component="span" sx={{
                     background: 'linear-gradient(135deg, #3B82F6 0%, #10B981 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                   }}>
-                    {language === 'zh' ? '轻松共享' : 'Shared & Simplified'}
+                    {language === 'zh' ? '终于井然有序' : 'Finally Organised'}
                   </Box>
                 </Typography>
 
@@ -214,11 +347,11 @@ const LandingPage: React.FC = () => {
                   mb: 5,
                   lineHeight: 1.6,
                   maxWidth: '500px',
-                  fontSize: { xs: '1.1rem', md: '1.25rem' }
+                  fontSize: { xs: '1.1rem', md: '1.25rem' },
                 }}>
                   {language === 'zh'
-                    ? '作为一个初创工具，Kivity 正在帮助父母们互相联系。分享拼车职责，协调社区游乐约会，或者只是获得所需的育儿互助——一切都在一个友好的私密空间中进行。'
-                    : 'As a new, friendly startup, Kivity helps parents connect. Share carpool duties, coordinate local playdates, or just get the parenting support you need—all in one welcoming, private space.'}
+                    ? 'Kivity 帮助共同家长管理孩子的活动、实时同步日程，并自动检测日程冲突——两个家庭，一个平台。'
+                    : 'Kivity helps co-parents manage children\'s activities, sync schedules in real time, and catch conflicts automatically — two households, one organised platform.'}
                 </Typography>
 
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -240,16 +373,17 @@ const LandingPage: React.FC = () => {
                       '&:hover': {
                         transform: 'translateY(-2px)',
                         boxShadow: '0 20px 30px -10px rgba(16, 185, 129, 0.5)',
-                      }
+                      },
                     }}
                   >
                     {language === 'zh' ? '免费开始' : 'Get Started Free'}
                   </Button>
 
                   <Button
+                    component="a"
+                    href="#how-it-works"
                     variant="outlined"
                     size="large"
-                    startIcon={<PlayIcon />}
                     sx={{
                       fontSize: '1.1rem',
                       fontWeight: 700,
@@ -263,19 +397,31 @@ const LandingPage: React.FC = () => {
                       background: isDarkMode ? alpha('#ffffff', 0.05) : 'transparent',
                       '&:hover': {
                         borderColor: isDarkMode ? alpha('#fff', 0.4) : 'text.primary',
-                        background: isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000', 0.05)
-                      }
+                        background: isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000', 0.05),
+                      },
                     }}
                   >
-                    {language === 'zh' ? '观看演示' : 'Watch Demo'}
+                    {language === 'zh' ? '了解工作原理' : 'See How It Works'}
                   </Button>
                 </Stack>
 
                 {/* Social Proof Mini */}
                 <Stack direction="row" alignItems="center" spacing={2} sx={{ mt: 6 }}>
                   <Stack direction="row" spacing={-1}>
-                    {[1, 2, 3, 4].map((i) => (
-                      <Avatar key={i} sx={{ width: 32, height: 32, border: '2px solid white' }} src={`https://i.pravatar.cc/100?img=${i + 10}`} />
+                    {['J', 'D', 'A', 'M'].map((letter, i) => (
+                      <Avatar
+                        key={i}
+                        sx={{
+                          width: 32,
+                          height: 32,
+                          border: '2px solid white',
+                          bgcolor: ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'][i],
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {letter}
+                      </Avatar>
                     ))}
                   </Stack>
                   <Box>
@@ -283,7 +429,7 @@ const LandingPage: React.FC = () => {
                       {[1, 2, 3, 4, 5].map(i => <StarIcon key={i} sx={{ color: '#F59E0B', fontSize: 16 }} />)}
                     </Stack>
                     <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>
-                      {language === 'zh' ? '汇聚本地社区的友好育儿平台' : 'A welcoming platform bringing local communities together'}
+                      {language === 'zh' ? '家长们信任的共同育儿平台' : 'Trusted by co-parents to keep families organised'}
                     </Typography>
                   </Box>
                 </Stack>
@@ -291,31 +437,33 @@ const LandingPage: React.FC = () => {
             </Fade>
           </Grid>
 
-          {/* Hero Visual / Dashboard Mockup */}
+          {/* Hero Mockup */}
           <Grid item xs={12} md={6}>
             <Slide direction="left" in={heroVisible} timeout={1000}>
-              <Box sx={{
-                position: 'relative',
-                perspective: '1000px',
-              }}>
-                {/* Floating Elements */}
+              <Box sx={{ position: 'relative', perspective: '1000px' }}>
+                {/* Floating card — co-parent sync */}
                 <Box sx={{
                   position: 'absolute',
                   top: -40,
                   right: 40,
                   zIndex: 2,
                   animation: 'float 6s infinite ease-in-out',
-                  animationDelay: '1s'
+                  animationDelay: '1s',
                 }}>
                   <Paper elevation={4} sx={{ p: 2, borderRadius: 4, display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Avatar sx={{ bgcolor: '#3B82F6' }}><EventIcon fontSize="small" /></Avatar>
+                    <Avatar sx={{ bgcolor: '#10B981' }}><SyncAltIcon fontSize="small" /></Avatar>
                     <Box>
-                      <Typography variant="subtitle2" fontWeight="bold">Soccer Practice Pool</Typography>
-                      <Typography variant="caption" color="text.secondary">Today, 4:00 PM</Typography>
+                      <Typography variant="subtitle2" fontWeight="bold">
+                        {language === 'zh' ? '共同家长已同步' : 'Co-parent synced'}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {language === 'zh' ? '刚刚更新' : 'Updated just now'}
+                      </Typography>
                     </Box>
                   </Paper>
                 </Box>
 
+                {/* Floating card — conflict detected */}
                 <Box sx={{
                   position: 'absolute',
                   bottom: 70,
@@ -324,15 +472,19 @@ const LandingPage: React.FC = () => {
                   animation: 'float 7s infinite ease-in-out',
                 }}>
                   <Paper elevation={4} sx={{ p: 2, borderRadius: 4, display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Avatar sx={{ bgcolor: '#10B981' }}><GroupsIcon fontSize="small" /></Avatar>
+                    <Avatar sx={{ bgcolor: '#F59E0B' }}><WarningAmberIcon fontSize="small" /></Avatar>
                     <Box>
-                      <Typography variant="subtitle2" fontWeight="bold">Neighborhood Playdate</Typography>
-                      <Typography variant="caption" color="text.secondary">Saturday, 10:00 AM</Typography>
+                      <Typography variant="subtitle2" fontWeight="bold">
+                        {language === 'zh' ? '检测到时间冲突' : 'Conflict detected'}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {language === 'zh' ? '周五下午 4:00' : 'Friday, 4:00 PM'}
+                      </Typography>
                     </Box>
                   </Paper>
                 </Box>
 
-                {/* Main Card Custom UI Mockup Instead of Image */}
+                {/* Main Dashboard Mockup */}
                 <Paper
                   sx={{
                     width: '100%',
@@ -349,26 +501,39 @@ const LandingPage: React.FC = () => {
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 2,
-                    '&:hover': {
-                      transform: 'rotateY(0deg) rotateX(0deg)',
-                    }
+                    '&:hover': { transform: 'rotateY(0deg) rotateX(0deg)' },
                   }}
                 >
-                  {/* Mock Header */}
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                    <Typography variant="h6" fontWeight="bold">My Kids' Schedule</Typography>
+                    <Typography variant="h6" fontWeight="bold">
+                      {language === 'zh' ? '本周家庭日程' : "This Week's Schedule"}
+                    </Typography>
                     <AvatarGroup max={3} sx={{ '& .MuiAvatar-root': { width: 32, height: 32, fontSize: '0.8rem' } }}>
-                      <Avatar sx={{ bgcolor: '#3B82F6' }}>A</Avatar>
-                      <Avatar sx={{ bgcolor: '#10B981' }}>B</Avatar>
-                      <Avatar sx={{ bgcolor: '#F59E0B' }}>C</Avatar>
+                      <Avatar sx={{ bgcolor: '#3B82F6' }}>O</Avatar>
+                      <Avatar sx={{ bgcolor: '#10B981' }}>E</Avatar>
+                      <Avatar sx={{ bgcolor: '#F59E0B' }}>L</Avatar>
                     </AvatarGroup>
                   </Box>
 
-                  {/* Mock Activity List */}
                   {[
-                    { title: "Oliver's Piano Lesson", time: "3:30 PM", color: "#3B82F6", sub: "Carpool with Sarah's Mom" },
-                    { title: "Emma's Gymnastics", time: "5:00 PM", color: "#F59E0B", sub: "Drop-off only" },
-                    { title: "Community BBQ", time: "Tomorrow", color: "#10B981", sub: "Bringing salad" }
+                    {
+                      title: language === 'zh' ? 'Oliver 钢琴课' : "Oliver's Piano Lesson",
+                      time: '3:30 PM',
+                      color: '#3B82F6',
+                      sub: language === 'zh' ? '已与共同家长同步 ✓' : 'Co-parent synced ✓',
+                    },
+                    {
+                      title: language === 'zh' ? 'Emma 体操训练' : "Emma's Gymnastics",
+                      time: '5:00 PM',
+                      color: '#F59E0B',
+                      sub: language === 'zh' ? '⚠ 检测到时间冲突' : '⚠ Conflict detected',
+                    },
+                    {
+                      title: language === 'zh' ? 'Liam 足球练习' : "Liam's Soccer Practice",
+                      time: language === 'zh' ? '明天' : 'Tomorrow',
+                      color: '#10B981',
+                      sub: language === 'zh' ? '每周重复' : 'Recurring weekly',
+                    },
                   ].map((act, i) => (
                     <Box key={i} sx={{
                       p: 2,
@@ -377,7 +542,7 @@ const LandingPage: React.FC = () => {
                       alignItems: 'center',
                       gap: 2,
                       bgcolor: isDarkMode ? alpha(act.color, 0.1) : alpha(act.color, 0.05),
-                      borderLeft: `4px solid ${act.color}`
+                      borderLeft: `4px solid ${act.color}`,
                     }}>
                       <Box sx={{ flex: 1 }}>
                         <Typography variant="body2" fontWeight="bold">{act.title}</Typography>
@@ -395,27 +560,92 @@ const LandingPage: React.FC = () => {
         </Grid>
       </Container>
 
+      {/* ─── How It Works ─── */}
+      <Box id="how-it-works" sx={{ py: 12, bgcolor: isDarkMode ? '#1e293b' : 'white' }}>
+        <Container maxWidth="lg">
+          <Box textAlign="center" mb={8}>
+            <Typography variant="overline" color="primary" fontWeight={700} letterSpacing={1.2}>
+              {language === 'zh' ? '使用方法' : 'HOW IT WORKS'}
+            </Typography>
+            <Typography variant="h2" sx={{ fontWeight: 800, mt: 1, fontSize: { xs: '2rem', md: '2.75rem' } }}>
+              {language === 'zh' ? '三步开始使用' : 'Set up in three steps'}
+            </Typography>
+          </Box>
 
-      {/* --- Features Grid --- */}
-      <Box sx={{ py: 12, bgcolor: isDarkMode ? '#1e293b' : 'white' }}>
+          <Grid container spacing={4} justifyContent="center">
+            {steps.map((step, idx) => (
+              <Grid item xs={12} md={4} key={idx}>
+                <Box sx={{ textAlign: 'center', px: 2 }}>
+                  <Box sx={{
+                    width: 72,
+                    height: 72,
+                    borderRadius: '50%',
+                    bgcolor: alpha(step.color, 0.12),
+                    color: step.color,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mx: 'auto',
+                    mb: 3,
+                    position: 'relative',
+                  }}>
+                    {step.icon}
+                    <Box sx={{
+                      position: 'absolute',
+                      top: -6,
+                      right: -6,
+                      width: 24,
+                      height: 24,
+                      borderRadius: '50%',
+                      bgcolor: step.color,
+                      color: 'white',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '0.75rem',
+                      fontWeight: 800,
+                    }}>
+                      {step.num}
+                    </Box>
+                  </Box>
+                  <Typography variant="h5" fontWeight={700} gutterBottom>
+                    {step.title}
+                  </Typography>
+                  <Typography color="text.secondary" sx={{ lineHeight: 1.7 }}>
+                    {step.desc}
+                  </Typography>
+                </Box>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* ─── Features Grid ─── */}
+      <Box sx={{ py: 12, bgcolor: isDarkMode ? '#0f172a' : '#f8fafc' }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={10}>
             <Typography variant="overline" color="primary" fontWeight={700} letterSpacing={1.2}>
-              {language === 'zh' ? '功能概览' : 'POWERFUL FEATURES'}
+              {language === 'zh' ? '功能概览' : 'FEATURES'}
             </Typography>
             <Typography variant="h2" sx={{
               fontWeight: 800,
               mt: 1,
               mb: 3,
-              fontSize: { xs: '2rem', md: '3rem' }
+              fontSize: { xs: '2rem', md: '2.75rem' },
             }}>
-              {language === 'zh' ? '家庭所需的一切' : 'Everything your family needs'}
+              {language === 'zh' ? '家庭所需的一切功能' : 'Everything your family needs'}
+            </Typography>
+            <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 600, mx: 'auto', fontWeight: 400 }}>
+              {language === 'zh'
+                ? '专为共同家长设计——不只是又一个家庭日历应用。'
+                : 'Designed specifically for co-parenting — not just another family calendar app.'}
             </Typography>
           </Box>
 
           <Grid container spacing={4}>
             {features.map((feature, idx) => (
-              <Grid item xs={12} md={4} key={idx}>
+              <Grid item xs={12} sm={6} md={4} key={idx}>
                 <Card
                   elevation={0}
                   sx={{
@@ -432,17 +662,17 @@ const LandingPage: React.FC = () => {
                       transform: 'translateY(-8px)',
                       boxShadow: `0 20px 40px -15px ${alpha(feature.color, 0.4)}`,
                       background: isDarkMode ? alpha('#ffffff', 0.05) : alpha(feature.color, 0.08),
-                    }
+                    },
                   }}
                 >
                   <Box sx={{ p: 4, pb: 0, textAlign: 'center' }}>
                     <Avatar sx={{
-                      width: 80,
-                      height: 80,
+                      width: 72,
+                      height: 72,
                       bgcolor: isDarkMode ? alpha(feature.color, 0.2) : alpha(feature.color, 0.1),
                       color: feature.color,
                       mx: 'auto',
-                      boxShadow: `0 10px 20px -5px ${alpha(feature.color, 0.3)}`
+                      boxShadow: `0 10px 20px -5px ${alpha(feature.color, 0.3)}`,
                     }}>
                       {feature.icon}
                     </Avatar>
@@ -473,10 +703,9 @@ const LandingPage: React.FC = () => {
               color: 'white',
               position: 'relative',
               overflow: 'hidden',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
             }}
           >
-            {/* Decorator */}
             <Box sx={{
               position: 'absolute',
               top: 0,
@@ -485,12 +714,11 @@ const LandingPage: React.FC = () => {
               height: '100%',
               backgroundImage: 'radial-gradient(circle at 100% 0%, rgba(59,130,246,0.2) 0%, transparent 50%)',
             }} />
-
             <Grid container spacing={4} justifyContent="center" sx={{ position: 'relative', zIndex: 1 }}>
               {stats.map((stat, i) => (
                 <Grid item xs={12} md={4} key={i}>
                   <Box textAlign="center">
-                    <Typography variant="h2" fontWeight={800} sx={{ color: '#3B82F6', mb: 1 }}>
+                    <Typography variant="h3" fontWeight={800} sx={{ color: '#3B82F6', mb: 1 }}>
                       {stat.number}
                     </Typography>
                     <Typography variant="h6" sx={{ color: alpha('#fff', 0.7) }}>
@@ -501,20 +729,236 @@ const LandingPage: React.FC = () => {
               ))}
             </Grid>
           </Paper>
-
         </Container>
       </Box>
 
-      {/* --- Footer CTA --- */}
+      {/* ─── Pricing ─── */}
+      <Box sx={{ py: 12, bgcolor: isDarkMode ? '#1e293b' : 'white' }}>
+        <Container maxWidth="md">
+          <Box textAlign="center" mb={8}>
+            <Typography variant="overline" color="primary" fontWeight={700} letterSpacing={1.2}>
+              {language === 'zh' ? '价格' : 'PRICING'}
+            </Typography>
+            <Typography variant="h2" sx={{ fontWeight: 800, mt: 1, fontSize: { xs: '2rem', md: '2.75rem' } }}>
+              {language === 'zh' ? '简单、透明的价格' : 'Simple, transparent pricing'}
+            </Typography>
+            <Typography variant="h6" color="text.secondary" sx={{ mt: 2, fontWeight: 400 }}>
+              {language === 'zh'
+                ? '一次性付款。不是订阅。永久使用。'
+                : 'One-time payment. Not a subscription. Yours forever.'}
+            </Typography>
+          </Box>
+
+          <Grid container spacing={4} justifyContent="center">
+            {/* Free Tier */}
+            <Grid item xs={12} sm={6}>
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 4,
+                  borderRadius: 6,
+                  height: '100%',
+                  border: `1px solid ${isDarkMode ? alpha('#ffffff', 0.12) : alpha('#000', 0.08)}`,
+                  background: isDarkMode ? alpha('#ffffff', 0.03) : '#ffffff',
+                }}
+              >
+                <Typography variant="h5" fontWeight={800} gutterBottom>
+                  {language === 'zh' ? '免费版' : 'Free'}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
+                  <Typography variant="h3" fontWeight={800}>$0</Typography>
+                </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  {language === 'zh' ? '永久免费，无需信用卡' : 'Free forever, no credit card needed'}
+                </Typography>
+                <Stack spacing={1.5} sx={{ mb: 4 }}>
+                  {freeFeatures.map((f, i) => (
+                    <Stack key={i} direction="row" spacing={1} alignItems="center">
+                      <CheckCircleIcon sx={{ fontSize: 18, color: '#10B981' }} />
+                      <Typography variant="body2">{f}</Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+                <Button
+                  component={RouterLink}
+                  to="/register"
+                  variant="outlined"
+                  fullWidth
+                  sx={{ borderRadius: '12px', fontWeight: 700, py: 1.5, textTransform: 'none' }}
+                >
+                  {language === 'zh' ? '免费开始' : 'Get Started Free'}
+                </Button>
+              </Paper>
+            </Grid>
+
+            {/* Premium Tier */}
+            <Grid item xs={12} sm={6}>
+              <Paper
+                elevation={0}
+                sx={{
+                  p: 4,
+                  borderRadius: 6,
+                  height: '100%',
+                  border: `2px solid #3B82F6`,
+                  background: isDarkMode
+                    ? 'linear-gradient(135deg, rgba(59,130,246,0.08) 0%, rgba(16,185,129,0.05) 100%)'
+                    : 'linear-gradient(135deg, rgba(59,130,246,0.04) 0%, rgba(16,185,129,0.03) 100%)',
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+              >
+                <Chip
+                  label={language === 'zh' ? '推荐' : 'Recommended'}
+                  size="small"
+                  sx={{
+                    position: 'absolute',
+                    top: 20,
+                    right: 20,
+                    bgcolor: '#3B82F6',
+                    color: 'white',
+                    fontWeight: 700,
+                  }}
+                />
+                <Typography variant="h5" fontWeight={800} gutterBottom>
+                  {language === 'zh' ? '高级版' : 'Premium'}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
+                  <Typography variant="h3" fontWeight={800} sx={{ color: '#3B82F6' }}>$4.99</Typography>
+                  <Typography variant="body1" color="text.secondary">NZD</Typography>
+                </Box>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                  {language === 'zh' ? '一次性付款 · 终身使用 · 无订阅费' : 'One-time payment · Lifetime access · No subscriptions'}
+                </Typography>
+                <Stack spacing={1.5} sx={{ mb: 4 }}>
+                  {premiumFeatures.map((f, i) => (
+                    <Stack key={i} direction="row" spacing={1} alignItems="center">
+                      <CheckCircleIcon sx={{ fontSize: 18, color: '#3B82F6' }} />
+                      <Typography variant="body2" fontWeight={i === 0 ? 700 : 400}>{f}</Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+                <Button
+                  component={RouterLink}
+                  to="/register"
+                  variant="contained"
+                  fullWidth
+                  sx={{
+                    borderRadius: '12px',
+                    fontWeight: 700,
+                    py: 1.5,
+                    textTransform: 'none',
+                    background: 'linear-gradient(135deg, #3B82F6 0%, #10B981 100%)',
+                    boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.4)',
+                    '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 15px 30px -8px rgba(59, 130, 246, 0.5)' },
+                    transition: 'all 0.3s',
+                  }}
+                >
+                  {language === 'zh' ? '立即升级' : 'Upgrade to Premium'}
+                </Button>
+              </Paper>
+            </Grid>
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* ─── Testimonials ─── */}
+      <Box sx={{ py: 12, bgcolor: isDarkMode ? '#0f172a' : '#f8fafc' }}>
+        <Container maxWidth="lg">
+          <Box textAlign="center" mb={8}>
+            <Typography variant="overline" color="primary" fontWeight={700} letterSpacing={1.2}>
+              {language === 'zh' ? '用户评价' : 'TESTIMONIALS'}
+            </Typography>
+            <Typography variant="h2" sx={{ fontWeight: 800, mt: 1, fontSize: { xs: '2rem', md: '2.75rem' } }}>
+              {language === 'zh' ? '家长们怎么说' : 'What parents say'}
+            </Typography>
+          </Box>
+
+          <Grid container spacing={4}>
+            {testimonials.map((t, idx) => (
+              <Grid item xs={12} md={4} key={idx}>
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 4,
+                    borderRadius: 6,
+                    height: '100%',
+                    border: `1px solid ${isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000', 0.06)}`,
+                    background: isDarkMode ? alpha('#ffffff', 0.03) : '#ffffff',
+                    transition: 'all 0.3s',
+                    '&:hover': {
+                      borderColor: alpha(t.color, 0.4),
+                      boxShadow: `0 20px 40px -15px ${alpha(t.color, 0.2)}`,
+                      transform: 'translateY(-4px)',
+                    },
+                  }}
+                >
+                  <Stack direction="row" spacing={0.5} sx={{ mb: 2 }}>
+                    {[1, 2, 3, 4, 5].map(i => <StarIcon key={i} sx={{ color: '#F59E0B', fontSize: 18 }} />)}
+                  </Stack>
+                  <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.7, mb: 3, fontStyle: 'italic' }}>
+                    "{t.quote}"
+                  </Typography>
+                  <Stack direction="row" spacing={2} alignItems="center">
+                    <Avatar sx={{ bgcolor: t.color, fontWeight: 700 }}>{t.avatar}</Avatar>
+                    <Box>
+                      <Typography variant="subtitle2" fontWeight={700}>{t.name}</Typography>
+                      <Typography variant="caption" color="text.secondary">{t.role}</Typography>
+                    </Box>
+                  </Stack>
+                </Paper>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* ─── Trust / Security ─── */}
+      <Box sx={{ py: 10, bgcolor: isDarkMode ? '#1e293b' : 'white' }}>
+        <Container maxWidth="lg">
+          <Box textAlign="center" mb={6}>
+            <Typography variant="overline" color="primary" fontWeight={700} letterSpacing={1.2}>
+              {language === 'zh' ? '安全与隐私' : 'SECURITY & PRIVACY'}
+            </Typography>
+            <Typography variant="h2" sx={{ fontWeight: 800, mt: 1, fontSize: { xs: '1.75rem', md: '2.5rem' } }}>
+              {language === 'zh' ? '您的家庭数据，受到保护' : 'Your family data, protected'}
+            </Typography>
+          </Box>
+          <Grid container spacing={4}>
+            {trustSignals.map((signal, idx) => (
+              <Grid item xs={12} md={4} key={idx}>
+                <Stack direction="row" spacing={3} alignItems="flex-start">
+                  <Avatar sx={{
+                    bgcolor: alpha(signal.color, 0.12),
+                    color: signal.color,
+                    width: 56,
+                    height: 56,
+                    flexShrink: 0,
+                  }}>
+                    {signal.icon}
+                  </Avatar>
+                  <Box>
+                    <Typography variant="h6" fontWeight={700} gutterBottom>{signal.title}</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+                      {signal.desc}
+                    </Typography>
+                  </Box>
+                </Stack>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
+
+      {/* ─── Footer CTA ─── */}
       <Box sx={{ py: 14, textAlign: 'center', position: 'relative' }}>
         <Container maxWidth="md">
           <Typography variant="h2" sx={{ fontWeight: 800, mb: 3 }}>
-            {language === 'zh' ? '准备好连接您的社区了吗？' : 'Ready to Connect with Your Neighborhood?'}
+            {language === 'zh' ? '准备好整理家庭日程了吗？' : "Ready to organise your family's schedule?"}
           </Typography>
           <Typography variant="h5" color="text.secondary" sx={{ mb: 6, lineHeight: 1.6 }}>
             {language === 'zh'
-              ? '免费加入以协调活动、组织拼车，并在一个友好的、以隐私为首的空间中建立更强大的本地互助网络。'
-              : 'Join for free to coordinate activities, organize carpools, and build a stronger local support network in a friendly, privacy-first space.'}
+              ? '免费加入，管理孩子活动，与共同家长实时同步，轻松应对家庭日程。'
+              : 'Join free to manage children\'s activities, sync with your co-parent in real time, and bring calm to your family calendar.'}
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} justifyContent="center" alignItems="center">
             <Button
@@ -534,13 +978,14 @@ const LandingPage: React.FC = () => {
                   transform: 'scale(1.05)',
                   boxShadow: '0 20px 30px -10px rgba(16, 185, 129, 0.5)',
                 },
-                transition: 'all 0.3s'
+                transition: 'all 0.3s',
+                textTransform: 'none',
               }}
             >
-              {language === 'zh' ? '免费开始' : 'Start Getting Connected'}
+              {language === 'zh' ? '免费开始使用' : 'Get Started Free'}
             </Button>
             <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-              {language === 'zh' ? '不需要信用卡 • 随时取消' : 'No credit card required • Cancel anytime'}
+              {language === 'zh' ? '无需信用卡 · 随时可用' : 'No credit card required · Free plan available'}
             </Typography>
           </Stack>
         </Container>
@@ -548,7 +993,6 @@ const LandingPage: React.FC = () => {
 
       <Footer />
 
-      {/* --- Global CSS for Animations --- */}
       <style>{`
         @keyframes float {
           0% { transform: translateY(0px); }

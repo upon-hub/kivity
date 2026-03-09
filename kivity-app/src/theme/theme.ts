@@ -4,8 +4,8 @@ import { PaletteMode } from '@mui/material';
 // Apple-inspired color palette - optimized for readability
 const appleColors = {
   // Primary blues
-  deepBlue: '#1E3A8A', // New Primary
-  appleBlueLight: '#3B82F6', // Secondary/Accent
+  deepBlue: '#1E3A8A', // Used as primary.dark in light theme
+  appleBlueLight: '#3B82F6', // Primary — matches component overrides
   appleBlueDark: '#60A5FA',
 
   // System grays - improved contrast
@@ -321,9 +321,9 @@ export const lightTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: appleColors.deepBlue,
-      dark: '#172554',
-      light: appleColors.appleBlueLight,
+      main: appleColors.appleBlueLight,
+      dark: appleColors.deepBlue,
+      light: '#60A5FA',
       contrastText: '#FFFFFF',
     },
     secondary: {
