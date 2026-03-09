@@ -333,6 +333,9 @@ const Activities: React.FC = () => {
   const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
   const [batchRescheduleDialogOpen, setBatchRescheduleDialogOpen] = useState(false);
   const [batchRescheduleDate, setBatchRescheduleDate] = useState(getCurrentDate());
+  const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false);
+  const [dateFilter, setDateFilter] = useState<'all' | 'this-week' | 'this-month'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'past'>('all');
 
   // New activity state matching updated Activity interface
   const [newActivity, setNewActivity] = useState<CreateActivityData>({
@@ -922,9 +925,13 @@ const Activities: React.FC = () => {
     }
   };
 
-  const handleBatchDelete = async () => {
+  const handleBatchDelete = () => {
     if (selectedActivities.length === 0) return;
+    setBatchDeleteDialogOpen(true);
+  };
 
+  const executeBatchDelete = async () => {
+    setBatchDeleteDialogOpen(false);
     try {
       setLoading(true);
       for (const activityId of selectedActivities) {
@@ -1208,8 +1215,37 @@ const Activities: React.FC = () => {
       });
     }
 
+    // Apply date range filter
+    if (dateFilter !== 'all') {
+      const now = new Date();
+      const todayStr = format(now, 'yyyy-MM-dd');
+      if (dateFilter === 'this-week') {
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1)); // Mon
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        const weekStartStr = format(weekStart, 'yyyy-MM-dd');
+        const weekEndStr = format(weekEnd, 'yyyy-MM-dd');
+        filtered = filtered.filter(a => a.date >= weekStartStr && a.date <= weekEndStr);
+      } else if (dateFilter === 'this-month') {
+        const monthStart = format(new Date(now.getFullYear(), now.getMonth(), 1), 'yyyy-MM-dd');
+        const monthEnd = format(new Date(now.getFullYear(), now.getMonth() + 1, 0), 'yyyy-MM-dd');
+        filtered = filtered.filter(a => a.date >= monthStart && a.date <= monthEnd);
+      }
+    }
+
+    // Apply status filter
+    if (statusFilter !== 'all') {
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      if (statusFilter === 'upcoming') {
+        filtered = filtered.filter(a => a.date >= todayStr);
+      } else if (statusFilter === 'past') {
+        filtered = filtered.filter(a => a.date < todayStr);
+      }
+    }
+
     return filtered;
-  }, [activities, selectedFilter, searchText, children]);
+  }, [activities, selectedFilter, searchText, children, dateFilter, statusFilter]);
 
   // Count activities without children assigned
   const orphanedActivitiesCount = useMemo(() => {
@@ -1604,6 +1640,34 @@ const Activities: React.FC = () => {
             </IconButton>
           </Stack>
         </Stack>
+
+        {/* Date & Status Filter Chips */}
+        <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
+          {(['all', 'this-week', 'this-month'] as const).map(f => (
+            <Chip
+              key={f}
+              label={f === 'all' ? 'All Dates' : f === 'this-week' ? 'This Week' : 'This Month'}
+              size="small"
+              onClick={() => setDateFilter(f)}
+              color={dateFilter === f ? 'primary' : 'default'}
+              variant={dateFilter === f ? 'filled' : 'outlined'}
+              sx={{ borderRadius: '8px', fontWeight: dateFilter === f ? 600 : 400 }}
+            />
+          ))}
+          <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+          {(['all', 'upcoming', 'past'] as const).map(f => (
+            <Chip
+              key={f}
+              label={f === 'all' ? 'All Status' : f === 'upcoming' ? 'Upcoming' : 'Past'}
+              size="small"
+              onClick={() => setStatusFilter(f)}
+              color={statusFilter === f ? 'primary' : 'default'}
+              variant={statusFilter === f ? 'filled' : 'outlined'}
+              sx={{ borderRadius: '8px', fontWeight: statusFilter === f ? 600 : 400 }}
+            />
+          ))}
+        </Stack>
+
         <Menu
           anchorEl={filterAnchorEl}
           open={Boolean(filterAnchorEl)}
@@ -1783,7 +1847,7 @@ const Activities: React.FC = () => {
 
       {filteredActivities.length === 0 && !loading && (
         <Paper sx={{
-          p: 3,
+          p: 4,
           textAlign: 'center',
           backgroundColor: isDarkMode ? '#121212' : '#ffffff',
           borderRadius: '14px',
@@ -1791,16 +1855,38 @@ const Activities: React.FC = () => {
             ? '0 4px 20px rgba(0, 0, 0, 0.25)'
             : '0 4px 20px rgba(0, 0, 0, 0.05)'
         }}>
+          <Typography variant="h2" sx={{ mb: 1, opacity: 0.3 }}>📅</Typography>
           <Typography
-            variant="body1"
-            color={isDarkMode ? "#9CA3AF" : "#666666"}
-            sx={{
-              fontSize: { xs: '1rem', sm: '1.1rem' },
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-            }}
+            variant="h6"
+            color={isDarkMode ? "#9CA3AF" : "#555555"}
+            sx={{ mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}
           >
-            {t('activities.noActivities')}
+            {searchText || selectedFilter !== 'all' || dateFilter !== 'all' || statusFilter !== 'all'
+              ? 'No activities match your filters'
+              : t('activities.noActivities')}
           </Typography>
+          {(searchText || selectedFilter !== 'all' || dateFilter !== 'all' || statusFilter !== 'all') && (
+            <>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Try adjusting your search or filters.
+              </Typography>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => {
+                  setSearchText('');
+                  setSelectedFilter('all');
+                  setDateFilter('all');
+                  setStatusFilter('all');
+                  searchParams.delete('search');
+                  setSearchParams(searchParams, { replace: true });
+                }}
+                sx={{ borderRadius: '8px', textTransform: 'none' }}
+              >
+                Clear Filters
+              </Button>
+            </>
+          )}
         </Paper>
       )}
 
@@ -2815,6 +2901,49 @@ const Activities: React.FC = () => {
               '&:hover': {
                 boxShadow: '0 2px 8px rgba(244, 114, 182, 0.5)',
               }
+            }}
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Batch Delete Confirmation Dialog */}
+      <Dialog
+        open={batchDeleteDialogOpen}
+        onClose={() => setBatchDeleteDialogOpen(false)}
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            backgroundColor: isDarkMode ? '#1E1E1E' : '#ffffff',
+            backgroundImage: 'none',
+            minWidth: { xs: '90%', sm: '400px' }
+          }
+        }}
+      >
+        <DialogTitle sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
+          Delete {selectedActivities.length} {selectedActivities.length === 1 ? 'Activity' : 'Activities'}?
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            This will permanently delete {selectedActivities.length} {selectedActivities.length === 1 ? 'activity' : 'activities'}. This cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, gap: 1 }}>
+          <Button
+            onClick={() => setBatchDeleteDialogOpen(false)}
+            sx={{ textTransform: 'none', color: theme.palette.text.secondary }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={executeBatchDelete}
+            sx={{
+              background: 'linear-gradient(45deg, #EF4444 30%, #DC2626 90%)',
+              borderRadius: '10px',
+              textTransform: 'none',
+              fontWeight: 500
             }}
           >
             Delete

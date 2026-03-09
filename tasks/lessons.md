@@ -36,6 +36,15 @@ NOT columns (will cause insert/update failure): `gender`, `grade`, `notes`, `col
 - `id TEXT NOT NULL` with no DEFAULT: same pattern. Prisma generates the UUID; PostgREST does not. All service `.insert()` calls must provide `id: crypto.randomUUID()` explicitly. Never spread a DTO that might not include `id`.
 - Tables in `schema.prisma` but NOT in `migration.sql` (Task, Chore, GroceryList, GroceryItem): likely created via `prisma db push`. If `apply-rls-complete.sql` succeeded against them, they exist.
 
+## Supabase API Keys — New UI (2025+)
+- Supabase updated their API keys UI. The old "Settings → API" path now shows **new-style keys** with different names:
+  - Old `anon` key → now called **"Publishable key"** (`sb_publishable_...`)
+  - Old `service_role` key → now called **"Secret key"** (`sb_secret_...`)
+- Navigation: **Project → Project Settings (gear icon top-right or sidebar) → API Keys** (NOT "Settings → API")
+- The secret key has a reveal button — click it to expose the full value
+- The env var name in Vercel stays the same: `REACT_APP_SUPABASE_SERVICE_KEY`
+- Supabase JS client accepts both old (`eyJ...`) and new (`sb_secret_...`) key formats
+
 ## AuthContext Double-Init Anti-Pattern
 - Do NOT call `loadUserProfile` in both `initializeAuth` (getSession path) AND `onAuthStateChange` listener. Supabase fires `INITIAL_SESSION` when `onAuthStateChange` is registered, which overlaps with `getSession()` resolving — causing two concurrent profile loads and race-condition state updates.
 - Fix: Remove `initializeAuth` entirely. Rely solely on `onAuthStateChange` (Supabase v2 handles OAuth code exchange automatically via `detectSessionInUrl: true`). Use try-finally to guarantee `loading: false` is always cleared.

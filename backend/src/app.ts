@@ -5,6 +5,8 @@ import morgan from 'morgan';
 
 import authRoutes from './routes/authRoutes';
 import adminRoutes from './routes/adminRoutes';
+import paymentRoutes from './routes/paymentRoutes';
+import emailRoutes from './routes/emailRoutes';
 
 const app = express();
 
@@ -26,6 +28,8 @@ app.use(morgan('dev'));
 // Routes
 app.use('/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/email', emailRoutes);
 
 app.get('/health', (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });

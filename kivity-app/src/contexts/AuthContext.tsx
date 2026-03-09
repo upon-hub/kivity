@@ -350,9 +350,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: 'global' });
       if (error) throw error;
       setAuthState(prev => ({ ...prev, user: null, userProfile: null, isAdmin: false }));
+      window.location.href = '/login';
     } catch (error: any) {
       console.error('Logout error:', error.message);
       throw error;

@@ -1,0 +1,113 @@
+import React, { useMemo } from 'react';
+import { Box, Card, CardContent, Chip, Typography, useTheme } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { useNavigate } from 'react-router-dom';
+import { format, startOfWeek, endOfWeek, addDays } from 'date-fns';
+import { Activity } from '../../types/activity';
+import { Child } from '../../types/child';
+import { ConflictDetection } from '../../services/notificationService';
+
+interface WeekInsightsWidgetProps {
+  activities: Activity[];
+  conflicts: ConflictDetection[];
+  children: Child[];
+}
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, conflicts, children }) => {
+  const theme = useTheme();
+  const navigate = useNavigate();
+
+  const insights = useMemo(() => {
+    const now = new Date();
+    // Mon–Sun week
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
+    const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
+
+    const weekStartStr = format(weekStart, 'yyyy-MM-dd');
+    const weekEndStr = format(weekEnd, 'yyyy-MM-dd');
+
+    const weekActivities = activities.filter(a => a.date >= weekStartStr && a.date <= weekEndStr);
+
+    // Count unique children involved
+    const childIdSet = new Set<string>();
+    weekActivities.forEach(a => {
+      if (a.childId) childIdSet.add(a.childId);
+      a.children?.forEach(id => childIdSet.add(id));
+    });
+    const childCount = childIdSet.size;
+
+    // Find busiest day
+    const dayCounts: Record<string, number> = {};
+    for (let i = 0; i < 7; i++) {
+      const d = format(addDays(weekStart, i), 'yyyy-MM-dd');
+      dayCounts[d] = 0;
+    }
+    weekActivities.forEach(a => {
+      if (dayCounts[a.date] !== undefined) dayCounts[a.date]++;
+    });
+    const busiestEntry = Object.entries(dayCounts).reduce((best, cur) => cur[1] > best[1] ? cur : best, ['', 0]);
+    const busiestDay = busiestEntry[1] > 0 ? DAY_NAMES[new Date(busiestEntry[0] + 'T12:00:00').getDay()] : null;
+
+    const weekLabel = `${format(weekStart, 'MMM d')}–${format(weekEnd, 'MMM d')}`;
+
+    return {
+      weekLabel,
+      activityCount: weekActivities.length,
+      childCount,
+      conflictCount: conflicts.length,
+      busiestDay,
+    };
+  }, [activities, conflicts]);
+
+  if (insights.activityCount === 0 && insights.conflictCount === 0) return null;
+
+  return (
+    <Card
+      elevation={0}
+      sx={{
+        mb: 2,
+        borderRadius: '10px',
+        background: alpha(theme.palette.primary.main, 0.06),
+        border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
+      }}
+    >
+      <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, letterSpacing: '0.08em', color: theme.palette.primary.main, flexShrink: 0 }}
+          >
+            THIS WEEK ({insights.weekLabel})
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+            {insights.activityCount} {insights.activityCount === 1 ? 'activity' : 'activities'}
+          </Typography>
+          {insights.childCount > 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+              · {insights.childCount} {insights.childCount === 1 ? 'child' : 'children'}
+            </Typography>
+          )}
+          {insights.conflictCount > 0 && (
+            <Chip
+              label={`${insights.conflictCount} conflict${insights.conflictCount > 1 ? 's' : ''}`}
+              size="small"
+              color="warning"
+              onClick={() => navigate('/calendar')}
+              sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
+              clickable
+            />
+          )}
+          {insights.busiestDay && (
+            <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+              · Busiest: <strong>{insights.busiestDay}</strong>
+            </Typography>
+          )}
+        </Box>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default WeekInsightsWidget;

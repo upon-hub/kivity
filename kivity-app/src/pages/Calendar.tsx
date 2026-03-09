@@ -863,6 +863,22 @@ const Calendar: React.FC = (): React.ReactElement => {
     setDialogOpen(true);
   };
 
+  // Handle FullCalendar dateClick — open quick-add dialog pre-filled with clicked date/time
+  const handleCalendarDateClick = (dateInfo: { date: Date; allDay: boolean }) => {
+    if (!user) return;
+    const dateStr = format(dateInfo.date, 'yyyy-MM-dd');
+    const timeStr = dateInfo.allDay ? '09:00' : format(dateInfo.date, 'HH:mm');
+    const blank = createBlankActivity(dateStr, user.uid);
+    blank.startTime = timeStr;
+    blank.endTime = format(
+      new Date(dateInfo.date.getTime() + 60 * 60 * 1000),
+      dateInfo.allDay ? '10:00' : 'HH:mm'
+    );
+    setCurrentActivity(blank);
+    setIsEditMode(false);
+    setDialogOpen(true);
+  };
+
   // Handle event click
   const handleEventClick = (info: any) => {
     try {
@@ -2090,6 +2106,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                 childProfiles={children}
                 onEventClick={handleEventClick}
                 onEventDrop={handleEventDrop}
+                onDateClick={handleCalendarDateClick}
               />
             </Paper>
           );

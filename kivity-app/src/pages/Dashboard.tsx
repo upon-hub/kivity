@@ -24,8 +24,10 @@ import {
   Assignment as AssignmentIcon,
   TaskAlt as TaskAltIcon,
   Chat as ChatIcon,
-  ArrowForward as ArrowForwardIcon
+  ArrowForward as ArrowForwardIcon,
 } from '@mui/icons-material';
+import Badge from '@mui/material/Badge';
+import Snackbar from '@mui/material/Snackbar';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
@@ -41,6 +43,8 @@ import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
 import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
 import { DashboardAlerts } from '../components/Dashboard/DashboardAlerts';
 import { ChoresWidget } from '../components/Dashboard/ChoresWidget';
+import WeekInsightsWidget from '../components/Dashboard/WeekInsightsWidget';
+import InvitationQuickModal from '../components/CoParent/InvitationQuickModal';
 import OnboardingWizard from '../components/OnboardingWizard';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { getCoParents } from '../services/coParentService';
@@ -63,6 +67,10 @@ const Dashboard: React.FC = () => {
 
   // Onboarding state
   const [showOnboarding, setShowOnboarding] = useState(false);
+
+  // Invitation modal state
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteSnackbar, setInviteSnackbar] = useState(false);
 
   // Messages preview state
   const [coParentPreviews, setCoParentPreviews] = useState<CoParentPreview[]>([]);
@@ -299,6 +307,15 @@ const Dashboard: React.FC = () => {
           <ErrorBoundary>
             <DashboardAlerts alerts={alerts} userProfile={userProfile} />
           </ErrorBoundary>
+        )}
+
+        {/* Week Insights */}
+        {!loading && (
+          <WeekInsightsWidget
+            activities={firestoreActivities}
+            conflicts={alerts.conflicts}
+            children={children}
+          />
         )}
 
         {loading ? (
@@ -610,7 +627,22 @@ const Dashboard: React.FC = () => {
               >
                 <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%)', borderRadius: '50%' }} />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>MESSAGES</Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>MESSAGES</Typography>
+                    {alerts.pendingInvites.length > 0 && (
+                      <Badge badgeContent={alerts.pendingInvites.length} color="error">
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          color="error"
+                          onClick={() => setInviteModalOpen(true)}
+                          sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', py: 0.25, px: 1 }}
+                        >
+                          Invites
+                        </Button>
+                      </Badge>
+                    )}
+                  </Box>
                   {hasCoParents && (
                     <Button
                       component={Link}
@@ -715,6 +747,25 @@ const Dashboard: React.FC = () => {
         open={showOnboarding}
         onClose={handleOnboardingClose}
         onComplete={handleOnboardingComplete}
+      />
+
+      {/* Co-Parent Invitation Quick Modal */}
+      <InvitationQuickModal
+        open={inviteModalOpen}
+        onClose={() => setInviteModalOpen(false)}
+        invitations={alerts.pendingInvites}
+        onAccepted={() => {
+          setInviteModalOpen(false);
+          setInviteSnackbar(true);
+        }}
+      />
+
+      <Snackbar
+        open={inviteSnackbar}
+        autoHideDuration={4000}
+        onClose={() => setInviteSnackbar(false)}
+        message="Co-parent invitation accepted"
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />
     </>
   );
