@@ -295,8 +295,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // NOTE: The redirectTo URL must be added to Supabase Auth > URL Configuration > Additional Redirect URLs.
-  // Required entries: https://kivity.app/auth/callback and http://localhost:3000/auth/callback
+  // Build the canonical callback URL regardless of www vs non-www origin.
+  // Supabase requires this URL in Auth > URL Configuration > Additional Redirect URLs.
+  // Only ONE entry needed: https://kivity.app/auth/callback
+  const getCallbackUrl = (): string => {
+    const { hostname, protocol } = window.location;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return `${window.location.origin}/auth/callback`;
+    }
+    // Strip www — canonical production domain is kivity.app
+    const canonical = hostname.replace(/^www\./, '');
+    return `${protocol}//${canonical}/auth/callback`;
+  };
+
   const signInWithGoogle = async (): Promise<any> => {
     const clientIP = getClientIP();
     const ipRateLimit = checkRateLimit(clientIP, 'ip', 'login');
@@ -306,10 +317,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin + '/auth/callback',
-          queryParams: {
-            prompt: 'select_account',
-          }
+          redirectTo: getCallbackUrl(),
+          // No prompt: 'select_account' — forcing the picker every attempt causes
+          // infinite loops when auth fails. Let Google handle session reuse naturally.
         }
       });
 
@@ -334,7 +344,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: {
-          redirectTo: window.location.origin + '/auth/callback',
+          redirectTo: getCallbackUrl(),
         }
       });
 
