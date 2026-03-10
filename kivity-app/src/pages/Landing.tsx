@@ -284,20 +284,30 @@ const LandingPage: React.FC = () => {
         <Container maxWidth="xl">
           <Stack direction="row" justifyContent="space-between" alignItems="center">
             <Logo variant="large" showText />
-            <Stack direction="row" spacing={2} alignItems="center">
+            <Stack direction="row" spacing={{ xs: 1, sm: 2 }} alignItems="center">
               <Button
                 component={RouterLink}
                 to="/login"
                 variant="text"
-                sx={{ color: isDarkMode ? 'white' : 'text.primary', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}
+                size="small"
+                sx={{ color: isDarkMode ? 'white' : 'text.primary', fontWeight: 600, textTransform: 'none', fontSize: { xs: '0.85rem', sm: '0.875rem' } }}
               >
                 {t('landing.header.login')}
               </Button>
               <Button
                 component={RouterLink}
                 to="/register"
-                variant="text"
-                sx={{ color: isDarkMode ? 'white' : 'text.primary', fontWeight: 600, display: { xs: 'none', sm: 'block' } }}
+                variant="contained"
+                size="small"
+                sx={{
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  fontSize: { xs: '0.85rem', sm: '0.875rem' },
+                  px: { xs: 1.5, sm: 2 },
+                  borderRadius: '8px',
+                  background: 'linear-gradient(135deg, #3B82F6 0%, #10B981 100%)',
+                  boxShadow: 'none',
+                }}
               >
                 {language === 'zh' ? '注册' : 'Sign Up'}
               </Button>
