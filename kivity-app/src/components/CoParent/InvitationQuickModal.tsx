@@ -17,7 +17,7 @@ interface InvitationQuickModalProps {
   open: boolean;
   onClose: () => void;
   invitations: any[];
-  onAccepted: () => void;
+  onAccepted: (childName?: string) => void;
 }
 
 const InvitationQuickModal: React.FC<InvitationQuickModalProps> = ({
@@ -32,7 +32,7 @@ const InvitationQuickModal: React.FC<InvitationQuickModalProps> = ({
     setProcessingId(inv.id);
     try {
       await acceptInvitation(inv.id, inv.recipientUserId || '');
-      onAccepted();
+      onAccepted(inv.childName as string | undefined);
     } catch (error) {
       console.error('Failed to accept invitation:', error);
     } finally {

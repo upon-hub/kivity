@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import { useNavigate, Link as RouterLink, useSearchParams } from 'react-router-dom';
 import {
   Container,
   Box,
@@ -27,9 +27,12 @@ const Login = () => {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { login, signInWithGoogle, signInWithApple } = useAuth();
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
+
+  const oauthError = searchParams.get('error');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,13 +61,15 @@ const Login = () => {
       setError('');
       setGoogleLoading(true);
       await signInWithGoogle();
-      navigate('/dashboard');
+      // Browser will redirect to Google OAuth — no navigate needed here.
+      // On return, /auth/callback handles the redirect to /dashboard.
     } catch (err: unknown) {
       console.error('Google sign in error:', err);
       setError('Failed to sign in with Google. Please try again.');
-    } finally {
       setGoogleLoading(false);
     }
+    // Note: setGoogleLoading(false) intentionally omitted from finally —
+    // the browser navigates away, so the loading state is irrelevant.
   };
 
   const handleAppleSignIn = async () => {
@@ -72,13 +77,15 @@ const Login = () => {
       setError('');
       setAppleLoading(true);
       await signInWithApple();
-      navigate('/dashboard');
+      // Browser will redirect to Apple OAuth — no navigate needed here.
+      // On return, /auth/callback handles the redirect to /dashboard.
     } catch (err: unknown) {
       console.error('Apple sign in error:', err);
       setError('Failed to sign in with Apple. Please try again.');
-    } finally {
       setAppleLoading(false);
     }
+    // Note: setAppleLoading(false) intentionally omitted from finally —
+    // the browser navigates away, so the loading state is irrelevant.
   };
 
   return (
@@ -126,6 +133,12 @@ const Login = () => {
           >
             Welcome Back
           </Typography>
+
+          {oauthError && (
+            <Alert severity="error" sx={{ mb: 2, width: '100%' }}>
+              Sign in failed. Please try again.
+            </Alert>
+          )}
 
           {error && (
             <Alert severity="error" sx={{ mt: 2, width: '100%', mb: 2 }}>
@@ -260,4 +273,4 @@ const Login = () => {
   );
 };
 
-export default Login; 
+export default Login;

@@ -1,12 +1,12 @@
 import React from 'react';
-import { 
-  Box, 
-  Typography, 
-  Paper, 
-  Grid, 
-  Card, 
-  CardContent, 
-  Avatar, 
+import {
+  Box,
+  Typography,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  Avatar,
   Button,
   Container,
   useTheme,
@@ -18,9 +18,9 @@ import {
   ListItemText,
   Chip
 } from '@mui/material';
-import { 
-  School as SchoolIcon, 
-  ChildCare as ChildCareIcon, 
+import {
+  School as SchoolIcon,
+  ChildCare as ChildCareIcon,
   Schedule as ScheduleIcon,
   People as PeopleIcon,
   Star as StarIcon,
@@ -31,7 +31,10 @@ import {
   Timeline as TimelineIcon,
   Support as SupportIcon,
   Security as SecurityIcon,
-  Speed as SpeedIcon
+  Speed as SpeedIcon,
+  FamilyRestroom as FamilyRestroomIcon,
+  TaskAlt as TaskAltIcon,
+  Group as GroupIcon
 } from '@mui/icons-material';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -64,8 +67,7 @@ const About: React.FC = () => {
     {
       name: "Development Team",
       role: "Building the Future of Family Coordination",
-      avatar: "🚀",
-      description: "Our dedicated team of developers and designers work tirelessly to make family life easier."
+      description: "Built by a small team passionate about making co-parenting less stressful. We're parents too — we built Kivity because we needed it."
     }
   ];
 
@@ -96,8 +98,19 @@ const About: React.FC = () => {
     }
   ];
 
+  const beliefStatements = [
+    {
+      icon: <FamilyRestroomIcon sx={{ fontSize: 40, color: 'primary.main' }} />,
+      label: "Designed for real co-parenting situations"
+    },
+    {
+      icon: <TaskAltIcon sx={{ fontSize: 40, color: 'success.main' }} />,
+      label: "Tested with families across New Zealand"
+    }
+  ];
+
   return (
-    <Box sx={{ 
+    <Box sx={{
       bgcolor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       py: 4
@@ -130,7 +143,7 @@ const About: React.FC = () => {
             color="text.secondary"
             sx={{ maxWidth: 800, mx: 'auto', fontWeight: 500 }}
           >
-            The family activity manager trusted by 1,000+ families worldwide
+            A scheduling platform built specifically for co-parenting families
           </Typography>
           <Typography
             variant="body1"
@@ -190,10 +203,10 @@ const About: React.FC = () => {
         >
           <Box sx={{ textAlign: 'center', mb: 4 }}>
             <HeartIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
-            <Typography 
-              variant="h4" 
-              gutterBottom 
-              sx={{ 
+            <Typography
+              variant="h4"
+              gutterBottom
+              sx={{
                 fontWeight: 800,
                 fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                 letterSpacing: '-0.01em',
@@ -202,7 +215,7 @@ const About: React.FC = () => {
               Our Mission
             </Typography>
           </Box>
-          
+
           <Typography variant="h5" paragraph sx={{ textAlign: 'center', mb: 4, fontWeight: 500, color: 'primary.main' }}>
             Bringing Peace to Busy Family Life
           </Typography>
@@ -221,15 +234,8 @@ const About: React.FC = () => {
               </Typography>
             </Grid>
             <Grid item xs={12} md={6}>
-              <Typography variant="body1" paragraph sx={{ fontSize: '1.1rem', lineHeight: 1.8 }}>
-                <strong>More than technology - it's peace of mind.</strong> Every feature we create starts
-                with one question: "Will this give parents back time and reduce stress?" From automatic
-                conflict detection to seamless co-parent coordination, every detail matters.
-              </Typography>
               <Typography variant="body1" sx={{ fontSize: '1.1rem', lineHeight: 1.8 }}>
-                Today, over 1,000 families trust Kivity to manage their daily lives. They report saving
-                an average of 5 hours per week, fewer missed activities, and happier, more organized
-                family dynamics. <strong>That's our impact, and we're just getting started.</strong>
+                Every feature starts with one question: "Will this give parents back time and reduce stress?" From automatic conflict detection to seamless co-parent coordination, every detail matters.
               </Typography>
             </Grid>
           </Grid>
@@ -237,12 +243,12 @@ const About: React.FC = () => {
 
         {/* Core Values */}
         <Box sx={{ mb: 6 }}>
-          <Typography 
-            variant="h4" 
-            gutterBottom 
-            sx={{ 
-              textAlign: 'center', 
-              mb: 4, 
+          <Typography
+            variant="h4"
+            gutterBottom
+            sx={{
+              textAlign: 'center',
+              mb: 4,
               fontWeight: 800,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
@@ -250,12 +256,12 @@ const About: React.FC = () => {
           >
             Our Core Values
           </Typography>
-          
+
           <Grid container spacing={4}>
             {coreValues.map((value, index) => (
               <Grid item xs={12} md={4} key={index}>
-                <Card 
-                  sx={{ 
+                <Card
+                  sx={{
                     height: '100%',
                     borderRadius: '16px',
                     transition: 'transform 0.2s ease-in-out',
@@ -268,11 +274,11 @@ const About: React.FC = () => {
                     <Box sx={{ mb: 2 }}>
                       {value.icon}
                     </Box>
-                    <Typography 
-                      variant="h6" 
-                      component="h3" 
-                      gutterBottom 
-                      sx={{ 
+                    <Typography
+                      variant="h6"
+                      component="h3"
+                      gutterBottom
+                      sx={{
                         fontWeight: 700,
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         letterSpacing: '-0.01em',
@@ -292,12 +298,12 @@ const About: React.FC = () => {
 
         {/* Key Features */}
         <Paper sx={{ p: 4, mb: 6, borderRadius: '16px' }}>
-          <Typography 
-            variant="h4" 
-            gutterBottom 
-            sx={{ 
-              textAlign: 'center', 
-              mb: 4, 
+          <Typography
+            variant="h4"
+            gutterBottom
+            sx={{
+              textAlign: 'center',
+              mb: 4,
               fontWeight: 800,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
@@ -305,16 +311,16 @@ const About: React.FC = () => {
           >
             What Makes Kivity Special
           </Typography>
-          
+
           <Grid container spacing={3}>
             {features.map((feature, index) => (
               <Grid item xs={12} sm={6} key={index}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 3 }}>
                   <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                    <Avatar 
-                      sx={{ 
-                        bgcolor: 'primary.main', 
-                        width: 56, 
+                    <Avatar
+                      sx={{
+                        bgcolor: 'primary.main',
+                        width: 56,
                         height: 56
                       }}
                     >
@@ -334,8 +340,8 @@ const About: React.FC = () => {
                         justifyContent: 'center',
                         fontSize: '1rem',
                         border: `2px solid ${isDarkMode ? '#374151' : '#E5E7EB'}`,
-                        boxShadow: isDarkMode 
-                          ? '0 2px 8px rgba(0, 0, 0, 0.3)' 
+                        boxShadow: isDarkMode
+                          ? '0 2px 8px rgba(0, 0, 0, 0.3)'
                           : '0 2px 8px rgba(0, 0, 0, 0.1)'
                       }}
                     >
@@ -356,13 +362,13 @@ const About: React.FC = () => {
           </Grid>
         </Paper>
 
-        {/* Statistics */}
-        <Paper 
-          sx={{ 
-            p: 4, 
-            mb: 6, 
+        {/* Belief Statements — replaces fake metrics */}
+        <Paper
+          sx={{
+            p: 4,
+            mb: 6,
             borderRadius: '16px',
-            background: isDarkMode 
+            background: isDarkMode
               ? 'linear-gradient(45deg, rgba(31, 41, 55, 0.8) 30%, rgba(17, 24, 39, 0.9) 90%)'
               : 'linear-gradient(45deg, #f0f8ff 30%, #e6f7ff 90%)',
             border: isDarkMode ? '1px solid rgba(6, 182, 212, 0.3)' : 'none',
@@ -371,12 +377,12 @@ const About: React.FC = () => {
             })
           }}
         >
-          <Typography 
-            variant="h4" 
-            gutterBottom 
-            sx={{ 
-              textAlign: 'center', 
-              mb: 4, 
+          <Typography
+            variant="h4"
+            gutterBottom
+            sx={{
+              textAlign: 'center',
+              mb: 4,
               fontWeight: 800,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
@@ -385,95 +391,34 @@ const About: React.FC = () => {
           >
             Making a Difference
           </Typography>
-          
-          <Grid container spacing={4} sx={{ textAlign: 'center' }}>
-            <Grid item xs={12} sm={3}>
-              <Typography
-                variant="h3"
-                sx={{ 
-                  fontWeight: 800,
-                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                  letterSpacing: '-0.02em',
-                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
-                }}
-              >
-                1,000+
-              </Typography>
-              <Typography
-                variant="h6"
-                sx={{ color: isDarkMode ? '#E5E7EB !important' : 'text.secondary' }}
-              >
-                Happy Families
-              </Typography>
-            </Grid>
-            <Grid item xs={12} sm={3}>
-              <Typography
-                variant="h3"
-                sx={{ 
-                  fontWeight: 800,
-                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                  letterSpacing: '-0.02em',
-                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
-                }}
-              >
-                15,000+
-              </Typography>
-              <Typography
-                variant="h6"
-                sx={{ color: isDarkMode ? '#E5E7EB !important' : 'text.secondary' }}
-              >
-                Activities Managed
-              </Typography>
-            </Grid>
-            <Grid item xs={12} sm={3}>
-              <Typography
-                variant="h3"
-                sx={{ 
-                  fontWeight: 800,
-                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                  letterSpacing: '-0.02em',
-                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
-                }}
-              >
-                4.9★
-              </Typography>
-              <Typography
-                variant="h6"
-                sx={{ color: isDarkMode ? '#E5E7EB !important' : 'text.secondary' }}
-              >
-                Average Rating
-              </Typography>
-            </Grid>
-            <Grid item xs={12} sm={3}>
-              <Typography
-                variant="h3"
-                sx={{ 
-                  fontWeight: 800,
-                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                  letterSpacing: '-0.02em',
-                  color: isDarkMode ? '#06B6D4 !important' : 'primary.main' 
-                }}
-              >
-                95%
-              </Typography>
-              <Typography
-                variant="h6"
-                sx={{ color: isDarkMode ? '#E5E7EB !important' : 'text.secondary' }}
-              >
-                User Satisfaction
-              </Typography>
-            </Grid>
+
+          <Grid container spacing={4} justifyContent="center" sx={{ textAlign: 'center' }}>
+            {beliefStatements.map((statement, index) => (
+              <Grid item xs={12} sm={6} key={index}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                  <Box sx={{ color: isDarkMode ? '#06B6D4' : 'primary.main' }}>
+                    {statement.icon}
+                  </Box>
+                  <Typography
+                    variant="h6"
+                    sx={{ color: isDarkMode ? '#E5E7EB !important' : 'text.secondary', fontWeight: 500 }}
+                  >
+                    {statement.label}
+                  </Typography>
+                </Box>
+              </Grid>
+            ))}
           </Grid>
         </Paper>
 
         {/* Combined Team & Contact Section */}
         <Paper sx={{ p: 4, mb: 4, borderRadius: '16px' }}>
-          <Typography 
-            variant="h4" 
-            gutterBottom 
-            sx={{ 
-              textAlign: 'center', 
-              mb: 4, 
+          <Typography
+            variant="h4"
+            gutterBottom
+            sx={{
+              textAlign: 'center',
+              mb: 4,
               fontWeight: 800,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
@@ -481,42 +426,41 @@ const About: React.FC = () => {
           >
             Our Team & Contact
           </Typography>
-          
+
           <Grid container spacing={4} alignItems="center">
             {/* Team Side */}
             <Grid item xs={12} md={6}>
               <Box sx={{ textAlign: 'center', mb: { xs: 4, md: 0 }, pr: { md: 2 } }}>
-                <Typography 
-                  variant="h5" 
-                  gutterBottom 
-                  sx={{ 
+                <Typography
+                  variant="h5"
+                  gutterBottom
+                  sx={{
                     fontWeight: 800,
                     fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                     color: 'primary.main',
                     letterSpacing: '-0.01em',
                   }}
                 >
-                  👥 Meet the Team
+                  Meet the Team
                 </Typography>
                 {teamMembers.map((member, index) => (
                   <Card key={index} sx={{ borderRadius: '12px', mb: 2 }}>
                     <CardContent sx={{ p: 3, textAlign: 'center' }}>
-                      <Avatar 
-                        sx={{ 
-                          width: 60, 
-                          height: 60, 
-                          mx: 'auto', 
+                      <Avatar
+                        sx={{
+                          width: 60,
+                          height: 60,
+                          mx: 'auto',
                           mb: 2,
-                          fontSize: '1.5rem',
                           bgcolor: 'primary.light'
                         }}
                       >
-                        {member.avatar}
+                        <GroupIcon sx={{ fontSize: 32 }} />
                       </Avatar>
-                      <Typography 
-                        variant="h6" 
-                        gutterBottom 
-                        sx={{ 
+                      <Typography
+                        variant="h6"
+                        gutterBottom
+                        sx={{
                           fontWeight: 700,
                           fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         }}
@@ -534,33 +478,33 @@ const About: React.FC = () => {
                 ))}
               </Box>
             </Grid>
-            
+
             {/* Divider for mobile */}
             <Grid item xs={12} sx={{ display: { xs: 'block', md: 'none' } }}>
               <Divider sx={{ my: 2 }} />
             </Grid>
-            
+
             {/* Contact Side */}
             <Grid item xs={12} md={6}>
               <Box sx={{ textAlign: 'center', pl: { md: 2 } }}>
                 <SupportIcon sx={{ fontSize: 60, color: 'primary.main', mb: 2 }} />
-                <Typography 
-                  variant="h5" 
-                  gutterBottom 
-                  sx={{ 
+                <Typography
+                  variant="h5"
+                  gutterBottom
+                  sx={{
                     fontWeight: 800,
                     fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                     color: 'primary.main',
                     letterSpacing: '-0.01em',
                   }}
                 >
-                  💬 Get in Touch
+                  Get in Touch
                 </Typography>
                 <Typography variant="body1" paragraph sx={{ mb: 3 }}>
                   We love hearing from our users! Whether you have questions, suggestions, or just want to say hello,
                   we're here to help make your family scheduling experience even better.
                 </Typography>
-                
+
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
                   <Button
                     variant="contained"
@@ -582,9 +526,9 @@ const About: React.FC = () => {
                     Back to Home
                   </Button>
                 </Box>
-                
+
                 <Typography variant="body2" color="text.secondary">
-                  📧 We typically respond within 24 hours
+                  We typically respond within 24 hours
                 </Typography>
               </Box>
             </Grid>
@@ -594,7 +538,7 @@ const About: React.FC = () => {
         {/* Footer */}
         <Box sx={{ textAlign: 'center', py: 2 }}>
           <Typography variant="body2" color="text.secondary">
-            Made with ❤️ for families everywhere
+            Made with care for families everywhere
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
             © {new Date().getFullYear()} Kivity - Child Activity Manager
@@ -605,4 +549,4 @@ const About: React.FC = () => {
   );
 };
 
-export default About; 
+export default About;

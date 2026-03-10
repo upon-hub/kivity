@@ -133,7 +133,9 @@ const AdminLayout: React.FC = () => {
                         <Typography variant="body2" sx={{ mr: 1 }}>
                             {user?.email}
                         </Typography>
-                        <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main' }}>A</Avatar>
+                        <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main' }}>
+                            {user?.email?.charAt(0)?.toUpperCase() || 'A'}
+                        </Avatar>
                     </Box>
                 </Toolbar>
             </AppBar>

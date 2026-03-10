@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
     Box,
     Paper,
@@ -9,6 +9,7 @@ import {
     TableContainer,
     TableHead,
     TableRow,
+    TableSortLabel,
     Button,
     Chip,
     IconButton,
@@ -26,12 +27,14 @@ import {
     CircularProgress,
     Tooltip,
     Stack,
+    Card,
 } from '@mui/material';
 import {
     Edit as EditIcon,
     Search as SearchIcon,
     WorkspacePremium as PremiumIcon,
     RemoveModerator as RevokePremiumIcon,
+    Download as DownloadIcon,
 } from '@mui/icons-material';
 import {
     getAllUsers,
@@ -40,9 +43,11 @@ import {
     AdminUserData,
 } from '../../services/adminService';
 
+type SortField = 'email' | 'createdAt' | 'isPremium';
+type SortDirection = 'asc' | 'desc';
+
 const UserManagement: React.FC = () => {
     const [users, setUsers] = useState<AdminUserData[]>([]);
-    const [filtered, setFiltered] = useState<AdminUserData[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [search, setSearch] = useState('');
@@ -52,15 +57,21 @@ const UserManagement: React.FC = () => {
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
 
+    const [revokeConfirmOpen, setRevokeConfirmOpen] = useState(false);
+    const [revokeTarget, setRevokeTarget] = useState<{ userId: string; name: string } | null>(null);
+
+    const [sortField, setSortField] = useState<SortField>('createdAt');
+    const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
     const fetchUsers = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
             const data = await getAllUsers();
             setUsers(data);
-            setFiltered(data);
-        } catch (err: any) {
-            setError(err?.message || err?.details || 'Failed to load users. Check RLS policies and Supabase connection.');
+        } catch (err: unknown) {
+            const e = err as { message?: string; details?: string };
+            setError(e?.message || e?.details || 'Failed to load users. Check RLS policies and Supabase connection.');
         } finally {
             setLoading(false);
         }
@@ -70,22 +81,45 @@ const UserManagement: React.FC = () => {
         fetchUsers();
     }, [fetchUsers]);
 
-    useEffect(() => {
+    const filteredUsers = useMemo(() => {
         const term = search.toLowerCase();
-        if (!term) {
-            setFiltered(users);
+        const base = term
+            ? users.filter(
+                u =>
+                    u.email?.toLowerCase().includes(term) ||
+                    u.displayName?.toLowerCase().includes(term) ||
+                    u.firstName?.toLowerCase().includes(term) ||
+                    u.lastName?.toLowerCase().includes(term)
+            )
+            : users;
+
+        return [...base].sort((a, b) => {
+            let aVal: string | number = '';
+            let bVal: string | number = '';
+            if (sortField === 'email') {
+                aVal = a.email.toLowerCase();
+                bVal = b.email.toLowerCase();
+            } else if (sortField === 'createdAt') {
+                aVal = new Date(a.createdAt ?? 0).getTime();
+                bVal = new Date(b.createdAt ?? 0).getTime();
+            } else if (sortField === 'isPremium') {
+                aVal = a.isPremium ? 1 : 0;
+                bVal = b.isPremium ? 1 : 0;
+            }
+            if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+            if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+            return 0;
+        });
+    }, [users, search, sortField, sortDirection]);
+
+    const handleSortClick = (field: SortField) => {
+        if (sortField === field) {
+            setSortDirection(d => (d === 'asc' ? 'desc' : 'asc'));
         } else {
-            setFiltered(
-                users.filter(
-                    u =>
-                        u.email?.toLowerCase().includes(term) ||
-                        u.displayName?.toLowerCase().includes(term) ||
-                        u.firstName?.toLowerCase().includes(term) ||
-                        u.lastName?.toLowerCase().includes(term)
-                )
-            );
+            setSortField(field);
+            setSortDirection('asc');
         }
-    }, [search, users]);
+    };
 
     const handleEditClick = (user: AdminUserData) => {
         setEditingUser(user);
@@ -102,19 +136,21 @@ const UserManagement: React.FC = () => {
             await setUserRole(editingUser.id, selectedRole);
             setRoleDialogOpen(false);
             await fetchUsers();
-        } catch (err: any) {
-            setSaveError(err?.message || 'Failed to update role.');
+        } catch (err: unknown) {
+            const e = err as { message?: string };
+            setSaveError(e?.message || 'Failed to update role.');
         } finally {
             setSaving(false);
         }
     };
 
-    const handleTogglePremium = async (user: AdminUserData) => {
+    const handlePremiumToggle = async (userId: string, grant: boolean) => {
         try {
-            await setUserPremium(user.id, !user.isPremium);
+            await setUserPremium(userId, grant);
             await fetchUsers();
-        } catch (err: any) {
-            setError(err?.message || 'Failed to update premium status.');
+        } catch (err: unknown) {
+            const e = err as { message?: string };
+            setError(e?.message || 'Failed to update premium status.');
         }
     };
 
@@ -129,6 +165,27 @@ const UserManagement: React.FC = () => {
         return name || '-';
     };
 
+    const handleExportCSV = () => {
+        const headers = ['Email', 'Name', 'Role', 'Premium', 'Joined', 'Last Login'];
+        const rows = filteredUsers.map(u => [
+            u.email,
+            u.displayName || `${u.firstName || ''} ${u.lastName || ''}`.trim() || '-',
+            u.role,
+            u.isPremium ? 'Yes' : 'No',
+            u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-NZ') : '-',
+            u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('en-NZ') : '-',
+        ]);
+        const csv = [headers, ...rows]
+            .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+            .join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kivity-users-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
     return (
         <Box>
             <Typography variant="h5" gutterBottom>
@@ -141,7 +198,7 @@ const UserManagement: React.FC = () => {
                 </Alert>
             )}
 
-            <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }}>
+            <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2 }} flexWrap="wrap">
                 <TextField
                     size="small"
                     placeholder="Search by email or name..."
@@ -159,8 +216,16 @@ const UserManagement: React.FC = () => {
                 <Button variant="outlined" size="small" onClick={fetchUsers} disabled={loading}>
                     Refresh
                 </Button>
+                <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<DownloadIcon />}
+                    onClick={handleExportCSV}
+                >
+                    Export CSV
+                </Button>
                 <Typography variant="body2" color="text.secondary">
-                    {filtered.length} user{filtered.length !== 1 ? 's' : ''}
+                    {filteredUsers.length} user{filteredUsers.length !== 1 ? 's' : ''}
                 </Typography>
             </Stack>
 
@@ -169,78 +234,169 @@ const UserManagement: React.FC = () => {
                     <CircularProgress />
                 </Box>
             ) : (
-                <TableContainer component={Paper}>
-                    <Table size="small">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Email</TableCell>
-                                <TableCell>Name</TableCell>
-                                <TableCell>Role</TableCell>
-                                <TableCell>Premium</TableCell>
-                                <TableCell>Joined</TableCell>
-                                <TableCell>Last Login</TableCell>
-                                <TableCell align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {filtered.map(user => (
-                                <TableRow key={user.id} hover>
-                                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>
-                                        {user.email}
-                                    </TableCell>
-                                    <TableCell>{displayName(user)}</TableCell>
-                                    <TableCell>
-                                        <Chip
-                                            label={user.role || 'USER'}
-                                            color={user.role === 'ADMIN' ? 'error' : 'default'}
-                                            size="small"
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        {user.isPremium ? (
-                                            <Chip label="Premium" color="success" size="small" />
-                                        ) : (
-                                            <Typography variant="caption" color="text.secondary">
-                                                Free
-                                            </Typography>
+                <>
+                    {/* Mobile card view */}
+                    <Box sx={{ display: { xs: 'block', sm: 'none' } }}>
+                        {filteredUsers.map((user) => (
+                            <Card key={user.id} sx={{ mb: 1.5, p: 2 }}>
+                                <Typography variant="subtitle2" fontWeight={600}>
+                                    {displayName(user)}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">{user.email}</Typography>
+                                <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                                    {user.role === 'ADMIN' && <Chip label="Admin" color="error" size="small" />}
+                                    {user.isPremium ? (
+                                        <Chip label="Premium" color="success" size="small" />
+                                    ) : (
+                                        <Typography variant="caption" color="text.disabled">Free</Typography>
+                                    )}
+                                    <Typography variant="caption" color="text.secondary">
+                                        Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-NZ', { year: 'numeric', month: 'short' }) : '-'}
+                                    </Typography>
+                                </Box>
+                                <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        onClick={() => handleEditClick(user)}
+                                    >
+                                        Edit Role
+                                    </Button>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        color={user.isPremium ? 'warning' : 'success'}
+                                        onClick={() => {
+                                            if (user.isPremium) {
+                                                setRevokeTarget({ userId: user.id, name: user.displayName || user.email });
+                                                setRevokeConfirmOpen(true);
+                                            } else {
+                                                handlePremiumToggle(user.id, true);
+                                            }
+                                        }}
+                                    >
+                                        {user.isPremium ? 'Revoke Premium' : 'Grant Premium'}
+                                    </Button>
+                                </Box>
+                            </Card>
+                        ))}
+                        {filteredUsers.length === 0 && (
+                            <Typography color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+                                No results match your filters
+                            </Typography>
+                        )}
+                    </Box>
+
+                    {/* Desktop table view */}
+                    <Box sx={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', display: { xs: 'none', sm: 'block' } }}>
+                        <Box sx={{ minWidth: 600 }}>
+                            <TableContainer component={Paper}>
+                                <Table size="small">
+                                    <TableHead>
+                                        <TableRow>
+                                            <TableCell>
+                                                <TableSortLabel
+                                                    active={sortField === 'email'}
+                                                    direction={sortField === 'email' ? sortDirection : 'asc'}
+                                                    onClick={() => handleSortClick('email')}
+                                                >
+                                                    Email
+                                                </TableSortLabel>
+                                            </TableCell>
+                                            <TableCell>Name</TableCell>
+                                            <TableCell>Role</TableCell>
+                                            <TableCell>
+                                                <TableSortLabel
+                                                    active={sortField === 'isPremium'}
+                                                    direction={sortField === 'isPremium' ? sortDirection : 'asc'}
+                                                    onClick={() => handleSortClick('isPremium')}
+                                                >
+                                                    Premium
+                                                </TableSortLabel>
+                                            </TableCell>
+                                            <TableCell>
+                                                <TableSortLabel
+                                                    active={sortField === 'createdAt'}
+                                                    direction={sortField === 'createdAt' ? sortDirection : 'asc'}
+                                                    onClick={() => handleSortClick('createdAt')}
+                                                >
+                                                    Joined
+                                                </TableSortLabel>
+                                            </TableCell>
+                                            <TableCell>Last Login</TableCell>
+                                            <TableCell align="right">Actions</TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {filteredUsers.map(user => (
+                                            <TableRow key={user.id} hover>
+                                                <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>
+                                                    {user.email}
+                                                </TableCell>
+                                                <TableCell>{displayName(user)}</TableCell>
+                                                <TableCell>
+                                                    <Chip
+                                                        label={user.role || 'USER'}
+                                                        color={user.role === 'ADMIN' ? 'error' : 'default'}
+                                                        size="small"
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    {user.isPremium ? (
+                                                        <Chip label="Premium" color="success" size="small" />
+                                                    ) : (
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            Free
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>{formatDate(user.createdAt)}</TableCell>
+                                                <TableCell>{formatDate(user.lastLoginAt)}</TableCell>
+                                                <TableCell align="right">
+                                                    <Tooltip title="Edit Role">
+                                                        <IconButton size="small" onClick={() => handleEditClick(user)}>
+                                                            <EditIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                    <Tooltip title={user.isPremium ? 'Revoke Premium' : 'Grant Premium'}>
+                                                        <IconButton
+                                                            size="small"
+                                                            color={user.isPremium ? 'warning' : 'success'}
+                                                            onClick={() => {
+                                                                if (user.isPremium) {
+                                                                    setRevokeTarget({ userId: user.id, name: user.displayName || user.email });
+                                                                    setRevokeConfirmOpen(true);
+                                                                } else {
+                                                                    handlePremiumToggle(user.id, true);
+                                                                }
+                                                            }}
+                                                        >
+                                                            {user.isPremium ? (
+                                                                <RevokePremiumIcon fontSize="small" />
+                                                            ) : (
+                                                                <PremiumIcon fontSize="small" />
+                                                            )}
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                        {filteredUsers.length === 0 && (
+                                            <TableRow>
+                                                <TableCell colSpan={7} sx={{ textAlign: 'center', py: 4 }}>
+                                                    <Typography color="text.secondary">No results match your filters</Typography>
+                                                </TableCell>
+                                            </TableRow>
                                         )}
-                                    </TableCell>
-                                    <TableCell>{formatDate(user.createdAt)}</TableCell>
-                                    <TableCell>{formatDate(user.lastLoginAt)}</TableCell>
-                                    <TableCell align="right">
-                                        <Tooltip title="Edit Role">
-                                            <IconButton size="small" onClick={() => handleEditClick(user)}>
-                                                <EditIcon fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title={user.isPremium ? 'Revoke Premium' : 'Grant Premium'}>
-                                            <IconButton
-                                                size="small"
-                                                color={user.isPremium ? 'warning' : 'success'}
-                                                onClick={() => handleTogglePremium(user)}
-                                            >
-                                                {user.isPremium ? (
-                                                    <RevokePremiumIcon fontSize="small" />
-                                                ) : (
-                                                    <PremiumIcon fontSize="small" />
-                                                )}
-                                            </IconButton>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {filtered.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                                        No users found.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        </Box>
+                    </Box>
+                </>
             )}
 
+            {/* Edit Role Dialog */}
             <Dialog open={roleDialogOpen} onClose={() => setRoleDialogOpen(false)}>
                 <DialogTitle>Update User Role</DialogTitle>
                 <DialogContent sx={{ minWidth: 320, pt: 2 }}>
@@ -270,6 +426,32 @@ const UserManagement: React.FC = () => {
                     </Button>
                     <Button variant="contained" onClick={handleSaveRole} disabled={saving}>
                         {saving ? 'Saving...' : 'Save'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Revoke Premium Confirmation Dialog */}
+            <Dialog open={revokeConfirmOpen} onClose={() => setRevokeConfirmOpen(false)} maxWidth="xs">
+                <DialogTitle>Revoke Premium Access</DialogTitle>
+                <DialogContent>
+                    <Typography>
+                        Revoke premium for {revokeTarget?.name}? They will lose access immediately. This does not issue a refund — use PayPal for refunds.
+                    </Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setRevokeConfirmOpen(false)}>Cancel</Button>
+                    <Button
+                        color="error"
+                        variant="contained"
+                        onClick={async () => {
+                            if (revokeTarget) {
+                                await handlePremiumToggle(revokeTarget.userId, false);
+                                setRevokeConfirmOpen(false);
+                                setRevokeTarget(null);
+                            }
+                        }}
+                    >
+                        Revoke
                     </Button>
                 </DialogActions>
             </Dialog>

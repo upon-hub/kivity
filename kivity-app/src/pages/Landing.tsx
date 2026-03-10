@@ -32,6 +32,10 @@ import {
   VerifiedUser as VerifiedUserIcon,
   VisibilityOff as VisibilityOffIcon,
   Event as EventIcon,
+  Send as SendIcon,
+  HowToReg as HowToRegIcon,
+  Devices as DevicesIcon,
+  CreditCardOff as CreditCardOffIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -140,45 +144,45 @@ const LandingPage: React.FC = () => {
 
   const stats = [
     {
-      number: language === 'zh' ? '两个家庭' : '2 Households',
-      label: language === 'zh' ? '一个平台，实时同步' : 'One platform, synced in real time',
+      number: language === 'zh' ? '无订阅费' : 'No subscription fees',
+      label: language === 'zh' ? '一次性付款，永久使用。' : 'One-time payment. Yours forever.',
     },
     {
-      number: language === 'zh' ? '提前14天' : '14 Days Ahead',
-      label: language === 'zh' ? '默认日程预览，提前规划' : 'Default schedule view for advance planning',
+      number: language === 'zh' ? '实时同步' : 'Real-time sync',
+      label: language === 'zh' ? '两个家庭，始终同步。' : 'Both households, always in sync.',
     },
     {
-      number: language === 'zh' ? '$4.99 纽币' : '$4.99 NZD',
-      label: language === 'zh' ? '一次性付款，终身使用，无订阅' : 'One-time. Not a monthly subscription. Yours forever.',
+      number: language === 'zh' ? '任意设备可用' : 'Works on any device',
+      label: language === 'zh' ? '网页、iOS、Android。随时随地。' : 'Web, iOS, Android. Always with you.',
     },
   ];
 
-  const testimonials = [
+  const coParentSteps = [
     {
-      name: language === 'zh' ? '李美玲' : 'Jessica M.',
-      role: language === 'zh' ? '两个孩子的共同家长' : 'Co-parent of 2',
-      quote: language === 'zh'
-        ? '自从使用 Kivity，我和前夫之间的日程冲突减少了90%。一个平台，两个家庭，一切都井然有序。'
-        : 'Scheduling conflicts with my ex dropped by about 90% once we both started using Kivity. One platform, two households, zero arguments about who picks up the kids.',
-      avatar: 'J',
+      num: '1',
+      icon: <SendIcon sx={{ fontSize: 32 }} />,
+      title: language === 'zh' ? '发送邀请' : 'Send an invite',
+      desc: language === 'zh'
+        ? '输入共同家长的电子邮件，他们立即收到邀请链接。'
+        : "Enter your co-parent's email. They get an invitation link instantly.",
       color: '#3B82F6',
     },
     {
-      name: language === 'zh' ? '王大卫' : 'David K.',
-      role: language === 'zh' ? '三个孩子的单亲父亲' : 'Single dad of 3',
-      quote: language === 'zh'
-        ? '颜色编码的孩子档案让我一眼就能看清每个孩子的日程。自动冲突检测救了我好几次。'
-        : 'The colour-coded children profiles mean I can see whose schedule is whose at a glance. The automatic conflict detection has saved me more than once.',
-      avatar: 'D',
+      num: '2',
+      icon: <HowToRegIcon sx={{ fontSize: 32 }} />,
+      title: language === 'zh' ? '他们接受邀请' : 'They accept',
+      desc: language === 'zh'
+        ? '共同家长点击链接，创建免费账户，加入您的共享空间。'
+        : 'Your co-parent clicks the link, creates a free account, and joins your shared space.',
       color: '#10B981',
     },
     {
-      name: language === 'zh' ? '陈安娜' : 'Anna T.',
-      role: language === 'zh' ? '有两个孩子的妈妈' : 'Mum of 2',
-      quote: language === 'zh'
-        ? '我尝试了很多家庭日历应用，Kivity 是唯一真正理解共同育儿需求的。而且只需一次付款，非常实惠。'
-        : 'I tried every family calendar app out there. Kivity is the only one that actually understands co-parenting. And a one-time payment — not yet another subscription to manage.',
-      avatar: 'A',
+      num: '3',
+      icon: <SyncAltIcon sx={{ fontSize: 32 }} />,
+      title: language === 'zh' ? '共同查看日程' : 'See schedules together',
+      desc: language === 'zh'
+        ? '两个家庭实时查看同一个日历，不再来回发短信。'
+        : 'Both households see the same calendar in real time. No more back-and-forth texts.',
       color: '#8B5CF6',
     },
   ];
@@ -194,17 +198,17 @@ const LandingPage: React.FC = () => {
     },
     {
       icon: <VisibilityOffIcon sx={{ fontSize: 36 }} />,
-      title: language === 'zh' ? '隐私设计' : 'Private by Design',
+      title: language === 'zh' ? '零社交追踪' : 'Zero Social Tracking',
       desc: language === 'zh'
-        ? '没有社交动态，没有公开档案，没有追踪。这是一个私密的家庭工具。'
-        : 'No social feed. No public profiles. No tracking. This is a private family tool, not a social network.',
+        ? '完全私密。没有社交动态，没有公开档案，没有追踪。这是一个私密的家庭工具，不是社交网络。'
+        : 'Completely private. No social feed. No public profiles. No tracking. This is a private family tool, not a social network.',
       color: '#10B981',
     },
     {
       icon: <VerifiedUserIcon sx={{ fontSize: 36 }} />,
-      title: language === 'zh' ? '支持 GDPR' : 'GDPR Ready',
+      title: language === 'zh' ? '您的权利受到保护' : 'Your Rights Protected',
       desc: language === 'zh'
-        ? '随时导出或删除您的全部数据。您的权利，我们尊重。'
+        ? '随时导出或删除您的全部数据。您的权利，我们尊重——无阻碍，无暗模式。'
         : 'Export or delete all your data at any time. Your rights, respected — no friction, no dark patterns.',
       color: '#8B5CF6',
     },
@@ -718,7 +722,7 @@ const LandingPage: React.FC = () => {
               {stats.map((stat, i) => (
                 <Grid item xs={12} md={4} key={i}>
                   <Box textAlign="center">
-                    <Typography variant="h3" fontWeight={800} sx={{ color: '#3B82F6', mb: 1 }}>
+                    <Typography variant="h4" fontWeight={800} sx={{ color: '#3B82F6', mb: 1 }}>
                       {stat.number}
                     </Typography>
                     <Typography variant="h6" sx={{ color: alpha('#fff', 0.7) }}>
@@ -861,20 +865,20 @@ const LandingPage: React.FC = () => {
         </Container>
       </Box>
 
-      {/* ─── Testimonials ─── */}
+      {/* ─── How Co-Parents Use Kivity (replaces Testimonials) ─── */}
       <Box sx={{ py: 12, bgcolor: isDarkMode ? '#0f172a' : '#f8fafc' }}>
         <Container maxWidth="lg">
           <Box textAlign="center" mb={8}>
             <Typography variant="overline" color="primary" fontWeight={700} letterSpacing={1.2}>
-              {language === 'zh' ? '用户评价' : 'TESTIMONIALS'}
+              {language === 'zh' ? '使用流程' : 'CO-PARENTING FLOW'}
             </Typography>
             <Typography variant="h2" sx={{ fontWeight: 800, mt: 1, fontSize: { xs: '2rem', md: '2.75rem' } }}>
-              {language === 'zh' ? '家长们怎么说' : 'What parents say'}
+              {language === 'zh' ? '共同家长如何使用 Kivity' : 'How co-parents use Kivity'}
             </Typography>
           </Box>
 
           <Grid container spacing={4}>
-            {testimonials.map((t, idx) => (
+            {coParentSteps.map((step, idx) => (
               <Grid item xs={12} md={4} key={idx}>
                 <Paper
                   elevation={0}
@@ -886,25 +890,49 @@ const LandingPage: React.FC = () => {
                     background: isDarkMode ? alpha('#ffffff', 0.03) : '#ffffff',
                     transition: 'all 0.3s',
                     '&:hover': {
-                      borderColor: alpha(t.color, 0.4),
-                      boxShadow: `0 20px 40px -15px ${alpha(t.color, 0.2)}`,
+                      borderColor: alpha(step.color, 0.4),
+                      boxShadow: `0 20px 40px -15px ${alpha(step.color, 0.2)}`,
                       transform: 'translateY(-4px)',
                     },
                   }}
                 >
-                  <Stack direction="row" spacing={0.5} sx={{ mb: 2 }}>
-                    {[1, 2, 3, 4, 5].map(i => <StarIcon key={i} sx={{ color: '#F59E0B', fontSize: 18 }} />)}
-                  </Stack>
-                  <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.7, mb: 3, fontStyle: 'italic' }}>
-                    "{t.quote}"
-                  </Typography>
-                  <Stack direction="row" spacing={2} alignItems="center">
-                    <Avatar sx={{ bgcolor: t.color, fontWeight: 700 }}>{t.avatar}</Avatar>
-                    <Box>
-                      <Typography variant="subtitle2" fontWeight={700}>{t.name}</Typography>
-                      <Typography variant="caption" color="text.secondary">{t.role}</Typography>
+                  <Box sx={{
+                    width: 72,
+                    height: 72,
+                    borderRadius: '50%',
+                    bgcolor: alpha(step.color, 0.12),
+                    color: step.color,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mb: 3,
+                    position: 'relative',
+                  }}>
+                    {step.icon}
+                    <Box sx={{
+                      position: 'absolute',
+                      top: -6,
+                      right: -6,
+                      width: 24,
+                      height: 24,
+                      borderRadius: '50%',
+                      bgcolor: step.color,
+                      color: 'white',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '0.75rem',
+                      fontWeight: 800,
+                    }}>
+                      {step.num}
                     </Box>
-                  </Stack>
+                  </Box>
+                  <Typography variant="h5" fontWeight={700} gutterBottom>
+                    {step.title}
+                  </Typography>
+                  <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.7 }}>
+                    {step.desc}
+                  </Typography>
                 </Paper>
               </Grid>
             ))}

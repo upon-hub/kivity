@@ -12,10 +12,10 @@ import {
   IconButton,
   useTheme,
   useMediaQuery,
-  CircularProgress,
   GlobalStyles,
   Stack,
-  Skeleton
+  Skeleton,
+  Tooltip
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
@@ -25,6 +25,7 @@ import {
   TaskAlt as TaskAltIcon,
   Chat as ChatIcon,
   ArrowForward as ArrowForwardIcon,
+  Dashboard as DashboardIcon,
 } from '@mui/icons-material';
 import Badge from '@mui/material/Badge';
 import Snackbar from '@mui/material/Snackbar';
@@ -70,7 +71,7 @@ const Dashboard: React.FC = () => {
 
   // Invitation modal state
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [inviteSnackbar, setInviteSnackbar] = useState(false);
+  const [inviteSnackbar, setInviteSnackbar] = useState<{ open: boolean; childName?: string }>({ open: false });
 
   // Messages preview state
   const [coParentPreviews, setCoParentPreviews] = useState<CoParentPreview[]>([]);
@@ -234,21 +235,6 @@ const Dashboard: React.FC = () => {
     return `${days}d ago`;
   };
 
-  if (loading && !uiState.isInitialized) {
-    return (
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          minHeight: '60vh'
-        }}
-      >
-        <CircularProgress />
-      </Box>
-    );
-  }
-
   if (error && !uiActivities.length && !children.length) {
     return (
       <Box sx={{ p: 3 }}>
@@ -295,9 +281,12 @@ const Dashboard: React.FC = () => {
                 WebkitTextFillColor: 'transparent',
                 backgroundClip: 'text',
                 letterSpacing: '-0.02em',
+                display: 'flex',
+                alignItems: 'center',
               }}
             >
-              📊 {t('dashboard.welcome')}
+              <DashboardIcon sx={{ mr: 1, fontSize: '1.2rem', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
+              {t('dashboard.welcome')}
             </Typography>
           </Box>
         </Box>
@@ -310,436 +299,495 @@ const Dashboard: React.FC = () => {
         )}
 
         {/* Week Insights */}
-        {!loading && (
-          <WeekInsightsWidget
-            activities={firestoreActivities}
-            conflicts={alerts.conflicts}
-            children={children}
-          />
-        )}
+        <WeekInsightsWidget
+          activities={firestoreActivities}
+          conflicts={alerts.conflicts}
+          children={children}
+        />
 
-        {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-            <CircularProgress />
-          </Box>
-        ) : (
-          <>
-            {/* Stats Strip */}
-            <Grid container spacing={2} sx={{ mb: 2 }}>
-              {/* Activities Today */}
-              <Grid item xs={12} sm={4}>
-                <Paper
-                  elevation={0}
-                  onClick={() => navigate('/activities')}
-                  sx={{
-                    p: 2,
-                    borderRadius: '10px',
-                    borderLeft: `4px solid ${theme.palette.primary.main}`,
-                    background: isDarkMode
-                      ? `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`
-                      : `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha(theme.palette.primary.main, 0.02)} 100%)`,
-                    border: `1px solid ${isDarkMode ? alpha(theme.palette.primary.main, 0.2) : alpha(theme.palette.primary.main, 0.15)}`,
-                    borderLeftWidth: '4px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 2,
-                    transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                    '&:hover': {
-                      transform: 'translateY(-2px)',
-                      boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.2)}`
-                    }
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: '8px',
-                      bgcolor: alpha(theme.palette.primary.main, 0.15),
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}
-                  >
-                    <TodayIcon sx={{ color: theme.palette.primary.main, fontSize: 24 }} />
-                  </Box>
-                  <Box>
-                    <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.primary.main }}>
-                      {activitiesToday}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                      Activities Today
-                    </Typography>
-                  </Box>
-                </Paper>
-              </Grid>
-
-              {/* Tasks Pending */}
-              <Grid item xs={12} sm={4}>
-                <Paper
-                  elevation={0}
-                  onClick={() => navigate('/tasks')}
-                  sx={{
-                    p: 2,
-                    borderRadius: '10px',
-                    borderLeft: `4px solid ${theme.palette.warning.main}`,
-                    background: isDarkMode
-                      ? `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.15)} 0%, ${alpha(theme.palette.warning.main, 0.05)} 100%)`
-                      : `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.08)} 0%, ${alpha(theme.palette.warning.main, 0.02)} 100%)`,
-                    border: `1px solid ${isDarkMode ? alpha(theme.palette.warning.main, 0.2) : alpha(theme.palette.warning.main, 0.15)}`,
-                    borderLeftWidth: '4px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 2,
-                    transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                    '&:hover': {
-                      transform: 'translateY(-2px)',
-                      boxShadow: `0 4px 20px ${alpha(theme.palette.warning.main, 0.2)}`
-                    }
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: '8px',
-                      bgcolor: alpha(theme.palette.warning.main, 0.15),
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}
-                  >
-                    <AssignmentIcon sx={{ color: theme.palette.warning.main, fontSize: 24 }} />
-                  </Box>
-                  <Box>
-                    <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.warning.main }}>
-                      {tasksPending}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                      Tasks Pending
-                    </Typography>
-                  </Box>
-                </Paper>
-              </Grid>
-
-              {/* Chores Pending */}
-              <Grid item xs={12} sm={4}>
-                <Paper
-                  elevation={0}
-                  onClick={() => navigate('/chores')}
-                  sx={{
-                    p: 2,
-                    borderRadius: '10px',
-                    borderLeft: `4px solid ${theme.palette.success.main}`,
-                    background: isDarkMode
-                      ? `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.15)} 0%, ${alpha(theme.palette.success.main, 0.05)} 100%)`
-                      : `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.08)} 0%, ${alpha(theme.palette.success.main, 0.02)} 100%)`,
-                    border: `1px solid ${isDarkMode ? alpha(theme.palette.success.main, 0.2) : alpha(theme.palette.success.main, 0.15)}`,
-                    borderLeftWidth: '4px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 2,
-                    transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                    '&:hover': {
-                      transform: 'translateY(-2px)',
-                      boxShadow: `0 4px 20px ${alpha(theme.palette.success.main, 0.2)}`
-                    }
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: '8px',
-                      bgcolor: alpha(theme.palette.success.main, 0.15),
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}
-                  >
-                    <TaskAltIcon sx={{ color: theme.palette.success.main, fontSize: 24 }} />
-                  </Box>
-                  <Box>
-                    <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.success.main }}>
-                      {choresPending}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                      Chores Pending
-                    </Typography>
-                  </Box>
-                </Paper>
-              </Grid>
-            </Grid>
-
-            {/* Quick Actions Bar — hidden on xs */}
-            <Stack
-              direction="row"
-              spacing={1.5}
-              sx={{ mb: 3, display: { xs: 'none', sm: 'flex' }, flexWrap: 'wrap', gap: 1.5 }}
+        {/* Stats Strip */}
+        <Grid container spacing={2} sx={{ mb: 2 }}>
+          {/* Activities Today */}
+          <Grid item xs={12} sm={4}>
+            <Paper
+              elevation={0}
+              onClick={() => navigate('/activities')}
+              sx={{
+                p: 2,
+                borderRadius: '12px',
+                borderLeft: `4px solid ${theme.palette.primary.main}`,
+                background: isDarkMode
+                  ? `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`
+                  : `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha(theme.palette.primary.main, 0.02)} 100%)`,
+                border: `1px solid ${isDarkMode ? alpha(theme.palette.primary.main, 0.2) : alpha(theme.palette.primary.main, 0.15)}`,
+                borderLeftWidth: '4px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 2,
+                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.2)}`
+                }
+              }}
             >
-              <Button
-                variant="outlined"
-                startIcon={<AddIcon />}
-                onClick={() => navigate('/activities?action=add')}
-                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
-              >
-                Activity
-              </Button>
-              <Button
-                variant="outlined"
-                startIcon={<AddIcon />}
-                onClick={() => navigate('/tasks?action=add')}
-                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
-              >
-                Task
-              </Button>
-              <Button
-                variant="outlined"
-                startIcon={<AddIcon />}
-                onClick={() => navigate('/chores?action=add')}
-                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
-              >
-                Chore
-              </Button>
-              <Button
-                variant="outlined"
-                startIcon={<ChatIcon />}
-                onClick={() => navigate('/messages?action=add')}
-                sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
-              >
-                Message
-              </Button>
-            </Stack>
-
-            {/* 4-Quadrant Grid */}
-            <Grid container spacing={2}>
-              {/* Quadrant 1: SCHEDULES (Upcoming Activities) */}
-              <Grid item xs={12} md={6}>
-                <ErrorBoundary>
-                  <Paper sx={{
-                    p: 3,
-                    borderRadius: '12px',
-                    height: '100%',
-                    background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
-                    border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
-                    backdropFilter: 'blur(20px)',
-                    boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                    position: 'relative',
-                    overflow: 'hidden'
-                  }}>
-                    <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                    <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>SCHEDULES</Typography>
-                    <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
-                  </Paper>
-                </ErrorBoundary>
-              </Grid>
-
-              {/* Quadrant 2: CHORES */}
-              <Grid item xs={12} md={6}>
-                <ErrorBoundary>
-                  <ChoresWidget chores={chores} childrenList={children} t={t} />
-                </ErrorBoundary>
-              </Grid>
-
-              {/* Quadrant 3: HOUSEHOLD DIRECTORY (Children) */}
-              <Grid item xs={12} md={6}>
-                <ErrorBoundary>
-                  <Paper sx={{
-                    p: 3,
-                    borderRadius: '12px',
-                    height: '100%',
-                    background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
-                    border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
-                    backdropFilter: 'blur(20px)',
-                    boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                    position: 'relative',
-                    overflow: 'hidden'
-                  }}>
-                    <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                      <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>HOUSEHOLD DIRECTORY</Typography>
-                      <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
-                        <AddIcon fontSize="small" sx={{ color: '#06B6D4' }} />
-                      </IconButton>
-                    </Box>
-                    {children.length === 0 ? (
-                      <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>{t('dashboard.noChildren')}</Typography>
-                    ) : (
-                      <Grid container spacing={2}>
-                        {children.map(child => (
-                          <Grid item xs={12} key={child.id}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '8px', bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', '&:hover': { bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', cursor: 'pointer' } }} onClick={() => navigate('/children')}>
-                              <Avatar sx={{ bgcolor: child.colorCode || '#06B6D4', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
-                              <Box>
-                                <Typography variant="subtitle2" fontWeight="bold">{child.name}</Typography>
-                                <Typography variant="caption" color="text.secondary">{child.age ? `${child.age} yrs` : 'Family Member'}</Typography>
-                              </Box>
-                            </Box>
-                          </Grid>
-                        ))}
-                      </Grid>
-                    )}
-                  </Paper>
-                </ErrorBoundary>
-              </Grid>
-
-              {/* Quadrant 4: UP NEXT (Next Activity Countdown) */}
-              <Grid item xs={12} md={6}>
-                <ErrorBoundary>
-                  <Paper sx={{
-                    p: 3,
-                    borderRadius: '12px',
-                    height: '100%',
-                    background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
-                    border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
-                    backdropFilter: 'blur(20px)',
-                    boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                    position: 'relative',
-                    overflow: 'hidden'
-                  }}>
-                    <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                    <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>UP NEXT</Typography>
-                    <NextActivityCountdown activities={uiActivities} children={children} />
-                  </Paper>
-                </ErrorBoundary>
-              </Grid>
-            </Grid>
-
-            {/* Messages Preview Widget */}
-            <Box sx={{ mt: 2 }}>
-              <Paper
+              <Box
                 sx={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '8px',
+                  bgcolor: alpha(theme.palette.primary.main, 0.15),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <TodayIcon sx={{ color: theme.palette.primary.main, fontSize: 24 }} />
+              </Box>
+              <Stack direction="column" spacing={0.5} sx={{ lineHeight: 1 }}>
+                {loading ? (
+                  <Skeleton variant="rectangular" height={36} width={40} sx={{ borderRadius: '4px' }} />
+                ) : (
+                  <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.primary.main }}>
+                    {activitiesToday}
+                  </Typography>
+                )}
+                <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                  Activities Today
+                </Typography>
+              </Stack>
+            </Paper>
+          </Grid>
+
+          {/* Tasks Pending */}
+          <Grid item xs={12} sm={4}>
+            <Paper
+              elevation={0}
+              onClick={() => navigate('/tasks')}
+              sx={{
+                p: 2,
+                borderRadius: '12px',
+                borderLeft: `4px solid ${theme.palette.warning.main}`,
+                background: isDarkMode
+                  ? `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.15)} 0%, ${alpha(theme.palette.warning.main, 0.05)} 100%)`
+                  : `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.08)} 0%, ${alpha(theme.palette.warning.main, 0.02)} 100%)`,
+                border: `1px solid ${isDarkMode ? alpha(theme.palette.warning.main, 0.2) : alpha(theme.palette.warning.main, 0.15)}`,
+                borderLeftWidth: '4px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 2,
+                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: `0 4px 20px ${alpha(theme.palette.warning.main, 0.2)}`
+                }
+              }}
+            >
+              <Box
+                sx={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '8px',
+                  bgcolor: alpha(theme.palette.warning.main, 0.15),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <AssignmentIcon sx={{ color: theme.palette.warning.main, fontSize: 24 }} />
+              </Box>
+              <Stack direction="column" spacing={0.5} sx={{ lineHeight: 1 }}>
+                {loading ? (
+                  <Skeleton variant="rectangular" height={36} width={40} sx={{ borderRadius: '4px' }} />
+                ) : (
+                  <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.warning.main }}>
+                    {tasksPending}
+                  </Typography>
+                )}
+                <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                  Tasks Pending
+                </Typography>
+              </Stack>
+            </Paper>
+          </Grid>
+
+          {/* Chores Pending */}
+          <Grid item xs={12} sm={4}>
+            <Paper
+              elevation={0}
+              onClick={() => navigate('/chores')}
+              sx={{
+                p: 2,
+                borderRadius: '12px',
+                borderLeft: `4px solid ${theme.palette.success.main}`,
+                background: isDarkMode
+                  ? `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.15)} 0%, ${alpha(theme.palette.success.main, 0.05)} 100%)`
+                  : `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.08)} 0%, ${alpha(theme.palette.success.main, 0.02)} 100%)`,
+                border: `1px solid ${isDarkMode ? alpha(theme.palette.success.main, 0.2) : alpha(theme.palette.success.main, 0.15)}`,
+                borderLeftWidth: '4px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 2,
+                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+                '&:hover': {
+                  transform: 'translateY(-2px)',
+                  boxShadow: `0 4px 20px ${alpha(theme.palette.success.main, 0.2)}`
+                }
+              }}
+            >
+              <Box
+                sx={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '8px',
+                  bgcolor: alpha(theme.palette.success.main, 0.15),
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <TaskAltIcon sx={{ color: theme.palette.success.main, fontSize: 24 }} />
+              </Box>
+              <Stack direction="column" spacing={0.5} sx={{ lineHeight: 1 }}>
+                {loading ? (
+                  <Skeleton variant="rectangular" height={36} width={40} sx={{ borderRadius: '4px' }} />
+                ) : (
+                  <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.success.main }}>
+                    {choresPending}
+                  </Typography>
+                )}
+                <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                  Chores Pending
+                </Typography>
+              </Stack>
+            </Paper>
+          </Grid>
+        </Grid>
+
+        {/* Quick Actions Bar — hidden on xs */}
+        <Stack
+          direction="row"
+          spacing={1.5}
+          sx={{ mb: 3, display: { xs: 'none', sm: 'flex' }, flexWrap: 'wrap', gap: 1.5 }}
+        >
+          <Button
+            variant="outlined"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/activities?action=add')}
+            sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
+          >
+            Activity
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/tasks?action=add')}
+            sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
+          >
+            Task
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<AddIcon />}
+            onClick={() => navigate('/chores?action=add')}
+            sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
+          >
+            Chore
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<ChatIcon />}
+            onClick={() => navigate('/messages?action=add')}
+            sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
+          >
+            Message
+          </Button>
+        </Stack>
+
+        {/* 4-Quadrant Grid */}
+        <Grid container spacing={2}>
+          {/* Quadrant 1: SCHEDULES (Upcoming Activities) */}
+          <Grid item xs={12} md={6}>
+            <ErrorBoundary>
+              <Paper sx={{
+                p: 3,
+                borderRadius: '12px',
+                height: '100%',
+                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>SCHEDULES</Typography>
+                {loading ? (
+                  <Stack spacing={1}>
+                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
+                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
+                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
+                  </Stack>
+                ) : (
+                  <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
+                )}
+              </Paper>
+            </ErrorBoundary>
+          </Grid>
+
+          {/* Quadrant 2: CHORES */}
+          <Grid item xs={12} md={6}>
+            <ErrorBoundary>
+              {loading ? (
+                <Paper sx={{
                   p: 3,
                   borderRadius: '12px',
+                  height: '100%',
                   background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                   border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
                   backdropFilter: 'blur(20px)',
                   boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                  position: 'relative',
-                  overflow: 'hidden'
-                }}
-              >
-                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%)', borderRadius: '50%' }} />
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>MESSAGES</Typography>
-                    {alerts.pendingInvites.length > 0 && (
-                      <Badge badgeContent={alerts.pendingInvites.length} color="error">
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          color="error"
-                          onClick={() => setInviteModalOpen(true)}
-                          sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', py: 0.25, px: 1 }}
-                        >
-                          Invites
-                        </Button>
-                      </Badge>
-                    )}
-                  </Box>
-                  {hasCoParents && (
-                    <Button
-                      component={Link}
-                      to="/messages"
-                      endIcon={<ArrowForwardIcon />}
-                      size="small"
-                      sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4' }}
-                    >
-                      View all
-                    </Button>
-                  )}
-                </Box>
+                }}>
+                  <Stack spacing={1}>
+                    <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px', mb: 1 }} />
+                    <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px', mb: 1 }} />
+                  </Stack>
+                </Paper>
+              ) : (
+                <ChoresWidget chores={chores} childrenList={children} t={t} />
+              )}
+            </ErrorBoundary>
+          </Grid>
 
-                {messagesLoading ? (
-                  <Stack spacing={2}>
-                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
-                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
+          {/* Quadrant 3: HOUSEHOLD DIRECTORY (Children) */}
+          <Grid item xs={12} md={6}>
+            <ErrorBoundary>
+              <Paper sx={{
+                p: 3,
+                borderRadius: '12px',
+                height: '100%',
+                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>HOUSEHOLD DIRECTORY</Typography>
+                  <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
+                    <AddIcon fontSize="small" sx={{ color: '#06B6D4' }} />
+                  </IconButton>
+                </Box>
+                {loading ? (
+                  <Stack spacing={1}>
+                    <Skeleton variant="rectangular" height={56} sx={{ borderRadius: '12px' }} />
+                    <Skeleton variant="rectangular" height={56} sx={{ borderRadius: '12px' }} />
                   </Stack>
-                ) : hasCoParents === false ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, gap: 1.5 }}>
-                    <ChatIcon sx={{ fontSize: 40, color: alpha(theme.palette.text.secondary, 0.4) }} />
-                    <Typography variant="body2" color="text.secondary" textAlign="center">
-                      No co-parent connected yet.
-                    </Typography>
-                    <Button
-                      variant="outlined"
-                      component={Link}
-                      to="/co-parent"
-                      endIcon={<ArrowForwardIcon />}
-                      sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
-                    >
-                      Connect with your co-parent
-                    </Button>
-                  </Box>
-                ) : coParentPreviews.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-                    No messages yet. Start a conversation with your co-parent.
-                  </Typography>
+                ) : children.length === 0 ? (
+                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>{t('dashboard.noChildren')}</Typography>
                 ) : (
-                  <Stack spacing={1.5}>
-                    {coParentPreviews.map(({ coParent, lastMessage }) => (
-                      <Box
-                        key={coParent.userId}
-                        onClick={() => navigate('/messages')}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 2,
-                          p: 1.5,
-                          borderRadius: '8px',
-                          bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
-                          cursor: 'pointer',
-                          transition: 'background-color 0.15s ease',
-                          '&:hover': {
-                            bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'
-                          }
-                        }}
-                      >
-                        <Avatar sx={{ bgcolor: '#06B6D4', width: 40, height: 40, flexShrink: 0 }}>
-                          {coParent.name.charAt(0).toUpperCase()}
-                        </Avatar>
-                        <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography variant="subtitle2" fontWeight={700} noWrap>
-                            {coParent.name}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                            {lastMessage
-                              ? lastMessage.content.length > 60
-                                ? `${lastMessage.content.slice(0, 60)}…`
-                                : lastMessage.content
-                              : 'No messages yet'}
-                          </Typography>
+                  <Grid container spacing={2}>
+                    {children.map(child => (
+                      <Grid item xs={12} key={child.id}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '8px', bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', '&:hover': { bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', cursor: 'pointer' } }} onClick={() => navigate('/children')}>
+                          <Avatar sx={{ bgcolor: child.colorCode || '#06B6D4', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
+                          <Box>
+                            <Typography variant="subtitle2" fontWeight="bold">{child.name}</Typography>
+                            <Typography variant="caption" color="text.secondary">{child.age ? `${child.age} yrs` : 'Family Member'}</Typography>
+                          </Box>
                         </Box>
-                        {lastMessage && (
-                          <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, ml: 1 }}>
-                            {getRelativeTime(lastMessage.createdAt)}
-                          </Typography>
-                        )}
-                      </Box>
+                      </Grid>
                     ))}
-                    <Box sx={{ pt: 0.5 }}>
-                      <Button
-                        component={Link}
-                        to="/messages"
-                        endIcon={<ArrowForwardIcon />}
-                        size="small"
-                        sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4', p: 0 }}
-                      >
-                        View all messages
-                      </Button>
-                    </Box>
-                  </Stack>
+                  </Grid>
                 )}
               </Paper>
+            </ErrorBoundary>
+          </Grid>
+
+          {/* Quadrant 4: UP NEXT (Next Activity Countdown) */}
+          <Grid item xs={12} md={6}>
+            <ErrorBoundary>
+              <Paper sx={{
+                p: 3,
+                borderRadius: '12px',
+                height: '100%',
+                background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                backdropFilter: 'blur(20px)',
+                boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
+                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>UP NEXT</Typography>
+                {loading ? (
+                  <Stack spacing={1}>
+                    <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px', mb: 1 }} />
+                  </Stack>
+                ) : (
+                  <NextActivityCountdown activities={uiActivities} children={children} />
+                )}
+              </Paper>
+            </ErrorBoundary>
+          </Grid>
+        </Grid>
+
+        {/* Messages Preview Widget */}
+        <Box sx={{ mt: 2 }}>
+          <Badge
+            badgeContent={alerts.pendingInvites?.length ?? 0}
+            color="error"
+            invisible={(alerts.pendingInvites?.length ?? 0) === 0}
+            sx={{
+              width: '100%',
+              display: 'block',
+              '& .MuiBadge-badge': { fontSize: '0.7rem', fontWeight: 700, right: 8, top: 8 }
+            }}
+          >
+          <Paper
+            sx={{
+              p: 3,
+              borderRadius: '12px',
+              background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+              border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+              backdropFilter: 'blur(20px)',
+              boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+              position: 'relative',
+              overflow: 'hidden'
+            }}
+          >
+            <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%)', borderRadius: '50%' }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box>
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>MESSAGES</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1, mt: -0.5 }}>
+                    {(alerts.pendingInvites?.length ?? 0) > 0
+                      ? `${alerts.pendingInvites.length} invitation${alerts.pendingInvites.length > 1 ? 's' : ''} waiting`
+                      : coParentPreviews.length > 0
+                        ? `${coParentPreviews.length} active co-parent${coParentPreviews.length > 1 ? 's' : ''}`
+                        : 'Co-parent messaging'}
+                  </Typography>
+                </Box>
+                {alerts.pendingInvites.length > 0 && (
+                  <Badge badgeContent={alerts.pendingInvites.length} color="error">
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      color="error"
+                      onClick={() => setInviteModalOpen(true)}
+                      sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', py: 0.25, px: 1 }}
+                    >
+                      Invites
+                    </Button>
+                  </Badge>
+                )}
+              </Box>
+              {hasCoParents && (
+                <Button
+                  component={Link}
+                  to="/messages"
+                  endIcon={<ArrowForwardIcon />}
+                  size="small"
+                  sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4' }}
+                >
+                  View all
+                </Button>
+              )}
             </Box>
-          </>
-        )}
+
+            {messagesLoading ? (
+              <Stack spacing={2}>
+                <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
+                <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
+              </Stack>
+            ) : hasCoParents === false ? (
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, gap: 1.5 }}>
+                <ChatIcon sx={{ fontSize: 40, color: alpha(theme.palette.text.secondary, 0.4) }} />
+                <Typography variant="body2" color="text.secondary" textAlign="center">
+                  No co-parent connected yet.
+                </Typography>
+                <Button
+                  variant="outlined"
+                  component={Link}
+                  to="/co-parent"
+                  endIcon={<ArrowForwardIcon />}
+                  sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
+                >
+                  Connect with your co-parent
+                </Button>
+              </Box>
+            ) : coParentPreviews.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
+                No messages yet. Start a conversation with your co-parent.
+              </Typography>
+            ) : (
+              <Stack spacing={1.5}>
+                {coParentPreviews.map(({ coParent, lastMessage }) => {
+                  const fullPreviewText = lastMessage ? lastMessage.content : 'No messages yet';
+                  return (
+                    <Box
+                      key={coParent.userId}
+                      onClick={() => navigate('/messages')}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 2,
+                        p: 1.5,
+                        borderRadius: '8px',
+                        bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
+                        cursor: 'pointer',
+                        transition: 'background-color 0.15s ease',
+                        '&:hover': {
+                          bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'
+                        }
+                      }}
+                    >
+                      <Avatar sx={{ bgcolor: '#06B6D4', width: 40, height: 40, flexShrink: 0 }}>
+                        {coParent.name.charAt(0).toUpperCase()}
+                      </Avatar>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="subtitle2" fontWeight={700} noWrap>
+                          {coParent.name}
+                        </Typography>
+                        <Tooltip title={fullPreviewText}>
+                          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                            {fullPreviewText}
+                          </Typography>
+                        </Tooltip>
+                      </Box>
+                      {lastMessage && (
+                        <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, ml: 1 }}>
+                          {getRelativeTime(lastMessage.createdAt)}
+                        </Typography>
+                      )}
+                    </Box>
+                  );
+                })}
+                <Box sx={{ pt: 0.5 }}>
+                  <Button
+                    component={Link}
+                    to="/messages"
+                    endIcon={<ArrowForwardIcon />}
+                    size="small"
+                    sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4', p: 0 }}
+                  >
+                    View all messages
+                  </Button>
+                </Box>
+              </Stack>
+            )}
+          </Paper>
+          </Badge>
+        </Box>
       </Box>
 
       {/* Onboarding Wizard for new users */}
@@ -754,17 +802,21 @@ const Dashboard: React.FC = () => {
         open={inviteModalOpen}
         onClose={() => setInviteModalOpen(false)}
         invitations={alerts.pendingInvites}
-        onAccepted={() => {
+        onAccepted={(childName?: string) => {
           setInviteModalOpen(false);
-          setInviteSnackbar(true);
+          setInviteSnackbar({ open: true, childName });
         }}
       />
 
       <Snackbar
-        open={inviteSnackbar}
+        open={inviteSnackbar.open}
         autoHideDuration={4000}
-        onClose={() => setInviteSnackbar(false)}
-        message="Co-parent invitation accepted"
+        onClose={() => setInviteSnackbar({ open: false })}
+        message={
+          inviteSnackbar.childName
+            ? `Co-parent invitation accepted — you can now share ${inviteSnackbar.childName}'s schedule`
+            : 'Co-parent invitation accepted — you can now share your children\'s schedule'
+        }
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />
     </>

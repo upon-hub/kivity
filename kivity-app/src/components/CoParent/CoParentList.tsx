@@ -240,14 +240,15 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
               const active = isRecentlyActive(coParent.lastLoginAt);
               const relativeTime = getRelativeTime(coParent.lastLoginAt);
 
-              // Resolve shared children names
-              const sharedChildNames = (coParent.sharedChildren || [])
+              // Resolve shared children with name and colorCode
+              const resolvedSharedChildren = (coParent.sharedChildren || [])
                 .map(childId => {
                   const child = children.find(c => c.id === childId);
-                  return child && child.name && child.name !== 'Child' ? child.name : null;
+                  return child && child.name && child.name !== 'Child'
+                    ? { id: childId, name: child.name, colorCode: child.colorCode || '#1976d2' }
+                    : null;
                 })
-                .filter((name): name is string => name !== null)
-                .join(', ');
+                .filter((c): c is { id: string; name: string; colorCode: string } => c !== null);
 
               return (
                 <ListItem
@@ -309,34 +310,74 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                         {coParent.email}
                       </Typography>
 
-                      {/* Shared children names */}
-                      {sharedChildNames ? (
-                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-                          Sharing: {sharedChildNames}
-                        </Typography>
+                      {/* Shared children — colored circular avatar chips */}
+                      {resolvedSharedChildren.length > 0 ? (
+                        <Box sx={{ mt: 0.75 }}>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mb: 0.25 }}>
+                            <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+                              Sharing:
+                            </Typography>
+                            {resolvedSharedChildren.map(child => (
+                              <Tooltip key={child.id} title={child.name} arrow>
+                                <Box
+                                  sx={{
+                                    width: 24,
+                                    height: 24,
+                                    borderRadius: '50%',
+                                    bgcolor: child.colorCode,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.65rem',
+                                    fontWeight: 700,
+                                    color: 'white',
+                                    flexShrink: 0,
+                                    mr: '4px',
+                                  }}
+                                >
+                                  {child.name.charAt(0).toUpperCase()}
+                                </Box>
+                              </Tooltip>
+                            ))}
+                          </Box>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontStyle: 'italic' }}>
+                            Both of you can view and edit shared children's activities in real-time
+                          </Typography>
+                        </Box>
                       ) : (
-                        <Box sx={{ mt: 1 }}>
+                        <Box sx={{ mt: 0.75 }}>
                           {coParent.sharedChildren && coParent.sharedChildren.length > 0 ? (
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                              {coParent.sharedChildren
-                                .map(childId => {
-                                  const child = children.find(c => c.id === childId);
-                                  return child && child.name && child.name !== 'Child' ? {
-                                    id: childId,
-                                    name: child.name,
-                                    colorCode: child.colorCode
-                                  } : null;
-                                })
-                                .filter((child): child is { id: string; name: string; colorCode: string } => child !== null)
-                                .map(child => (
-                                  <Chip
-                                    key={child.id}
-                                    label={child.name}
-                                    size="small"
-                                    sx={{ bgcolor: child.colorCode || '#1976d2', color: 'white' }}
-                                  />
-                                ))
-                              }
+                            <Box>
+                              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mb: 0.25 }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+                                  Sharing:
+                                </Typography>
+                                {coParent.sharedChildren.map((childId, idx) => (
+                                  <Tooltip key={childId} title={childId} arrow>
+                                    <Box
+                                      sx={{
+                                        width: 24,
+                                        height: 24,
+                                        borderRadius: '50%',
+                                        bgcolor: '#1976d2',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: '0.65rem',
+                                        fontWeight: 700,
+                                        color: 'white',
+                                        flexShrink: 0,
+                                        mr: '4px',
+                                      }}
+                                    >
+                                      {String(idx + 1)}
+                                    </Box>
+                                  </Tooltip>
+                                ))}
+                              </Box>
+                              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontStyle: 'italic' }}>
+                                Both of you can view and edit shared children's activities in real-time
+                              </Typography>
                             </Box>
                           ) : (
                             <Typography variant="body2" color="text.secondary">
@@ -357,7 +398,9 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
             })}
           </List>
         ) : (
-          <Typography color="textSecondary">{t('coparent.list.noCoParents')}</Typography>
+          <Typography color="textSecondary">
+            No co-parents yet. Invite the other parent to start sharing your child's schedule together.
+          </Typography>
         )}
       </Paper>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Box,
@@ -334,8 +334,7 @@ const Activities: React.FC = () => {
   const [batchRescheduleDialogOpen, setBatchRescheduleDialogOpen] = useState(false);
   const [batchRescheduleDate, setBatchRescheduleDate] = useState(getCurrentDate());
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false);
-  const [dateFilter, setDateFilter] = useState<'all' | 'this-week' | 'this-month'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'past'>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'this-week' | 'this-month' | 'upcoming' | 'past'>('all');
 
   // New activity state matching updated Activity interface
   const [newActivity, setNewActivity] = useState<CreateActivityData>({
@@ -1215,7 +1214,7 @@ const Activities: React.FC = () => {
       });
     }
 
-    // Apply date range filter
+    // Apply date / status filter
     if (dateFilter !== 'all') {
       const now = new Date();
       const todayStr = format(now, 'yyyy-MM-dd');
@@ -1231,21 +1230,23 @@ const Activities: React.FC = () => {
         const monthStart = format(new Date(now.getFullYear(), now.getMonth(), 1), 'yyyy-MM-dd');
         const monthEnd = format(new Date(now.getFullYear(), now.getMonth() + 1, 0), 'yyyy-MM-dd');
         filtered = filtered.filter(a => a.date >= monthStart && a.date <= monthEnd);
-      }
-    }
-
-    // Apply status filter
-    if (statusFilter !== 'all') {
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
-      if (statusFilter === 'upcoming') {
+      } else if (dateFilter === 'upcoming') {
         filtered = filtered.filter(a => a.date >= todayStr);
-      } else if (statusFilter === 'past') {
+      } else if (dateFilter === 'past') {
         filtered = filtered.filter(a => a.date < todayStr);
       }
     }
 
     return filtered;
-  }, [activities, selectedFilter, searchText, children, dateFilter, statusFilter]);
+  }, [activities, selectedFilter, searchText, children, dateFilter]);
+
+  const clearAllFilters = useCallback(() => {
+    setSearchText('');
+    setSelectedFilter('all');
+    setDateFilter('all');
+    searchParams.delete('search');
+    setSearchParams(searchParams, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Count activities without children assigned
   const orphanedActivitiesCount = useMemo(() => {
@@ -1643,29 +1644,26 @@ const Activities: React.FC = () => {
 
         {/* Date & Status Filter Chips */}
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
-          {(['all', 'this-week', 'this-month'] as const).map(f => (
-            <Chip
-              key={f}
-              label={f === 'all' ? 'All Dates' : f === 'this-week' ? 'This Week' : 'This Month'}
-              size="small"
-              onClick={() => setDateFilter(f)}
-              color={dateFilter === f ? 'primary' : 'default'}
-              variant={dateFilter === f ? 'filled' : 'outlined'}
-              sx={{ borderRadius: '8px', fontWeight: dateFilter === f ? 600 : 400 }}
-            />
-          ))}
-          <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
-          {(['all', 'upcoming', 'past'] as const).map(f => (
-            <Chip
-              key={f}
-              label={f === 'all' ? 'All Status' : f === 'upcoming' ? 'Upcoming' : 'Past'}
-              size="small"
-              onClick={() => setStatusFilter(f)}
-              color={statusFilter === f ? 'primary' : 'default'}
-              variant={statusFilter === f ? 'filled' : 'outlined'}
-              sx={{ borderRadius: '8px', fontWeight: statusFilter === f ? 600 : 400 }}
-            />
-          ))}
+          {(['all', 'this-week', 'this-month', 'upcoming', 'past'] as const).map(f => {
+            const labels: Record<string, string> = {
+              'all': 'All',
+              'this-week': 'This Week',
+              'this-month': 'This Month',
+              'upcoming': 'Upcoming',
+              'past': 'Past',
+            };
+            return (
+              <Chip
+                key={f}
+                label={labels[f]}
+                size="small"
+                onClick={() => setDateFilter(f)}
+                color={dateFilter === f ? 'primary' : 'default'}
+                variant={dateFilter === f ? 'filled' : 'outlined'}
+                sx={{ borderRadius: '8px', fontWeight: dateFilter === f ? 600 : 400 }}
+              />
+            );
+          })}
         </Stack>
 
         <Menu
@@ -1855,36 +1853,29 @@ const Activities: React.FC = () => {
             ? '0 4px 20px rgba(0, 0, 0, 0.25)'
             : '0 4px 20px rgba(0, 0, 0, 0.05)'
         }}>
-          <Typography variant="h2" sx={{ mb: 1, opacity: 0.3 }}>📅</Typography>
-          <Typography
-            variant="h6"
-            color={isDarkMode ? "#9CA3AF" : "#555555"}
-            sx={{ mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}
-          >
-            {searchText || selectedFilter !== 'all' || dateFilter !== 'all' || statusFilter !== 'all'
-              ? 'No activities match your filters'
-              : t('activities.noActivities')}
-          </Typography>
-          {(searchText || selectedFilter !== 'all' || dateFilter !== 'all' || statusFilter !== 'all') && (
+          {(searchText || selectedFilter !== 'all' || dateFilter !== 'all') ? (
             <>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                Try adjusting your search or filters.
+              <FilterIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
+              <Typography variant="h6" color="text.secondary" gutterBottom>
+                No activities match your filters
               </Typography>
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => {
-                  setSearchText('');
-                  setSelectedFilter('all');
-                  setDateFilter('all');
-                  setStatusFilter('all');
-                  searchParams.delete('search');
-                  setSearchParams(searchParams, { replace: true });
-                }}
-                sx={{ borderRadius: '8px', textTransform: 'none' }}
-              >
+              <Typography variant="body2" color="text.disabled" gutterBottom>
+                Try a different time range or clear your search
+              </Typography>
+              <Button variant="outlined" onClick={clearAllFilters} sx={{ mt: 2, borderRadius: '8px', textTransform: 'none' }}>
                 Clear Filters
               </Button>
+            </>
+          ) : (
+            <>
+              <Typography variant="h2" sx={{ mb: 1, opacity: 0.3 }}>📅</Typography>
+              <Typography
+                variant="h6"
+                color={isDarkMode ? "#9CA3AF" : "#555555"}
+                sx={{ mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}
+              >
+                {t('activities.noActivities')}
+              </Typography>
             </>
           )}
         </Paper>

@@ -38,7 +38,8 @@ import {
   CircularProgress,
   Snackbar,
   Alert,
-  Tooltip
+  Tooltip,
+  Fab
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView';
 import { useCalendarEvents } from '../hooks/useCalendarEvents';
@@ -1232,7 +1233,7 @@ const Calendar: React.FC = (): React.ReactElement => {
         </Typography>
       </Box>
 
-      {/* Enhanced Controls Bar */}
+      {/* Enhanced Controls Bar — 2-tier layout */}
       <Paper
         elevation={0}
         sx={{
@@ -1245,157 +1246,242 @@ const Calendar: React.FC = (): React.ReactElement => {
             : '0 1px 3px rgba(0, 0, 0, 0.08)'
         }}
       >
-        <Box sx={{
-          display: 'flex',
-          gap: 2,
-          alignItems: 'center',
-          flexWrap: 'wrap'
-        }}>
-          <ToggleButtonGroup
-            value={activeTab}
-            exclusive
-            onChange={handleTabChange}
-            aria-label="calendar view"
-            sx={{
-              backgroundColor: theme.palette.mode === 'dark' ? 'rgba(102, 126, 234, 0.15)' : 'rgba(102, 126, 234, 0.08)',
-              borderRadius: '12px',
-              padding: '4px',
-              '& .MuiToggleButton-root': {
-                color: theme.palette.mode === 'dark' ? '#EAEAEA' : 'text.primary',
-                borderColor: 'transparent',
-                borderRadius: '8px !important',
-                fontWeight: 600,
-                textTransform: 'none',
-                fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                padding: { xs: '6px 12px', sm: '8px 16px' },
-                margin: '2px',
-                transition: 'all 0.2s ease',
-                '&:hover': {
-                  backgroundColor: theme.palette.mode === 'dark'
-                    ? 'rgba(102, 126, 234, 0.25)'
-                    : 'rgba(102, 126, 234, 0.15)',
-                  borderColor: 'transparent',
-                  transform: 'translateY(-1px)'
-                },
-                '&.Mui-selected': {
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  color: 'white',
-                  borderColor: 'transparent',
-                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.4)',
+        <Stack spacing={1}>
+          {/* Row 1: Navigation + view label + view toggle + utility buttons */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+            {/* Left: prev/today/next navigation */}
+            <ButtonGroup
+              size="small"
+              variant="outlined"
+              sx={{
+                '& .MuiButton-root': {
+                  borderRadius: '6px',
+                  fontWeight: 500,
+                  textTransform: 'none',
+                  fontSize: '0.75rem',
+                  padding: '4px 8px',
+                  minWidth: '32px',
+                  borderColor: 'primary.main',
+                  color: 'primary.main',
                   '&:hover': {
-                    background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
-                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.5)',
+                    backgroundColor: 'rgba(33, 150, 243, 0.08)',
+                    borderColor: 'primary.main',
+                  },
+                  '&:not(:last-child)': {
+                    borderRightColor: 'primary.main',
                   }
                 }
-              }
-            }}
-          >
-            <ToggleButton value={0} aria-label="daily view">
-              {t('calendar.daily')}
-            </ToggleButton>
-            <ToggleButton value={1} aria-label="weekly view">
-              {t('calendar.weekly')}
-            </ToggleButton>
-            <ToggleButton value={2} aria-label="monthly view">
-              {t('calendar.monthly')}
-            </ToggleButton>
-          </ToggleButtonGroup>
+              }}
+            >
+              <Button onClick={() => navigateWeek(-1)}>‹</Button>
+              <Button onClick={() => resetToCurrentWeek()}>{t('calendar.today')}</Button>
+              <Button onClick={() => navigateWeek(1)}>›</Button>
+            </ButtonGroup>
 
-          <Box sx={{ flexGrow: 1 }} />
+            {/* Center: current view label */}
+            <Typography
+              variant="subtitle2"
+              sx={{ fontWeight: 600, color: 'primary.main', flexGrow: 1, textAlign: 'center' }}
+            >
+              {activeTab === 0
+                ? formatDate(currentDate)
+                : activeTab === 1
+                  ? getWeekDateRange()
+                  : format(currentDate, 'MMMM yyyy')}
+            </Typography>
 
-          <Button
-            variant="outlined"
-            startIcon={<FullscreenIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
-            onClick={() => navigate('/calendar/fullscreen')}
-            size={isMobile ? 'small' : 'medium'}
-            sx={{
-              borderRadius: 2,
-              fontWeight: 600,
-              textTransform: 'none',
-              fontSize: isMobile ? '0.8rem' : '0.875rem',
-              px: isMobile ? 2 : 2.5,
-              py: isMobile ? 0.75 : 1,
-              mr: 1,
-              borderColor: 'primary.main',
-              color: 'primary.main',
-              '&:hover': {
-                borderColor: 'primary.dark',
-                backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                transform: 'translateY(-1px)',
-              },
-              transition: 'all 0.2s ease'
-            }}
-          >
-            {isMobile ? 'Full' : 'Full Screen'}
-          </Button>
-
-          <Button
-            variant="contained"
-            startIcon={<PdfIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
-            onClick={() => setShowPDF(true)}
-            size={isMobile ? 'small' : 'medium'}
-            sx={{
-              borderRadius: 2,
-              fontWeight: 600,
-              textTransform: 'none',
-              fontSize: isMobile ? '0.8rem' : '0.875rem',
-              px: isMobile ? 2 : 2.5,
-              py: isMobile ? 0.75 : 1,
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              color: 'white',
-              whiteSpace: 'nowrap',
-              boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
-              '&:hover': {
-                background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)',
-                transform: 'translateY(-1px)',
-              },
-              transition: 'all 0.2s ease'
-            }}
-          >
-            {isMobile ? 'PDF' : t('calendar.exportPDF')}
-          </Button>
-        </Box>
-
-        {/* Feature 2: Child Filter Chips — below the toolbar */}
-        {children.length > 0 && (
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ px: 0, pt: 2, flexWrap: 'wrap', gap: 1 }}
-          >
-            <Chip
-              label="All"
-              onClick={() => setSelectedChildFilter('all')}
-              color={selectedChildFilter === 'all' ? 'primary' : 'default'}
-              variant={selectedChildFilter === 'all' ? 'filled' : 'outlined'}
-              sx={{ borderRadius: '8px', fontWeight: 500, fontSize: '0.8rem' }}
-            />
-            {children.map(child => (
-              <Chip
-                key={child.id}
-                label={child.name}
-                onClick={() => setSelectedChildFilter(child.id || 'all')}
-                variant={selectedChildFilter === child.id ? 'filled' : 'outlined'}
+            {/* Right: Day/Week/Month toggle + utility buttons */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ToggleButtonGroup
+                value={activeTab}
+                exclusive
+                onChange={handleTabChange}
+                aria-label="calendar view"
                 sx={{
-                  borderRadius: '8px',
-                  fontWeight: 500,
-                  fontSize: '0.8rem',
-                  backgroundColor: selectedChildFilter === child.id
-                    ? (child.colorCode || '#1976d2')
-                    : 'transparent',
-                  color: selectedChildFilter === child.id ? '#ffffff' : 'inherit',
-                  borderColor: child.colorCode || '#1976d2',
-                  '&:hover': {
-                    backgroundColor: selectedChildFilter === child.id
-                      ? (child.colorCode || '#1976d2')
-                      : `${child.colorCode || '#1976d2'}22`,
+                  backgroundColor: theme.palette.mode === 'dark' ? 'rgba(102, 126, 234, 0.15)' : 'rgba(102, 126, 234, 0.08)',
+                  borderRadius: '12px',
+                  padding: '4px',
+                  '& .MuiToggleButton-root': {
+                    color: theme.palette.mode === 'dark' ? '#EAEAEA' : 'text.primary',
+                    borderColor: 'transparent',
+                    borderRadius: '8px !important',
+                    fontWeight: 600,
+                    textTransform: 'none',
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                    padding: { xs: '6px 12px', sm: '8px 16px' },
+                    margin: '2px',
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: theme.palette.mode === 'dark'
+                        ? 'rgba(102, 126, 234, 0.25)'
+                        : 'rgba(102, 126, 234, 0.15)',
+                      borderColor: 'transparent',
+                      transform: 'translateY(-1px)'
+                    },
+                    '&.Mui-selected': {
+                      background: theme.palette.primary.main,
+                      color: '#fff',
+                      borderColor: 'transparent',
+                      boxShadow: '0 2px 8px rgba(102, 126, 234, 0.4)',
+                      '&:hover': {
+                        background: theme.palette.primary.dark,
+                        boxShadow: '0 4px 12px rgba(102, 126, 234, 0.5)',
+                      }
+                    }
                   }
                 }}
-              />
-            ))}
-          </Stack>
-        )}
+              >
+                <ToggleButton value={0} aria-label="daily view">
+                  {t('calendar.daily')}
+                </ToggleButton>
+                <ToggleButton value={1} aria-label="weekly view">
+                  {t('calendar.weekly')}
+                </ToggleButton>
+                <ToggleButton value={2} aria-label="monthly view">
+                  {t('calendar.monthly')}
+                </ToggleButton>
+              </ToggleButtonGroup>
+
+              <Button
+                variant="outlined"
+                startIcon={<FullscreenIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
+                onClick={() => navigate('/calendar/fullscreen')}
+                size={isMobile ? 'small' : 'medium'}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontSize: isMobile ? '0.8rem' : '0.875rem',
+                  px: isMobile ? 2 : 2.5,
+                  py: isMobile ? 0.75 : 1,
+                  borderColor: 'primary.main',
+                  color: 'primary.main',
+                  '&:hover': {
+                    borderColor: 'primary.dark',
+                    backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                    transform: 'translateY(-1px)',
+                  },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {isMobile ? 'Full' : 'Full Screen'}
+              </Button>
+
+              <Button
+                variant="contained"
+                startIcon={<PdfIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
+                onClick={() => setShowPDF(true)}
+                size={isMobile ? 'small' : 'medium'}
+                sx={{
+                  borderRadius: 2,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontSize: isMobile ? '0.8rem' : '0.875rem',
+                  px: isMobile ? 2 : 2.5,
+                  py: isMobile ? 0.75 : 1,
+                  background: theme.palette.primary.main,
+                  color: 'white',
+                  whiteSpace: 'nowrap',
+                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
+                  '&:hover': {
+                    background: theme.palette.primary.dark,
+                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)',
+                    transform: 'translateY(-1px)',
+                  },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {isMobile ? 'PDF' : t('calendar.exportPDF')}
+              </Button>
+            </Box>
+          </Box>
+
+          {/* Row 2: Child filter chips + time period chips + hide empty slots */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, flex: 1 }}>
+              {/* Child filter chips */}
+              {children.length > 0 && (
+                <>
+                  <Chip
+                    label="All"
+                    onClick={() => setSelectedChildFilter('all')}
+                    color={selectedChildFilter === 'all' ? 'primary' : 'default'}
+                    variant={selectedChildFilter === 'all' ? 'filled' : 'outlined'}
+                    sx={{ borderRadius: '8px', fontWeight: 500, fontSize: '0.875rem' }}
+                  />
+                  {children.map(child => (
+                    <Chip
+                      key={child.id}
+                      label={child.name}
+                      onClick={() => setSelectedChildFilter(child.id || 'all')}
+                      variant={selectedChildFilter === child.id ? 'filled' : 'outlined'}
+                      sx={{
+                        borderRadius: '8px',
+                        fontWeight: 500,
+                        fontSize: '0.875rem',
+                        backgroundColor: selectedChildFilter === child.id
+                          ? (child.colorCode || '#1976d2')
+                          : 'transparent',
+                        color: selectedChildFilter === child.id ? '#ffffff' : 'inherit',
+                        borderColor: child.colorCode || '#1976d2',
+                        '&:hover': {
+                          backgroundColor: selectedChildFilter === child.id
+                            ? (child.colorCode || '#1976d2')
+                            : `${child.colorCode || '#1976d2'}22`,
+                        }
+                      }}
+                    />
+                  ))}
+                  <Box sx={{ width: '1px', height: '24px', backgroundColor: theme.palette.divider, alignSelf: 'center', mx: 0.5 }} />
+                </>
+              )}
+
+              {/* Time period chips */}
+              {timePeriods.map(period => (
+                <Chip
+                  key={period.value}
+                  label={period.label}
+                  onClick={() => handleTimePeriodChange(period.value)}
+                  color={timePeriod === period.value ? 'primary' : 'default'}
+                  variant={timePeriod === period.value ? 'filled' : 'outlined'}
+                  sx={{
+                    borderRadius: '4px',
+                    fontWeight: 500,
+                    fontSize: '0.875rem',
+                    '&.MuiChip-filled': {
+                      backgroundColor: 'primary.main',
+                      color: 'white',
+                      '&:hover': {
+                        backgroundColor: 'primary.dark',
+                      }
+                    },
+                    '&.MuiChip-outlined': {
+                      borderColor: 'primary.main',
+                      color: 'primary.main',
+                      '&:hover': {
+                        backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                      }
+                    }
+                  }}
+                />
+              ))}
+            </Stack>
+
+            {/* Hide empty slots toggle */}
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={collapseEmpty}
+                  onChange={(e) => setCollapseEmpty(e.target.checked)}
+                  color="primary"
+                  size="small"
+                />
+              }
+              label={t('calendar.hideEmptySlots')}
+              sx={{ ml: 0, whiteSpace: 'nowrap' }}
+            />
+          </Box>
+        </Stack>
       </Paper>
 
       <Box sx={{
@@ -1433,6 +1519,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                 <Tooltip title={`Add activity for ${formatDate(currentDate)}`}>
                   <IconButton
                     size="small"
+                    aria-label="Add activity"
                     onClick={() => handleQuickAdd(format(currentDate, 'yyyy-MM-dd'))}
                     sx={{
                       color: 'primary.main',
@@ -1470,61 +1557,6 @@ const Calendar: React.FC = (): React.ReactElement => {
                 <Button onClick={() => resetToCurrentWeek()}>{t('calendar.today')}</Button>
                 <Button onClick={() => navigateWeek(1)}>›</Button>
               </ButtonGroup>
-            </Box>
-
-            {/* Filters: Time Period Chips and Hide Empty Slots Switch */}
-            <Box sx={{
-              display: 'flex',
-              flexDirection: isMobile ? 'column' : 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              mb: 2,
-              gap: 1,
-              flexWrap: 'wrap'
-            }}>
-              <Stack direction="row" spacing={1} sx={{ mb: isMobile ? 1 : 0, flexWrap: 'wrap', gap: 1 }}>
-                {timePeriods.map(period => (
-                  <Chip
-                    key={period.value}
-                    label={period.label}
-                    onClick={() => handleTimePeriodChange(period.value)}
-                    color={timePeriod === period.value ? "primary" : "default"}
-                    variant={timePeriod === period.value ? "filled" : "outlined"}
-                    sx={{
-                      mb: isMobile ? 1 : 0,
-                      borderRadius: '4px',
-                      fontWeight: 500,
-                      fontSize: '0.8rem',
-                      '&.MuiChip-filled': {
-                        backgroundColor: 'primary.main',
-                        color: 'white',
-                        '&:hover': {
-                          backgroundColor: 'primary.dark',
-                        }
-                      },
-                      '&.MuiChip-outlined': {
-                        borderColor: 'primary.main',
-                        color: 'primary.main',
-                        '&:hover': {
-                          backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                        }
-                      }
-                    }}
-                  />
-                ))}
-              </Stack>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={collapseEmpty}
-                    onChange={(e) => setCollapseEmpty(e.target.checked)}
-                    color="primary"
-                    size="small"
-                  />
-                }
-                label={t('calendar.hideEmptySlots')}
-                sx={{ ml: 0 }}
-              />
             </Box>
 
             {/* Daily Schedule Table */}
@@ -1642,7 +1674,11 @@ const Calendar: React.FC = (): React.ReactElement => {
                                     >
                                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
                                         {hasConflict && (
-                                          <WarningAmberIcon fontSize="small" color="error" />
+                                          <WarningAmberIcon
+                                            sx={{ fontSize: 14, color: 'warning.main', mr: 0.5 }}
+                                            role="img"
+                                            aria-label="Schedule conflict"
+                                          />
                                         )}
                                         <Typography variant="body2" sx={{
                                           fontWeight: 'bold',
@@ -1669,7 +1705,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                   );
 
                                   return hasConflict ? (
-                                    <Tooltip key={`${activity.id}-${idx}`} title="Scheduling conflict">
+                                    <Tooltip key={`${activity.id}-${idx}`} title="Conflict: overlaps with another activity">
                                       {cardContent}
                                     </Tooltip>
                                   ) : (
@@ -1782,61 +1818,6 @@ const Calendar: React.FC = (): React.ReactElement => {
               </ButtonGroup>
             </Box>
 
-            <Box sx={{
-              display: 'flex',
-              flexDirection: isMobile ? 'column' : 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              mb: 2,
-              gap: 1,
-              flexWrap: 'wrap'
-            }}>
-              <Stack direction="row" spacing={1} sx={{ mb: isMobile ? 1 : 0, flexWrap: 'wrap', gap: 1 }}>
-                {timePeriods.map(period => (
-                  <Chip
-                    key={period.value}
-                    label={period.label}
-                    onClick={() => handleTimePeriodChange(period.value)}
-                    color={timePeriod === period.value ? "primary" : "default"}
-                    variant={timePeriod === period.value ? "filled" : "outlined"}
-                    sx={{
-                      mb: isMobile ? 1 : 0,
-                      borderRadius: '4px',
-                      fontWeight: 500,
-                      fontSize: '0.8rem',
-                      '&.MuiChip-filled': {
-                        backgroundColor: 'primary.main',
-                        color: 'white',
-                        '&:hover': {
-                          backgroundColor: 'primary.dark',
-                        }
-                      },
-                      '&.MuiChip-outlined': {
-                        borderColor: 'primary.main',
-                        color: 'primary.main',
-                        '&:hover': {
-                          backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                        }
-                      }
-                    }}
-                  />
-                ))}
-              </Stack>
-
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={collapseEmpty}
-                    onChange={(e) => setCollapseEmpty(e.target.checked)}
-                    color="primary"
-                    size="small"
-                  />
-                }
-                label={t('calendar.hideEmptySlots')}
-                sx={{ ml: 0 }}
-              />
-            </Box>
-
             <TableContainer component={Paper} sx={{
               '& .MuiTableCell-root': {
                 padding: isMobile ? '6px 4px' : '8px 16px',
@@ -1866,6 +1847,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                           <Tooltip title={`Add activity on ${day}`}>
                             <IconButton
                               size="small"
+                              aria-label="Add activity"
                               onClick={() => handleQuickAdd(getWeekDayDate(dayIdx))}
                               sx={{
                                 p: 0.25,
@@ -1942,9 +1924,9 @@ const Calendar: React.FC = (): React.ReactElement => {
                                           backgroundColor: isGradient ? 'transparent' : (activity.colorCode || activity.color || theme.palette.primary.main),
                                           color: '#ffffff',
                                           borderRadius: 1.5,
-                                          fontSize: isMobile ? '0.6rem' : '0.7rem',
+                                          fontSize: isMobile ? '0.7rem' : '0.8rem',
                                           cursor: 'pointer',
-                                          minHeight: '35px',
+                                          minHeight: '44px',
                                           display: 'flex',
                                           flexDirection: 'column',
                                           justifyContent: 'center',
@@ -1962,10 +1944,15 @@ const Calendar: React.FC = (): React.ReactElement => {
                                       >
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.3, mb: 0.2 }}>
                                           {hasConflict && (
-                                            <WarningAmberIcon sx={{ fontSize: '0.75rem' }} color="error" />
+                                            <WarningAmberIcon
+                                              sx={{ fontSize: 14, color: 'warning.main', mr: 0.5 }}
+                                              role="img"
+                                              aria-label="Schedule conflict"
+                                            />
                                           )}
                                           <Typography variant="caption" sx={{
                                             fontWeight: 'bold',
+                                            fontSize: '0.8rem',
                                             display: '-webkit-box',
                                             WebkitLineClamp: 1,
                                             WebkitBoxOrient: 'vertical',
@@ -1979,7 +1966,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                           <Typography variant="caption" sx={{
                                             display: 'block',
                                             opacity: 0.8,
-                                            fontSize: '0.55rem'
+                                            fontSize: '0.75rem'
                                           }}>
                                             {activity.childName}
                                           </Typography>
@@ -1987,7 +1974,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                         <Typography variant="caption" sx={{
                                           display: 'block',
                                           opacity: 0.9,
-                                          fontSize: '0.55rem',
+                                          fontSize: '0.75rem',
                                           mt: 0.2
                                         }}>
                                           {activity.startTime} - {activity.endTime}
@@ -1996,7 +1983,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                     );
 
                                     return hasConflict ? (
-                                      <Tooltip key={`${activity.id}-${idx}`} title="Scheduling conflict">
+                                      <Tooltip key={`${activity.id}-${idx}`} title="Conflict: overlaps with another activity">
                                         {cardContent}
                                       </Tooltip>
                                     ) : (
@@ -2008,7 +1995,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                 </Box>
                               ) : (
                                 <Box sx={{
-                                  minHeight: '35px',
+                                  minHeight: '44px',
                                   backgroundColor: theme.palette.mode === 'dark' ? '#1a1a1a' : '#f9f9f9',
                                   borderRadius: 1,
                                   border: '1px dashed',
@@ -2420,7 +2407,47 @@ const Calendar: React.FC = (): React.ReactElement => {
           />
         )
       }
-    </Box >
+
+      {/* FAB: Add activity — fixed bottom-right, all calendar views */}
+      <Fab
+        color="primary"
+        aria-label="Add activity"
+        sx={{
+          position: 'fixed',
+          bottom: 24,
+          right: 24,
+          zIndex: 1200,
+          background: 'linear-gradient(135deg, #06B6D4, #3B82F6)',
+          '&:hover': {
+            background: 'linear-gradient(135deg, #0891B2, #2563EB)',
+          },
+        }}
+        onClick={() => {
+          setCurrentActivity({
+            id: '',
+            title: '',
+            description: '',
+            parentId: user?.uid || '',
+            childId: '',
+            children: [],
+            startTime: '09:00',
+            endTime: '10:00',
+            date: new Date().toISOString().split('T')[0],
+            status: 'pending',
+            colorCode: '#1976d2',
+            color: '#1976d2',
+            isRecurring: false,
+            recurrence: null,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+          setIsEditMode(false);
+          setDialogOpen(true);
+        }}
+      >
+        <AddIcon />
+      </Fab>
+    </Box>
   );
 };
 

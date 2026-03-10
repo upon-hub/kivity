@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
     Box,
     Paper,
@@ -18,6 +18,8 @@ import {
     ToggleButtonGroup,
     ToggleButton,
     Tooltip,
+    TextField,
+    Card,
 } from '@mui/material';
 import {
     RemoveModerator as RevokePremiumIcon,
@@ -25,6 +27,7 @@ import {
     Error as ErrorIcon,
     Pending as PendingIcon,
     Cancel as CancelIcon,
+    Download as DownloadIcon,
 } from '@mui/icons-material';
 import {
     getAllPayments,
@@ -40,6 +43,8 @@ const PaymentManagement: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
     const [revoking, setRevoking] = useState<string | null>(null);
+    const [dateStart, setDateStart] = useState<string>('');
+    const [dateEnd, setDateEnd] = useState<string>('');
 
     const fetchPayments = useCallback(async () => {
         setLoading(true);
@@ -47,8 +52,9 @@ const PaymentManagement: React.FC = () => {
         try {
             const data = await getAllPayments();
             setPayments(data);
-        } catch (err: any) {
-            setError(err?.message || err?.details || 'Failed to load payments. Check RLS policies and Supabase connection.');
+        } catch (err: unknown) {
+            const e = err as { message?: string; details?: string };
+            setError(e?.message || e?.details || 'Failed to load payments. Check RLS policies and Supabase connection.');
         } finally {
             setLoading(false);
         }
@@ -64,16 +70,23 @@ const PaymentManagement: React.FC = () => {
         try {
             await setUserPremium(payment.userId, false);
             setError(null);
-        } catch (err: any) {
-            setError(err?.message || 'Failed to revoke premium.');
+        } catch (err: unknown) {
+            const e = err as { message?: string };
+            setError(e?.message || 'Failed to revoke premium.');
         } finally {
             setRevoking(null);
         }
     };
 
-    const filtered = statusFilter === 'all'
-        ? payments
-        : payments.filter(p => p.status === statusFilter);
+    const filtered = useMemo(() => {
+        return payments
+            .filter(p => statusFilter === 'all' || p.status === statusFilter)
+            .filter(p => {
+                if (dateStart && new Date(p.createdAt) < new Date(dateStart)) return false;
+                if (dateEnd && new Date(p.createdAt) > new Date(dateEnd + 'T23:59:59')) return false;
+                return true;
+            });
+    }, [payments, statusFilter, dateStart, dateEnd]);
 
     const totalRevenue = payments
         .filter(p => p.status === 'completed')
@@ -106,6 +119,26 @@ const PaymentManagement: React.FC = () => {
         }
     };
 
+    const handleExportCSV = () => {
+        const headers = ['Date', 'User Email', 'Amount', 'Status', 'PayPal Order ID'];
+        const rows = filtered.map(p => [
+            new Date(p.createdAt).toLocaleDateString('en-NZ'),
+            p.userEmail || p.email || p.userId,
+            formatCurrency(p.amount, p.currency),
+            p.status,
+            p.paypalOrderId || '-',
+        ]);
+        const csv = [headers, ...rows]
+            .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+            .join('\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kivity-payments-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
     return (
         <Box>
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 2 }}>
@@ -119,9 +152,19 @@ const PaymentManagement: React.FC = () => {
                         {' '}across {payments.filter(p => p.status === 'completed').length} transactions
                     </Typography>
                 </Box>
-                <Button variant="outlined" size="small" onClick={fetchPayments} disabled={loading}>
-                    Refresh
-                </Button>
+                <Stack direction="row" spacing={1}>
+                    <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<DownloadIcon />}
+                        onClick={handleExportCSV}
+                    >
+                        Export CSV
+                    </Button>
+                    <Button variant="outlined" size="small" onClick={fetchPayments} disabled={loading}>
+                        Refresh
+                    </Button>
+                </Stack>
             </Stack>
 
             {error && (
@@ -129,6 +172,30 @@ const PaymentManagement: React.FC = () => {
                     {error}
                 </Alert>
             )}
+
+            <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                <TextField
+                    label="From"
+                    type="date"
+                    size="small"
+                    value={dateStart}
+                    onChange={(e) => setDateStart(e.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    sx={{ width: 160 }}
+                />
+                <TextField
+                    label="To"
+                    type="date"
+                    size="small"
+                    value={dateEnd}
+                    onChange={(e) => setDateEnd(e.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    sx={{ width: 160 }}
+                />
+                {(dateStart || dateEnd) && (
+                    <Button size="small" onClick={() => { setDateStart(''); setDateEnd(''); }}>Clear</Button>
+                )}
+            </Box>
 
             <ToggleButtonGroup
                 value={statusFilter}
@@ -157,85 +224,140 @@ const PaymentManagement: React.FC = () => {
                     <CircularProgress />
                 </Box>
             ) : (
-                <TableContainer component={Paper}>
-                    <Table size="small">
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Date</TableCell>
-                                <TableCell>User</TableCell>
-                                <TableCell>Amount</TableCell>
-                                <TableCell>Status</TableCell>
-                                <TableCell>PayPal Order ID</TableCell>
-                                <TableCell align="right">Actions</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {filtered.map(payment => (
-                                <TableRow key={payment.id} hover>
-                                    <TableCell>{formatDate(payment.createdAt)}</TableCell>
-                                    <TableCell>
-                                        <Typography variant="body2">
-                                            {payment.userEmail || payment.email}
+                <>
+                    {/* Mobile card view */}
+                    <Box sx={{ display: { xs: 'block', sm: 'none' } }}>
+                        {filtered.map((payment) => (
+                            <Card key={payment.id} sx={{ mb: 1.5, p: 2 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <Box>
+                                        <Typography variant="subtitle2" fontWeight={600}>
+                                            {payment.userEmail || payment.email || payment.userId}
                                         </Typography>
                                         {payment.userDisplayName && (
                                             <Typography variant="caption" color="text.secondary">
                                                 {payment.userDisplayName}
                                             </Typography>
                                         )}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Typography variant="body2" fontWeight="bold">
-                                            {formatCurrency(payment.amount, payment.currency)}
-                                        </Typography>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Chip
-                                            icon={getStatusIcon(payment.status)}
-                                            label={payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
-                                            color={getStatusColor(payment.status)}
-                                            size="small"
-                                            variant="outlined"
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
-                                            {payment.paypalOrderId
-                                                ? `${payment.paypalOrderId.slice(0, 16)}...`
-                                                : '-'}
-                                        </Typography>
-                                    </TableCell>
-                                    <TableCell align="right">
-                                        {payment.status === 'completed' && (
-                                            <Tooltip title="Revoke Premium (no refund — use PayPal for refunds)">
-                                                <span>
-                                                    <IconButton
+                                    </Box>
+                                    <Typography variant="subtitle1" fontWeight={700}>
+                                        {formatCurrency(payment.amount, payment.currency)}
+                                    </Typography>
+                                </Box>
+                                <Box sx={{ display: 'flex', gap: 1, mt: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <Chip
+                                        label={payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                                        size="small"
+                                        color={getStatusColor(payment.status)}
+                                    />
+                                    <Typography variant="caption" color="text.secondary">
+                                        {new Date(payment.createdAt).toLocaleDateString('en-NZ', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                    </Typography>
+                                </Box>
+                                {payment.paypalOrderId && (
+                                    <Typography
+                                        variant="caption"
+                                        color="text.disabled"
+                                        sx={{ mt: 0.5, display: 'block' }}
+                                        title={payment.paypalOrderId}
+                                    >
+                                        PayPal: {payment.paypalOrderId.substring(0, 16)}...
+                                    </Typography>
+                                )}
+                            </Card>
+                        ))}
+                        {filtered.length === 0 && (
+                            <Typography color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
+                                No results match your filters
+                            </Typography>
+                        )}
+                    </Box>
+
+                    {/* Desktop table view */}
+                    <Box sx={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', display: { xs: 'none', sm: 'block' } }}>
+                        <Box sx={{ minWidth: 600 }}>
+                            <TableContainer component={Paper}>
+                                <Table size="small">
+                                    <TableHead>
+                                        <TableRow>
+                                            <TableCell>Date</TableCell>
+                                            <TableCell>User</TableCell>
+                                            <TableCell>Amount</TableCell>
+                                            <TableCell>Status</TableCell>
+                                            <TableCell>PayPal Order ID</TableCell>
+                                            <TableCell align="right">Actions</TableCell>
+                                        </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                        {filtered.map(payment => (
+                                            <TableRow key={payment.id} hover>
+                                                <TableCell>{formatDate(payment.createdAt)}</TableCell>
+                                                <TableCell>
+                                                    <Typography variant="body2">
+                                                        {payment.userEmail || payment.email}
+                                                    </Typography>
+                                                    {payment.userDisplayName && (
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {payment.userDisplayName}
+                                                        </Typography>
+                                                    )}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Typography variant="body2" fontWeight="bold">
+                                                        {formatCurrency(payment.amount, payment.currency)}
+                                                    </Typography>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Chip
+                                                        icon={getStatusIcon(payment.status)}
+                                                        label={payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                                                        color={getStatusColor(payment.status)}
                                                         size="small"
-                                                        color="warning"
-                                                        onClick={() => handleRevokePremium(payment)}
-                                                        disabled={revoking === payment.id}
-                                                    >
-                                                        {revoking === payment.id ? (
-                                                            <CircularProgress size={16} />
-                                                        ) : (
-                                                            <RevokePremiumIcon fontSize="small" />
-                                                        )}
-                                                    </IconButton>
-                                                </span>
-                                            </Tooltip>
+                                                        variant="outlined"
+                                                    />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
+                                                        {payment.paypalOrderId
+                                                            ? `${payment.paypalOrderId.slice(0, 16)}...`
+                                                            : '-'}
+                                                    </Typography>
+                                                </TableCell>
+                                                <TableCell align="right">
+                                                    {payment.status === 'completed' && (
+                                                        <Tooltip title="Revoke Premium (no refund — use PayPal for refunds)">
+                                                            <span>
+                                                                <IconButton
+                                                                    size="small"
+                                                                    color="warning"
+                                                                    onClick={() => handleRevokePremium(payment)}
+                                                                    disabled={revoking === payment.id}
+                                                                >
+                                                                    {revoking === payment.id ? (
+                                                                        <CircularProgress size={16} />
+                                                                    ) : (
+                                                                        <RevokePremiumIcon fontSize="small" />
+                                                                    )}
+                                                                </IconButton>
+                                                            </span>
+                                                        </Tooltip>
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                        {filtered.length === 0 && (
+                                            <TableRow>
+                                                <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4 }}>
+                                                    <Typography color="text.secondary">No results match your filters</Typography>
+                                                </TableCell>
+                                            </TableRow>
                                         )}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                            {filtered.length === 0 && (
-                                <TableRow>
-                                    <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                                        No payments found.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        </Box>
+                    </Box>
+                </>
             )}
         </Box>
     );

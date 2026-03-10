@@ -295,6 +295,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  // NOTE: The redirectTo URL must be added to Supabase Auth > URL Configuration > Additional Redirect URLs.
+  // Required entries: https://kivity.app/auth/callback and http://localhost:3000/auth/callback
   const signInWithGoogle = async (): Promise<any> => {
     const clientIP = getClientIP();
     const ipRateLimit = checkRateLimit(clientIP, 'ip', 'login');
@@ -304,7 +306,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin + '/dashboard',
+          redirectTo: window.location.origin + '/auth/callback',
           queryParams: {
             prompt: 'select_account',
           }
@@ -332,7 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'apple',
         options: {
-          redirectTo: window.location.origin + '/dashboard',
+          redirectTo: window.location.origin + '/auth/callback',
         }
       });
 

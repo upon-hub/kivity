@@ -10,6 +10,7 @@ const Landing = React.lazy(() => import('../pages/Landing'));
 const Login = React.lazy(() => import('../pages/Login'));
 const Register = React.lazy(() => import('../pages/Register'));
 const PasswordReset = React.lazy(() => import('../pages/PasswordReset'));
+const AuthCallback = React.lazy(() => import('../pages/AuthCallback'));
 const Dashboard = React.lazy(() => import('../pages/Dashboard'));
 const Profile = React.lazy(() => import('../pages/Profile'));
 const Children = React.lazy(() => import('../pages/Children'));
@@ -172,6 +173,16 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/about" element={<About />} />
+
+        {/* Supabase Auth Callback — must be public and unwrapped so PKCE exchange can complete */}
+        <Route
+          path="/auth/callback"
+          element={
+            <React.Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Authenticating...</div>}>
+              <AuthCallback />
+            </React.Suspense>
+          }
+        />
 
         {/* OAuth Callback Routes - Public */}
         <Route path="/auth/google/callback" element={<GoogleCalendarCallback />} />
@@ -378,4 +389,4 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
   );
 };
 
-export default AppRoutes; 
+export default AppRoutes;

@@ -103,7 +103,7 @@ const TabPanel = (props: TabPanelProps) => {
 // Add interface for props
 interface CoParentInvitationsProps {
   onCoParentUpdate?: () => void;
-  onPendingInvitationsChange?: (hasPending: boolean) => void;
+  onPendingInvitationsChange?: (count: number) => void;
 }
 
 const STEPPER_STEPS = ['Select Children', 'Enter Email', 'Confirm & Send'];
@@ -139,6 +139,13 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const hasScrolledRef = useRef(false);
 
   const isPremiumUser = userProfile?.isPremium === true;
+
+  // Notify parent of pending received invitation count whenever receivedInvitations changes
+  useEffect(() => {
+    if (onPendingInvitationsChange) {
+      onPendingInvitationsChange(receivedInvitations.filter(inv => inv.status === 'pending').length);
+    }
+  }, [receivedInvitations, onPendingInvitationsChange]);
 
   // Load children on mount
   useEffect(() => {
@@ -499,6 +506,9 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             disabled={loading}
             sx={{ mt: 1 }}
           />
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+            We'll send them an invitation email. They must accept to complete the connection.
+          </Typography>
         </Box>
       );
     }
@@ -898,7 +908,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <TimeIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
-            Pending Invitations ({receivedInvitations.filter(inv => inv.status === 'pending').length})
+            Awaiting Your Reply ({receivedInvitations.filter(inv => inv.status === 'pending').length})
           </Typography>
           <Paper
             elevation={2}
@@ -987,7 +997,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <TimeIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
-            Waiting for Response ({sentInvitations.filter(inv => inv.status === 'pending').length})
+            Waiting on Them ({sentInvitations.filter(inv => inv.status === 'pending').length})
           </Typography>
           <Paper elevation={1} sx={{ overflow: 'hidden', borderRadius: { xs: 2, sm: 2 } }}>
             <List sx={{ py: 0 }}>

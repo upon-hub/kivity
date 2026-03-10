@@ -23,14 +23,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import CoParentInvitations from '../components/CoParent/CoParentInvitations';
 import CoParentList from '../components/CoParent/CoParentList';
-import { 
-  LockOutlined, 
-  StarOutlined, 
-  Info as InfoIcon, 
-  PeopleAlt, 
-  Share as ShareOutlined, 
-  EventRepeat as EventRepeatOutlined, 
-  NotificationsActive as NotificationsActiveOutlined, 
+import {
+  LockOutlined,
+  StarOutlined,
+  Info as InfoIcon,
+  PeopleAlt,
+  Share as ShareOutlined,
+  EventRepeat as EventRepeatOutlined,
+  NotificationsActive as NotificationsActiveOutlined,
   Home as HouseOutlined,
   AutoAwesome as AutoAwesomeIcon,
   Sync as SyncIcon,
@@ -45,7 +45,7 @@ interface TabPanelProps {
 
 function TabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
-  
+
   return (
     <div
       role="tabpanel"
@@ -72,7 +72,7 @@ export default function CoParentManagement() {
   // For premium users, default to active co-parents tab (index 0), invitations is index 1
   const [tabValue, setTabValue] = useState(0);
   const [coParentUpdated, setCoParentUpdated] = useState(0);
-  const [hasPendingInvitations, setHasPendingInvitations] = useState(false);
+  const [pendingInvitationCount, setPendingInvitationCount] = useState(0);
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
 
@@ -89,7 +89,7 @@ export default function CoParentManagement() {
   // We'll show a limited view that allows them to accept invitations
 
   return (
-    <Box sx={{ 
+    <Box sx={{
       minHeight: '100vh',
       background: isDarkMode
         ? 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)'
@@ -132,9 +132,9 @@ export default function CoParentManagement() {
               >
                 {t('coparent.title')}
               </Typography>
-              <Typography 
-                variant={isMobile ? "body2" : "body1"} 
-                sx={{ 
+              <Typography
+                variant={isMobile ? "body2" : "body1"}
+                sx={{
                   color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
                   fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                 }}
@@ -161,12 +161,12 @@ export default function CoParentManagement() {
               }
             }}
           />
-          
+
           {/* Important Notice for Non-Premium Users */}
           {!isPremium && (
-            <Alert 
-              severity="info" 
-              sx={{ 
+            <Alert
+              severity="info"
+              sx={{
                 mt: 2,
                 bgcolor: 'info.light',
                 border: '2px solid',
@@ -177,7 +177,7 @@ export default function CoParentManagement() {
                 📬 You can accept invitations without premium!
               </Typography>
               <Typography variant="body2">
-                If someone sent you a co-parent invitation, click the <strong>"Pending Invitations"</strong> tab below to view and accept it. 
+                If someone sent you a co-parent invitation, click the <strong>"Awaiting Your Reply"</strong> tab below to view and accept it.
                 You don't need premium to accept invitations, only to send them.
               </Typography>
             </Alert>
@@ -215,9 +215,9 @@ export default function CoParentManagement() {
                 <InfoIcon sx={{ color: 'white', fontSize: 24 }} />
               </Box>
               <Box sx={{ flex: 1 }}>
-                <Typography 
-                  variant="h6" 
-                  sx={{ 
+                <Typography
+                  variant="h6"
+                  sx={{
                     fontWeight: 700,
                     mb: 1,
                     fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
@@ -226,9 +226,9 @@ export default function CoParentManagement() {
                 >
                   {t('coparent.aboutTitle')}
                 </Typography>
-                <Typography 
+                <Typography
                   variant="body2"
-                  sx={{ 
+                  sx={{
                     color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
                     fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                     lineHeight: 1.6,
@@ -286,7 +286,7 @@ export default function CoParentManagement() {
               }}
             >
               {isPremium && (
-                <Tab 
+                <Tab
                   label={
                     <Stack direction="row" spacing={1} alignItems="center">
                       <CheckCircleIcon sx={{ fontSize: 20 }} />
@@ -295,22 +295,27 @@ export default function CoParentManagement() {
                   }
                 />
               )}
-              <Tab 
+              <Tab
                 label={
                   <Stack direction="row" spacing={1} alignItems="center">
                     <SyncIcon sx={{ fontSize: 20 }} />
-                    <span>{t('coparent.pendingTab')}</span>
-                    {hasPendingInvitations && (
-                      <Chip 
-                        label="!" 
-                        size="small" 
-                        color="warning" 
-                        sx={{ 
-                          minWidth: 20, 
-                          height: 20, 
+                    <span>
+                      {pendingInvitationCount > 0
+                        ? `Awaiting Your Reply (${pendingInvitationCount})`
+                        : 'Awaiting Your Reply'
+                      }
+                    </span>
+                    {pendingInvitationCount > 0 && (
+                      <Chip
+                        label="!"
+                        size="small"
+                        color="warning"
+                        sx={{
+                          minWidth: 20,
+                          height: 20,
                           fontSize: '0.75rem',
                           fontWeight: 'bold'
-                        }} 
+                        }}
                       />
                     )}
                   </Stack>
@@ -323,9 +328,9 @@ export default function CoParentManagement() {
           {isPremium && (
             <TabPanel value={tabValue} index={0}>
               <Box sx={{ p: { xs: 2, sm: 4 } }}>
-                <CoParentList 
-                  key={`coparent-list-${coParentUpdated}`} 
-                  onCoParentUpdate={() => setCoParentUpdated(prev => prev + 1)} 
+                <CoParentList
+                  key={`coparent-list-${coParentUpdated}`}
+                  onCoParentUpdate={() => setCoParentUpdated(prev => prev + 1)}
                 />
               </Box>
             </TabPanel>
@@ -334,9 +339,9 @@ export default function CoParentManagement() {
           {/* Pending Invitations Tab - Available to all users */}
           <TabPanel value={tabValue} index={isPremium ? 1 : 0}>
             <Box sx={{ p: { xs: 2, sm: 4 } }}>
-              <CoParentInvitations 
+              <CoParentInvitations
                 onCoParentUpdate={handleInvitationUpdate}
-                onPendingInvitationsChange={setHasPendingInvitations}
+                onPendingInvitationsChange={setPendingInvitationCount}
               />
             </Box>
           </TabPanel>
@@ -373,9 +378,9 @@ export default function CoParentManagement() {
                 <InfoIcon sx={{ color: 'white', fontSize: 24 }} />
               </Box>
               <Box sx={{ flex: 1 }}>
-                <Typography 
-                  variant="h6" 
-                  sx={{ 
+                <Typography
+                  variant="h6"
+                  sx={{
                     fontWeight: 700,
                     mb: 2,
                     fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
@@ -386,10 +391,10 @@ export default function CoParentManagement() {
                 </Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={12} md={6}>
-                    <Typography 
-                      variant="body2" 
+                    <Typography
+                      variant="body2"
                       paragraph
-                      sx={{ 
+                      sx={{
                         color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         lineHeight: 1.8,
@@ -403,10 +408,10 @@ export default function CoParentManagement() {
                     >
                       {t('coparent.tip1')}
                     </Typography>
-                    <Typography 
-                      variant="body2" 
+                    <Typography
+                      variant="body2"
                       paragraph
-                      sx={{ 
+                      sx={{
                         color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         lineHeight: 1.8,
@@ -422,10 +427,10 @@ export default function CoParentManagement() {
                     </Typography>
                   </Grid>
                   <Grid item xs={12} md={6}>
-                    <Typography 
-                      variant="body2" 
+                    <Typography
+                      variant="body2"
                       paragraph
-                      sx={{ 
+                      sx={{
                         color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         lineHeight: 1.8,
@@ -439,9 +444,9 @@ export default function CoParentManagement() {
                     >
                       {t('coparent.tip3')}
                     </Typography>
-                    <Typography 
+                    <Typography
                       variant="body2"
-                      sx={{ 
+                      sx={{
                         color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
                         fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                         lineHeight: 1.8,

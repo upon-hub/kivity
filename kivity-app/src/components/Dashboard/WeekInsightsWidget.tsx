@@ -61,50 +61,77 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
     };
   }, [activities, conflicts]);
 
-  if (insights.activityCount === 0 && insights.conflictCount === 0) return null;
+  const isEmpty = insights.activityCount === 0 && insights.conflictCount === 0;
 
   return (
     <Card
       elevation={0}
       sx={{
         mb: 2,
-        borderRadius: '10px',
+        borderRadius: '12px',
         background: alpha(theme.palette.primary.main, 0.06),
         border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
       }}
     >
       <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-          <Typography
-            variant="caption"
-            sx={{ fontWeight: 700, letterSpacing: '0.08em', color: theme.palette.primary.main, flexShrink: 0 }}
-          >
-            THIS WEEK ({insights.weekLabel})
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-            {insights.activityCount} {insights.activityCount === 1 ? 'activity' : 'activities'}
-          </Typography>
-          {insights.childCount > 0 && (
-            <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-              · {insights.childCount} {insights.childCount === 1 ? 'child' : 'children'}
+        {isEmpty ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography
+              variant="caption"
+              sx={{ fontWeight: 700, letterSpacing: '0.08em', color: theme.palette.primary.main, flexShrink: 0 }}
+            >
+              THIS WEEK ({insights.weekLabel})
             </Typography>
-          )}
-          {insights.conflictCount > 0 && (
-            <Chip
-              label={`${insights.conflictCount} conflict${insights.conflictCount > 1 ? 's' : ''}`}
-              size="small"
-              color="warning"
+            <Typography
+              variant="body2"
+              color="text.secondary"
               onClick={() => navigate('/calendar')}
-              sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
-              clickable
-            />
-          )}
-          {insights.busiestDay && (
-            <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-              · Busiest: <strong>{insights.busiestDay}</strong>
+              sx={{
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                textDecorationColor: alpha(theme.palette.text.secondary, 0.4),
+                '&:hover': {
+                  color: theme.palette.primary.main,
+                  textDecorationColor: theme.palette.primary.main,
+                }
+              }}
+            >
+              Schedule your first activity this week →
             </Typography>
-          )}
-        </Box>
+          </Box>
+        ) : (
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+            <Typography
+              variant="caption"
+              sx={{ fontWeight: 700, letterSpacing: '0.08em', color: theme.palette.primary.main, flexShrink: 0 }}
+            >
+              THIS WEEK ({insights.weekLabel})
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+              {insights.activityCount} {insights.activityCount === 1 ? 'activity' : 'activities'}
+            </Typography>
+            {insights.childCount > 0 && (
+              <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+                · {insights.childCount} {insights.childCount === 1 ? 'child' : 'children'}
+              </Typography>
+            )}
+            {insights.conflictCount > 0 && (
+              <Chip
+                label={`${insights.conflictCount} conflict${insights.conflictCount > 1 ? 's' : ''}`}
+                size="small"
+                color="warning"
+                onClick={() => navigate('/calendar')}
+                sx={{ height: 22, fontSize: '0.72rem', fontWeight: 600, cursor: 'pointer' }}
+                clickable
+              />
+            )}
+            {insights.busiestDay && (
+              <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
+                · Busiest: <strong>{insights.busiestDay}</strong>
+              </Typography>
+            )}
+          </Box>
+        )}
       </CardContent>
     </Card>
   );

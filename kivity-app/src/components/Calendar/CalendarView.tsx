@@ -10,9 +10,11 @@ import {
   ListItemIcon,
   useMediaQuery,
   useTheme,
-  alpha
+  alpha,
+  Tooltip
 } from '@mui/material';
 import { Event as EventIcon } from '@mui/icons-material';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { format, startOfWeek, endOfWeek, addDays, isWithinInterval } from 'date-fns';
 import { Activity } from '../../types/activity';
 import { Child } from '../../types/child';
@@ -116,22 +118,32 @@ export const CalendarView = React.memo<CalendarViewProps>(({
     eventContent: (eventInfo) => {
       const { event } = eventInfo;
       const childName = event.extendedProps.childName;
+      const isConflict = event.extendedProps.isConflict || event.title.startsWith('⚠');
 
-      return (
+      const titleContent = (
         <Box sx={{ p: '2px 4px', overflow: 'hidden', lineHeight: 1.2 }}>
-          <Typography variant="caption" sx={{
-            fontWeight: 700,
-            fontSize: '0.75rem',
-            display: 'block',
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis'
-          }}>
-            {event.title}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
+            {isConflict && (
+              <WarningAmberIcon
+                sx={{ fontSize: 12, color: '#FF9800', flexShrink: 0 }}
+                role="img"
+                aria-label="Schedule conflict"
+              />
+            )}
+            <Typography variant="caption" sx={{
+              fontWeight: 600,
+              fontSize: '0.8rem',
+              display: 'block',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}>
+              {event.title}
+            </Typography>
+          </Box>
           {childName && (
             <Typography variant="caption" sx={{
-              fontSize: '0.65rem',
+              fontSize: '0.75rem',
               opacity: 0.85,
               display: 'block',
               whiteSpace: 'nowrap',
@@ -143,6 +155,16 @@ export const CalendarView = React.memo<CalendarViewProps>(({
           )}
         </Box>
       );
+
+      if (isConflict) {
+        return (
+          <Tooltip title="Conflict: overlaps with another activity">
+            {titleContent}
+          </Tooltip>
+        );
+      }
+
+      return titleContent;
     }
   };
 

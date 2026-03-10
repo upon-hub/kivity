@@ -30,10 +30,11 @@ const AdminDashboard: React.FC = () => {
                 const data = await getDashboardStats();
                 setStats(data);
                 setError(null);
-            } catch (err: any) {
+            } catch (err: unknown) {
+                const e = err as { message?: string; details?: string };
                 const detail =
-                    err?.message ||
-                    err?.details ||
+                    e?.message ||
+                    e?.details ||
                     (typeof err === 'object' ? JSON.stringify(err) : String(err)) ||
                     'Unknown error';
                 setError(detail);
@@ -60,6 +61,7 @@ const AdminDashboard: React.FC = () => {
                   icon: <PeopleIcon fontSize="large" color="primary" />,
                   color: '#E3F2FD',
                   action: () => navigate('/admin/users'),
+                  caption: null as React.ReactNode,
               },
               {
                   title: 'Premium Users',
@@ -67,6 +69,11 @@ const AdminDashboard: React.FC = () => {
                   icon: <PremiumIcon fontSize="large" color="success" />,
                   color: '#E8F5E9',
                   action: () => navigate('/admin/users'),
+                  caption: (
+                      <Typography variant="caption" color="text.secondary">
+                          {Math.round((stats.premiumUsers / Math.max(stats.totalUsers, 1)) * 100)}% of users
+                      </Typography>
+                  ),
               },
               {
                   title: 'Total Revenue',
@@ -74,6 +81,11 @@ const AdminDashboard: React.FC = () => {
                   icon: <TrendingIcon fontSize="large" color="info" />,
                   color: '#E1F5FE',
                   action: () => navigate('/admin/payments'),
+                  caption: (
+                      <Typography variant="caption" color="text.secondary">
+                          {stats.premiumUsers} paid accounts
+                      </Typography>
+                  ),
               },
               {
                   title: 'New Users (Month)',
@@ -81,6 +93,16 @@ const AdminDashboard: React.FC = () => {
                   icon: <PersonAddIcon fontSize="large" color="warning" />,
                   color: '#FFF3E0',
                   action: null,
+                  caption:
+                      stats.newUsersThisMonth > 0 ? (
+                          <Typography variant="caption" sx={{ color: 'success.main' }}>
+                              ▲ {stats.newUsersThisMonth} this month
+                          </Typography>
+                      ) : (
+                          <Typography variant="caption" color="text.disabled">
+                              No new users this month
+                          </Typography>
+                      ),
               },
           ]
         : [];
@@ -119,6 +141,11 @@ const AdminDashboard: React.FC = () => {
                                         <Typography variant="h4" fontWeight="bold">
                                             {card.value}
                                         </Typography>
+                                        {card.caption && (
+                                            <Box sx={{ mt: 0.5 }}>
+                                                {card.caption}
+                                            </Box>
+                                        )}
                                     </Box>
                                     {card.icon}
                                 </Box>

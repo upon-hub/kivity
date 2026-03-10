@@ -153,7 +153,7 @@ const Terms = () => {
                 lineHeight: 1.6
               }}
             >
-              Kivity is an after-school activity scheduler that helps parents manage their children's activities. The service includes features for scheduling, tracking, and managing after-school activities, with both free and premium tiers available.
+              Kivity is a co-parenting family activity platform that helps parents manage their children's activities. The service includes features for scheduling, tracking, and managing after-school activities, with both free and premium tiers available.
             </Typography>
 
             <Typography
@@ -501,4 +501,4 @@ const Terms = () => {
   );
 };
 
-export default Terms; 
+export default Terms;
