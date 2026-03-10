@@ -295,17 +295,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Build the canonical callback URL regardless of www vs non-www origin.
-  // Supabase requires this URL in Auth > URL Configuration > Additional Redirect URLs.
-  // Only ONE entry needed: https://kivity.app/auth/callback
+  // Return callback URL for the current origin — must NOT strip www.
+  // With PKCE, the code verifier is stored in localStorage keyed to the current origin.
+  // If sign-in starts on www.kivity.app, the callback MUST return to www.kivity.app
+  // or the verifier lookup fails. Both origins must be whitelisted in Supabase dashboard:
+  //   https://kivity.app/auth/callback
+  //   https://www.kivity.app/auth/callback
+  //   http://localhost:3000/auth/callback
   const getCallbackUrl = (): string => {
-    const { hostname, protocol } = window.location;
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return `${window.location.origin}/auth/callback`;
-    }
-    // Strip www — canonical production domain is kivity.app
-    const canonical = hostname.replace(/^www\./, '');
-    return `${protocol}//${canonical}/auth/callback`;
+    return window.location.origin + '/auth/callback';
   };
 
   const signInWithGoogle = async (): Promise<any> => {
