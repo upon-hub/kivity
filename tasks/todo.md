@@ -1,64 +1,51 @@
-# Top 10 GUI Enhancements — Implementation Plan
+# Top 10 GUI Enhancements + Google OAuth Fix
 
-## Status: IN PROGRESS
+## Status: DEPLOYED — commit 36a550e (push → master 2026-03-10)
+## OAuth v3 Fix — commit 5bf428b (push → master 2026-03-10)
 
-### Batch 1 — Credibility + Wording (zero-risk)
-- [ ] #1 Terms.tsx: "after-school activity scheduler" → "co-parenting family activity platform"
-- [ ] #1 Landing.tsx: Remove fake testimonials (Jessica M., David K., Anna T.) → 3-step "How it works" visual
-- [ ] #1 Landing.tsx: Stats bar — replace "$4.99 NZD" + "14 Days Ahead" with value statements
-- [ ] #1 Landing.tsx: Trust section — reframe defensive language
-- [ ] #1 About.tsx: Replace unverified stats (1,000+ families, 5 hours/week, 4.9★, 95%) with honest messaging
-- [ ] #1 About.tsx: Team section — replace 🚀 emoji card with authentic copy
-- [ ] #3 CoParentInvitations.tsx: Fix "co-partner" → "co-parent" typo (step 3 success message)
-- [ ] #3 CoParentInvitations.tsx: Add mechanism explanation below email input in Step 2
-- [ ] #3 CoParentManagement.tsx: Rename pending tabs to "Awaiting Your Reply" / "Waiting on Them"
-- [ ] #3 CoParentList.tsx: Add post-acceptance clarification on connection card
-- [ ] #3 CoParentList.tsx: Redesign card with child color-coded initials + relative timestamps
-- [ ] #3 Empty state: "No co-parents yet. Invite the other parent to start sharing..."
+### All 10 GUI Enhancements ✓
+- [x] #1 Terms.tsx: "co-parenting family activity platform"
+- [x] #1 Landing.tsx: 3-step flow replacing fake testimonials; honest stats bar; reframed trust section
+- [x] #1 About.tsx: honest stats, authentic team copy, corrected subheading
+- [x] #3 CoParent: "co-partner" typo fixed, tabs renamed Awaiting/Waiting, mechanism text added
+- [x] #3 CoParentList: colour-coded child avatar chips, relative timestamps, clarification text
+- [x] #2 Calendar: FAB bottom-right, 2-tier toolbar, solid primary toggle (no gradient)
+- [x] #6 Calendar: WarningAmberIcon on ALL conflict views + Tooltip + aria labels
+- [x] #9 Calendar: font ≥0.8rem, touch targets ≥44px, weight 600
+- [x] #4 Dashboard: emoji → MUI icons, skeleton loading rows, WeekInsights always renders
+- [x] #4 Dashboard: message preview Tooltip, standardised hover translateY, borderRadius 12px
+- [x] #7 Activities: filter chips (All/Week/Month/Upcoming/Past) + EmptyState + Clear Filters
+- [x] #8 Dashboard: co-parent tile Badge with pending invite count + richer snackbar
+- [x] #5 Admin: revoke confirmation dialog, TableSortLabel, CSV export, date range filter
+- [x] #5 Admin: empty filter state rows, trend indicators on stat cards
+- [x] #10 Admin: mobile card view replacing horizontal-scroll tables
 
-### Batch 2 — Calendar UX
-- [ ] #2 Calendar.tsx: Add FAB fixed bottom-right
-- [ ] #2 Calendar.tsx: Split toolbar into 2 tiers
-- [ ] #2 Calendar.tsx: Replace gradient on ToggleButton selected with solid primary
-- [ ] #6 Calendar.tsx + CalendarView.tsx: Show WarningAmberIcon on conflicting events in all views
-- [ ] #6 Wrap conflicting cards in Tooltip naming the conflicting activity
-- [ ] #6 Add role="img" aria-label="Schedule conflict" to warning icons
-- [ ] #6 Add aria-label="Add activity" to all quick-add icon buttons
-- [ ] #9 CalendarView.tsx: Activity card title 0.7rem → 0.8rem minimum
-- [ ] #9 CalendarView.tsx: Child name chip 0.65rem → 0.75rem
-- [ ] #9 Calendar.tsx: Time period chips 0.8rem → 0.875rem
-- [ ] #9 Calendar.tsx: Mobile card minHeight 35px → 44px
-- [ ] #9 Standardise font-weight 600 on activity title across all views
+### Google OAuth Fix ✓
+- [x] /auth/callback route + AuthCallback.tsx (PKCE-safe handler)
+- [x] signInWithGoogle/Apple redirectTo → /auth/callback
+- [x] Removed redundant navigate('/dashboard') after OAuth initiation
+- [x] OAuth error shown as Alert on Login/Register
 
-### Batch 3 — Dashboard Polish
-- [ ] #4 Dashboard.tsx: Replace emoji section headers with MUI icons
-- [ ] #4 Dashboard.tsx: Standardise all card hover to translateY(-2px)
-- [ ] #4 WeekInsightsWidget.tsx: Remove return null; always render with CTA
-- [ ] #4 Dashboard.tsx: Stat card layout → Stack direction="column" spacing={0.5}
-- [ ] #4 Dashboard.tsx: Message preview — add noWrap + Tooltip
-- [ ] #4 Standardise card radius to 12px across all main cards
-- [ ] #4 Replace full-page CircularProgress with per-section Skeleton rows
+## ⚠ REQUIRED MANUAL ACTION — Supabase Dashboard
+Go to: Supabase → Project Settings → Auth → URL Configuration → Additional Redirect URLs
 
-### Batch 4 — Feature Additions
-- [ ] #7 Activities.tsx: Add filter chip row (All/This Week/This Month/Upcoming/Past)
-- [ ] #7 Activities.tsx: Filter logic in filteredActivities useMemo
-- [ ] #7 Activities.tsx: Empty state with FilterListIcon, "No activities match your filters", "Clear Filters" CTA
-- [ ] #8 Dashboard.tsx: Wrap CoParent tile with Badge showing pendingInvites count
-- [ ] #8 Dashboard.tsx: Tile subtitle shows pending count or active count
-- [ ] #8 After accept: Snackbar mentions child name
+Add BOTH of these (one per line):
+```
+https://kivity.app/auth/callback
+http://localhost:3000/auth/callback
+```
 
-### Batch 5 — Admin Improvements
-- [ ] #5 AdminLayout.tsx: "A" → user?.email?.charAt(0)?.toUpperCase() || 'A'
-- [ ] #5 UserManagement.tsx: Add premium revoke confirmation Dialog
-- [ ] #5 UserManagement.tsx: TableSortLabel on Email/Created/Premium columns
-- [ ] #5 PaymentManagement.tsx: Date range filter (Start/End DatePicker)
-- [ ] #5 UserManagement.tsx + PaymentManagement.tsx: Export CSV button
-- [ ] #5 Both tables: Empty filter state row
-- [ ] #5 AdminDashboard.tsx: Trend indicators ▲/▼ on stat values
-- [ ] #10 UserManagement.tsx: Responsive table wrapper + swipe hint
-- [ ] #10 UserManagement.tsx: Card view on xs, hide table on xs
-- [ ] #10 PaymentManagement.tsx: Responsive table + card view on xs
+Without this, Google/Apple OAuth will be blocked by Supabase's redirect URL allowlist.
+Google sign-in loop will persist on production until this is done.
 
-### Verification
-- [ ] npx tsc --noEmit — zero errors
-- [ ] git commit + push → master
+## Verification Checklist
+- [ ] /terms shows "co-parenting family activity platform"
+- [ ] Landing page "How co-parents use Kivity" — 3 steps visible; no single-letter surnames
+- [ ] Calendar: FAB visible bottom-right; click → activity dialog opens
+- [ ] Calendar: weekly view conflict event shows WarningAmberIcon
+- [ ] Activities: filter chips visible below search; "This Week" filters correctly
+- [ ] Dashboard: co-parent tile shows red badge when pending invites exist
+- [ ] Admin UserManagement: click Email header → sorts; Export CSV button works
+- [ ] Admin: user rows show as cards on mobile (375px viewport)
+- [ ] NEW USER Google sign-in: → /auth/callback → /dashboard (no loop)
+- [ ] Add Supabase redirect URL above then re-test Google sign-in

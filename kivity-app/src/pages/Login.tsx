@@ -33,6 +33,21 @@ const Login = () => {
   const isDarkMode = theme.palette.mode === 'dark';
 
   const oauthError = searchParams.get('error');
+  const oauthErrorDesc = searchParams.get('error_description');
+
+  const getOAuthErrorMessage = (): string => {
+    if (!oauthError) return '';
+    if (oauthError === 'access_denied') {
+      return "Google sign-in was denied. If you're a new user, the app may not be open to the public yet.";
+    }
+    if (oauthError === 'auth_timeout') {
+      return 'Sign-in timed out. Please try again.';
+    }
+    if (oauthErrorDesc) {
+      return oauthErrorDesc;
+    }
+    return `Sign in failed (${oauthError}). Please try again.`;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +151,7 @@ const Login = () => {
 
           {oauthError && (
             <Alert severity="error" sx={{ mb: 2, width: '100%' }}>
-              Sign in failed. Please try again.
+              {getOAuthErrorMessage()}
             </Alert>
           )}
 

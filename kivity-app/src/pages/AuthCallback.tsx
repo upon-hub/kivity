@@ -31,9 +31,13 @@ const AuthCallback: React.FC = () => {
       navigate('/dashboard', { replace: true });
     } else {
       // Auth finished loading but no user — error occurred
-      const error = searchParams.get('error') || searchParams.get('error_description');
-      if (error) {
-        navigate(`/login?error=${encodeURIComponent(error)}`, { replace: true });
+      const errCode = searchParams.get('error');
+      const errDesc = searchParams.get('error_description');
+      if (errCode || errDesc) {
+        const params = new URLSearchParams();
+        if (errCode) params.set('error', errCode);
+        if (errDesc) params.set('error_description', errDesc);
+        navigate(`/login?${params.toString()}`, { replace: true });
       }
       // If no explicit error in URL, wait for the timeout above
     }

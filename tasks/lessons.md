@@ -45,6 +45,12 @@ NOT columns (will cause insert/update failure): `gender`, `grade`, `notes`, `col
 - The env var name in Vercel stays the same: `REACT_APP_SUPABASE_SERVICE_KEY`
 - Supabase JS client accepts both old (`eyJ...`) and new (`sb_secret_...`) key formats
 
+## Supabase OAuth — Never Override flowType to 'implicit'
+- Supabase JS v2 auth server returns `?code=` (PKCE-style) regardless of `flowType` setting. If client is set to `implicit`, it expects `#access_token=` hash, never processes the code, `onAuthStateChange` never fires `SIGNED_IN`, and the user loops back to login.
+- Fix: plain `createClient(url, key)` — defaults to PKCE + `detectSessionInUrl: true`. Never set `flowType: 'implicit'`.
+- Corollary: `getCallbackUrl()` must use `window.location.origin` directly — do NOT strip `www.`. PKCE verifier is keyed to origin; origin mismatch = exchange failure.
+- Both `https://kivity.app/auth/callback` AND `https://www.kivity.app/auth/callback` must be in Supabase Additional Redirect URLs.
+
 ## AuthContext Double-Init Anti-Pattern
 - Do NOT call `loadUserProfile` in both `initializeAuth` (getSession path) AND `onAuthStateChange` listener. Supabase fires `INITIAL_SESSION` when `onAuthStateChange` is registered, which overlaps with `getSession()` resolving — causing two concurrent profile loads and race-condition state updates.
 - Fix: Remove `initializeAuth` entirely. Rely solely on `onAuthStateChange` (Supabase v2 handles OAuth code exchange automatically via `detectSessionInUrl: true`). Use try-finally to guarantee `loading: false` is always cleared.
