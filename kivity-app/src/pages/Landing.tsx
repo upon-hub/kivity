@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -45,12 +45,41 @@ import Footer from '../components/Footer';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
   const { t, language } = useLanguage();
 
   const [heroVisible, setHeroVisible] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  // Supabase sends OAuth server-side errors to the Site URL (landing page) instead of
+  // /auth/callback. Detect error params in query string or hash and forward to /login.
+  useEffect(() => {
+    const errCode = searchParams.get('error');
+    const errDesc = searchParams.get('error_description');
+    if (errCode || errDesc) {
+      const params = new URLSearchParams();
+      if (errCode) params.set('error', errCode);
+      if (errDesc) params.set('error_description', errDesc);
+      navigate(`/login?${params.toString()}`, { replace: true });
+      return;
+    }
+    // Also check hash fragment (Supabase implicit-flow fallback)
+    const hash = window.location.hash.slice(1);
+    if (hash) {
+      const hashParams = new URLSearchParams(hash);
+      const hashErr = hashParams.get('error');
+      const hashErrDesc = hashParams.get('error_description');
+      if (hashErr || hashErrDesc) {
+        const params = new URLSearchParams();
+        if (hashErr) params.set('error', hashErr);
+        if (hashErrDesc) params.set('error_description', hashErrDesc);
+        navigate(`/login?${params.toString()}`, { replace: true });
+        return;
+      }
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
