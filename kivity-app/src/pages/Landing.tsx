@@ -264,38 +264,12 @@ const LandingPage: React.FC = () => {
   ];
 
   return (
+    // Root has NO overflow property — required for position:fixed nav to stick on mobile/Safari
     <Box sx={{
       minHeight: '100vh',
       maxWidth: '100vw',
       bgcolor: isDarkMode ? '#0f172a' : '#f8fafc',
-      overflowX: 'hidden',
-      position: 'relative',
     }}>
-      {/* Background Decorators */}
-      <Box sx={{
-        position: 'absolute',
-        top: -100,
-        right: -100,
-        width: 600,
-        height: 600,
-        borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(59,130,246,0.1) 0%, rgba(16,185,129,0.05) 50%, transparent 100%)',
-        filter: 'blur(60px)',
-        zIndex: 0,
-        animation: 'float 20s infinite ease-in-out',
-      }} />
-      <Box sx={{
-        position: 'absolute',
-        top: '40%',
-        left: -200,
-        width: 500,
-        height: 500,
-        borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(139,92,246,0.05) 50%, transparent 100%)',
-        filter: 'blur(80px)',
-        zIndex: 0,
-      }} />
-
       {/* ─── Navigation ─── */}
       <Box sx={{
         position: 'fixed',
@@ -345,6 +319,33 @@ const LandingPage: React.FC = () => {
           </Stack>
         </Container>
       </Box>
+
+      {/* Content wrapper — overflowX:hidden lives here, not on the root, so fixed nav is unaffected */}
+      <Box sx={{ overflowX: 'hidden', position: 'relative' }}>
+      {/* Background Decorators */}
+      <Box sx={{
+        position: 'absolute',
+        top: -100,
+        right: -100,
+        width: 600,
+        height: 600,
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(59,130,246,0.1) 0%, rgba(16,185,129,0.05) 50%, transparent 100%)',
+        filter: 'blur(60px)',
+        zIndex: 0,
+        animation: 'float 20s infinite ease-in-out',
+      }} />
+      <Box sx={{
+        position: 'absolute',
+        top: '40%',
+        left: -200,
+        width: 500,
+        height: 500,
+        borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, rgba(139,92,246,0.05) 50%, transparent 100%)',
+        filter: 'blur(80px)',
+        zIndex: 0,
+      }} />
 
       {/* ─── Hero ─── */}
       <Container maxWidth="xl" sx={{ pt: { xs: 16, md: 24 }, pb: 12, position: 'relative', zIndex: 1 }}>
@@ -1067,6 +1068,7 @@ const LandingPage: React.FC = () => {
           100% { transform: translateY(0px); }
         }
       `}</style>
+      </Box>{/* end content wrapper */}
     </Box>
   );
 };
