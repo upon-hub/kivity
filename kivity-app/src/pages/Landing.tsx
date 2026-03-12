@@ -291,9 +291,21 @@ const LandingPage: React.FC = () => {
               <Button
                 component={RouterLink}
                 to="/login"
-                variant="text"
+                variant="outlined"
                 size="small"
-                sx={{ color: isDarkMode ? 'white' : 'text.primary', fontWeight: 600, textTransform: 'none', fontSize: { xs: '0.85rem', sm: '0.875rem' } }}
+                sx={{
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontSize: { xs: '0.85rem', sm: '0.875rem' },
+                  px: { xs: 1.5, sm: 2 },
+                  borderRadius: '8px',
+                  borderColor: isDarkMode ? alpha('#ffffff', 0.35) : alpha('#000000', 0.2),
+                  color: isDarkMode ? 'white' : 'text.primary',
+                  '&:hover': {
+                    borderColor: isDarkMode ? alpha('#ffffff', 0.6) : alpha('#000000', 0.4),
+                    background: isDarkMode ? alpha('#ffffff', 0.06) : alpha('#000000', 0.04),
+                  },
+                }}
               >
                 {t('landing.header.login')}
               </Button>

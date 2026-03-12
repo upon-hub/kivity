@@ -1,7 +1,6 @@
 import React from 'react';
 import { Box, Container, Grid, Typography, Link, Stack, alpha, useTheme } from '@mui/material';
 import { useLanguage } from '../contexts/LanguageContext';
-import Logo from './Logo';
 
 const Footer: React.FC = () => {
   const theme = useTheme();
@@ -37,35 +36,20 @@ const Footer: React.FC = () => {
     <Box
       component="footer"
       sx={{
-        py: 8,
+        py: 4,
         bgcolor: isDarkMode ? '#0f172a' : '#f8fafc',
         borderTop: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
       }}
     >
       <Container maxWidth="lg">
-        <Grid container spacing={6}>
-          {/* Brand Info */}
-          <Grid item xs={12} md={4}>
-            <Box mb={2}>
-              <Logo variant="large" showText />
-            </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 300 }}>
-              {language === 'zh' 
-                ? 'Kivity 旨在帮助父母和离异家庭分担育儿负荷，提供一个绝对安全、私密的平台来管理孩子们的活动和生活。' 
-                : 'Kivity helps parents and co-parents share the load. A deeply secure, private platform to manage your kids\' activities without the chaos.'}
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#F59E0B', fontWeight: 600 }}>
-              {language === 'zh' ? '由一个了解您需求的初创团队用心打造。' : 'Built with love by a startup that understands.'}
-            </Typography>
-          </Grid>
-
+        <Grid container spacing={3}>
           {/* Links */}
           {footerLinks.map((column, index) => (
-            <Grid item xs={6} md={2} key={index}>
-              <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 2 }}>
+            <Grid item xs={6} sm={4} key={index}>
+              <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 1.5 }}>
                 {column.title}
               </Typography>
-              <Stack spacing={1.5}>
+              <Stack spacing={1}>
                 {column.links.map((link, i) => (
                   <Link
                     key={i}
@@ -90,14 +74,14 @@ const Footer: React.FC = () => {
 
         <Box
           sx={{
-            mt: 8,
-            pt: 4,
+            mt: 3,
+            pt: 2,
             borderTop: `1px solid ${alpha(isDarkMode ? '#ffffff' : '#000000', 0.1)}`,
             display: 'flex',
             flexDirection: { xs: 'column', sm: 'row' },
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: 2
+            gap: 1,
           }}
         >
           <Typography variant="body2" color="text.secondary">
