@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Container,
@@ -21,6 +21,7 @@ import {
 import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getCoParents } from '../services/coParentService';
 import CoParentInvitations from '../components/CoParent/CoParentInvitations';
 import CoParentList from '../components/CoParent/CoParentList';
 import {
@@ -73,12 +74,24 @@ export default function CoParentManagement() {
   const [tabValue, setTabValue] = useState(0);
   const [coParentUpdated, setCoParentUpdated] = useState(0);
   const [pendingInvitationCount, setPendingInvitationCount] = useState(0);
+  const [hasActiveCoParents, setHasActiveCoParents] = useState(false);
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
 
   const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
   };
+
+  // Fetch active co-parent relationships so non-premium users who accepted an invitation
+  // can still see the Active Co-Parents tab.
+  useEffect(() => {
+    if (!user?.uid) return;
+    let cancelled = false;
+    getCoParents(user.uid).then(coParents => {
+      if (!cancelled) setHasActiveCoParents(coParents.length > 0);
+    }).catch(() => { });
+    return () => { cancelled = true; };
+  }, [user?.uid, coParentUpdated]);
 
   // Callback to update pending invitations status
   const handleInvitationUpdate = () => {
@@ -285,7 +298,7 @@ export default function CoParentManagement() {
                 }
               }}
             >
-              {isPremium && (
+              {(isPremium || hasActiveCoParents) && (
                 <Tab
                   label={
                     <Stack direction="row" spacing={1} alignItems="center">
@@ -324,8 +337,8 @@ export default function CoParentManagement() {
             </Tabs>
           </Box>
 
-          {/* Active Co-Parents Tab - Only for premium users */}
-          {isPremium && (
+          {/* Active Co-Parents Tab - Premium users + non-premium users who accepted an invitation */}
+          {(isPremium || hasActiveCoParents) && (
             <TabPanel value={tabValue} index={0}>
               <Box sx={{ p: { xs: 2, sm: 4 } }}>
                 <CoParentList
@@ -337,7 +350,7 @@ export default function CoParentManagement() {
           )}
 
           {/* Pending Invitations Tab - Available to all users */}
-          <TabPanel value={tabValue} index={isPremium ? 1 : 0}>
+          <TabPanel value={tabValue} index={(isPremium || hasActiveCoParents) ? 1 : 0}>
             <Box sx={{ p: { xs: 2, sm: 4 } }}>
               <CoParentInvitations
                 onCoParentUpdate={handleInvitationUpdate}

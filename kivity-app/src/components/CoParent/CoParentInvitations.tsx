@@ -354,7 +354,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     try {
       setLoading(true);
       await acceptInvitation(invitationId, user.uid);
-      loadInvitations();
+      await loadInvitations();
       setSuccess(t('coparent.invitation.successAccepted'));
       if (onCoParentUpdate) onCoParentUpdate();
     } catch (err) {

@@ -476,31 +476,31 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
     // Get user's own children
     const ownChildren = await getChildProfiles(userId);
 
-    // Get user profile to check for coParents
+    // Get user profile to retrieve the email needed for invitation lookup.
+    // NOTE: We intentionally do NOT call getCoParents() here to avoid a circular
+    // import (coParentService imports getChildProfiles from this file). Instead we
+    // query CoParentInvitation directly — same source of truth.
     const userProfile = await getUserProfile(userId);
 
     if (!userProfile) {
-      console.warn(`User profile not found for userId: ${userId}, returning only own children`);
       return ownChildren;
     }
 
-    // Check if user has coParents
-    if (!userProfile.coParents || !Array.isArray(userProfile.coParents) || userProfile.coParents.length === 0) {
-      return ownChildren;
-    }
+    // Query accepted received invitations — the authoritative source of shared children.
+    // acceptInvitation() no longer writes to userProfile.coParents[], so that array is stale.
+    const { data: acceptedInvitations, error: invErr } = await supabase
+      .from('CoParentInvitation')
+      .select('childId')
+      .eq('recipientEmail', userProfile.email.toLowerCase().trim())
+      .eq('status', 'accepted');
 
-    // Collect all shared children IDs from all co-parents
+    if (invErr) throw invErr;
+
+    // Collect unique shared children IDs
     const sharedChildrenIds: string[] = [];
-
-    userProfile.coParents.forEach(coParent => {
-      if (coParent.sharedChildren && Array.isArray(coParent.sharedChildren)) {
-        coParent.sharedChildren.forEach((childId: string) => {
-          if (childId && !sharedChildrenIds.includes(childId)) {
-            sharedChildrenIds.push(childId);
-          }
-        });
-      } else {
-        console.warn(`Co-parent ${coParent.email} has no shared children or invalid format`);
+    (acceptedInvitations || []).forEach(inv => {
+      if (inv.childId && !sharedChildrenIds.includes(inv.childId)) {
+        sharedChildrenIds.push(inv.childId);
       }
     });
 

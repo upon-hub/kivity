@@ -451,3 +451,24 @@ export const sendCoParentInvitation = async (
 export const cleanupOrphanedChildrenAccess = async (userEmail: string): Promise<void> => {
   // Omitted complex loop script
 };
+
+/**
+ * Removes a co-parent's access to a specific shared child by marking the
+ * relevant accepted invitation as 'removed'. The child record itself is
+ * untouched — only the co-parent's access is revoked.
+ */
+export const removeCoParentChildAccess = async (childId: string, recipientEmail: string): Promise<void> => {
+  try {
+    const { error } = await supabase
+      .from(INVITATIONS_TABLE)
+      .update({ status: 'removed', respondedAt: new Date().toISOString() })
+      .eq('childId', childId)
+      .eq('recipientEmail', recipientEmail.toLowerCase().trim())
+      .eq('status', 'accepted');
+
+    if (error) throw error;
+  } catch (error) {
+    logger.error('Error removing co-parent child access', error, { childId, recipientEmail });
+    throw error;
+  }
+};

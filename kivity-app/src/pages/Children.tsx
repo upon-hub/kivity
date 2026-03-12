@@ -38,6 +38,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CHILD_COLORS } from '../constants/childColors';
 import { addChild, updateChild, deleteChild, getAllAccessibleChildProfiles, checkChildHasActivities } from '../services/childProfileService';
+import { removeCoParentChildAccess } from '../services/coParentService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import ChildCard from '../components/Cards/ChildCard';
 import { ChildCardSkeleton } from '../components/Cards/CardSkeleton';
@@ -877,7 +878,19 @@ const Children: React.FC = () => {
     if (!deleteId || !user) return;
 
     try {
-      await deleteChild(deleteId, user.uid);
+      // Determine if this is a shared child (co-parent's child, not owned by current user).
+      // Shared children should be unlinked (remove co-parent access) rather than deleted —
+      // the original parent's child record must not be affected.
+      const childToDelete = children.find(c => c.id === deleteId);
+      const isSharedChild = childToDelete && childToDelete.parentId !== user.uid;
+
+      if (isSharedChild) {
+        const userEmail = user.email || userProfile?.email || '';
+        await removeCoParentChildAccess(deleteId, userEmail);
+      } else {
+        await deleteChild(deleteId, user.uid);
+      }
+
       setChildren(prev => prev.filter(child => child.id !== deleteId));
       setDeleteDialogOpen(false);
       setDeleteId('');

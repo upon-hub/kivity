@@ -94,7 +94,7 @@ const Dashboard: React.FC = () => {
 
   // Check if user needs onboarding (no children and first time)
   useEffect(() => {
-    if (!loading && user && children.length === 0 && firestoreActivities.length === 0) {
+    if (!loading && user && children.length === 0 && firestoreActivities.length === 0 && !hasCoParents) {
       const hasCompletedOnboarding = localStorage.getItem(`kivity_onboarding_${user.uid}`);
       if (!hasCompletedOnboarding) {
         // Delay slightly to allow page to render first
@@ -102,7 +102,7 @@ const Dashboard: React.FC = () => {
         return () => clearTimeout(timer);
       }
     }
-  }, [loading, user, children.length, firestoreActivities.length]);
+  }, [loading, user, children.length, firestoreActivities.length, hasCoParents]);
 
   const handleOnboardingComplete = () => {
     if (user) {
