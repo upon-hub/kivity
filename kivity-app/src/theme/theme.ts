@@ -312,6 +312,40 @@ const baseTheme: ThemeOptions = {
         }),
       },
     },
+
+    // Snackbar — lift above BottomNavigation bar on mobile (56px nav + safe-area + 8px gap)
+    MuiSnackbar: {
+      styleOverrides: {
+        anchorOriginBottomCenter: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            bottom: 'calc(56px + env(safe-area-inset-bottom) + 8px)',
+          },
+        }),
+        anchorOriginBottomLeft: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            bottom: 'calc(56px + env(safe-area-inset-bottom) + 8px)',
+            left: '50%',
+            right: 'auto',
+            transform: 'translateX(-50%)',
+          },
+        }),
+      },
+    },
+
+    // Alert — clamp long messages to 3 lines on mobile
+    MuiAlert: {
+      styleOverrides: {
+        message: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            overflow: 'hidden',
+            display: '-webkit-box',
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: 'vertical' as const,
+            maxWidth: '100%',
+          },
+        }),
+      },
+    },
   },
 };
 

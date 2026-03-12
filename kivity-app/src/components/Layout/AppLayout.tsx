@@ -547,7 +547,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           minHeight: '100vh',
           ...(isSmallScreen && {
             p: 1,
-            pb: '80px',
+            pb: 'calc(56px + env(safe-area-inset-bottom) + 8px)',
           }),
         }}
       >
@@ -673,9 +673,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 },
               },
               '& .MuiBottomNavigationAction-label': {
-                fontSize: '0.65rem',
+                fontSize: '0.75rem',
                 '&.Mui-selected': {
-                  fontSize: '0.7rem',
+                  fontSize: '0.8rem',
                 },
               },
             }}
@@ -782,14 +782,10 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           onClick={handleQuickAdd}
           sx={{
             position: 'fixed',
-            bottom: { xs: 72, sm: 80 },
+            bottom: { xs: 'calc(64px + env(safe-area-inset-bottom))', sm: 80 },
             right: 16,
             zIndex: theme.zIndex.speedDial,
             boxShadow: theme.shadows[6],
-            '&:hover': {
-              transform: 'scale(1.1)',
-            },
-            transition: 'transform 0.2s ease-in-out',
           }}
         >
           <AddIcon />

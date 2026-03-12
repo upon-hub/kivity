@@ -326,9 +326,11 @@ const Dashboard: React.FC = () => {
                 alignItems: 'center',
                 gap: 2,
                 transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                '&:hover': {
-                  transform: 'translateY(-2px)',
-                  boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.2)}`
+                '@media (hover: hover) and (pointer: fine)': {
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.2)}`
+                  }
                 }
               }}
             >
@@ -380,9 +382,11 @@ const Dashboard: React.FC = () => {
                 alignItems: 'center',
                 gap: 2,
                 transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                '&:hover': {
-                  transform: 'translateY(-2px)',
-                  boxShadow: `0 4px 20px ${alpha(theme.palette.warning.main, 0.2)}`
+                '@media (hover: hover) and (pointer: fine)': {
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    boxShadow: `0 4px 20px ${alpha(theme.palette.warning.main, 0.2)}`
+                  }
                 }
               }}
             >
@@ -434,9 +438,11 @@ const Dashboard: React.FC = () => {
                 alignItems: 'center',
                 gap: 2,
                 transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                '&:hover': {
-                  transform: 'translateY(-2px)',
-                  boxShadow: `0 4px 20px ${alpha(theme.palette.success.main, 0.2)}`
+                '@media (hover: hover) and (pointer: fine)': {
+                  '&:hover': {
+                    transform: 'translateY(-2px)',
+                    boxShadow: `0 4px 20px ${alpha(theme.palette.success.main, 0.2)}`
+                  }
                 }
               }}
             >

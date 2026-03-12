@@ -1106,12 +1106,14 @@ const Children: React.FC = () => {
                       : `0 8px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.05), 0 0 0 3px ${alpha(child.colorCode || '#06B6D4', 0.15)}`,
                     backdropFilter: 'blur(10px)',
                     height: '100%',
-                    transition: 'all 0.3s ease',
-                    '&:hover': {
-                      transform: 'translateY(-4px)',
-                      boxShadow: isDarkMode
-                        ? `0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.3)}`
-                        : `0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.2)}`,
+                    transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                    '@media (hover: hover) and (pointer: fine)': {
+                      '&:hover': {
+                        transform: 'translateY(-4px)',
+                        boxShadow: isDarkMode
+                          ? `0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.3)}`
+                          : `0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 4px ${alpha(child.colorCode || '#06B6D4', 0.2)}`,
+                      }
                     }
                   }}
                 >
@@ -1120,8 +1122,8 @@ const Children: React.FC = () => {
                       <Avatar
                         sx={{
                           bgcolor: child.colorCode || '#06B6D4',
-                          width: isMobile ? 42 : 48,
-                          height: isMobile ? 42 : 48,
+                          width: isMobile ? 48 : 52,
+                          height: isMobile ? 48 : 52,
                           fontSize: isMobile ? '1.1rem' : '1.3rem',
                           mr: 1.5,
                           color: theme.palette.getContrastText(child.colorCode || '#06B6D4')
@@ -1150,12 +1152,12 @@ const Children: React.FC = () => {
                       </Box>
                       <Box>
                         <Tooltip title="Edit Child">
-                          <IconButton onClick={() => handleEditDialogOpen(child as Child)} size="small">
+                          <IconButton onClick={() => handleEditDialogOpen(child as Child)} size={isMobile ? "medium" : "small"}>
                             <EditIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.info.light : theme.palette.info.main }} />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Delete Child">
-                          <IconButton onClick={() => openDeleteDialog(child.id || '')} size="small">
+                          <IconButton onClick={() => openDeleteDialog(child.id || '')} size={isMobile ? "medium" : "small"}>
                             <DeleteIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.error.light : theme.palette.error.main }} />
                           </IconButton>
                         </Tooltip>
