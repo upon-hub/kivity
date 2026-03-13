@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { exec } from 'child_process';
 import util from 'util';
+import { requestCount } from '../app';
 
 const execPromise = util.promisify(exec);
 
@@ -72,6 +73,25 @@ export const updateSystemSetting = async (req: AuthRequest, res: Response) => {
     }
 };
 
+// --- Performance Metrics ---
+export const getPerformanceMetrics = async (_req: AuthRequest, res: Response) => {
+    try {
+        const mem = process.memoryUsage();
+        res.json({
+            uptime: process.uptime(),
+            memory: {
+                heapUsed:  Math.round(mem.heapUsed  / 1024 / 1024),
+                heapTotal: Math.round(mem.heapTotal / 1024 / 1024),
+                rss:       Math.round(mem.rss       / 1024 / 1024),
+            },
+            requestCount,
+            timestamp: new Date().toISOString(),
+        });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch performance metrics' });
+    }
+};
+
 // --- Database Maintenance ---
 export const triggerBackup = async (req: AuthRequest, res: Response) => {
     try {
@@ -84,14 +104,8 @@ export const triggerBackup = async (req: AuthRequest, res: Response) => {
             fs.mkdirSync(path.join(__dirname, '../../backups'));
         }
 
-        // This command assumes pg_dump is available in the environment (e.g. valid DB path)
-        // In Docker, this might run against `db` host.
         const dbUrl = process.env.DATABASE_URL;
         if (!dbUrl) throw new Error('DATABASE_URL not set');
-
-        // Simple pg_dump (Caution: requires pg_dump installed on the Node container)
-        // For now, we simulate success or try basic command if env allows.
-        // In a real prod environment, one would call a separate backup service or use a node pg client to dump.
 
         await execPromise(`pg_dump "${dbUrl}" > "${backupPath}"`);
 

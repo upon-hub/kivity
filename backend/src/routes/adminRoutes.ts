@@ -5,6 +5,7 @@ import {
     updateUserRole,
     getSystemSettings,
     updateSystemSetting,
+    getPerformanceMetrics,
     triggerBackup,
     listBackups
 } from '../controllers/adminController';
@@ -21,6 +22,9 @@ router.put('/users/:id/role', updateUserRole);
 // System Settings
 router.get('/settings', getSystemSettings);
 router.post('/settings', updateSystemSetting);
+
+// Performance Metrics
+router.get('/performance', getPerformanceMetrics);
 
 // Database Maintenance
 router.post('/backup', triggerBackup);

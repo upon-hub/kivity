@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 
 const PAYPAL_BASE_URL = process.env.PAYPAL_BASE_URL || 'https://api-m.sandbox.paypal.com';
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || '';
@@ -9,6 +10,17 @@ const supabase = createClient(
   process.env.SUPABASE_URL || '',
   process.env.SUPABASE_SERVICE_KEY || ''
 );
+
+const CreateOrderSchema = z.object({
+  userId:   z.string().optional(),
+  amount:   z.string().regex(/^\d+(\.\d{1,2})?$/).optional(),
+  currency: z.enum(['NZD', 'USD', 'AUD']).optional(),
+});
+
+const CaptureOrderSchema = z.object({
+  orderId: z.string().min(1),
+  userId:  z.string().optional(),
+});
 
 async function getPayPalAccessToken(): Promise<string> {
   const credentials = Buffer.from(`${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`).toString('base64');
@@ -32,11 +44,12 @@ async function getPayPalAccessToken(): Promise<string> {
 
 export const createPaypalOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { userId, amount = '4.99', currency = 'NZD' } = req.body as {
-      userId?: string;
-      amount?: string;
-      currency?: string;
-    };
+    const parsed = CreateOrderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid request', details: parsed.error.flatten() });
+      return;
+    }
+    const { userId, amount = '4.99', currency = 'NZD' } = parsed.data;
 
     const accessToken = await getPayPalAccessToken();
 
@@ -80,12 +93,12 @@ export const createPaypalOrder = async (req: Request, res: Response): Promise<vo
 
 export const capturePaypalOrder = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { orderId, userId } = req.body as { orderId: string; userId: string };
-
-    if (!orderId) {
-      res.status(400).json({ error: 'orderId is required' });
+    const parsed = CaptureOrderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid request', details: parsed.error.flatten() });
       return;
     }
+    const { orderId, userId } = parsed.data;
 
     // Idempotency: check if this order was already captured
     const { data: existingPayment } = await supabase

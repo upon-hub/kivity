@@ -202,7 +202,15 @@ export const updateInvitationStatus = async (
 
 export const acceptInvitation = async (invitationId: string, recipientUserId: string): Promise<void> => {
   try {
-    // Critical: update status first — this is the source of truth for acceptance
+    // Fetch invitation first to get childId for ChildShare upsert
+    const { data: inv, error: fetchErr } = await supabase
+      .from(INVITATIONS_TABLE)
+      .select('childId')
+      .eq('id', invitationId)
+      .single();
+    if (fetchErr || !inv) throw new Error('Invitation not found');
+
+    // Critical: update status — this is the source of truth for acceptance
     const { error: statusError } = await supabase
       .from(INVITATIONS_TABLE)
       .update({ status: 'accepted', respondedAt: new Date().toISOString() })
@@ -216,6 +224,19 @@ export const acceptInvitation = async (invitationId: string, recipientUserId: st
       .eq('id', invitationId);
     if (idError) {
       logger.error('acceptInvitation: failed to set recipientId (run add-recipientid-column.sql migration)', idError, { invitationId });
+    }
+
+    // Upsert ChildShare so RLS allows co-parent to read the shared child profile
+    if (inv.childId) {
+      const { error: shareErr } = await supabase
+        .from('ChildShare')
+        .upsert(
+          { id: crypto.randomUUID(), childId: inv.childId, userId: recipientUserId },
+          { onConflict: 'childId,userId', ignoreDuplicates: true }
+        );
+      if (shareErr) {
+        logger.error('acceptInvitation: failed to upsert ChildShare (run fix-childshare-rls.sql migration)', shareErr, { invitationId });
+      }
     }
   } catch (error) {
     logger.error('Error accepting invitation', error, { invitationId });
@@ -368,19 +389,35 @@ export const updateSharedChildren = async (
 
 export const removeCoParent = async (userId: string, coParentUserId: string): Promise<boolean> => {
   try {
-    // 1. Mark invitations sent BY current user TO co-parent as removed (use recipientId to avoid RLS-blocked email lookup)
+    // Collect childIds from both directions so we can clean up ChildShare
+    const [{ data: sentInvs }, { data: recvInvs }] = await Promise.all([
+      supabase.from(INVITATIONS_TABLE).select('childId').eq('senderId', userId).eq('recipientId', coParentUserId),
+      supabase.from(INVITATIONS_TABLE).select('childId').eq('senderId', coParentUserId).eq('recipientId', userId),
+    ]);
+    const sentChildIds = (sentInvs || []).map(i => i.childId).filter(Boolean) as string[];
+    const recvChildIds = (recvInvs || []).map(i => i.childId).filter(Boolean) as string[];
+
+    // 1. Mark invitations sent BY current user TO co-parent as removed
     await supabase
       .from(INVITATIONS_TABLE)
       .update({ status: 'removed', respondedAt: new Date().toISOString() })
       .eq('senderId', userId)
       .eq('recipientId', coParentUserId);
 
-    // 2. Mark invitations sent BY co-parent TO current user as removed (use recipientId — no cross-user profile fetch needed)
+    // 2. Mark invitations sent BY co-parent TO current user as removed
     await supabase
       .from(INVITATIONS_TABLE)
       .update({ status: 'removed', respondedAt: new Date().toISOString() })
       .eq('senderId', coParentUserId)
       .eq('recipientId', userId);
+
+    // 3. Delete ChildShare entries so RLS no longer grants access
+    if (sentChildIds.length > 0) {
+      await supabase.from('ChildShare').delete().eq('userId', coParentUserId).in('childId', sentChildIds);
+    }
+    if (recvChildIds.length > 0) {
+      await supabase.from('ChildShare').delete().eq('userId', userId).in('childId', recvChildIds);
+    }
 
     // DEPRECATED CLEANUP: Also remove from the legacy JSON arrays (best effort, ignore errors)
     try {
@@ -471,6 +508,23 @@ export const cleanupOrphanedChildrenAccess = async (userEmail: string): Promise<
  */
 export const removeCoParentChildAccess = async (childId: string, recipientEmail: string): Promise<void> => {
   try {
+    // Fetch recipientId from the accepted invitation before revoking
+    const { data: inv } = await supabase
+      .from(INVITATIONS_TABLE)
+      .select('recipientId')
+      .eq('childId', childId)
+      .eq('recipientEmail', recipientEmail.toLowerCase().trim())
+      .eq('status', 'accepted')
+      .maybeSingle();
+
+    if (inv?.recipientId) {
+      await supabase
+        .from('ChildShare')
+        .delete()
+        .eq('childId', childId)
+        .eq('userId', inv.recipientId);
+    }
+
     const { error } = await supabase
       .from(INVITATIONS_TABLE)
       .update({ status: 'removed', respondedAt: new Date().toISOString() })

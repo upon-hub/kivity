@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box,
     Typography,
@@ -14,12 +14,21 @@ import {
     TableRow,
     TextField,
     Stack,
+    Switch,
+    FormControlLabel,
+    CircularProgress,
 } from '@mui/material';
 import {
     CheckCircle as OkIcon,
     Error as MissingIcon,
 } from '@mui/icons-material';
 import { supabase } from '../../config/supabase';
+import {
+    getSystemSetting,
+    setSystemSetting,
+    getFeatureFlags,
+    setFeatureFlag,
+} from '../../services/adminService';
 
 // Env vars available at build time only — read-only display.
 const env = {
@@ -55,27 +64,114 @@ const ConfigRow: React.FC<{ label: string; value?: string; masked?: boolean }> =
     </TableRow>
 );
 
+const FEATURE_FLAG_LABELS: Record<string, string> = {
+    coParentMessages: 'Co-Parent Messages (live vs Coming Soon)',
+};
+
 const SystemSettings: React.FC = () => {
+    // Email test
     const [smtpTestEmail, setSmtpTestEmail] = useState('');
     const [testResult, setTestResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
     const [testing, setTesting] = useState(false);
+
+    // SMTP config
+    const [smtpFromEmail, setSmtpFromEmail] = useState('');
+    const [smtpApiKey, setSmtpApiKey] = useState('');
+    const [smtpApiKeyMasked, setSmtpApiKeyMasked] = useState(false);
+    const [smtpSaving, setSmtpSaving] = useState(false);
+    const [smtpSaveResult, setSmtpSaveResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+    const [smtpLoading, setSmtpLoading] = useState(true);
+
+    // Feature flags
+    const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>({});
+    const [flagsLoading, setFlagsLoading] = useState(true);
+    const [flagsSaving, setFlagsSaving] = useState<Record<string, boolean>>({});
+
+    useEffect(() => {
+        const loadSmtp = async () => {
+            try {
+                const [fromEmail, apiKey] = await Promise.all([
+                    getSystemSetting('smtp.fromEmail'),
+                    getSystemSetting('smtp.apiKey'),
+                ]);
+                if (fromEmail) setSmtpFromEmail(fromEmail);
+                if (apiKey) {
+                    setSmtpApiKey(apiKey);
+                    setSmtpApiKeyMasked(true);
+                }
+            } catch {
+                // Not critical — fields start empty
+            } finally {
+                setSmtpLoading(false);
+            }
+        };
+
+        const loadFlags = async () => {
+            try {
+                const flags = await getFeatureFlags();
+                setFeatureFlags(flags);
+            } catch {
+                // Not critical
+            } finally {
+                setFlagsLoading(false);
+            }
+        };
+
+        loadSmtp();
+        loadFlags();
+    }, []);
 
     const handleTestEmail = async () => {
         if (!smtpTestEmail) return;
         setTesting(true);
         setTestResult(null);
         try {
-            // Supabase Auth OTP/magic-link uses the configured SMTP — sending a password reset
-            // is a lightweight way to verify SMTP is working without a custom Cloud Function.
             const { error } = await supabase.auth.resetPasswordForEmail(smtpTestEmail, {
                 redirectTo: `${window.location.origin}/reset-password`,
             });
             if (error) throw error;
             setTestResult({ type: 'success', text: `Test email sent to ${smtpTestEmail}. Check inbox.` });
-        } catch (err: any) {
-            setTestResult({ type: 'error', text: err?.message || 'Failed to send test email.' });
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to send test email.';
+            setTestResult({ type: 'error', text: msg });
         } finally {
             setTesting(false);
+        }
+    };
+
+    const handleSaveSmtp = async () => {
+        setSmtpSaving(true);
+        setSmtpSaveResult(null);
+        try {
+            const saves: Promise<void>[] = [];
+            if (smtpFromEmail) {
+                saves.push(setSystemSetting('smtp.fromEmail', smtpFromEmail, 'Resend from address'));
+            }
+            // Only save API key if the user has entered a new value (not viewing the masked placeholder)
+            if (smtpApiKey && !smtpApiKeyMasked) {
+                saves.push(setSystemSetting('smtp.apiKey', smtpApiKey, 'Resend API key'));
+            }
+            await Promise.all(saves);
+            setSmtpApiKeyMasked(true);
+            setSmtpSaveResult({ type: 'success', text: 'SMTP configuration saved. Next outgoing email will use these settings.' });
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to save SMTP settings.';
+            setSmtpSaveResult({ type: 'error', text: msg });
+        } finally {
+            setSmtpSaving(false);
+        }
+    };
+
+    const handleToggleFlag = async (flagKey: string, enabled: boolean) => {
+        setFlagsSaving(prev => ({ ...prev, [flagKey]: true }));
+        try {
+            await setFeatureFlag(flagKey, enabled);
+            setFeatureFlags(prev => ({ ...prev, [flagKey]: enabled }));
+        } catch {
+            // Revert on failure
+            setFeatureFlags(prev => ({ ...prev, [flagKey]: !enabled }));
+        } finally {
+            setFlagsSaving(prev => ({ ...prev, [flagKey]: false }));
         }
     };
 
@@ -146,6 +242,105 @@ const SystemSettings: React.FC = () => {
                             </Button>
                         </Grid>
                     </Grid>
+                </Box>
+            </Paper>
+
+            {/* Email Configuration (Resend) */}
+            <Paper sx={{ mb: 3 }}>
+                <Box sx={{ px: 3, pt: 2, pb: 1 }}>
+                    <Typography variant="h6">Email Configuration (Resend)</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                        Override the Resend API key and from-address used by the backend email service.
+                        Changes take effect within 5 minutes (TTL cache). Leave blank to use server environment variables.
+                    </Typography>
+                </Box>
+                <Divider />
+                <Box sx={{ p: 3 }}>
+                    {smtpLoading ? (
+                        <CircularProgress size={24} />
+                    ) : (
+                        <>
+                            {smtpSaveResult && (
+                                <Alert severity={smtpSaveResult.type} sx={{ mb: 2 }} onClose={() => setSmtpSaveResult(null)}>
+                                    {smtpSaveResult.text}
+                                </Alert>
+                            )}
+                            <Grid container spacing={2}>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        size="small"
+                                        label="From Email"
+                                        type="email"
+                                        value={smtpFromEmail}
+                                        onChange={e => setSmtpFromEmail(e.target.value)}
+                                        placeholder="noreply@kivity.app"
+                                    />
+                                </Grid>
+                                <Grid item xs={12} sm={6}>
+                                    <TextField
+                                        fullWidth
+                                        size="small"
+                                        label="Resend API Key"
+                                        type={smtpApiKeyMasked ? 'password' : 'text'}
+                                        value={smtpApiKey}
+                                        onChange={e => {
+                                            setSmtpApiKey(e.target.value);
+                                            setSmtpApiKeyMasked(false);
+                                        }}
+                                        placeholder="re_••••••••"
+                                        helperText={smtpApiKeyMasked ? 'Key saved — enter new value to replace' : ''}
+                                    />
+                                </Grid>
+                                <Grid item xs={12}>
+                                    <Button
+                                        variant="contained"
+                                        onClick={handleSaveSmtp}
+                                        disabled={smtpSaving || (!smtpFromEmail && !smtpApiKey)}
+                                    >
+                                        {smtpSaving ? 'Saving…' : 'Save Email Configuration'}
+                                    </Button>
+                                </Grid>
+                            </Grid>
+                        </>
+                    )}
+                </Box>
+            </Paper>
+
+            {/* Feature Flags */}
+            <Paper sx={{ mb: 3 }}>
+                <Box sx={{ px: 3, pt: 2, pb: 1 }}>
+                    <Typography variant="h6">Feature Flags</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                        Toggle features on or off without a deployment. Changes take effect immediately.
+                    </Typography>
+                </Box>
+                <Divider />
+                <Box sx={{ p: 3 }}>
+                    {flagsLoading ? (
+                        <CircularProgress size={24} />
+                    ) : (
+                        <Stack spacing={1}>
+                            {Object.entries(FEATURE_FLAG_LABELS).map(([key, label]) => (
+                                <FormControlLabel
+                                    key={key}
+                                    control={
+                                        <Switch
+                                            checked={featureFlags[key] ?? false}
+                                            onChange={e => handleToggleFlag(key, e.target.checked)}
+                                            disabled={flagsSaving[key] ?? false}
+                                        />
+                                    }
+                                    label={
+                                        <Stack direction="row" alignItems="center" spacing={1}>
+                                            <Typography variant="body2">{label}</Typography>
+                                            {flagsSaving[key] && <CircularProgress size={14} />}
+                                        </Stack>
+                                    }
+                                />
+                            ))}
+                        </Stack>
+                    )}
                 </Box>
             </Paper>
 

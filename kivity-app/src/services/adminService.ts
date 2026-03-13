@@ -126,6 +126,57 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
     };
 };
 
+export const getSystemSetting = async (key: string): Promise<string | null> => {
+    const { data, error } = await supabase
+        .from('SystemSetting')
+        .select('value')
+        .eq('key', key)
+        .maybeSingle();
+
+    if (error) throw error;
+    return data?.value ?? null;
+};
+
+export const setSystemSetting = async (key: string, value: string, description?: string): Promise<void> => {
+    const { error } = await supabase
+        .from('SystemSetting')
+        .upsert({ key, value, ...(description ? { description } : {}) }, { onConflict: 'key' });
+
+    if (error) throw error;
+};
+
+export const getFeatureFlags = async (): Promise<Record<string, boolean>> => {
+    const cached = sessionStorage.getItem('kivity_feature_flags');
+    if (cached) {
+        try {
+            return JSON.parse(cached) as Record<string, boolean>;
+        } catch {
+            sessionStorage.removeItem('kivity_feature_flags');
+        }
+    }
+
+    const { data, error } = await supabase
+        .from('SystemSetting')
+        .select('key, value')
+        .like('key', 'feature.%');
+
+    if (error) throw error;
+
+    const flags: Record<string, boolean> = {};
+    for (const row of data || []) {
+        const shortKey = row.key.replace(/^feature\./, '');
+        flags[shortKey] = row.value === 'true';
+    }
+
+    sessionStorage.setItem('kivity_feature_flags', JSON.stringify(flags));
+    return flags;
+};
+
+export const setFeatureFlag = async (key: string, enabled: boolean): Promise<void> => {
+    await setSystemSetting(`feature.${key}`, String(enabled));
+    sessionStorage.removeItem('kivity_feature_flags');
+};
+
 /**
  * Repairs the co-parenting link between two users identified by their emails.
  * Uses direct Supabase SQL equivalent logic mapping from the original Firestore batch logic.

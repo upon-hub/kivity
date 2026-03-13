@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import DOMPurify from 'dompurify';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -42,7 +43,7 @@ import {
 } from '@mui/icons-material';
 
 const Profile: React.FC = () => {
-  const { user, userProfile, updateUserProfile, updatePassword } = useAuth();
+  const { user, userProfile, updateUserProfile, updatePassword, isOAuthUser } = useAuth();
   const { t } = useLanguage();
   const theme = useTheme();
   const navigate = useNavigate();
@@ -349,14 +350,16 @@ const Profile: React.FC = () => {
             <Divider sx={{ my: 2 }} />
 
             <Stack direction="row" spacing={1} flexWrap="wrap">
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<PasswordIcon />}
-                onClick={() => setPasswordDialogOpen(true)}
-              >
-                {t('profile.changePassword')}
-              </Button>
+              {!isOAuthUser && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<PasswordIcon />}
+                  onClick={() => setPasswordDialogOpen(true)}
+                >
+                  {t('profile.changePassword')}
+                </Button>
+              )}
               <Button
                 component={Link}
                 to="/settings"
@@ -407,7 +410,7 @@ const Profile: React.FC = () => {
               </Box>
             ) : (
               <Box>
-                <Typography variant="body2" dangerouslySetInnerHTML={{ __html: t('profile.freePlan') }} sx={{ mb: 2 }} />
+                <Typography variant="body2" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t('profile.freePlan')) }} sx={{ mb: 2 }} />
                 <Button variant="contained" size="small" onClick={() => navigate('/premium-upgrade')}>
                   {t('profile.upgradeToPremium')}
                 </Button>
@@ -439,8 +442,8 @@ const Profile: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Password change dialog */}
-      <Dialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} maxWidth="xs" fullWidth>
+      {/* Password change dialog — email users only */}
+      {!isOAuthUser && <Dialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>{t('profile.changePasswordTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
@@ -486,7 +489,7 @@ const Profile: React.FC = () => {
             {passwordLoading ? <CircularProgress size={20} /> : t('profile.updatePassword')}
           </Button>
         </DialogActions>
-      </Dialog>
+      </Dialog>}
 
       <Snackbar
         open={profileSuccess}

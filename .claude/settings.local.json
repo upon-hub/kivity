@@ -56,7 +56,8 @@
       "WebFetch(domain:www.producthunt.com)",
       "Bash(git ls-files:*)",
       "Bash(git rm:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(find /c/kivity -type f \\\\\\( -name \"firestore.rules\" -o -name \"*.rules\" -o -name \"schema.sql\" -o -name \"*migration*\" \\\\\\) 2>/dev/null | head -10)"
     ],
     "deny": [],
     "ask": []

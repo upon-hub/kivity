@@ -1,51 +1,60 @@
-# Top 10 GUI Enhancements + Google OAuth Fix
+# Multi-Feature Enhancement Plan — Implementation Complete
 
-## Status: DEPLOYED — commit 36a550e (push → master 2026-03-10)
-## OAuth v3 Fix — commit 5bf428b (push → master 2026-03-10)
+## Status: IMPLEMENTED — pending commit + push
 
-### All 10 GUI Enhancements ✓
-- [x] #1 Terms.tsx: "co-parenting family activity platform"
-- [x] #1 Landing.tsx: 3-step flow replacing fake testimonials; honest stats bar; reframed trust section
-- [x] #1 About.tsx: honest stats, authentic team copy, corrected subheading
-- [x] #3 CoParent: "co-partner" typo fixed, tabs renamed Awaiting/Waiting, mechanism text added
-- [x] #3 CoParentList: colour-coded child avatar chips, relative timestamps, clarification text
-- [x] #2 Calendar: FAB bottom-right, 2-tier toolbar, solid primary toggle (no gradient)
-- [x] #6 Calendar: WarningAmberIcon on ALL conflict views + Tooltip + aria labels
-- [x] #9 Calendar: font ≥0.8rem, touch targets ≥44px, weight 600
-- [x] #4 Dashboard: emoji → MUI icons, skeleton loading rows, WeekInsights always renders
-- [x] #4 Dashboard: message preview Tooltip, standardised hover translateY, borderRadius 12px
-- [x] #7 Activities: filter chips (All/Week/Month/Upcoming/Past) + EmptyState + Clear Filters
-- [x] #8 Dashboard: co-parent tile Badge with pending invite count + richer snackbar
-- [x] #5 Admin: revoke confirmation dialog, TableSortLabel, CSV export, date range filter
-- [x] #5 Admin: empty filter state rows, trend indicators on stat cards
-- [x] #10 Admin: mobile card view replacing horizontal-scroll tables
+---
 
-### Google OAuth Fix ✓
-- [x] /auth/callback route + AuthCallback.tsx (PKCE-safe handler)
-- [x] signInWithGoogle/Apple redirectTo → /auth/callback
-- [x] Removed redundant navigate('/dashboard') after OAuth initiation
-- [x] OAuth error shown as Alert on Login/Register
+## Epic 1 (CRITICAL BUG): Co-Parent Children Visibility ✓
 
-## ⚠ REQUIRED MANUAL ACTION — Supabase Dashboard
-Go to: Supabase → Project Settings → Auth → URL Configuration → Additional Redirect URLs
+- [x] `backend/scripts/fix-childshare-rls.sql` — SQL migration (manual Supabase run required)
+- [x] `coParentService.ts` — `acceptInvitation`: fetch childId first, then upsert ChildShare
+- [x] `coParentService.ts` — `removeCoParent`: collect childIds, delete ChildShare entries
+- [x] `coParentService.ts` — `removeCoParentChildAccess`: fetch recipientId, delete ChildShare before revoking
 
-Add BOTH of these (one per line):
-```
-https://kivity.app/auth/callback
-http://localhost:3000/auth/callback
-```
+## Epic 3a: SMTP Configuration ✓
 
-Without this, Google/Apple OAuth will be blocked by Supabase's redirect URL allowlist.
-Google sign-in loop will persist on production until this is done.
+- [x] `emailController.ts` — Prisma + TTL cache, reads `smtp.apiKey` + `smtp.fromEmail` from SystemSetting
+- [x] `adminService.ts` — `getSystemSetting()`, `setSystemSetting()`
+- [x] `SystemSettings.tsx` — "Email Configuration (Resend)" form section
+
+## Epic 3c: Feature Flags ✓
+
+- [x] `adminService.ts` — `getFeatureFlags()` (sessionStorage TTL cache), `setFeatureFlag()`
+- [x] `SystemSettings.tsx` — "Feature Flags" section with MUI Switch per flag
+
+## Epic 4: Performance Monitoring ✓
+
+- [x] `app.ts` — request counter middleware (`export let requestCount`)
+- [x] `adminController.ts` — `getPerformanceMetrics()` handler
+- [x] `adminRoutes.ts` — `GET /api/admin/performance`
+- [x] `AdminDashboard.tsx` — System Health card (uptime, memory, request count, Export Error Log)
+
+## Epic 5: Security Hardening ✓
+
+- [x] `backend/package.json` — added `express-rate-limit`, `zod`
+- [x] `kivity-app/package.json` — added `dompurify`, `@types/dompurify`
+- [x] `app.ts` — rate limiters (global 100/15min, auth 10/15min, email 5/hr), explicit Helmet CSP
+- [x] `emailController.ts` — Zod EmailSchema validation (400 on failure)
+- [x] `paymentController.ts` — Zod CreateOrderSchema + CaptureOrderSchema
+- [x] `Profile.tsx` — DOMPurify.sanitize() on dangerouslySetInnerHTML
+
+---
+
+## Manual Steps Required (not automated)
+
+1. **Supabase SQL Editor**: run `backend/scripts/fix-childshare-rls.sql`
+   - Check existing ChildProfile SELECT policy name first (Auth → Policies → ChildProfile)
+   - Script drops common policy names — verify before running
+2. **Verify**: Supabase → Authentication → Policies → ChildProfile → confirm `childprofile_owner_or_shared_select` visible
+3. **Vercel**: add `REACT_APP_BACKEND_URL` env var pointing to the Express backend if performance metrics are needed
+
+---
 
 ## Verification Checklist
-- [ ] /terms shows "co-parenting family activity platform"
-- [ ] Landing page "How co-parents use Kivity" — 3 steps visible; no single-letter surnames
-- [ ] Calendar: FAB visible bottom-right; click → activity dialog opens
-- [ ] Calendar: weekly view conflict event shows WarningAmberIcon
-- [ ] Activities: filter chips visible below search; "This Week" filters correctly
-- [ ] Dashboard: co-parent tile shows red badge when pending invites exist
-- [ ] Admin UserManagement: click Email header → sorts; Export CSV button works
-- [ ] Admin: user rows show as cards on mobile (375px viewport)
-- [ ] NEW USER Google sign-in: → /auth/callback → /dashboard (no loop)
-- [ ] Add Supabase redirect URL above then re-test Google sign-in
+
+- [ ] Co-parent children: log in as co-parent → Children page → shared children appear
+- [ ] SMTP: Admin → System Settings → save SMTP API key → test email button verifies delivery
+- [ ] Feature flags: Admin → System Settings → toggle coParentMessages
+- [ ] Security: `curl -X POST /api/email` with invalid payload → 400; spam → 429
+- [ ] Performance: Admin dashboard → System Health card shows uptime + memory (requires REACT_APP_BACKEND_URL)
+- [ ] TypeScript: `npx tsc --noEmit` passes in both `backend/` and `kivity-app/` — CONFIRMED ✓

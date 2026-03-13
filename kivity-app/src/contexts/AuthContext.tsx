@@ -63,6 +63,7 @@ interface AuthContextType {
   refreshUserData: () => Promise<void>;
   signup: (email: string, password: string, displayName: string) => Promise<any>;
   isAuthenticated: boolean;
+  isOAuthUser: boolean;
 }
 
 // Create the Auth context
@@ -83,6 +84,7 @@ const AuthContext = createContext<AuthContextType>({
   refreshUserData: async () => { throw new Error('Not implemented'); },
   signup: async () => { throw new Error('Not implemented'); },
   isAuthenticated: false,
+  isOAuthUser: false,
 });
 
 // Export a hook to use the Auth context
@@ -506,6 +508,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUserData,
     signup,
     isAuthenticated: !!authState.user,
+    isOAuthUser: authState.user?.app_metadata?.provider !== 'email' && !!authState.user,
   }), [
     authState.user,
     authState.userProfile,
