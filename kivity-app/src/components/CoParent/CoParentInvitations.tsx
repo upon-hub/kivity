@@ -140,6 +140,14 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
   const isPremiumUser = userProfile?.isPremium === true;
 
+  // Emails for which an active (accepted) connection already exists via sent invitations.
+  // Used to suppress cross-invitation ghost entries in "Awaiting Your Reply".
+  const activeConnectionEmails = new Set(
+    sentInvitations
+      .filter(inv => inv.status === 'accepted')
+      .map(inv => inv.recipientEmail.toLowerCase())
+  );
+
   // Notify parent of pending received invitation count whenever receivedInvitations changes
   useEffect(() => {
     if (onPendingInvitationsChange) {
@@ -864,7 +872,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       )}
 
       {/* Action Needed Section (Received Pending Invitations) */}
-      {receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
+      {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length > 0 && (
         <Box ref={invitationsRef} sx={{ mb: { xs: 3, sm: 4 } }}>
           <Alert
             severity="warning"
@@ -882,7 +890,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
               variant={isMobile ? "subtitle1" : "h6"}
               sx={{ fontWeight: 700, mb: 1, fontSize: { xs: '1.1rem', sm: '1.35rem' }, color: 'warning.dark' }}
             >
-              ACTION NEEDED: You have {receivedInvitations.filter(inv => inv.status === 'pending').length} pending invitation{receivedInvitations.filter(inv => inv.status === 'pending').length > 1 ? 's' : ''}
+              ACTION NEEDED: You have {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length} pending invitation{receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length > 1 ? 's' : ''}
             </Typography>
             <Typography variant="body1" sx={{ mb: 1, fontWeight: 500 }}>
               {!isPremiumUser
@@ -909,7 +917,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <TimeIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
-            Awaiting Your Reply ({receivedInvitations.filter(inv => inv.status === 'pending').length})
+            Awaiting Your Reply ({receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length})
           </Typography>
           <Paper
             elevation={2}
@@ -921,7 +929,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <List sx={{ py: 0 }}>
-              {receivedInvitations.filter(inv => inv.status === 'pending').map((invitation, index) => (
+              {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).map((invitation, index) => (
                 <React.Fragment key={invitation.id}>
                   {index > 0 && <Divider />}
                   <ListItem
