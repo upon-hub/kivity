@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Box, 
-  TextField, 
-  Dialog, 
-  DialogTitle, 
-  DialogContent, 
+import {
+  Box,
+  TextField,
+  Dialog,
+  DialogTitle,
+  DialogContent,
   DialogActions,
   FormControl,
   InputLabel,
@@ -26,16 +26,13 @@ import {
   Divider,
   alpha,
   useTheme,
-  useMediaQuery
+  useMediaQuery,
+  ToggleButtonGroup,
+  ToggleButton,
 } from '@mui/material';
-import { Child } from '../types/child';
-import { Activity } from '../types/activity';
 import {
-  CalendarMonth as CalendarIcon,
-  Schedule as ScheduleIcon,
   LocationOn as LocationIcon,
-  Person as PersonIcon,
-  Notes as NotesIcon,
+  Wifi as WifiIcon,
   Bookmark as TemplateIcon,
   SportsBasketball as SportsIcon,
   School as SchoolIcon,
@@ -44,9 +41,12 @@ import {
   MusicNote as MusicIcon,
   Palette as ArtIcon,
   DirectionsRun as FitnessIcon,
-  Church as ReligiousIcon
+  Church as ReligiousIcon,
 } from '@mui/icons-material';
+import { Child } from '../types/child';
+import { Activity } from '../types/activity';
 import { useAuth } from '../contexts/AuthContext';
+import AddressAutocomplete from './AddressAutocomplete';
 
 // Date formatting utilities
 const getCurrentDate = (): string => {
@@ -672,42 +672,69 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             }}
           />
           
-          <TextField
-            fullWidth
-            label="Location"
-            value={activity.location || ''}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('location', e.target.value)}
-            sx={{ 
-              mb: 2,
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': {
+          {/* In-Person / Online toggle */}
+          <Box sx={{ mb: 2 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                color: theme.palette.text.secondary,
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                fontWeight: 600,
+                mb: 1,
+              }}
+            >
+              Activity Type
+            </Typography>
+            <ToggleButtonGroup
+              exclusive
+              value={activity.isOnline ? 'online' : 'inperson'}
+              onChange={(_e, val) => {
+                if (val !== null) {
+                  handleSelectChange('isOnline', val === 'online');
+                  if (val === 'online') {
+                    handleInputChange('location', '');
+                  }
+                }
+              }}
+              size="small"
+              sx={{
+                '& .MuiToggleButton-root': {
+                  borderRadius: '8px',
+                  textTransform: 'none',
+                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                  fontWeight: 500,
+                  px: 2,
+                  color: theme.palette.text.secondary,
                   borderColor: theme.palette.divider,
+                  '&.Mui-selected': {
+                    color: theme.palette.primary.main,
+                    backgroundColor: alpha(theme.palette.primary.main, 0.1),
+                    borderColor: theme.palette.primary.main,
+                  },
+                  '&.Mui-selected:hover': {
+                    backgroundColor: alpha(theme.palette.primary.main, 0.15),
+                  },
                 },
-                '&:hover fieldset': {
-                  borderColor: theme.palette.text.primary,
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: theme.palette.primary.main,
-                },
-                color: theme.palette.text.primary,
-                borderRadius: '12px',
-              },
-              '& .MuiInputLabel-root': {
-                color: theme.palette.text.secondary,
-                '&.Mui-focused': {
-                  color: theme.palette.primary.main,
-                },
-              },
-              '& .MuiFormHelperText-root': {
-                color: theme.palette.text.secondary,
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              },
-              '& .MuiInputBase-input': {
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              }
-            }}
-            helperText="Address will be clickable to open in maps"
-          />
+              }}
+            >
+              <ToggleButton value="inperson">
+                <LocationIcon sx={{ fontSize: 16, mr: 0.5 }} />
+                In Person
+              </ToggleButton>
+              <ToggleButton value="online">
+                <WifiIcon sx={{ fontSize: 16, mr: 0.5 }} />
+                Online
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+
+          {/* Location address — only for in-person activities */}
+          {!activity.isOnline && (
+            <AddressAutocomplete
+              value={activity.location || ''}
+              onChange={(addr) => handleInputChange('location', addr)}
+            />
+          )}
           
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel

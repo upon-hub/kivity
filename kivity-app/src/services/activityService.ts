@@ -23,7 +23,7 @@ const toDbPayload = (data: CreateActivityData | UpdateActivityData): Record<stri
     'title', 'description', 'childId', 'children',
     'startTime', 'endTime', 'date', 'status',
     'location', 'notes', 'isRecurring', 'recurrence',
-    'isCompleted', 'isShared', 'parentId'
+    'isCompleted', 'isShared', 'parentId', 'isOnline'
   ];
 
   for (const field of fields) {
@@ -51,6 +51,7 @@ const sanitizeActivity = (activity: Record<string, unknown>): Activity => {
     children: Array.isArray(activity.children) ? (activity.children as string[]) : [],
     recurrence: (activity.recurrence as Activity['recurrence']) ?? null,
     isRecurring: !!(activity.isRecurring),
+    isOnline: !!(activity.isOnline),
     // Expose colorCode as color for backward-compat with UI
     color: (activity.colorCode as string) || (activity.color as string) || '#2196f3',
   };

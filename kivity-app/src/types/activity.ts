@@ -27,6 +27,7 @@ export interface Activity {
   isShared?: boolean;
   sharedBy?: string; // Email of the co-parent who shared this activity
   originalParentId?: string; // Original parent who created the activity
+  isOnline?: boolean;
 }
 
 export interface CreateActivityData {
@@ -49,6 +50,7 @@ export interface CreateActivityData {
   isShared?: boolean;
   sharedBy?: string;
   originalParentId?: string;
+  isOnline?: boolean;
 }
 
 export interface UpdateActivityData {
@@ -78,6 +80,7 @@ export interface UpdateActivityData {
   isShared?: boolean;
   sharedBy?: string;
   originalParentId?: string;
+  isOnline?: boolean;
 }
 
 export interface RecurrenceData {

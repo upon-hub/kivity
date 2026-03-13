@@ -652,16 +652,27 @@ const Calendar: React.FC = (): React.ReactElement => {
   }, [adjustedActivities, selectedChildFilter]);
 
   // Feature 1: Conflict detection — split into same-child (true conflict) vs cross-child (travel warning)
-  const { conflictIds, travelWarningIds } = useMemo(() => {
+  const { conflictIds, travelWarningIds, travelWarningTooltips } = useMemo(() => {
     const conflicts = new Set<string>();
     const travelWarnings = new Set<string>();
-    const list = childFilteredActivities;
+    const warningTooltips = new Map<string, string>();
 
     const getChildIds = (activity: Activity): string[] => {
       if (activity.children && activity.children.length > 0) return activity.children;
       if (activity.childId) return [activity.childId];
       return [];
     };
+
+    // Deduplicate co-parent copies: same date + times + sorted children + title = same logical activity
+    const dedupMap = new Map<string, Activity>();
+    for (const activity of childFilteredActivities) {
+      const childIds = [...getChildIds(activity)].sort().join(',');
+      const key = `${activity.date}|${activity.startTime}|${activity.endTime}|${childIds}|${activity.title}`;
+      if (!dedupMap.has(key)) {
+        dedupMap.set(key, activity);
+      }
+    }
+    const list = Array.from(dedupMap.values());
 
     list.forEach((a, i) => {
       list.forEach((b, j) => {
@@ -680,13 +691,20 @@ const Calendar: React.FC = (): React.ReactElement => {
           if (a.id) conflicts.add(a.id);
           if (b.id) conflicts.add(b.id);
         } else if (aChildren.length > 0 && bChildren.length > 0) {
-          // Different children at same time — parent travel warning
-          if (a.id) travelWarnings.add(a.id);
-          if (b.id) travelWarnings.add(b.id);
+          // Different children at same time — travel warning only if both are onsite
+          if (!a.isOnline && !b.isOnline) {
+            const aLoc = a.location || '';
+            const bLoc = b.location || '';
+            const tooltip = (aLoc && bLoc)
+              ? `Travel notice: ${aLoc} \u2192 ${bLoc}`
+              : "Travel notice: you'll need to be in two places";
+            if (a.id) { travelWarnings.add(a.id); warningTooltips.set(a.id, tooltip); }
+            if (b.id) { travelWarnings.add(b.id); warningTooltips.set(b.id, tooltip); }
+          }
         }
       });
     });
-    return { conflictIds: conflicts, travelWarningIds: travelWarnings };
+    return { conflictIds: conflicts, travelWarningIds: travelWarnings, travelWarningTooltips: warningTooltips };
   }, [childFilteredActivities]);
 
   // Generate time slots based on selected period (needed for weekly view)
@@ -1739,7 +1757,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                   }
                                   if (hasTravelWarning) {
                                     return (
-                                      <Tooltip key={`${activity.id}-${idx}`} title="Travel notice: you'll need to be in two places">
+                                      <Tooltip key={`${activity.id}-${idx}`} title={travelWarningTooltips.get(activity.id || '') ?? "Travel notice: you'll need to be in two places"}>
                                         {cardContent}
                                       </Tooltip>
                                     );
@@ -2037,7 +2055,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                     }
                                     if (hasTravelWarning) {
                                       return (
-                                        <Tooltip key={`${activity.id}-${idx}`} title="Travel notice: you'll need to be in two places">
+                                        <Tooltip key={`${activity.id}-${idx}`} title={travelWarningTooltips.get(activity.id || '') ?? "Travel notice: you'll need to be in two places"}>
                                           {cardContent}
                                         </Tooltip>
                                       );
