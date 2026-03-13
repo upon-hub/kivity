@@ -218,9 +218,8 @@ const Dashboard: React.FC = () => {
     };
   }, [user?.uid]);
 
-  // Derived stats
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const activitiesToday = firestoreActivities.filter(a => a.date === todayStr).length;
+  // Derived stats — use getTodayActivities so recurring activities are counted correctly
+  const activitiesToday = getTodayActivities(uiActivities).length;
   const tasksPending = tasks.filter(t => !t.isCompleted).length;
   const choresPending = chores.filter(c => !c.isCompleted).length;
 
@@ -518,6 +517,33 @@ const Dashboard: React.FC = () => {
 
         {/* 4-Quadrant Grid */}
         <Grid container spacing={2}>
+          {/* Today's Activities — full width, primary feature */}
+          <Grid item xs={12}>
+            <ErrorBoundary>
+              {loading ? (
+                <Paper sx={{
+                  p: 3,
+                  borderRadius: '12px',
+                  background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
+                  border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                  backdropFilter: 'blur(20px)',
+                  boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
+                }}>
+                  <Stack spacing={1}>
+                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
+                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
+                  </Stack>
+                </Paper>
+              ) : (
+                <TodayActivities
+                  activities={getTodayActivities(uiActivities)}
+                  loading={loading}
+                  t={t}
+                />
+              )}
+            </ErrorBoundary>
+          </Grid>
+
           {/* Quadrant 1: SCHEDULES (Upcoming Activities) */}
           <Grid item xs={12} md={6}>
             <ErrorBoundary>

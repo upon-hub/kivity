@@ -28,7 +28,49 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
     const weekStartStr = format(weekStart, 'yyyy-MM-dd');
     const weekEndStr = format(weekEnd, 'yyyy-MM-dd');
 
-    const weekActivities = activities.filter(a => a.date >= weekStartStr && a.date <= weekEndStr);
+    // Expand recurring activities into concrete occurrences within this week.
+    // Non-recurring activities are included only when their date falls in the week.
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const weekActivities: Activity[] = [];
+
+    activities.forEach(activity => {
+      if (!activity.isRecurring || !activity.recurrence) {
+        if (activity.date >= weekStartStr && activity.date <= weekEndStr) {
+          weekActivities.push(activity);
+        }
+        return;
+      }
+
+      let recurrence = activity.recurrence;
+      if (typeof recurrence === 'string') {
+        try { recurrence = JSON.parse(recurrence); } catch { return; }
+      }
+      if (!recurrence || typeof recurrence !== 'object') return;
+
+      const recEndDate = recurrence.endDate ? recurrence.endDate.substring(0, 10) : null;
+
+      for (let i = 0; i < 7; i++) {
+        const d = addDays(weekStart, i);
+        const dStr = format(d, 'yyyy-MM-dd');
+        if (recEndDate && dStr > recEndDate) break;
+
+        const dayName = dayNames[d.getDay()];
+        let occursOnDay = false;
+
+        if (recurrence.pattern === 'daily') {
+          occursOnDay = true;
+        } else if (recurrence.pattern === 'weekly' && Array.isArray(recurrence.days)) {
+          occursOnDay = recurrence.days.map((x: string) => x.toLowerCase()).includes(dayName);
+        } else if (recurrence.pattern === 'monthly') {
+          const origDate = new Date(activity.date);
+          occursOnDay = origDate.getDate() === d.getDate();
+        }
+
+        if (occursOnDay) {
+          weekActivities.push({ ...activity, date: dStr });
+        }
+      }
+    });
 
     // Count unique children involved
     const childIdSet = new Set<string>();
