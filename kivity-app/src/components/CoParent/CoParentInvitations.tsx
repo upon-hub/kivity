@@ -148,6 +148,17 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       .map(inv => inv.recipientEmail.toLowerCase())
   );
 
+  // Unified accepted connections list: includes both sides (inviter + invitee).
+  // Deduplicates by co-parent email so cross-invitations only appear once.
+  const acceptedConnections: Array<{ id?: string; coParentEmail: string; childName: string; updatedAt: string }> = [
+    ...sentInvitations
+      .filter(inv => inv.status === 'accepted')
+      .map(inv => ({ id: inv.id, coParentEmail: inv.recipientEmail, childName: inv.childName, updatedAt: inv.updatedAt })),
+    ...receivedInvitations
+      .filter(inv => inv.status === 'accepted' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase()))
+      .map(inv => ({ id: inv.id, coParentEmail: inv.senderEmail, childName: inv.childName, updatedAt: inv.updatedAt })),
+  ];
+
   // Notify parent of pending received invitation count whenever receivedInvitations changes
   useEffect(() => {
     if (onPendingInvitationsChange) {
@@ -1062,8 +1073,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Box>
       )}
 
-      {/* Active Connections Section (Sent Invitations that were Accepted) */}
-      {sentInvitations.filter(inv => inv.status === 'accepted').length > 0 && (
+      {/* Active Connections Section (accepted from either side) */}
+      {acceptedConnections.length > 0 && (
         <Box sx={{ mb: { xs: 3, sm: 4 } }}>
           <Typography
             variant={isMobile ? "subtitle1" : "h6"}
@@ -1078,7 +1089,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <CheckCircleIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
-            Active Connections ({sentInvitations.filter(inv => inv.status === 'accepted').length})
+            Active Connections ({acceptedConnections.length})
           </Typography>
           <Paper
             elevation={1}
@@ -1090,8 +1101,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <List sx={{ py: 0 }}>
-              {sentInvitations.filter(inv => inv.status === 'accepted').map((invitation, index) => (
-                <React.Fragment key={invitation.id}>
+              {acceptedConnections.map((connection, index) => (
+                <React.Fragment key={connection.id}>
                   {index > 0 && <Divider />}
                   <ListItem sx={{ py: { xs: 2, sm: 2 }, px: { xs: 2, sm: 3 } }}>
                     <ListItemText
@@ -1102,7 +1113,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
                             fontWeight="medium"
                             sx={{ fontSize: { xs: '0.95rem', sm: '1rem' }, wordBreak: 'break-word' }}
                           >
-                            {invitation.recipientEmail}
+                            {connection.coParentEmail}
                           </Typography>
                           <Chip label="Connected" color="success" size="small" />
                         </Box>
@@ -1110,10 +1121,10 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
                       secondary={
                         <>
                           <Typography variant="body2" component="span" display="block">
-                            For {invitation.childName}
+                            For {connection.childName}
                           </Typography>
                           <Typography variant="caption" component="span" display="block" color="text.secondary">
-                            Connected on {new Date(invitation.updatedAt).toLocaleDateString()}
+                            Connected on {new Date(connection.updatedAt).toLocaleDateString()}
                           </Typography>
                         </>
                       }
@@ -1128,8 +1139,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Empty State */}
       {sentInvitations.filter(inv => inv.status === 'pending').length === 0 &&
-        receivedInvitations.filter(inv => inv.status === 'pending').length === 0 &&
-        sentInvitations.filter(inv => inv.status === 'accepted').length === 0 && (
+        receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length === 0 &&
+        acceptedConnections.length === 0 && (
           <Paper
             elevation={0}
             sx={{ p: { xs: 4, sm: 6 }, textAlign: 'center', bgcolor: 'grey.50', borderRadius: { xs: 2, sm: 2 } }}

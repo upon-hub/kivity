@@ -238,7 +238,7 @@ const Tasks: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: 0, maxWidth: '1200px', mx: 'auto', bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
+    <Box sx={{ p: 0, maxWidth: '1200px', mx: 'auto', minHeight: '100vh' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
         <Typography
           variant="h6"

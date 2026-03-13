@@ -252,17 +252,16 @@ const Chores: React.FC = () => {
   }
 
   return (
-    <Container maxWidth="lg">
-      <Box sx={{ p: isMobile ? 2 : 3, bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+    <Box sx={{ p: 0, maxWidth: '1200px', mx: 'auto', minHeight: '100vh', color: isDarkMode ? '#EAEAEA' : '#333333' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
         <Typography
-          variant={isMobile ? "h5" : "h4"}
+          variant="h6"
           sx={{
-            fontWeight: 800,
+            fontWeight: 700,
             fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
             background: isDarkMode
               ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-              : 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',
@@ -537,7 +536,6 @@ const Chores: React.FC = () => {
         <Alert severity={snackbar.severity}>{snackbar.message}</Alert>
       </Snackbar>
     </Box>
-    </Container>
   );
 };
 
