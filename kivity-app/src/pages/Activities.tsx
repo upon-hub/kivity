@@ -1317,7 +1317,6 @@ const Activities: React.FC = () => {
         justifyContent: 'center',
         alignItems: 'center',
         height: '50vh',
-        backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
         color: isDarkMode ? '#EAEAEA' : '#333333'
       }}>
         <CircularProgress sx={{ color: '#06B6D4' }} />
@@ -1330,7 +1329,6 @@ const Activities: React.FC = () => {
       p: 0,
       maxWidth: '1200px',
       mx: 'auto',
-      backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>

@@ -102,7 +102,6 @@ const Settings: React.FC = () => {
       maxWidth: '1200px',
       mx: 'auto',
       minHeight: '100vh',
-      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : '#f5f5f5',
       color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
     }}>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>

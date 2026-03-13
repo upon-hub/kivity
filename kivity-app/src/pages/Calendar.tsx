@@ -1293,7 +1293,6 @@ const Calendar: React.FC = (): React.ReactElement => {
       p: 0,
       maxWidth: '1200px',
       mx: 'auto',
-      backgroundColor: theme.palette.mode === 'dark' ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
       display: 'flex',

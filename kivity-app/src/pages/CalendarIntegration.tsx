@@ -252,8 +252,7 @@ const CalendarIntegration: React.FC = () => {
 
   return (
     <Box sx={{ 
-      p: isMobile ? 1 : 2, 
-      backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5', 
+      p: isMobile ? 1 : 2,
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333' 
     }}>

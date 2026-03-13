@@ -181,7 +181,6 @@ const Profile: React.FC = () => {
       maxWidth: '1200px',
       mx: 'auto',
       minHeight: '100vh',
-      backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       color: isDarkMode ? '#EAEAEA' : '#333333',
     }}>
       {/* Title row */}

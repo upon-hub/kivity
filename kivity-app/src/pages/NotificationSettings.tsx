@@ -298,7 +298,6 @@ const NotificationSettings: React.FC = () => {
   return (
     <Box sx={{
       p: isMobile ? 2 : 3,
-      backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>

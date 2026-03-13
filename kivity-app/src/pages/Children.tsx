@@ -956,7 +956,6 @@ const Children: React.FC = () => {
       p: 0,
       maxWidth: '1200px',
       mx: 'auto',
-      backgroundColor: isDarkMode ? 'transparent' : '#f5f5f5',
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>
