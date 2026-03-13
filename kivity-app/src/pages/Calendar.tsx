@@ -663,9 +663,61 @@ const Calendar: React.FC = (): React.ReactElement => {
       return [];
     };
 
+    // Determine the visible date range so recurring activities are expanded
+    // to their actual occurrence dates before conflict comparison.
+    let rangeStart: Date;
+    let rangeEnd: Date;
+    if (activeTab === 0) {
+      rangeStart = new Date(currentDate);
+      rangeEnd = new Date(currentDate);
+    } else if (activeTab === 1) {
+      const dow = currentDate.getDay(); // 0 = Sunday
+      const mondayOffset = dow === 0 ? -6 : 1 - dow;
+      rangeStart = new Date(currentDate);
+      rangeStart.setDate(currentDate.getDate() + mondayOffset);
+      rangeEnd = new Date(rangeStart);
+      rangeEnd.setDate(rangeStart.getDate() + 6);
+    } else {
+      rangeStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      rangeEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    }
+    rangeStart.setHours(0, 0, 0, 0);
+    rangeEnd.setHours(0, 0, 0, 0);
+
+    // Expand recurring activities into concrete date instances within the visible range.
+    // Non-recurring activities are kept as-is (their date is already concrete).
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const expanded: Activity[] = [];
+    for (const activity of childFilteredActivities) {
+      if (!activity.isRecurring || !activity.recurrence) {
+        expanded.push(activity);
+        continue;
+      }
+      const { pattern, days, endDate: recEnd } = activity.recurrence;
+      const recEndDate = recEnd ? (() => { const d = new Date(recEnd); d.setHours(0, 0, 0, 0); return d; })() : null;
+      const cursor = new Date(rangeStart);
+      while (cursor <= rangeEnd) {
+        if (recEndDate && cursor > recEndDate) break;
+        let matches = false;
+        if (pattern === 'daily') {
+          matches = true;
+        } else if (pattern === 'weekly' && Array.isArray(days)) {
+          const cursorDayName = dayNames[cursor.getDay()];
+          matches = days.map((d: string) => d.toLowerCase()).includes(cursorDayName);
+        } else if (pattern === 'monthly') {
+          const origDate = new Date(activity.date);
+          matches = cursor.getDate() === origDate.getDate();
+        }
+        if (matches) {
+          expanded.push({ ...activity, date: format(cursor, 'yyyy-MM-dd') });
+        }
+        cursor.setDate(cursor.getDate() + 1);
+      }
+    }
+
     // Deduplicate co-parent copies: same date + times + sorted children + title = same logical activity
     const dedupMap = new Map<string, Activity>();
-    for (const activity of childFilteredActivities) {
+    for (const activity of expanded) {
       const childIds = [...getChildIds(activity)].sort().join(',');
       const key = `${activity.date}|${activity.startTime}|${activity.endTime}|${childIds}|${activity.title}`;
       if (!dedupMap.has(key)) {
@@ -705,7 +757,7 @@ const Calendar: React.FC = (): React.ReactElement => {
       });
     });
     return { conflictIds: conflicts, travelWarningIds: travelWarnings, travelWarningTooltips: warningTooltips };
-  }, [childFilteredActivities]);
+  }, [childFilteredActivities, activeTab, currentDate]);
 
   // Generate time slots based on selected period (needed for weekly view)
   const timeSlots = useMemo(
