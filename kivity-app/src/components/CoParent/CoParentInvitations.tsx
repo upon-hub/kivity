@@ -168,6 +168,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       user.uid,
       (invitations) => {
         setSentInvitations(invitations);
+        if (onCoParentUpdate) onCoParentUpdate(); // triggers hasActiveCoParents re-fetch in parent
         if (receivedInvitations.length > 0 || !loading) {
           setLoading(false);
         }
@@ -1053,9 +1054,74 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Box>
       )}
 
+      {/* Active Connections Section (Sent Invitations that were Accepted) */}
+      {sentInvitations.filter(inv => inv.status === 'accepted').length > 0 && (
+        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+          <Typography
+            variant={isMobile ? "subtitle1" : "h6"}
+            sx={{
+              mb: 2,
+              fontWeight: 600,
+              color: 'success.main',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }}
+          >
+            <CheckCircleIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
+            Active Connections ({sentInvitations.filter(inv => inv.status === 'accepted').length})
+          </Typography>
+          <Paper
+            elevation={1}
+            sx={{
+              overflow: 'hidden',
+              borderRadius: { xs: 2, sm: 2 },
+              border: '1px solid',
+              borderColor: 'success.light'
+            }}
+          >
+            <List sx={{ py: 0 }}>
+              {sentInvitations.filter(inv => inv.status === 'accepted').map((invitation, index) => (
+                <React.Fragment key={invitation.id}>
+                  {index > 0 && <Divider />}
+                  <ListItem sx={{ py: { xs: 2, sm: 2 }, px: { xs: 2, sm: 3 } }}>
+                    <ListItemText
+                      primary={
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                          <Typography
+                            variant="body1"
+                            fontWeight="medium"
+                            sx={{ fontSize: { xs: '0.95rem', sm: '1rem' }, wordBreak: 'break-word' }}
+                          >
+                            {invitation.recipientEmail}
+                          </Typography>
+                          <Chip label="Connected" color="success" size="small" />
+                        </Box>
+                      }
+                      secondary={
+                        <>
+                          <Typography variant="body2" component="span" display="block">
+                            For {invitation.childName}
+                          </Typography>
+                          <Typography variant="caption" component="span" display="block" color="text.secondary">
+                            Connected on {new Date(invitation.updatedAt).toLocaleDateString()}
+                          </Typography>
+                        </>
+                      }
+                    />
+                  </ListItem>
+                </React.Fragment>
+              ))}
+            </List>
+          </Paper>
+        </Box>
+      )}
+
       {/* Empty State */}
       {sentInvitations.filter(inv => inv.status === 'pending').length === 0 &&
-        receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && (
+        receivedInvitations.filter(inv => inv.status === 'pending').length === 0 &&
+        sentInvitations.filter(inv => inv.status === 'accepted').length === 0 && (
           <Paper
             elevation={0}
             sx={{ p: { xs: 4, sm: 6 }, textAlign: 'center', bgcolor: 'grey.50', borderRadius: { xs: 2, sm: 2 } }}
