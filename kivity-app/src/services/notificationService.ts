@@ -217,22 +217,18 @@ export const detectSchedulingConflicts = (userId: string, activities: Activity[]
         const bChildren = (b.children && b.children.length > 0) ? b.children : (b.childId ? [b.childId] : []);
 
         const sharedChild = aChildren.find(id => bChildren.includes(id));
-        const crossChild = aChildren.length > 0 && bChildren.length > 0 && !sharedChild;
 
-        if (sharedChild || crossChild) {
-          const type = sharedChild ? 'same_child' : 'cross_child';
+        // Only flag same-child double-bookings as conflicts.
+        // Cross-child overlaps (parent must be in two places) are travel warnings, not conflicts.
+        if (sharedChild) {
           const aTitle = a.title || 'Activity';
           const bTitle = b.title || 'Activity';
-          const message = type === 'same_child'
-            ? `"${aTitle}" and "${bTitle}" overlap for the same child on ${a.date}`
-            : `"${aTitle}" and "${bTitle}" overlap — parent must be in two places on ${a.date}`;
-
           conflicts.push({
             userId,
             conflictingActivities: [a, b],
             detectedAt: new Date().toISOString(),
             resolved: false,
-            resolution: message,
+            resolution: `"${aTitle}" and "${bTitle}" overlap for the same child on ${a.date}`,
           });
         }
       }
