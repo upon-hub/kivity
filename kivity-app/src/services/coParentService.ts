@@ -202,11 +202,21 @@ export const updateInvitationStatus = async (
 
 export const acceptInvitation = async (invitationId: string, recipientUserId: string): Promise<void> => {
   try {
-    const { error } = await supabase
+    // Critical: update status first — this is the source of truth for acceptance
+    const { error: statusError } = await supabase
       .from(INVITATIONS_TABLE)
-      .update({ status: 'accepted', respondedAt: new Date().toISOString(), recipientId: recipientUserId })
+      .update({ status: 'accepted', respondedAt: new Date().toISOString() })
       .eq('id', invitationId);
-    if (error) throw error;
+    if (statusError) throw statusError;
+
+    // Best-effort: store recipientId (required for getCoParents to find this user as a sender)
+    const { error: idError } = await supabase
+      .from(INVITATIONS_TABLE)
+      .update({ recipientId: recipientUserId })
+      .eq('id', invitationId);
+    if (idError) {
+      logger.error('acceptInvitation: failed to set recipientId (run add-recipientid-column.sql migration)', idError, { invitationId });
+    }
   } catch (error) {
     logger.error('Error accepting invitation', error, { invitationId });
     throw error;

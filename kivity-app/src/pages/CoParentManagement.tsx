@@ -113,67 +113,70 @@ export default function CoParentManagement() {
       <Container maxWidth="lg">
         {/* Modern Header Section */}
         <Box sx={{ mb: { xs: 3, md: 5 } }}>
-          <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
-            <Box
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 56,
-                height: 56,
-                borderRadius: '16px',
-                background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
-                boxShadow: '0 4px 16px rgba(6, 182, 212, 0.3)',
-              }}
-            >
-              <PeopleAlt sx={{ fontSize: 32, color: 'white' }} />
-            </Box>
-            <Box>
-              <Typography
-                variant={isMobile ? "h5" : "h4"}
+          <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Box
                 sx={{
-                  fontWeight: 800,
-                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 56,
+                  height: 56,
+                  borderRadius: '16px',
                   background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
-                  backgroundClip: 'text',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  textFillColor: 'transparent',
-                  letterSpacing: '-0.02em',
-                  mb: 0.5,
+                  boxShadow: '0 4px 16px rgba(6, 182, 212, 0.3)',
                 }}
               >
-                {t('coparent.title')}
-              </Typography>
-              <Typography
-                variant={isMobile ? "body2" : "body1"}
-                sx={{
-                  color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
-                  fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                }}
-              >
-                {t('coparent.subtitle')}
-              </Typography>
-            </Box>
-          </Stack>
+                <PeopleAlt sx={{ fontSize: 32, color: 'white' }} />
+              </Box>
+              <Box>
+                <Typography
+                  variant={isMobile ? "h5" : "h4"}
+                  sx={{
+                    fontWeight: 800,
+                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                    background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
+                    backgroundClip: 'text',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    textFillColor: 'transparent',
+                    letterSpacing: '-0.02em',
+                    mb: 0.5,
+                  }}
+                >
+                  {t('coparent.title')}
+                </Typography>
+                <Typography
+                  variant={isMobile ? "body2" : "body1"}
+                  sx={{
+                    color: isDarkMode ? alpha('#ffffff', 0.7) : alpha('#000000', 0.6),
+                    fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                  }}
+                >
+                  {t('coparent.subtitle')}
+                </Typography>
+              </Box>
+            </Stack>
 
-          {/* Premium Badge */}
-          <Chip
-            icon={<AutoAwesomeIcon sx={{ fontSize: 18 }} />}
-            label="Premium Feature"
-            sx={{
-              bgcolor: alpha('#8B5CF6', 0.15),
-              color: '#8B5CF6',
-              border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
-              fontWeight: 600,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              fontSize: '0.875rem',
-              height: 32,
-              '& .MuiChip-icon': {
+            {/* Premium Badge — right side */}
+            <Chip
+              icon={<AutoAwesomeIcon sx={{ fontSize: 18 }} />}
+              label="Premium Feature"
+              sx={{
+                bgcolor: alpha('#8B5CF6', 0.15),
                 color: '#8B5CF6',
-              }
-            }}
-          />
+                border: `1px solid ${alpha('#8B5CF6', 0.3)}`,
+                fontWeight: 600,
+                fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
+                fontSize: '0.875rem',
+                height: 32,
+                flexShrink: 0,
+                '& .MuiChip-icon': {
+                  color: '#8B5CF6',
+                }
+              }}
+            />
+          </Stack>
 
           {/* Important Notice for Non-Premium Users */}
           {!isPremium && (
@@ -198,7 +201,7 @@ export default function CoParentManagement() {
         </Box>
 
         {/* Info Card */}
-        {!isMobile && (
+        {!isMobile && !isPremium && !hasActiveCoParents && (
           <Card
             sx={{
               mb: 4,
@@ -278,6 +281,7 @@ export default function CoParentManagement() {
             <Tabs
               value={tabValue}
               onChange={handleTabChange}
+              centered
               aria-label="co-parent management tabs"
               sx={{
                 '& .MuiTab-root': {
@@ -361,7 +365,7 @@ export default function CoParentManagement() {
         </Card>
 
         {/* Tips Section */}
-        {!isMobile && (
+        {!isMobile && !isPremium && !hasActiveCoParents && (
           <Card
             sx={{
               mt: 4,

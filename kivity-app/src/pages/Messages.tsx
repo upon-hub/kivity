@@ -32,7 +32,7 @@ const Messages: React.FC = () => {
     const [conversations, setConversations] = useState<ConversationSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [mobileOpen, setMobileOpen] = useState(false);
+    const [mobileOpen, setMobileOpen] = useState(true);
 
     useEffect(() => {
         if (!user) return;
@@ -217,7 +217,7 @@ const Messages: React.FC = () => {
                 ) : (
                     <Drawer
                         variant="temporary"
-                        open={mobileOpen || !selectedId}
+                        open={mobileOpen}
                         onClose={() => setMobileOpen(false)}
                         sx={{
                             '& .MuiDrawer-paper': {
@@ -248,7 +248,7 @@ const Messages: React.FC = () => {
                                     alignItems: 'center',
                                     borderBottom: `1px solid ${theme.palette.divider}`,
                                 }}>
-                                    <IconButton onClick={() => setSelectedId(null)}>
+                                    <IconButton onClick={() => { setSelectedId(null); setMobileOpen(true); }}>
                                         <ArrowBackIcon />
                                     </IconButton>
                                     <Typography variant="subtitle1" fontWeight="bold" sx={{ ml: 1 }}>
