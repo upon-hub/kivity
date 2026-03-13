@@ -164,10 +164,81 @@ export const getPendingReminders = async (_userId: string): Promise<SmartReminde
   return [];
 };
 
+/** Format a local Date as YYYY-MM-DD without UTC shift. */
+const formatDateISO = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+/**
+ * Expand recurring activities into concrete date instances for the given window,
+ * then deduplicate co-parent copies (same date + times + sorted children + title).
+ * This mirrors the conflict-detection pre-processing in Calendar.tsx.
+ */
+const expandAndDedup = (activities: Activity[], rangeStart: Date, rangeEnd: Date): Activity[] => {
+  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+  // Expand recurring activities into concrete occurrences within the range.
+  const expanded: Activity[] = [];
+  for (const activity of activities) {
+    if (!activity.isRecurring || !activity.recurrence) {
+      expanded.push(activity);
+      continue;
+    }
+    const { pattern, days, endDate: recEnd } = activity.recurrence;
+    const recEndDate = recEnd ? (() => { const d = new Date(recEnd); d.setHours(0, 0, 0, 0); return d; })() : null;
+    const cursor = new Date(rangeStart);
+    while (cursor <= rangeEnd) {
+      if (recEndDate && cursor > recEndDate) break;
+      let matches = false;
+      if (pattern === 'daily') {
+        matches = true;
+      } else if (pattern === 'weekly' && Array.isArray(days)) {
+        const cursorDayName = dayNames[cursor.getDay()];
+        matches = days.map((d: string) => d.toLowerCase()).includes(cursorDayName);
+      } else if (pattern === 'monthly') {
+        const origDate = new Date(activity.date);
+        matches = cursor.getDate() === origDate.getDate();
+      }
+      if (matches) {
+        expanded.push({ ...activity, date: formatDateISO(cursor) });
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+
+  // Deduplicate co-parent copies: same date + times + sorted children + title = same logical activity.
+  const getChildIds = (a: Activity): string[] => {
+    if (a.children && a.children.length > 0) return a.children;
+    if (a.childId) return [a.childId];
+    return [];
+  };
+  const dedupMap = new Map<string, Activity>();
+  for (const activity of expanded) {
+    const childIds = [...getChildIds(activity)].sort().join(',');
+    const key = `${activity.date}|${activity.startTime}|${activity.endTime}|${childIds}|${activity.title}`;
+    if (!dedupMap.has(key)) {
+      dedupMap.set(key, activity);
+    }
+  }
+  return Array.from(dedupMap.values());
+};
+
 export const getUnresolvedConflicts = async (userId: string): Promise<ConflictDetection[]> => {
   try {
     const activities = await getAllAccessibleActivities(userId);
-    return detectSchedulingConflicts(userId, activities);
+
+    // Expand recurring activities for the next 7 days and remove co-parent duplicates
+    // before running conflict detection, so the date-based grouping works correctly.
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const weekEnd = new Date(today);
+    weekEnd.setDate(today.getDate() + 6);
+    const prepared = expandAndDedup(activities, today, weekEnd);
+
+    return detectSchedulingConflicts(userId, prepared);
   } catch (error) {
     logger.error('Error detecting conflicts', error);
     return [];
