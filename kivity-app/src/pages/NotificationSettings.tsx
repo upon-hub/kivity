@@ -96,6 +96,7 @@ const NotificationSettings: React.FC = () => {
     message: '',
     severity: 'success' as 'success' | 'error' | 'info' | 'warning'
   });
+  const notificationSupported = typeof window !== 'undefined' && 'Notification' in window;
   const [browserNotificationPermission, setBrowserNotificationPermission] = useState<string>(() => {
     // Safari/iOS compatibility check
     if (typeof window !== 'undefined' && window.Notification && typeof window.Notification === 'function') {
@@ -121,12 +122,6 @@ const NotificationSettings: React.FC = () => {
         console.log('Loaded preferences:', userPrefs);
 
         setPreferences(userPrefs);
-
-        setSnackbar({
-          open: true,
-          message: 'Notification settings loaded successfully',
-          severity: 'success'
-        });
       } catch (error) {
         console.error('Error loading notification preferences:', error);
 
@@ -503,7 +498,22 @@ const NotificationSettings: React.FC = () => {
 
         <Divider sx={{ mb: 2, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
 
-        {browserNotificationPermission === 'denied' && (
+        {!notificationSupported && (
+          <Alert
+            severity="info"
+            sx={{
+              mb: 2,
+              backgroundColor: isDarkMode ? alpha('#06B6D4', 0.15) : alpha('#06B6D4', 0.08),
+              color: isDarkMode ? '#FFFFFF' : '#333333',
+              border: `1px solid ${isDarkMode ? 'rgba(6, 182, 212, 0.4)' : 'rgba(6, 182, 212, 0.2)'}`,
+            }}
+          >
+            <AlertTitle>Push notifications not supported</AlertTitle>
+            Push notifications are not supported in this browser. Install Kivity as a PWA (Add to Home Screen) to enable them.
+          </Alert>
+        )}
+
+        {notificationSupported && browserNotificationPermission === 'denied' && (
           <Alert
             severity="warning"
             sx={{
@@ -514,7 +524,7 @@ const NotificationSettings: React.FC = () => {
             }}
           >
             <AlertTitle>Browser notifications are blocked</AlertTitle>
-            Please enable notifications in your browser settings to receive push notifications.
+            Notifications have been denied. To re-enable, go to your browser Settings → Site Settings → Notifications.
           </Alert>
         )}
 
@@ -530,7 +540,7 @@ const NotificationSettings: React.FC = () => {
                 }
               }}
               color="primary"
-              disabled={saving || browserNotificationPermission === 'denied'}
+              disabled={saving || !notificationSupported || browserNotificationPermission === 'denied'}
             />
           }
           label={

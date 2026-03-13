@@ -99,11 +99,16 @@ export const requestNotificationPermission = async (): Promise<boolean> => {
   if (window.Notification.permission === 'denied') return false;
 
   try {
-    const permission = await window.Notification.requestPermission();
+    // Older Safari uses callback form (returns undefined); modern browsers return a Promise.
+    // Wrap both forms to guarantee a resolved Promise.
+    const permission = await new Promise<NotificationPermission>((resolve) => {
+      const result = window.Notification.requestPermission((p: NotificationPermission) => resolve(p));
+      if (result instanceof Promise) {
+        result.then(resolve).catch(() => resolve('denied' as NotificationPermission));
+      }
+    });
     if (permission === 'granted') {
       logger.info('Notification permission granted');
-      // In a full implementation, here we would also get a push token (FCM/APNS)
-      // and send it to the backend `api.post('/notifications/token', { token })`
       return true;
     }
   } catch (error) {

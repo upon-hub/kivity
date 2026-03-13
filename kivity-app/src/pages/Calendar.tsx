@@ -45,6 +45,7 @@ import CalendarView from '../components/Calendar/CalendarView';
 import { useCalendarEvents } from '../hooks/useCalendarEvents';
 import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon, Fullscreen as FullscreenIcon, Add as AddIcon } from '@mui/icons-material';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -650,27 +651,42 @@ const Calendar: React.FC = (): React.ReactElement => {
     });
   }, [adjustedActivities, selectedChildFilter]);
 
-  // Feature 1: Conflict detection — compute which activity IDs have time overlaps on the same date
-  const conflictIds: Set<string> = useMemo(() => {
-    const ids = new Set<string>();
+  // Feature 1: Conflict detection — split into same-child (true conflict) vs cross-child (travel warning)
+  const { conflictIds, travelWarningIds } = useMemo(() => {
+    const conflicts = new Set<string>();
+    const travelWarnings = new Set<string>();
     const list = childFilteredActivities;
+
+    const getChildIds = (activity: Activity): string[] => {
+      if (activity.children && activity.children.length > 0) return activity.children;
+      if (activity.childId) return [activity.childId];
+      return [];
+    };
+
     list.forEach((a, i) => {
       list.forEach((b, j) => {
         if (i >= j) return;
         if (a.date !== b.date) return;
-        // Both must have startTime and endTime
         if (!a.startTime || !b.startTime || !a.endTime || !b.endTime) return;
-        const aStart = a.startTime;
-        const aEnd = a.endTime;
-        const bStart = b.startTime;
-        const bEnd = b.endTime;
-        if (aStart < bEnd && aEnd > bStart) {
-          if (a.id) ids.add(a.id);
-          if (b.id) ids.add(b.id);
+        // Check time overlap
+        if (!(a.startTime < b.endTime && a.endTime > b.startTime)) return;
+
+        const aChildren = getChildIds(a);
+        const bChildren = getChildIds(b);
+        const sharesChild = aChildren.some(id => bChildren.includes(id));
+
+        if (sharesChild) {
+          // Same child double-booked — hard conflict
+          if (a.id) conflicts.add(a.id);
+          if (b.id) conflicts.add(b.id);
+        } else if (aChildren.length > 0 && bChildren.length > 0) {
+          // Different children at same time — parent travel warning
+          if (a.id) travelWarnings.add(a.id);
+          if (b.id) travelWarnings.add(b.id);
         }
       });
     });
-    return ids;
+    return { conflictIds: conflicts, travelWarningIds: travelWarnings };
   }, [childFilteredActivities]);
 
   // Generate time slots based on selected period (needed for weekly view)
@@ -1644,6 +1660,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                   const activityColor = getActivityColor(activity, children);
                                   const isGradient = activityColor.includes('gradient');
                                   const hasConflict = activity.id ? conflictIds.has(activity.id) : false;
+                                  const hasTravelWarning = !hasConflict && (activity.id ? travelWarningIds.has(activity.id) : false);
 
                                   const cardContent = (
                                     <Box
@@ -1662,7 +1679,9 @@ const Calendar: React.FC = (): React.ReactElement => {
                                         justifyContent: 'center',
                                         border: hasConflict
                                           ? `2px solid ${theme.palette.error.main}`
-                                          : isGradient ? '2px solid rgba(255,255,255,0.4)' : 'none',
+                                          : hasTravelWarning
+                                            ? `2px dashed ${theme.palette.warning.main}`
+                                            : isGradient ? '2px solid rgba(255,255,255,0.4)' : 'none',
                                         boxShadow: isGradient ? '0 3px 10px rgba(102,126,234,0.4)' : '0 2px 8px rgba(0,0,0,0.15)',
                                         transition: 'all 0.2s ease',
                                         '&:hover': {
@@ -1678,6 +1697,13 @@ const Calendar: React.FC = (): React.ReactElement => {
                                             sx={{ fontSize: 14, color: 'warning.main', mr: 0.5 }}
                                             role="img"
                                             aria-label="Schedule conflict"
+                                          />
+                                        )}
+                                        {hasTravelWarning && (
+                                          <DirectionsCarIcon
+                                            sx={{ fontSize: 14, color: 'warning.main', mr: 0.5 }}
+                                            role="img"
+                                            aria-label="Travel notice"
                                           />
                                         )}
                                         <Typography variant="body2" sx={{
@@ -1704,11 +1730,21 @@ const Calendar: React.FC = (): React.ReactElement => {
                                     </Box>
                                   );
 
-                                  return hasConflict ? (
-                                    <Tooltip key={`${activity.id}-${idx}`} title="Conflict: overlaps with another activity">
-                                      {cardContent}
-                                    </Tooltip>
-                                  ) : (
+                                  if (hasConflict) {
+                                    return (
+                                      <Tooltip key={`${activity.id}-${idx}`} title="Conflict: same child is double-booked">
+                                        {cardContent}
+                                      </Tooltip>
+                                    );
+                                  }
+                                  if (hasTravelWarning) {
+                                    return (
+                                      <Tooltip key={`${activity.id}-${idx}`} title="Travel notice: you'll need to be in two places">
+                                        {cardContent}
+                                      </Tooltip>
+                                    );
+                                  }
+                                  return (
                                     <React.Fragment key={`${activity.id}-${idx}`}>
                                       {cardContent}
                                     </React.Fragment>
@@ -1913,6 +1949,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                     const activityColor = getActivityColor(activity, children);
                                     const isGradient = activityColor.includes('gradient');
                                     const hasConflict = activity.id ? conflictIds.has(activity.id) : false;
+                                    const hasTravelWarning = !hasConflict && (activity.id ? travelWarningIds.has(activity.id) : false);
 
                                     const cardContent = (
                                       <Box
@@ -1932,7 +1969,9 @@ const Calendar: React.FC = (): React.ReactElement => {
                                           justifyContent: 'center',
                                           border: hasConflict
                                             ? `2px solid ${theme.palette.error.main}`
-                                            : isGradient ? '2px solid rgba(255,255,255,0.4)' : '1px solid rgba(255,255,255,0.2)',
+                                            : hasTravelWarning
+                                              ? `2px dashed ${theme.palette.warning.main}`
+                                              : isGradient ? '2px solid rgba(255,255,255,0.4)' : '1px solid rgba(255,255,255,0.2)',
                                           boxShadow: isGradient ? '0 2px 8px rgba(102,126,234,0.4)' : '0 1px 3px rgba(0,0,0,0.1)',
                                           transition: 'all 0.2s ease',
                                           '&:hover': {
@@ -1948,6 +1987,13 @@ const Calendar: React.FC = (): React.ReactElement => {
                                               sx={{ fontSize: 14, color: 'warning.main', mr: 0.5 }}
                                               role="img"
                                               aria-label="Schedule conflict"
+                                            />
+                                          )}
+                                          {hasTravelWarning && (
+                                            <DirectionsCarIcon
+                                              sx={{ fontSize: 14, color: 'warning.main', mr: 0.5 }}
+                                              role="img"
+                                              aria-label="Travel notice"
                                             />
                                           )}
                                           <Typography variant="caption" sx={{
@@ -1982,11 +2028,21 @@ const Calendar: React.FC = (): React.ReactElement => {
                                       </Box>
                                     );
 
-                                    return hasConflict ? (
-                                      <Tooltip key={`${activity.id}-${idx}`} title="Conflict: overlaps with another activity">
-                                        {cardContent}
-                                      </Tooltip>
-                                    ) : (
+                                    if (hasConflict) {
+                                      return (
+                                        <Tooltip key={`${activity.id}-${idx}`} title="Conflict: same child is double-booked">
+                                          {cardContent}
+                                        </Tooltip>
+                                      );
+                                    }
+                                    if (hasTravelWarning) {
+                                      return (
+                                        <Tooltip key={`${activity.id}-${idx}`} title="Travel notice: you'll need to be in two places">
+                                          {cardContent}
+                                        </Tooltip>
+                                      );
+                                    }
+                                    return (
                                       <React.Fragment key={`${activity.id}-${idx}`}>
                                         {cardContent}
                                       </React.Fragment>
