@@ -13,10 +13,7 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- 2. Enable RLS on storage.objects (already on by default, but explicit for safety)
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
-
--- 3. Public read — required for getPublicUrl() to work without auth token
+-- 2. Public read — required for getPublicUrl() to work without auth token
 DROP POLICY IF EXISTS "profiles_public_select" ON storage.objects;
 CREATE POLICY "profiles_public_select"
   ON storage.objects FOR SELECT
