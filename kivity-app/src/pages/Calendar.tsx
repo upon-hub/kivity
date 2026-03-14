@@ -43,7 +43,7 @@ import {
 } from '@mui/material';
 import CalendarView from '../components/Calendar/CalendarView';
 import { useCalendarEvents } from '../hooks/useCalendarEvents';
-import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon, Fullscreen as FullscreenIcon, Add as AddIcon } from '@mui/icons-material';
+import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon, Fullscreen as FullscreenIcon, Add as AddIcon, CalendarMonth as CalendarMonthIcon } from '@mui/icons-material';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import { useNavigate } from 'react-router-dom';
@@ -1312,8 +1312,11 @@ const Calendar: React.FC = (): React.ReactElement => {
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',
             letterSpacing: '-0.02em',
+            display: 'flex',
+            alignItems: 'center',
           }}
         >
+          <CalendarMonthIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: theme.palette.mode === 'dark' ? '#e0e0e0' : '#06B6D4' }} />
           {t('calendar.title')}
         </Typography>
       </Box>

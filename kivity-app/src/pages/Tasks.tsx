@@ -252,9 +252,12 @@ const Tasks: React.FC = () => {
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',
             letterSpacing: '-0.02em',
+            display: 'flex',
+            alignItems: 'center',
           }}
         >
-          ✅ {t('tasks.title')}
+          <CheckCircleIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
+          {t('tasks.title')}
         </Typography>
         <Button
           variant="contained"

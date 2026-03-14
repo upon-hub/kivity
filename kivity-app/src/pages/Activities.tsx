@@ -51,6 +51,7 @@ import {
   Delete as DeleteIcon,
   Close as CloseIcon,
   CalendarMonth as CalendarIcon,
+  Sports as SportsIcon,
   Schedule as ScheduleIcon,
   LocationOn as LocationIcon,
   Notes as NotesIcon,
@@ -1453,9 +1454,12 @@ const Activities: React.FC = () => {
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
               letterSpacing: '-0.02em',
+              display: 'flex',
+              alignItems: 'center',
             }}
           >
-            ⚽ {t('activities.title')}
+            <SportsIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
+            {t('activities.title')}
           </Typography>
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
             {!isMobile && (
