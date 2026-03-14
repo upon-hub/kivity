@@ -266,9 +266,12 @@ const Chores: React.FC = () => {
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',
             letterSpacing: '-0.02em',
+            display: 'flex',
+            alignItems: 'center',
           }}
         >
-          🧹 {t('chores.title')}
+          <AssignmentIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
+          {t('chores.title')}
         </Typography>
         <Button
           variant="contained"

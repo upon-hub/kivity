@@ -320,10 +320,15 @@ const Grocery: React.FC = () => {
             WebkitTextFillColor: 'transparent',
             backgroundClip: 'text',
             letterSpacing: '-0.02em',
-            mb: 2
+            mb: 2,
+            display: 'flex',
+            alignItems: 'center',
           }}
         >
-          {tabValue === 0 ? `🛒 ${t('grocery.title')}` : '🍱 Meal Plan'}
+          {tabValue === 0
+            ? <><ShoppingCartIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />{t('grocery.title')}</>
+            : <><RestaurantMenuIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />Meal Plan</>
+          }
         </Typography>
 
         <Paper elevation={0} sx={{ borderRadius: 2, overflow: 'hidden', border: `1px solid ${theme.palette.divider}` }}>

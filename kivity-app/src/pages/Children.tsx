@@ -32,7 +32,8 @@ import {
   Edit as EditIcon,
   Delete as DeleteIcon,
   Share as ShareIcon,
-  Star as StarIcon
+  Star as StarIcon,
+  ChildCare as ChildCareIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -972,9 +973,12 @@ const Children: React.FC = () => {
               WebkitTextFillColor: 'transparent',
               backgroundClip: 'text',
               letterSpacing: '-0.02em',
+              display: 'flex',
+              alignItems: 'center',
             }}
           >
-            👶 {t('children.title')}
+            <ChildCareIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
+            {t('children.title')}
           </Typography>
 
           <Button
