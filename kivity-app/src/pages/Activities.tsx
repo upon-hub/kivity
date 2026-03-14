@@ -1457,7 +1457,7 @@ const Activities: React.FC = () => {
           >
             ⚽ {t('activities.title')}
           </Typography>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
             {!isMobile && (
               <Button
                 variant="contained"
@@ -1579,7 +1579,7 @@ const Activities: React.FC = () => {
                 setSearchParams(searchParams, { replace: true });
               }}
               sx={{
-                width: { xs: 140, sm: 200, md: 250 },
+                width: { xs: '100%', sm: 200, md: 250 },
                 '& .MuiOutlinedInput-root': {
                   borderRadius: '12px',
                   backgroundColor: isDarkMode ? alpha('#ffffff', 0.05) : alpha('#000000', 0.03),

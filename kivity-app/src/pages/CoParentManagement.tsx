@@ -113,7 +113,7 @@ export default function CoParentManagement() {
       <Container maxWidth="lg">
         {/* Modern Header Section */}
         <Box sx={{ mb: { xs: 3, md: 5 } }}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
             <Stack direction="row" alignItems="center" spacing={2}>
               <Box
                 sx={{
@@ -170,7 +170,7 @@ export default function CoParentManagement() {
                 fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                 fontSize: '0.875rem',
                 height: 32,
-                flexShrink: 0,
+                alignSelf: 'flex-start',
                 '& .MuiChip-icon': {
                   color: '#8B5CF6',
                 }

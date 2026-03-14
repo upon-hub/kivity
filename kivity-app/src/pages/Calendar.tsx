@@ -1333,67 +1333,90 @@ const Calendar: React.FC = (): React.ReactElement => {
       >
         <Stack spacing={1}>
           {/* Row 1: Navigation + view label + view toggle + utility buttons */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-            {/* Left: prev/today/next navigation */}
-            <ButtonGroup
-              size="small"
-              variant="outlined"
-              sx={{
-                '& .MuiButton-root': {
-                  borderRadius: '6px',
-                  fontWeight: 500,
-                  textTransform: 'none',
-                  fontSize: '0.75rem',
-                  padding: '4px 8px',
-                  minWidth: '32px',
-                  borderColor: 'primary.main',
-                  color: 'primary.main',
-                  '&:hover': {
-                    backgroundColor: 'rgba(33, 150, 243, 0.08)',
-                    borderColor: 'primary.main',
-                  },
-                  '&:not(:last-child)': {
-                    borderRightColor: 'primary.main',
-                  }
-                }
-              }}
-            >
-              <Button onClick={() => navigateWeek(-1)}>‹</Button>
-              <Button onClick={() => resetToCurrentWeek()}>{t('calendar.today')}</Button>
-              <Button onClick={() => navigateWeek(1)}>›</Button>
-            </ButtonGroup>
+          {isMobile ? (
+            <Stack spacing={1}>
+              {/* Mobile Row A: ‹ › + date label + icon-only utility buttons */}
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <ButtonGroup
+                  size="small"
+                  variant="outlined"
+                  sx={{
+                    '& .MuiButton-root': {
+                      borderRadius: '6px',
+                      fontWeight: 500,
+                      textTransform: 'none',
+                      fontSize: '0.75rem',
+                      padding: '4px 10px',
+                      minWidth: '32px',
+                      borderColor: 'primary.main',
+                      color: 'primary.main',
+                      '&:hover': {
+                        backgroundColor: 'rgba(33, 150, 243, 0.08)',
+                        borderColor: 'primary.main',
+                      },
+                      '&:not(:last-child)': {
+                        borderRightColor: 'primary.main',
+                      }
+                    }
+                  }}
+                >
+                  <Button onClick={() => navigateWeek(-1)}>‹</Button>
+                  <Button onClick={() => navigateWeek(1)}>›</Button>
+                </ButtonGroup>
 
-            {/* Center: current view label */}
-            <Typography
-              variant="subtitle2"
-              sx={{ fontWeight: 600, color: 'primary.main', flexGrow: 1, textAlign: 'center' }}
-            >
-              {activeTab === 0
-                ? formatDate(currentDate)
-                : activeTab === 1
-                  ? getWeekDateRange()
-                  : format(currentDate, 'MMMM yyyy')}
-            </Typography>
+                <Typography
+                  variant="subtitle2"
+                  sx={{ fontWeight: 600, color: 'primary.main', flexGrow: 1, textAlign: 'center', px: 1 }}
+                >
+                  {activeTab === 0
+                    ? formatDate(currentDate)
+                    : activeTab === 1
+                      ? getWeekDateRange()
+                      : format(currentDate, 'MMMM yyyy')}
+                </Typography>
 
-            {/* Right: Day/Week/Month toggle + utility buttons */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Tooltip title="Full Screen">
+                    <IconButton
+                      size="small"
+                      onClick={() => navigate('/calendar/fullscreen')}
+                      sx={{ color: 'primary.main', border: '1px solid', borderColor: 'primary.main', borderRadius: '6px', p: '4px' }}
+                    >
+                      <FullscreenIcon sx={{ fontSize: 18 }} />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Export PDF">
+                    <IconButton
+                      size="small"
+                      onClick={() => setShowPDF(true)}
+                      sx={{ color: 'white', backgroundColor: 'primary.main', borderRadius: '6px', p: '4px', '&:hover': { backgroundColor: 'primary.dark' } }}
+                    >
+                      <PdfIcon sx={{ fontSize: 18 }} />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              </Box>
+
+              {/* Mobile Row B: Day/Week/Month toggle full width */}
               <ToggleButtonGroup
                 value={activeTab}
                 exclusive
                 onChange={handleTabChange}
                 aria-label="calendar view"
                 sx={{
+                  width: '100%',
                   backgroundColor: theme.palette.mode === 'dark' ? 'rgba(102, 126, 234, 0.15)' : 'rgba(102, 126, 234, 0.08)',
                   borderRadius: '12px',
                   padding: '4px',
+                  '& .MuiToggleButtonGroup-grouped': { flex: 1 },
                   '& .MuiToggleButton-root': {
                     color: theme.palette.mode === 'dark' ? '#EAEAEA' : 'text.primary',
                     borderColor: 'transparent',
                     borderRadius: '8px !important',
                     fontWeight: 600,
                     textTransform: 'none',
-                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                    padding: { xs: '6px 12px', sm: '8px 16px' },
+                    fontSize: '0.8rem',
+                    padding: '6px 4px',
                     margin: '2px',
                     transition: 'all 0.2s ease',
                     '&:hover': {
@@ -1401,7 +1424,6 @@ const Calendar: React.FC = (): React.ReactElement => {
                         ? 'rgba(102, 126, 234, 0.25)'
                         : 'rgba(102, 126, 234, 0.15)',
                       borderColor: 'transparent',
-                      transform: 'translateY(-1px)'
                     },
                     '&.Mui-selected': {
                       background: theme.palette.primary.main,
@@ -1416,70 +1438,160 @@ const Calendar: React.FC = (): React.ReactElement => {
                   }
                 }}
               >
-                <ToggleButton value={0} aria-label="daily view">
-                  {t('calendar.daily')}
-                </ToggleButton>
-                <ToggleButton value={1} aria-label="weekly view">
-                  {t('calendar.weekly')}
-                </ToggleButton>
-                <ToggleButton value={2} aria-label="monthly view">
-                  {t('calendar.monthly')}
-                </ToggleButton>
+                <ToggleButton value={0} aria-label="daily view">{t('calendar.daily')}</ToggleButton>
+                <ToggleButton value={1} aria-label="weekly view">{t('calendar.weekly')}</ToggleButton>
+                <ToggleButton value={2} aria-label="monthly view">{t('calendar.monthly')}</ToggleButton>
               </ToggleButtonGroup>
-
-              <Button
+            </Stack>
+          ) : (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+              {/* Left: prev/today/next navigation */}
+              <ButtonGroup
+                size="small"
                 variant="outlined"
-                startIcon={<FullscreenIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
-                onClick={() => navigate('/calendar/fullscreen')}
-                size={isMobile ? 'small' : 'medium'}
                 sx={{
-                  borderRadius: 2,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  fontSize: isMobile ? '0.8rem' : '0.875rem',
-                  px: isMobile ? 2 : 2.5,
-                  py: isMobile ? 0.75 : 1,
-                  borderColor: 'primary.main',
-                  color: 'primary.main',
-                  '&:hover': {
-                    borderColor: 'primary.dark',
-                    backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                    transform: 'translateY(-1px)',
-                  },
-                  transition: 'all 0.2s ease'
+                  '& .MuiButton-root': {
+                    borderRadius: '6px',
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    fontSize: '0.75rem',
+                    padding: '4px 8px',
+                    minWidth: '32px',
+                    borderColor: 'primary.main',
+                    color: 'primary.main',
+                    '&:hover': {
+                      backgroundColor: 'rgba(33, 150, 243, 0.08)',
+                      borderColor: 'primary.main',
+                    },
+                    '&:not(:last-child)': {
+                      borderRightColor: 'primary.main',
+                    }
+                  }
                 }}
               >
-                {isMobile ? 'Full' : 'Full Screen'}
-              </Button>
+                <Button onClick={() => navigateWeek(-1)}>‹</Button>
+                <Button onClick={() => resetToCurrentWeek()}>{t('calendar.today')}</Button>
+                <Button onClick={() => navigateWeek(1)}>›</Button>
+              </ButtonGroup>
 
-              <Button
-                variant="contained"
-                startIcon={<PdfIcon sx={{ fontSize: isMobile ? 18 : 20 }} />}
-                onClick={() => setShowPDF(true)}
-                size={isMobile ? 'small' : 'medium'}
-                sx={{
-                  borderRadius: 2,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  fontSize: isMobile ? '0.8rem' : '0.875rem',
-                  px: isMobile ? 2 : 2.5,
-                  py: isMobile ? 0.75 : 1,
-                  background: theme.palette.primary.main,
-                  color: 'white',
-                  whiteSpace: 'nowrap',
-                  boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
-                  '&:hover': {
-                    background: theme.palette.primary.dark,
-                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)',
-                    transform: 'translateY(-1px)',
-                  },
-                  transition: 'all 0.2s ease'
-                }}
+              {/* Center: current view label */}
+              <Typography
+                variant="subtitle2"
+                sx={{ fontWeight: 600, color: 'primary.main', flexGrow: 1, textAlign: 'center' }}
               >
-                {isMobile ? 'PDF' : t('calendar.exportPDF')}
-              </Button>
+                {activeTab === 0
+                  ? formatDate(currentDate)
+                  : activeTab === 1
+                    ? getWeekDateRange()
+                    : format(currentDate, 'MMMM yyyy')}
+              </Typography>
+
+              {/* Right: Day/Week/Month toggle + utility buttons */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ToggleButtonGroup
+                  value={activeTab}
+                  exclusive
+                  onChange={handleTabChange}
+                  aria-label="calendar view"
+                  sx={{
+                    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(102, 126, 234, 0.15)' : 'rgba(102, 126, 234, 0.08)',
+                    borderRadius: '12px',
+                    padding: '4px',
+                    '& .MuiToggleButton-root': {
+                      color: theme.palette.mode === 'dark' ? '#EAEAEA' : 'text.primary',
+                      borderColor: 'transparent',
+                      borderRadius: '8px !important',
+                      fontWeight: 600,
+                      textTransform: 'none',
+                      fontSize: '0.875rem',
+                      padding: '8px 16px',
+                      margin: '2px',
+                      transition: 'all 0.2s ease',
+                      '&:hover': {
+                        backgroundColor: theme.palette.mode === 'dark'
+                          ? 'rgba(102, 126, 234, 0.25)'
+                          : 'rgba(102, 126, 234, 0.15)',
+                        borderColor: 'transparent',
+                        transform: 'translateY(-1px)'
+                      },
+                      '&.Mui-selected': {
+                        background: theme.palette.primary.main,
+                        color: '#fff',
+                        borderColor: 'transparent',
+                        boxShadow: '0 2px 8px rgba(102, 126, 234, 0.4)',
+                        '&:hover': {
+                          background: theme.palette.primary.dark,
+                          boxShadow: '0 4px 12px rgba(102, 126, 234, 0.5)',
+                        }
+                      }
+                    }
+                  }}
+                >
+                  <ToggleButton value={0} aria-label="daily view">
+                    {t('calendar.daily')}
+                  </ToggleButton>
+                  <ToggleButton value={1} aria-label="weekly view">
+                    {t('calendar.weekly')}
+                  </ToggleButton>
+                  <ToggleButton value={2} aria-label="monthly view">
+                    {t('calendar.monthly')}
+                  </ToggleButton>
+                </ToggleButtonGroup>
+
+                <Button
+                  variant="outlined"
+                  startIcon={<FullscreenIcon sx={{ fontSize: 20 }} />}
+                  onClick={() => navigate('/calendar/fullscreen')}
+                  size="medium"
+                  sx={{
+                    borderRadius: 2,
+                    fontWeight: 600,
+                    textTransform: 'none',
+                    fontSize: '0.875rem',
+                    px: 2.5,
+                    py: 1,
+                    borderColor: 'primary.main',
+                    color: 'primary.main',
+                    '&:hover': {
+                      borderColor: 'primary.dark',
+                      backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                      transform: 'translateY(-1px)',
+                    },
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  Full Screen
+                </Button>
+
+                <Button
+                  variant="contained"
+                  startIcon={<PdfIcon sx={{ fontSize: 20 }} />}
+                  onClick={() => setShowPDF(true)}
+                  size="medium"
+                  sx={{
+                    borderRadius: 2,
+                    fontWeight: 600,
+                    textTransform: 'none',
+                    fontSize: '0.875rem',
+                    px: 2.5,
+                    py: 1,
+                    background: theme.palette.primary.main,
+                    color: 'white',
+                    whiteSpace: 'nowrap',
+                    boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
+                    '&:hover': {
+                      background: theme.palette.primary.dark,
+                      boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)',
+                      transform: 'translateY(-1px)',
+                    },
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  {t('calendar.exportPDF')}
+                </Button>
+              </Box>
             </Box>
-          </Box>
+          )}
 
           {/* Row 2: Child filter chips + time period chips + hide empty slots */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
@@ -1563,7 +1675,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                 />
               }
               label={t('calendar.hideEmptySlots')}
-              sx={{ ml: 0, whiteSpace: 'nowrap' }}
+              sx={{ ml: 0, '& .MuiFormControlLabel-label': { display: { xs: 'none', sm: 'inline' } } }}
             />
           </Box>
         </Stack>
