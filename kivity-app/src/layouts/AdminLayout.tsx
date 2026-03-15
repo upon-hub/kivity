@@ -62,7 +62,7 @@ const AdminLayout: React.FC = () => {
     const drawer = (
         <div>
             <Toolbar sx={{ justifyContent: 'center', py: 2 }}>
-                <Typography variant="h6" color="primary" sx={{ fontWeight: 700, fontFamily: '"Aclonica", "Inter", "Poppins", sans-serif', letterSpacing: '0.01em' }}>
+                <Typography variant="h6" color="primary" sx={{ fontWeight: 700, fontFamily: '"Fredoka One", "Inter", "Poppins", sans-serif', letterSpacing: '0.01em' }}>
                     Kivity Admin
                 </Typography>
             </Toolbar>

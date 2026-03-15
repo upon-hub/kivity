@@ -56,7 +56,7 @@ const Logo: React.FC<LogoProps> = ({
           sx={{ 
             fontSize: styles.fontSize,
             letterSpacing: '0.01em',
-            fontFamily: '"Aclonica", "Inter", "Poppins", sans-serif',
+            fontFamily: '"Fredoka One", "Inter", "Poppins", sans-serif',
             background: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
