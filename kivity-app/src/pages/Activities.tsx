@@ -1461,7 +1461,7 @@ const Activities: React.FC = () => {
             <SportsIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
             {t('activities.title')}
           </Typography>
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+          <Stack direction="row" spacing={1} alignItems="center">
             {!isMobile && (
               <Button
                 variant="contained"
@@ -1583,7 +1583,9 @@ const Activities: React.FC = () => {
                 setSearchParams(searchParams, { replace: true });
               }}
               sx={{
-                width: { xs: '100%', sm: 200, md: 250 },
+                flex: { xs: 1, sm: 'unset' },
+                width: { sm: 200, md: 250 },
+                minWidth: 0,
                 '& .MuiOutlinedInput-root': {
                   borderRadius: '12px',
                   backgroundColor: isDarkMode ? alpha('#ffffff', 0.05) : alpha('#000000', 0.03),

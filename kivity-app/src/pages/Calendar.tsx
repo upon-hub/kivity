@@ -1734,6 +1734,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                 size="small"
                 variant="outlined"
                 sx={{
+                  display: { xs: 'none', sm: 'flex' },
                   '& .MuiButton-root': {
                     borderRadius: '6px',
                     fontWeight: 500,
@@ -1902,7 +1903,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                         fontSize: '0.75rem',
                                         opacity: 0.9
                                       }}>
-                                        {activity.childName}
+                                        {isMobile && activity.childName ? activity.childName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) : activity.childName}
                                       </Typography>
                                       <Typography variant="caption" sx={{
                                         fontSize: '0.7rem',
@@ -2654,7 +2655,7 @@ const Calendar: React.FC = (): React.ReactElement => {
         aria-label="Add activity"
         sx={{
           position: 'fixed',
-          bottom: 24,
+          bottom: { xs: 80, sm: 24 },
           right: 24,
           zIndex: 1200,
           background: 'linear-gradient(135deg, #06B6D4, #3B82F6)',

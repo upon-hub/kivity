@@ -775,7 +775,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       </Menu>
 
       {/* Floating Action Button for Quick Add */}
-      {isSmallScreen && (
+      {isSmallScreen && !location.pathname.startsWith('/calendar') && (
         <Fab
           color="primary"
           aria-label="quick add activity"
