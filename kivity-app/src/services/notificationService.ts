@@ -2,6 +2,7 @@ import { Activity } from '../types/activity';
 import { logger } from '../utils/logger';
 import { getUserProfile, updateUserProfile } from './userService';
 import { getAllAccessibleActivities } from './activityService';
+import { supabase } from '../config/supabase';
 
 export interface QuietHours {
   enabled: boolean;
@@ -45,6 +46,96 @@ export interface SmartReminder {
   status: string;
   message: string;
 }
+
+// --- VAPID Web Push subscription management ---
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+export const subscribeToPush = async (userId: string): Promise<boolean> => {
+  const vapidPublicKey = process.env.REACT_APP_VAPID_PUBLIC_KEY || '';
+  if (!vapidPublicKey) {
+    logger.warn('REACT_APP_VAPID_PUBLIC_KEY not set — Web Push disabled');
+    return false;
+  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    logger.warn('Web Push not supported in this browser');
+    return false;
+  }
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+      });
+    }
+    const subJson = subscription.toJSON();
+    const { data: { session } } = await supabase.auth.getSession();
+    const response = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(session?.access_token ? { 'Authorization': `Bearer ${session.access_token}` } : {}),
+      },
+      body: JSON.stringify({
+        userId,
+        endpoint: subJson.endpoint,
+        keys: subJson.keys,
+      }),
+    });
+    if (!response.ok) {
+      throw new Error(`Subscribe API returned ${response.status}`);
+    }
+    logger.info('Push subscription registered successfully');
+    return true;
+  } catch (error) {
+    logger.error('Failed to subscribe to push notifications', error);
+    return false;
+  }
+};
+
+export const unsubscribeFromPush = async (): Promise<void> => {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) {
+      await subscription.unsubscribe();
+      logger.info('Push subscription removed');
+    }
+  } catch (error) {
+    logger.error('Failed to unsubscribe from push', error);
+  }
+};
+
+export const sendActivityPushReminder = async (
+  userId: string,
+  title: string,
+  body: string,
+  url: string = '/'
+): Promise<boolean> => {
+  try {
+    const response = await fetch('/api/push/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, title, body, url }),
+    });
+    return response.ok;
+  } catch (error) {
+    logger.error('Failed to send push reminder', error);
+    return false;
+  }
+};
 
 // --- Preferences (persisted via Supabase user profile) ---
 

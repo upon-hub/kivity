@@ -143,52 +143,42 @@ self.addEventListener('sync', (event) => {
 
 // Push notification handling
 self.addEventListener('push', (event) => {
-  const options = {
-    body: event.data ? event.data.text() : 'New activity reminder!',
-    icon: '/logo.png',
-    badge: '/logo.png',
-    vibrate: [100, 50, 100],
-    data: {
-      dateOfArrival: Date.now(),
-      primaryKey: 1
-    },
-    actions: [
-      {
-        action: 'explore',
-        title: 'View Activity',
-        icon: '/logo.png'
-      },
-      {
-        action: 'close',
-        title: 'Close',
-        icon: '/logo.png'
-      }
-    ]
-  };
-
+  let data = { title: 'Kivity Reminder', body: 'You have an upcoming activity!', url: '/' };
+  if (event.data) {
+    try {
+      data = { ...data, ...JSON.parse(event.data.text()) };
+    } catch (_) {
+      data.body = event.data.text();
+    }
+  }
   event.waitUntil(
-    self.registration.showNotification('Kivity Reminder', options)
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: '/logo.png',
+      badge: '/logo.png',
+      vibrate: [100, 50, 100],
+      data: { url: data.url },
+      actions: [
+        { action: 'open', title: 'View' },
+        { action: 'close', title: 'Dismiss' }
+      ]
+    })
   );
 });
 
 // Notification click handling
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-
-  if (event.action === 'explore') {
-    // Open the app
-    event.waitUntil(
-      clients.openWindow('/')
-    );
-  } else if (event.action === 'close') {
-    // Just close the notification
-    event.notification.close();
-  } else {
-    // Default action - open the app
-    event.waitUntil(
-      clients.openWindow('/')
-    );
-  }
+  if (event.action === 'close') return;
+  const targetUrl = (event.notification.data && event.notification.data.url) ? event.notification.data.url : '/';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      return clients.openWindow(targetUrl);
+    })
+  );
 });
 
 // Background sync function

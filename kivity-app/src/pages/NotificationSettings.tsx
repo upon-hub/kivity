@@ -55,6 +55,7 @@ import {
   requestNotificationPermission,
   downloadCalendarFile,
   createMobileCalendarShareUrl,
+  subscribeToPush,
   type NotificationPreferences,
   type QuietHours
 } from '../services/notificationService';
@@ -211,6 +212,10 @@ const NotificationSettings: React.FC = () => {
 
       if (granted) {
         await handlePreferenceChange('pushNotifications', true);
+        // Subscribe to Web Push (VAPID) after browser permission is granted
+        subscribeToPush(user.uid).catch(() => {
+          // Non-fatal — tab-open notifications still work without VAPID
+        });
         setSnackbar({
           open: true,
           message: 'Browser notifications enabled successfully',

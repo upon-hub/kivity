@@ -57,7 +57,9 @@
       "Bash(git ls-files:*)",
       "Bash(git rm:*)",
       "Bash(npm install:*)",
-      "Bash(find /c/kivity -type f \\\\\\( -name \"firestore.rules\" -o -name \"*.rules\" -o -name \"schema.sql\" -o -name \"*migration*\" \\\\\\) 2>/dev/null | head -10)"
+      "Bash(find /c/kivity -type f \\\\\\( -name \"firestore.rules\" -o -name \"*.rules\" -o -name \"schema.sql\" -o -name \"*migration*\" \\\\\\) 2>/dev/null | head -10)",
+      "Bash(find /c/kivity -type f \\\\\\( -name \"*.ts\" -o -name \"*.js\" \\\\\\) -path \"*/functions/*\" 2>/dev/null | head -20)",
+      "Bash(find /c/kivity/backend -type f \\\\\\( -name \"*.ts\" -o -name \"*.js\" \\\\\\) -not -path \"*/node_modules/*\" 2>/dev/null | head -30)"
     ],
     "deny": [],
     "ask": []
