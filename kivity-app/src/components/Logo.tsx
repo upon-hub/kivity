@@ -54,9 +54,10 @@ const Logo: React.FC<LogoProps> = ({
           variant="h4"
           component="span"
           sx={{ 
+            fontWeight: 700,
             fontSize: styles.fontSize,
             letterSpacing: '0.01em',
-            fontFamily: '"Akatab", "Inter", "Poppins", sans-serif',
+            fontFamily: '"Quicksand", "Inter", "Poppins", sans-serif',
             background: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
