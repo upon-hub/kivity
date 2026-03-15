@@ -60,9 +60,6 @@ import {
   Notifications as NotificationsIcon,
   LightMode as LightModeIcon,
   DarkMode as DarkModeIcon,
-  Settings as SettingsIcon,
-  Dashboard as DashboardIcon,
-  People as PeopleIcon,
   ContentCopy as CopyIcon,
   ViewModule as ViewModuleIcon,
   ViewList as ViewListIcon,
@@ -1333,110 +1330,6 @@ const Activities: React.FC = () => {
       minHeight: '100vh',
       color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>
-      {/* Quick Access Buttons for mobile */}
-      {isMobile && (
-        <Paper sx={{
-          mb: 1.5,
-          p: 1,
-          borderRadius: '8px',
-          backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-          boxShadow: isDarkMode
-            ? '0 1px 4px rgba(0, 0, 0, 0.3)'
-            : '0 1px 3px rgba(0, 0, 0, 0.08)'
-        }}>
-          <Grid container spacing={1}>
-            <Grid item xs={3}>
-              <Button
-                variant="text"
-                color="primary"
-                sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  minHeight: '56px',
-                  width: '100%',
-                  color: '#06B6D4',
-                  borderRadius: '10px',
-                  '&:hover': {
-                    backgroundColor: alpha('#06B6D4', isDarkMode ? 0.1 : 0.05),
-                  }
-                }}
-              >
-                <DashboardIcon />
-                <Typography variant="caption" sx={{ mt: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
-                  {t('activities.title')}
-                </Typography>
-              </Button>
-            </Grid>
-            <Grid item xs={3}>
-              <Button
-                variant="text"
-                sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  minHeight: '56px',
-                  width: '100%',
-                  color: '#A78BFA',
-                  borderRadius: '10px',
-                  '&:hover': {
-                    backgroundColor: alpha('#A78BFA', isDarkMode ? 0.1 : 0.05),
-                  }
-                }}
-              >
-                <CalendarIcon />
-                <Typography variant="caption" sx={{ mt: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
-                  Calendar
-                </Typography>
-              </Button>
-            </Grid>
-            <Grid item xs={3}>
-              <Button
-                variant="text"
-                sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  minHeight: '56px',
-                  width: '100%',
-                  color: '#F472B6',
-                  borderRadius: '10px',
-                  '&:hover': {
-                    backgroundColor: alpha('#F472B6', isDarkMode ? 0.1 : 0.05),
-                  }
-                }}
-              >
-                <PeopleIcon />
-                <Typography variant="caption" sx={{ mt: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
-                  Children
-                </Typography>
-              </Button>
-            </Grid>
-            <Grid item xs={3}>
-              <Button
-                variant="text"
-                sx={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  minHeight: '56px',
-                  width: '100%',
-                  color: '#FBBF24',
-                  borderRadius: '10px',
-                  '&:hover': {
-                    backgroundColor: alpha('#FBBF24', isDarkMode ? 0.1 : 0.05),
-                  }
-                }}
-              >
-                <SettingsIcon />
-                <Typography variant="caption" sx={{ mt: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
-                  Settings
-                </Typography>
-              </Button>
-            </Grid>
-          </Grid>
-        </Paper>
-      )}
 
       <Box sx={{ mb: 1.5 }}>
         <Stack direction={isMobile ? "column" : "row"} justifyContent="space-between" alignItems="center" spacing={isMobile ? 1 : 0}>
