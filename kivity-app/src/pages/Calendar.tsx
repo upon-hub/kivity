@@ -1603,22 +1603,24 @@ const Calendar: React.FC = (): React.ReactElement => {
               {children.length > 0 && (
                 <>
                   <Chip
-                    label="All"
+                    label={t('calendar.allDay')}
                     onClick={() => setSelectedChildFilter('all')}
                     color={selectedChildFilter === 'all' ? 'primary' : 'default'}
                     variant={selectedChildFilter === 'all' ? 'filled' : 'outlined'}
-                    sx={{ borderRadius: '8px', fontWeight: 500, fontSize: '0.875rem' }}
+                    size="small"
+                    sx={{ borderRadius: '8px', fontWeight: 500, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                   />
                   {children.map(child => (
                     <Chip
                       key={child.id}
-                      label={child.name}
+                      label={isMobile ? child.name.split(' ')[0] : child.name}
                       onClick={() => setSelectedChildFilter(child.id || 'all')}
                       variant={selectedChildFilter === child.id ? 'filled' : 'outlined'}
+                      size="small"
                       sx={{
                         borderRadius: '8px',
                         fontWeight: 500,
-                        fontSize: '0.875rem',
+                        fontSize: { xs: '0.75rem', sm: '0.875rem' },
                         backgroundColor: selectedChildFilter === child.id
                           ? (child.colorCode || '#1976d2')
                           : 'transparent',
@@ -1644,10 +1646,11 @@ const Calendar: React.FC = (): React.ReactElement => {
                   onClick={() => handleTimePeriodChange(period.value)}
                   color={timePeriod === period.value ? 'primary' : 'default'}
                   variant={timePeriod === period.value ? 'filled' : 'outlined'}
+                  size="small"
                   sx={{
                     borderRadius: '4px',
                     fontWeight: 500,
-                    fontSize: '0.875rem',
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' },
                     '&.MuiChip-filled': {
                       backgroundColor: 'primary.main',
                       color: 'white',
@@ -1903,7 +1906,16 @@ const Calendar: React.FC = (): React.ReactElement => {
                                         fontSize: '0.75rem',
                                         opacity: 0.9
                                       }}>
-                                        {isMobile && activity.childName ? activity.childName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) : activity.childName}
+                                        {activity.childName ? (
+                                          <>
+                                            <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                                              {activity.childName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                                            </Box>
+                                            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                                              {activity.childName}
+                                            </Box>
+                                          </>
+                                        ) : null}
                                       </Typography>
                                       <Typography variant="caption" sx={{
                                         fontSize: '0.7rem',

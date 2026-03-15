@@ -321,7 +321,7 @@ const translations = {
     'calendar.thisWeek': 'This Week',
     'calendar.next': 'Next',
     'calendar.time': 'Time',
-    'calendar.allDay': 'All Day',
+    'calendar.allDay': 'All',
     'calendar.am': 'AM',
     'calendar.pm': 'PM',
     'calendar.hideEmptySlots': 'Hide empty slots',
