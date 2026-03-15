@@ -16,11 +16,11 @@ const Logo: React.FC<LogoProps> = ({
   const getSizeStyles = () => {
     switch (variant) {
       case 'small':
-        return { imgSize: 32, fontSize: '1.5rem', boxMr: 0.75 };
+        return { imgSize: 28, fontSize: '1.25rem', boxMr: 0.75 };
       case 'large':
-        return { imgSize: 48, fontSize: '2.5rem', boxMr: 1.5 };
+        return { imgSize: 44, fontSize: '2.1rem', boxMr: 1.5 };
       default:
-        return { imgSize: 40, fontSize: '2rem', boxMr: 1 };
+        return { imgSize: 36, fontSize: '1.7rem', boxMr: 1 };
     }
   };
   
@@ -54,10 +54,10 @@ const Logo: React.FC<LogoProps> = ({
           variant="h4"
           component="span"
           sx={{ 
-            fontWeight: 800,
+            fontWeight: 700,
             fontSize: styles.fontSize,
-            letterSpacing: '-0.02em',
-            fontFamily: '"Inter", "SF Pro Display", "Poppins", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+            letterSpacing: '0.01em',
+            fontFamily: '"Quicksand", "Inter", "Poppins", sans-serif',
             background: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
             backgroundClip: 'text',
             WebkitBackgroundClip: 'text',
