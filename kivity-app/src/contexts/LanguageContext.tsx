@@ -874,6 +874,10 @@ const translations = {
     'chat.noMessages': 'No messages yet. Say hello!',
     'chat.placeholder': 'Type a message...',
     'chat.sendError': 'Failed to send message. Please try again.',
+    'chat.back': 'Back',
+    'chat.today': 'Today',
+    'chat.yesterday': 'Yesterday',
+    'chat.loadingMessages': 'Loading messages...',
 
     // CoParent extensions
     'coparent.justNow': 'Just now',
@@ -1770,6 +1774,10 @@ const translations = {
     'chat.noMessages': '还没有消息。打个招呼吧！',
     'chat.placeholder': '输入消息...',
     'chat.sendError': '发送消息失败。请重试。',
+    'chat.back': '返回',
+    'chat.today': '今天',
+    'chat.yesterday': '昨天',
+    'chat.loadingMessages': '加载消息中...',
 
     // CoParent extensions
     'coparent.justNow': '刚刚',

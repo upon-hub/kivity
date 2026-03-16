@@ -7,12 +7,12 @@ import {
     Avatar,
     useTheme,
     alpha,
-    CircularProgress,
     Alert,
+    Skeleton,
 } from '@mui/material';
 import {
     Send as SendIcon,
-    MoreVert as MoreVertIcon,
+    ArrowBack as ArrowBackIcon,
 } from '@mui/icons-material';
 import { Message } from '../../types/message';
 import {
@@ -28,6 +28,8 @@ interface ChatWindowProps {
     currentUserId: string;
     recipientName: string;
     recipientAvatar?: string;
+    onBack?: () => void;
+    onNewMessage?: (conversationId: string, msg: Message) => void;
 }
 
 function deriveRecipientId(conversationId: string, currentUserId: string): string {
@@ -43,17 +45,55 @@ function formatTimestamp(createdAt: string): string {
     }
 }
 
+function isSameDay(a: Date, b: Date): boolean {
+    return a.getFullYear() === b.getFullYear()
+        && a.getMonth() === b.getMonth()
+        && a.getDate() === b.getDate();
+}
+
+function getSeparatorLabel(date: Date, today: Date, todayLabel: string, yesterdayLabel: string): string {
+    if (isSameDay(date, today)) return todayLabel;
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    if (isSameDay(date, yesterday)) return yesterdayLabel;
+    return date.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+const LoadingSkeleton: React.FC = () => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, p: 2 }}>
+        {[...Array(4)].map((_, i) => (
+            <Box
+                key={i}
+                sx={{
+                    display: 'flex',
+                    justifyContent: i % 2 === 0 ? 'flex-start' : 'flex-end',
+                }}
+            >
+                <Skeleton
+                    variant="rounded"
+                    width={`${40 + (i * 17) % 30}%`}
+                    height={40}
+                    sx={{ borderRadius: '18px' }}
+                />
+            </Box>
+        ))}
+    </Box>
+);
+
 const ChatWindow: React.FC<ChatWindowProps> = ({
     conversationId,
     currentUserId,
     recipientName,
     recipientAvatar,
+    onBack,
+    onNewMessage,
 }) => {
     const theme = useTheme();
     const { t } = useLanguage();
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -62,19 +102,44 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
         setMessages([]);
         setError(null);
+        setLoading(true);
 
-        getMessages(conversationId).then(setMessages);
+        getMessages(conversationId).then((msgs) => {
+            setMessages(msgs);
+            setLoading(false);
+        }).catch(() => {
+            setLoading(false);
+        });
 
-        const unsubscribe = subscribeToMessages(conversationId, setMessages);
+        const unsubscribe = subscribeToMessages(
+            conversationId,
+            (msg: Message) => {
+                setMessages((prev) => {
+                    const withoutOptimistic = prev.filter(
+                        (m) => !(
+                            m.id.startsWith('optimistic')
+                            && m.content === msg.content
+                            && m.senderId === msg.senderId
+                        )
+                    );
+                    if (withoutOptimistic.some((m) => m.id === msg.id)) return withoutOptimistic;
+                    return [...withoutOptimistic, msg];
+                });
+                onNewMessage?.(conversationId, msg);
+            },
+            (msg: Message) => {
+                setMessages((prev) => prev.map((m) => m.id === msg.id ? msg : m));
+            }
+        );
 
         markAsRead(conversationId, currentUserId).catch(() => {
-            // Non-critical — swallow silently
+            // Non-critical
         });
 
         return () => {
             unsubscribe();
         };
-    }, [conversationId, currentUserId]);
+    }, [conversationId, currentUserId, onNewMessage]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -105,10 +170,8 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
         try {
             await sendMessage(currentUserId, recipientId, trimmed);
-            // Real message will arrive via subscription and replace state
         } catch (err) {
             setError(t('chat.sendError'));
-            // Remove optimistic entry on failure
             setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
             setInput(trimmed);
         } finally {
@@ -123,26 +186,133 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         }
     };
 
+    const today = new Date();
+    const todayLabel = t('chat.today');
+    const yesterdayLabel = t('chat.yesterday');
+
+    // Build message list with date separators
+    const renderMessages = () => {
+        const elements: React.ReactNode[] = [];
+        let lastDate: Date | null = null;
+
+        messages.forEach((msg) => {
+            const msgDate = new Date(msg.createdAt);
+            if (!lastDate || !isSameDay(msgDate, lastDate)) {
+                const label = getSeparatorLabel(msgDate, today, todayLabel, yesterdayLabel);
+                elements.push(
+                    <Box
+                        key={`sep-${msg.id}`}
+                        sx={{ display: 'flex', alignItems: 'center', my: 1.5, mx: 1 }}
+                    >
+                        <Box sx={{ flex: 1, height: '1px', bgcolor: theme.palette.divider }} />
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ mx: 1.5, whiteSpace: 'nowrap', userSelect: 'none' }}
+                        >
+                            {label}
+                        </Typography>
+                        <Box sx={{ flex: 1, height: '1px', bgcolor: theme.palette.divider }} />
+                    </Box>
+                );
+                lastDate = msgDate;
+            }
+
+            const isOwn = msg.senderId === currentUserId;
+            const isOptimistic = msg.id.startsWith('optimistic');
+
+            elements.push(
+                <Box
+                    key={msg.id}
+                    sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: isOwn ? 'flex-end' : 'flex-start',
+                        opacity: isOptimistic ? 0.7 : 1,
+                    }}
+                >
+                    <Box
+                        sx={{
+                            maxWidth: '72%',
+                            px: 1.75,
+                            py: 1,
+                            bgcolor: isOwn
+                                ? theme.palette.primary.main
+                                : theme.palette.mode === 'dark'
+                                    ? theme.palette.grey[800]
+                                    : theme.palette.grey[100],
+                            color: isOwn ? '#ffffff' : theme.palette.text.primary,
+                            borderRadius: isOwn
+                                ? '18px 18px 4px 18px'
+                                : '18px 18px 18px 4px',
+                            wordBreak: 'break-word',
+                        }}
+                    >
+                        <Typography variant="body2">{msg.content}</Typography>
+                    </Box>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 0.5,
+                            mt: 0.25,
+                            px: 0.5,
+                        }}
+                    >
+                        <Typography variant="caption" color="text.secondary">
+                            {formatTimestamp(msg.createdAt)}
+                        </Typography>
+                        {isOwn && !isOptimistic && (
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    color: msg.readAt ? theme.palette.primary.main : 'text.disabled',
+                                    fontWeight: 600,
+                                    fontSize: '0.65rem',
+                                    letterSpacing: '-0.5px',
+                                }}
+                            >
+                                {msg.readAt ? '✓✓' : '✓'}
+                            </Typography>
+                        )}
+                    </Box>
+                </Box>
+            );
+        });
+
+        return elements;
+    };
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             {/* Header */}
             <Box
                 sx={{
-                    p: 2,
+                    px: 1.5,
+                    py: 1,
                     borderBottom: `1px solid ${theme.palette.divider}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     bgcolor: theme.palette.background.paper,
                     flexShrink: 0,
+                    minHeight: 56,
                 }}
             >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Avatar src={recipientAvatar} sx={{ bgcolor: theme.palette.primary.main }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    {onBack && (
+                        <IconButton size="small" onClick={onBack} sx={{ mr: 0.5 }}>
+                            <ArrowBackIcon />
+                        </IconButton>
+                    )}
+                    <Avatar
+                        src={recipientAvatar}
+                        sx={{ width: 36, height: 36, bgcolor: theme.palette.primary.main, fontSize: '0.9rem' }}
+                    >
                         {recipientName.charAt(0).toUpperCase()}
                     </Avatar>
                     <Box>
-                        <Typography variant="h6" fontWeight={600} lineHeight={1.2}>
+                        <Typography variant="subtitle1" fontWeight={600} lineHeight={1.2}>
                             {recipientName}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
@@ -150,9 +320,6 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                         </Typography>
                     </Box>
                 </Box>
-                <IconButton size="small">
-                    <MoreVertIcon />
-                </IconButton>
             </Box>
 
             {/* Message List */}
@@ -160,14 +327,16 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                 sx={{
                     flexGrow: 1,
                     overflowY: 'auto',
-                    p: 2,
+                    p: 1.5,
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 1,
+                    gap: 0.75,
                     bgcolor: alpha(theme.palette.background.default, 0.5),
                 }}
             >
-                {messages.length === 0 ? (
+                {loading ? (
+                    <LoadingSkeleton />
+                ) : messages.length === 0 ? (
                     <Box
                         sx={{
                             flexGrow: 1,
@@ -181,47 +350,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                         </Typography>
                     </Box>
                 ) : (
-                    messages.map((msg) => {
-                        const isOwn = msg.senderId === currentUserId;
-                        return (
-                            <Box
-                                key={msg.id}
-                                sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: isOwn ? 'flex-end' : 'flex-start',
-                                }}
-                            >
-                                <Box
-                                    sx={{
-                                        maxWidth: '70%',
-                                        px: 2,
-                                        py: 1,
-                                        bgcolor: isOwn
-                                            ? theme.palette.primary.main
-                                            : theme.palette.background.paper,
-                                        color: isOwn ? '#ffffff' : theme.palette.text.primary,
-                                        border: isOwn
-                                            ? 'none'
-                                            : `1px solid ${theme.palette.divider}`,
-                                        borderRadius: isOwn
-                                            ? '18px 18px 4px 18px'
-                                            : '18px 18px 18px 4px',
-                                        wordBreak: 'break-word',
-                                    }}
-                                >
-                                    <Typography variant="body2">{msg.content}</Typography>
-                                </Box>
-                                <Typography
-                                    variant="caption"
-                                    color="text.secondary"
-                                    sx={{ mt: 0.25, px: 0.5 }}
-                                >
-                                    {formatTimestamp(msg.createdAt)}
-                                </Typography>
-                            </Box>
-                        );
-                    })
+                    renderMessages()
                 )}
                 <div ref={bottomRef} />
             </Box>
@@ -236,10 +365,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             {/* Input Area */}
             <Box
                 sx={{
-                    p: 2,
+                    px: 2,
+                    py: 1.5,
                     bgcolor: theme.palette.background.paper,
                     borderTop: `1px solid ${theme.palette.divider}`,
                     display: 'flex',
+                    alignItems: 'flex-end',
                     gap: 1,
                     flexShrink: 0,
                 }}
@@ -256,16 +387,35 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     maxRows={4}
                     disabled={sending}
                     sx={{
-                        '& .MuiOutlinedInput-root': { borderRadius: 3 },
+                        '& .MuiOutlinedInput-root': {
+                            borderRadius: '24px',
+                            px: 1.5,
+                        },
                     }}
                 />
                 <IconButton
                     color="primary"
                     onClick={handleSend}
                     disabled={sending || input.trim() === ''}
-                    sx={{ alignSelf: 'flex-end' }}
+                    sx={{
+                        bgcolor: sending || input.trim() === ''
+                            ? alpha(theme.palette.primary.main, 0.12)
+                            : theme.palette.primary.main,
+                        color: sending || input.trim() === '' ? 'primary.main' : '#fff',
+                        width: 38,
+                        height: 38,
+                        flexShrink: 0,
+                        '&:hover': {
+                            bgcolor: alpha(theme.palette.primary.main, 0.85),
+                            color: '#fff',
+                        },
+                        '&.Mui-disabled': {
+                            bgcolor: alpha(theme.palette.primary.main, 0.12),
+                            color: alpha(theme.palette.primary.main, 0.4),
+                        },
+                    }}
                 >
-                    {sending ? <CircularProgress size={20} /> : <SendIcon />}
+                    <SendIcon sx={{ fontSize: 18 }} />
                 </IconButton>
             </Box>
         </Box>

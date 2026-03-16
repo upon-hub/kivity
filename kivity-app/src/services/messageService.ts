@@ -67,20 +67,33 @@ export async function markAsRead(
 
 export function subscribeToMessages(
   conversationId: string,
-  callback: (messages: Message[]) => void
+  onInsert: (msg: Message) => void,
+  onUpdate: (msg: Message) => void
 ): () => void {
   const channel = supabase
     .channel(`messages:${conversationId}`)
     .on(
       'postgres_changes',
       {
-        event: '*',
+        event: 'INSERT',
         schema: 'public',
         table: 'Message',
         filter: `conversationId=eq.${conversationId}`,
       },
-      () => {
-        getMessages(conversationId).then(callback);
+      (payload) => {
+        onInsert(payload.new as Message);
+      }
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'Message',
+        filter: `conversationId=eq.${conversationId}`,
+      },
+      (payload) => {
+        onUpdate(payload.new as Message);
       }
     )
     .subscribe();
@@ -104,4 +117,31 @@ export async function getUnreadCount(userId: string): Promise<number> {
   }
 
   return count ?? 0;
+}
+
+export async function getUnreadCountByConversation(
+  conversationIds: string[],
+  userId: string
+): Promise<Record<string, number>> {
+  if (conversationIds.length === 0) return {};
+
+  const { data, error } = await supabase
+    .from('Message')
+    .select('conversationId')
+    .in('conversationId', conversationIds)
+    .eq('recipientId', userId)
+    .is('readAt', null)
+    .eq('isDeleted', false);
+
+  if (error) {
+    logger.error('messageService.getUnreadCountByConversation failed', error);
+    return {};
+  }
+
+  const counts: Record<string, number> = {};
+  for (const row of data ?? []) {
+    const id = (row as { conversationId: string }).conversationId;
+    counts[id] = (counts[id] ?? 0) + 1;
+  }
+  return counts;
 }
