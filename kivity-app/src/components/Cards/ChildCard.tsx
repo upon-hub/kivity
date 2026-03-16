@@ -21,6 +21,7 @@ import {
   Favorite as FavoriteIcon
 } from '@mui/icons-material';
 import { Child } from '../../types/child';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface ChildCardProps {
   child: Child;
@@ -43,6 +44,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDark = theme.palette.mode === 'dark';
   const color = child.colorCode || child.color || '#3f51b5';
+  const { t } = useLanguage();
 
   const handleCardClick = () => {
     if (onClick) {
@@ -117,7 +119,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <CakeIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {child.age} {child.age === 1 ? 'year' : 'years'} old
+                  {child.age} {child.age === 1 ? t('childCard.year') : t('childCard.years')} {t('childCard.old')}
                 </Typography>
               </Box>
             )}
@@ -131,7 +133,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
               <SchoolIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {child.school}
-                {child.grade && ` • Grade ${child.grade}`}
+                {child.grade && ` • ${t('childCard.grade')} ${child.grade}`}
               </Typography>
             </Box>
           )}
@@ -186,7 +188,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
           {activityCount > 0 && (
             <Chip
               icon={<FavoriteIcon sx={{ fontSize: 14 }} />}
-              label={`${activityCount} ${activityCount === 1 ? 'activity' : 'activities'}`}
+              label={`${activityCount} ${activityCount === 1 ? t('childCard.activity') : t('childCard.activities')}`}
               size="small"
               sx={{
                 height: 24,
@@ -203,7 +205,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
 
       {/* Actions */}
       <CardActions sx={{ px: compact ? 1.5 : 2, pb: compact ? 1 : 1.5, pt: 0, justifyContent: 'flex-end' }}>
-        <Tooltip title="Edit">
+        <Tooltip title={t('childCard.edit')}>
           <IconButton
             size="small"
             onClick={(e) => {
@@ -215,7 +217,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
             <EditIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Delete">
+        <Tooltip title={t('childCard.delete')}>
           <IconButton
             size="small"
             onClick={(e) => {

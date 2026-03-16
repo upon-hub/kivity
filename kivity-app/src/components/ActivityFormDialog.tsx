@@ -46,6 +46,7 @@ import {
 import { Child } from '../types/child';
 import { Activity } from '../types/activity';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import AddressAutocomplete from './AddressAutocomplete';
 
 // Date formatting utilities
@@ -123,13 +124,13 @@ const formatDateForInput = (dateStr: string): string => {
 
 const formatDateForDisplay = (dateStr: string): string => {
   if (!dateStr) return '';
-  
+
   try {
     const date = new Date(dateStr);
     if (isNaN(date.getTime())) {
       return dateStr;
     }
-    
+
     return date.toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
@@ -354,11 +355,11 @@ interface ActivityFormDialogProps {
   isAdd?: boolean;
 }
 
-const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({ 
-  open, 
-  onClose, 
-  activity, 
-  onSubmit, 
+const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
+  open,
+  onClose,
+  activity,
+  onSubmit,
   title,
   handleInputChange,
   handleSelectChange,
@@ -371,7 +372,8 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user } = useAuth();
-  
+  const { t } = useLanguage();
+
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [showTemplates, setShowTemplates] = useState(isAdd); // Show templates by default for new activities
@@ -404,19 +406,19 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
 
   useEffect(() => {
     if (children.length === 0) {
-      setErrorMessage('No children found. Please add a child from the Children page first.');
+      setErrorMessage(t('form.noChildrenFound'));
     } else {
       setErrorMessage('');
     }
-  }, [children]);
+  }, [children, t]);
 
   useEffect(() => {
     if (activity.recurrence) {
       try {
-        const recurrence = typeof activity.recurrence === 'string' 
-          ? JSON.parse(activity.recurrence) 
+        const recurrence = typeof activity.recurrence === 'string'
+          ? JSON.parse(activity.recurrence)
           : activity.recurrence;
-        
+
         if (recurrence && recurrence.days) {
           setSelectedDays(recurrence.days);
         }
@@ -523,10 +525,10 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   };
 
   return (
-    <Dialog 
-      open={open} 
-      onClose={onClose} 
-      maxWidth="md" 
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="md"
       fullWidth
       PaperProps={{
         sx: {
@@ -537,7 +539,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
         }
       }}
     >
-      <DialogTitle sx={{ 
+      <DialogTitle sx={{
         color: theme.palette.text.primary,
         fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
         fontWeight: 600,
@@ -585,7 +587,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 }}
               >
                 <TemplateIcon sx={{ fontSize: '1.2rem' }} />
-                Quick Start Templates
+                {t('form.quickStartTemplates')}
               </Typography>
               <Button
                 size="small"
@@ -596,7 +598,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                   fontSize: '0.8rem'
                 }}
               >
-                {showTemplates ? 'Hide Templates' : 'Show Templates'}
+                {showTemplates ? t('form.hideTemplates') : t('form.showTemplates')}
               </Button>
             </Box>
 
@@ -642,10 +644,10 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
           <TextField
             required
             fullWidth
-            label="Activity Name"
+            label={t('form.activityName')}
             value={activity.title || ''}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('title', e.target.value)}
-            sx={{ 
+            sx={{
               mb: 2,
               '& .MuiOutlinedInput-root': {
                 '& fieldset': {
@@ -671,7 +673,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               }
             }}
           />
-          
+
           {/* In-Person / Online toggle */}
           <Box sx={{ mb: 2 }}>
             <Typography
@@ -683,7 +685,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 mb: 1,
               }}
             >
-              Activity Type
+              {t('form.activityType')}
             </Typography>
             <ToggleButtonGroup
               exclusive
@@ -719,11 +721,11 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             >
               <ToggleButton value="inperson">
                 <LocationIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                In Person
+                {t('form.inPerson')}
               </ToggleButton>
               <ToggleButton value="online">
                 <WifiIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                Online
+                {t('form.online')}
               </ToggleButton>
             </ToggleButtonGroup>
           </Box>
@@ -735,7 +737,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               onChange={(addr) => handleInputChange('location', addr)}
             />
           )}
-          
+
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel
               id="assign-children-label"
@@ -752,11 +754,11 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 },
               }}
             >
-              Assign Children *
+              {t('form.assignChildren')}
             </InputLabel>
             <Select
               labelId="assign-children-label"
-              label="Assign Children *"
+              label={t('form.assignChildren')}
               multiple
               value={Array.isArray(activity.children) ? activity.children : []}
               onChange={(e: SelectChangeEvent<string[]>) => handleSelectChange('children', e.target.value)}
@@ -828,8 +830,8 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                     backgroundColor: alpha(theme.palette.primary.main, 0.05),
                   }
                 }}>
-                  <Checkbox 
-                    checked={child.id ? (activity.children?.includes(child.id) || false) : false} 
+                  <Checkbox
+                    checked={child.id ? (activity.children?.includes(child.id) || false) : false}
                     sx={{
                       color: theme.palette.text.secondary,
                       '&.Mui-checked': {
@@ -837,7 +839,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                       }
                     }}
                   />
-                  <ListItemText 
+                  <ListItemText
                     primary={child.name}
                     sx={{
                       '& .MuiTypography-root': {
@@ -858,7 +860,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   const isChecked = e.target.checked;
                   handleInputChange('isRecurring', isChecked.toString());
-                  
+
                   if (isChecked) {
                     const recurrence = {
                       pattern: 'weekly',
@@ -882,39 +884,39 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               />
             }
             label={
-              <Typography sx={{ 
+              <Typography sx={{
                 color: theme.palette.text.primary,
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 500
               }}>
-                Recurring Activity
+                {t('form.recurringActivity')}
               </Typography>
             }
             sx={{ mb: 2 }}
           />
 
           {activity.isRecurring && (
-            <Box sx={{ 
-              mb: 2, 
-              p: 2, 
+            <Box sx={{
+              mb: 2,
+              p: 2,
               border: `1px solid ${theme.palette.divider}`,
               borderRadius: '12px',
               backgroundColor: alpha(theme.palette.primary.main, 0.02)
             }}>
               <FormControl component="fieldset" sx={{ mb: 2 }}>
-                <FormLabel component="legend" sx={{ 
+                <FormLabel component="legend" sx={{
                   color: theme.palette.text.primary,
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                   fontWeight: 500,
                   mb: 1
                 }}>
-                  Recurrence Pattern
+                  {t('form.recurrencePattern')}
                 </FormLabel>
                 <RadioGroup
                   row
                   value={(() => {
                     try {
-                      const recurrence = activity.recurrence 
+                      const recurrence = activity.recurrence
                         ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
                         : null;
                       return recurrence?.pattern || 'weekly';
@@ -924,27 +926,27 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                   })()}
                   onChange={(e) => handleRecurrencePatternChange(e.target.value)}
                 >
-                  <FormControlLabel 
-                    value="daily" 
-                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />} 
-                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>Daily</Typography>}
+                  <FormControlLabel
+                    value="daily"
+                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
+                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.daily')}</Typography>}
                   />
-                  <FormControlLabel 
-                    value="weekly" 
-                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />} 
-                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>Weekly</Typography>}
+                  <FormControlLabel
+                    value="weekly"
+                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
+                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.weekly')}</Typography>}
                   />
-                  <FormControlLabel 
-                    value="monthly" 
-                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />} 
-                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>Monthly</Typography>}
+                  <FormControlLabel
+                    value="monthly"
+                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
+                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.monthly')}</Typography>}
                   />
                 </RadioGroup>
               </FormControl>
 
               {(() => {
                 try {
-                  const recurrence = activity.recurrence 
+                  const recurrence = activity.recurrence
                     ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
                     : null;
                   return recurrence?.pattern === 'weekly';
@@ -953,13 +955,13 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 }
               })() && (
                 <FormControl component="fieldset">
-                  <FormLabel component="legend" sx={{ 
+                  <FormLabel component="legend" sx={{
                     color: theme.palette.text.primary,
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                     fontWeight: 500,
                     mb: 1
                   }}>
-                    Select Days
+                    {t('form.selectDays')}
                   </FormLabel>
                   <FormGroup row>
                     {weekdays.map((day) => (
@@ -978,7 +980,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                           />
                         }
                         label={
-                          <Typography sx={{ 
+                          <Typography sx={{
                             color: theme.palette.text.primary,
                             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                             fontSize: '0.875rem'
@@ -1000,7 +1002,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                   required
                   fullWidth
                   type="date"
-                  label="Start Date"
+                  label={t('form.startDate')}
                   value={formatDateForInput(activity.date || '')}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                     const normalizedDate = normalizeDate(e.target.value);
@@ -1038,7 +1040,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 required
                 fullWidth
                 type="time"
-                label="Start Time"
+                label={t('form.startTime')}
                 value={activity.startTime || ''}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('startTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
@@ -1072,7 +1074,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               <TextField
                 fullWidth
                 type="time"
-                label="End Time"
+                label={t('form.endTime')}
                 value={activity.endTime || ''}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('endTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
@@ -1108,7 +1110,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             fullWidth
             multiline
             rows={3}
-            label="Notes"
+            label={t('form.notes')}
             value={activity.notes || ''}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('notes', e.target.value)}
             sx={{
@@ -1139,7 +1141,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
         </Box>
       </DialogContent>
       <DialogActions sx={{ p: 3, gap: 2 }}>
-        <Button 
+        <Button
           onClick={onClose}
           sx={{
             color: theme.palette.text.secondary,
@@ -1157,9 +1159,9 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
           }}
           variant="outlined"
         >
-          Cancel
+          {t('form.cancel')}
         </Button>
-        <Button 
+        <Button
           onClick={onSubmit}
           disabled={!activity.title || !activity.date || !activity.startTime || (Array.isArray(activity.children) ? activity.children.length === 0 : true)}
           sx={{
@@ -1181,11 +1183,11 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
           }}
           variant="contained"
         >
-          {isAdd ? 'Add Activity' : 'Update Activity'}
+          {isAdd ? t('form.addActivity') : t('form.updateActivity')}
         </Button>
       </DialogActions>
     </Dialog>
   );
 };
 
-export default ActivityFormDialog; 
+export default ActivityFormDialog;

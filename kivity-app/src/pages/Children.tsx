@@ -363,10 +363,10 @@ const Children: React.FC = () => {
   const activityInsights = useMemo(() => {
     if (activities.length === 0 || children.length === 0) {
       return {
-        mostCommonActivity: 'No activities yet',
+        mostCommonActivity: t('children.noActivitiesYet'),
         totalWeeklyHours: 0,
-        busiestDay: 'No data',
-        mostActiveChild: 'No data'
+        busiestDay: t('children.noData'),
+        mostActiveChild: t('children.noData')
       };
     }
 
@@ -389,7 +389,7 @@ const Children: React.FC = () => {
     });
     const mostCommonActivity = Object.keys(activityCounts).length > 0
       ? Object.keys(activityCounts).reduce((a, b) => activityCounts[a] > activityCounts[b] ? a : b)
-      : 'No activities yet';
+      : t('children.noActivitiesYet');
 
     // Calculate total weekly hours
     const totalWeeklyHours = weekActivities.reduce((sum, activity) => {
@@ -398,7 +398,7 @@ const Children: React.FC = () => {
 
     // Find busiest day
     const dayOfWeekCounts: { [key: string]: number } = {};
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dayNames = [t('calendar.sunday'), t('calendar.monday'), t('calendar.tuesday'), t('calendar.wednesday'), t('calendar.thursday'), t('calendar.friday'), t('calendar.saturday')];
     weekActivities.forEach(activity => {
       const date = new Date(activity.date);
       const dayName = dayNames[date.getDay()];
@@ -406,7 +406,7 @@ const Children: React.FC = () => {
     });
     const busiestDay = Object.keys(dayOfWeekCounts).length > 0
       ? Object.keys(dayOfWeekCounts).reduce((a, b) => dayOfWeekCounts[a] > dayOfWeekCounts[b] ? a : b)
-      : 'No data';
+      : t('children.noData');
 
     // Find most active child
     const childActivityCounts: { [key: string]: number } = {};
@@ -935,7 +935,7 @@ const Children: React.FC = () => {
   const emptyStateContent = (
     <Box sx={{ textAlign: 'center', py: 4 }}>
       <Typography variant="body1" color="text.secondary">
-        {'No children profiles added yet'}
+        {t('children.noChildrenYetDesc')}
       </Typography>
       <Typography variant="body2" color="text.secondary">
         {t('children.addFirstChild')}
@@ -1528,14 +1528,14 @@ const Children: React.FC = () => {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Add Child</DialogTitle>
+        <DialogTitle>{t('children.dialogAddTitle')}</DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 0.5 }}>
             <Grid item xs={12}>
               <TextField
                 fullWidth
                 required
-                label="Name"
+                label={t('children.name')}
                 name="name"
                 value={currentChild.name}
                 onChange={handleInputChange}
@@ -1545,7 +1545,7 @@ const Children: React.FC = () => {
               <TextField
                 fullWidth
                 required
-                label="Age"
+                label={t('children.age')}
                 name="age"
                 type="number"
                 value={currentChild.age ?? ''}
@@ -1555,17 +1555,17 @@ const Children: React.FC = () => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth required>
-                <InputLabel id="gender-label">Gender</InputLabel>
+                <InputLabel id="gender-label">{t('children.gender')}</InputLabel>
                 <Select
                   labelId="gender-label"
                   name="gender"
                   value={currentChild.gender}
                   onChange={handleSelectChange}
-                  label="Gender"
+                  label={t('children.gender')}
                 >
-                  <MenuItem value="male">Male</MenuItem>
-                  <MenuItem value="female">Female</MenuItem>
-                  <MenuItem value="other">Other</MenuItem>
+                  <MenuItem value="male">{t('children.male')}</MenuItem>
+                  <MenuItem value="female">{t('children.female')}</MenuItem>
+                  <MenuItem value="other">{t('children.other')}</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -1573,7 +1573,7 @@ const Children: React.FC = () => {
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="School"
+                label={t('children.school')}
                 name="school"
                 value={currentChild.school || ''}
                 onChange={handleInputChange}
@@ -1582,7 +1582,7 @@ const Children: React.FC = () => {
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="Grade"
+                label={t('children.grade')}
                 name="grade"
                 value={currentChild.grade || ''}
                 onChange={handleInputChange}
@@ -1592,7 +1592,7 @@ const Children: React.FC = () => {
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Interests"
+                label={t('children.interests')}
                 name="interests"
                 value={interestsInput}
                 onChange={handleInputChange}
@@ -1630,7 +1630,7 @@ const Children: React.FC = () => {
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Notes"
+                label={t('children.notes')}
                 name="notes"
                 value={currentChild.notes || ''}
                 onChange={handleInputChange}
@@ -1642,7 +1642,7 @@ const Children: React.FC = () => {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleDialogClose}>Cancel</Button>
+          <Button onClick={handleDialogClose}>{t('children.cancel')}</Button>
           <Button
             onClick={handleAddChild}
             variant="contained"
@@ -1654,14 +1654,14 @@ const Children: React.FC = () => {
       </Dialog>
 
       <Dialog open={editDialogOpen} onClose={handleDialogClose} maxWidth="sm" fullWidth>
-        <DialogTitle>Edit Child</DialogTitle>
+        <DialogTitle>{t('children.dialogEditTitle')}</DialogTitle>
         <DialogContent>
           <Grid container spacing={2} sx={{ mt: 0.5 }}>
             <Grid item xs={12}>
               <TextField
                 fullWidth
                 required
-                label="Name"
+                label={t('children.name')}
                 name="name"
                 value={currentChild.name}
                 onChange={handleInputChange}
@@ -1671,7 +1671,7 @@ const Children: React.FC = () => {
               <TextField
                 fullWidth
                 required
-                label="Age"
+                label={t('children.age')}
                 name="age"
                 type="number"
                 value={currentChild.age ?? ''}
@@ -1681,17 +1681,17 @@ const Children: React.FC = () => {
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth required>
-                <InputLabel id="gender-label-edit">Gender</InputLabel>
+                <InputLabel id="gender-label-edit">{t('children.gender')}</InputLabel>
                 <Select
                   labelId="gender-label-edit"
                   name="gender"
                   value={currentChild.gender}
                   onChange={handleSelectChange}
-                  label="Gender"
+                  label={t('children.gender')}
                 >
-                  <MenuItem value="male">Male</MenuItem>
-                  <MenuItem value="female">Female</MenuItem>
-                  <MenuItem value="other">Other</MenuItem>
+                  <MenuItem value="male">{t('children.male')}</MenuItem>
+                  <MenuItem value="female">{t('children.female')}</MenuItem>
+                  <MenuItem value="other">{t('children.other')}</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -1699,7 +1699,7 @@ const Children: React.FC = () => {
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="School"
+                label={t('children.school')}
                 name="school"
                 value={currentChild.school || ''}
                 onChange={handleInputChange}
@@ -1708,7 +1708,7 @@ const Children: React.FC = () => {
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="Grade"
+                label={t('children.grade')}
                 name="grade"
                 value={currentChild.grade || ''}
                 onChange={handleInputChange}
@@ -1718,7 +1718,7 @@ const Children: React.FC = () => {
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Interests"
+                label={t('children.interests')}
                 name="interests"
                 value={interestsInput}
                 onChange={handleInputChange}
@@ -1756,7 +1756,7 @@ const Children: React.FC = () => {
             <Grid item xs={12}>
               <TextField
                 fullWidth
-                label="Notes"
+                label={t('children.notes')}
                 name="notes"
                 value={currentChild.notes || ''}
                 onChange={handleInputChange}
@@ -1768,13 +1768,13 @@ const Children: React.FC = () => {
           </Grid>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleDialogClose}>Cancel</Button>
+          <Button onClick={handleDialogClose}>{t('children.cancel')}</Button>
           <Button
             onClick={handleUpdateChild}
             variant="contained"
             disabled={!currentChild.name || !currentChild.gender}
           >
-            Update Child
+            {t('children.updateChild')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1799,12 +1799,12 @@ const Children: React.FC = () => {
           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           fontWeight: 600,
         }}>
-          Child Has Activities
+          {t('children.childHasActivities')}
         </DialogTitle>
         <DialogContent>
           <Alert severity="warning" sx={{ mb: 2 }}>
             This child has {activityCount} associated {activityCount === 1 ? 'activity' : 'activities'}.
-            Deleting this child will result in orphaned activities that will show as "No Child Activities" in your Activities page.
+            {t('children.childHasActivitiesDesc')}
           </Alert>
 
           <Typography variant="body1" sx={{
@@ -1812,7 +1812,7 @@ const Children: React.FC = () => {
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             mb: 2
           }}>
-            <strong>Recommendation:</strong> Please delete or reassign these activities first, then delete the child profile.
+            {t('children.deleteRecommendation')}
           </Typography>
 
           {childActivities.length > 0 && (
@@ -1823,7 +1823,7 @@ const Children: React.FC = () => {
                 mb: 1,
                 fontWeight: 600
               }}>
-                Associated Activities:
+                {t('children.associatedActivities')}
               </Typography>
               <Box sx={{ maxHeight: 200, overflowY: 'auto' }}>
                 {childActivities.slice(0, 5).map((activity, index) => (
@@ -1867,7 +1867,7 @@ const Children: React.FC = () => {
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             }}
           >
-            Cancel
+            {t('children.cancel')}
           </Button>
           <Button
             onClick={() => navigate('/activities')}
@@ -1886,7 +1886,7 @@ const Children: React.FC = () => {
               }
             }}
           >
-            Go to Activities
+            {t('children.goToActivities')}
           </Button>
           <Button
             onClick={handleProceedWithDeletion}
@@ -1906,7 +1906,7 @@ const Children: React.FC = () => {
               }
             }}
           >
-            Delete Anyway
+            {t('children.deleteAnyway')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1928,14 +1928,14 @@ const Children: React.FC = () => {
           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           fontWeight: 600,
         }}>
-          Confirm Deletion
+          {t('children.confirmDeletion')}
         </DialogTitle>
         <DialogContent>
           <DialogContentText sx={{
             color: isDarkMode ? '#9CA3AF' : '#666666',
             fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
           }}>
-            Are you sure you want to delete this child profile?
+            {t('children.confirmDeleteSimple')}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
@@ -1947,7 +1947,7 @@ const Children: React.FC = () => {
               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
             }}
           >
-            Cancel
+            {t('children.cancel')}
           </Button>
           <Button
             onClick={handleDeleteChild}
@@ -1965,7 +1965,7 @@ const Children: React.FC = () => {
               }
             }}
           >
-            Delete
+            {t('children.delete')}
           </Button>
         </DialogActions>
       </Dialog>

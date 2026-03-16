@@ -6,6 +6,7 @@ import { format, startOfWeek, endOfWeek, addDays } from 'date-fns';
 import { Activity } from '../../types/activity';
 import { Child } from '../../types/child';
 import { ConflictDetection } from '../../services/notificationService';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface WeekInsightsWidgetProps {
   activities: Activity[];
@@ -18,6 +19,7 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, conflicts, children }) => {
   const theme = useTheme();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const insights = useMemo(() => {
     const now = new Date();
@@ -122,7 +124,7 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
               variant="caption"
               sx={{ fontWeight: 700, letterSpacing: '0.08em', color: theme.palette.primary.main, flexShrink: 0 }}
             >
-              THIS WEEK ({insights.weekLabel})
+              {`${t('weekInsights.thisWeek')} (${insights.weekLabel})`}
             </Typography>
             <Typography
               variant="body2"
@@ -138,7 +140,7 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
                 }
               }}
             >
-              Schedule your first activity this week →
+              {t('weekInsights.scheduleFirst')}
             </Typography>
           </Box>
         ) : (
@@ -147,19 +149,19 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
               variant="caption"
               sx={{ fontWeight: 700, letterSpacing: '0.08em', color: theme.palette.primary.main, flexShrink: 0 }}
             >
-              THIS WEEK ({insights.weekLabel})
+              {`${t('weekInsights.thisWeek')} (${insights.weekLabel})`}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-              {insights.activityCount} {insights.activityCount === 1 ? 'activity' : 'activities'}
+              {insights.activityCount} {insights.activityCount === 1 ? t('weekInsights.activity') : t('weekInsights.activities')}
             </Typography>
             {insights.childCount > 0 && (
               <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                · {insights.childCount} {insights.childCount === 1 ? 'child' : 'children'}
+                · {insights.childCount} {insights.childCount === 1 ? t('weekInsights.child') : t('weekInsights.children')}
               </Typography>
             )}
             {insights.conflictCount > 0 && (
               <Chip
-                label={`${insights.conflictCount} conflict${insights.conflictCount > 1 ? 's' : ''}`}
+                label={`${insights.conflictCount} ${insights.conflictCount === 1 ? t('weekInsights.conflict') : t('weekInsights.conflicts')}`}
                 size="small"
                 color="warning"
                 onClick={() => navigate('/calendar')}
@@ -169,7 +171,7 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
             )}
             {insights.busiestDay && (
               <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                · Busiest: <strong>{insights.busiestDay}</strong>
+                · {t('weekInsights.busiest')}: <strong>{insights.busiestDay}</strong>
               </Typography>
             )}
           </Box>

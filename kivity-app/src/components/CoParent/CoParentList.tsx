@@ -49,7 +49,7 @@ interface CoParentListProps {
 /**
  * Returns a human-readable relative time string.
  */
-function getRelativeTime(dateStr: string | undefined): string {
+function getRelativeTime(dateStr: string | undefined, t: (key: string) => string): string {
   if (!dateStr) return 'Unknown';
   const date = new Date(dateStr);
   if (isNaN(date.getTime())) return 'Unknown';
@@ -58,7 +58,7 @@ function getRelativeTime(dateStr: string | undefined): string {
   const diffMinutes = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
-  if (diffMinutes < 60) return 'Just now';
+  if (diffMinutes < 60) return t('coparent.justNow');
   if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
   return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
 }
@@ -238,7 +238,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
           <List>
             {coParents.map((coParent) => {
               const active = isRecentlyActive(coParent.lastLoginAt);
-              const relativeTime = getRelativeTime(coParent.lastLoginAt);
+              const relativeTime = getRelativeTime(coParent.lastLoginAt, t);
 
               // Resolve shared children with name and colorCode
               const resolvedSharedChildren = (coParent.sharedChildren || [])
@@ -286,7 +286,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                 >
                   <Box sx={{ display: 'flex', alignItems: 'flex-start', width: '100%', pr: { xs: 8, sm: 10 } }}>
                     {/* Active status dot */}
-                    <Tooltip title={active ? 'Active in last 24 hours' : 'Not recently active'} arrow>
+                    <Tooltip title={active ? t('coparent.activeRecently') : t('coparent.notRecentlyActive')} arrow>
                       <Box
                         sx={{
                           width: 10,
@@ -315,7 +315,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                         <Box sx={{ mt: 0.75 }}>
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mb: 0.25 }}>
                             <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
-                              Sharing:
+                              {t('coparent.sharing')}
                             </Typography>
                             {resolvedSharedChildren.map(child => (
                               <Tooltip key={child.id} title={child.name} arrow>
@@ -341,7 +341,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                             ))}
                           </Box>
                           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontStyle: 'italic' }}>
-                            Both of you can view and edit shared children's activities in real-time
+                            {t('coparent.sharingDesc')}
                           </Typography>
                         </Box>
                       ) : (
@@ -350,7 +350,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                             <Box>
                               <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.5, mb: 0.25 }}>
                                 <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
-                                  Sharing:
+                                  {t('coparent.sharing')}
                                 </Typography>
                                 {coParent.sharedChildren.map((childId, idx) => (
                                   <Tooltip key={childId} title={childId} arrow>
@@ -376,7 +376,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
                                 ))}
                               </Box>
                               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontStyle: 'italic' }}>
-                                Both of you can view and edit shared children's activities in real-time
+                                {t('coparent.sharingDesc')}
                               </Typography>
                             </Box>
                           ) : (

@@ -8,7 +8,7 @@ interface LanguageContextType {
   t: (key: string) => string;
 }
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+export const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 interface LanguageProviderProps {
   children: ReactNode;
@@ -734,6 +734,182 @@ const translations = {
     'coparent.premiumBadge': 'Premium Feature',
     'coparent.acceptWithoutPremiumTitle': '📬 You can accept invitations without premium!',
     'coparent.acceptWithoutPremiumDesc': "If someone sent you a co-parent invitation, click the \"Awaiting Your Reply\" tab below to view and accept it. You don't need premium to accept invitations, only to send them.",
+    // Dashboard extensions
+    'dashboard.quickAddActivity': 'Activity',
+    'dashboard.quickAddTask': 'Task',
+    'dashboard.quickAddChore': 'Chore',
+    'dashboard.quickAddMessage': 'Message',
+    'dashboard.familyMember': 'Family Member',
+    'dashboard.yrs': 'yrs',
+    'dashboard.invitationsWaiting': 'invitation waiting',
+    'dashboard.invitationsWaitingPlural': 'invitations waiting',
+    'dashboard.activeCoParent': 'active co-parent',
+    'dashboard.activeCoParentPlural': 'active co-parents',
+    'dashboard.coParentInviteAccepted': "Co-parent invitation accepted — you can now share your children's schedule",
+    'dashboard.coParentInviteAcceptedChild': "Co-parent invitation accepted — you can now share {childName}'s schedule",
+
+    // Dashboard Alerts
+    'dashboardAlerts.actionItems': 'Action Items',
+    'dashboardAlerts.learnMore': 'Learn More',
+    'dashboardAlerts.unlockCoParent': 'Unlock Co-Parent Coordination',
+    'dashboardAlerts.unlockCoParentDesc': 'Real-time schedule sync between households. Both parents see changes instantly.',
+    'dashboardAlerts.conflicts': 'scheduling conflict(s) detected.',
+    'dashboardAlerts.pendingInvite': 'Pending Co-Parent Invite',
+    'dashboardAlerts.pendingInviteDesc': 'You have {n} pending invitation(s).',
+    'dashboardAlerts.review': 'Review',
+    'dashboardAlerts.enableNotifications': 'Enable Notifications',
+    'dashboardAlerts.enableNotificationsDesc': 'Get reminders for upcoming activities.',
+    'dashboardAlerts.enable': 'Enable',
+
+    // Week Insights Widget
+    'weekInsights.thisWeek': 'THIS WEEK',
+    'weekInsights.scheduleFirst': 'Schedule your first activity this week →',
+    'weekInsights.activity': 'activity',
+    'weekInsights.activities': 'activities',
+    'weekInsights.child': 'child',
+    'weekInsights.children': 'children',
+    'weekInsights.conflict': 'conflict',
+    'weekInsights.conflicts': 'conflicts',
+    'weekInsights.busiest': 'Busiest:',
+
+    // Activity Stats Card
+    'activityStats.thisWeek': 'This Week',
+    'activityStats.scheduledHours': 'Scheduled Hours',
+    'activityStats.hrs': 'hrs',
+    'activityStats.mostActive': 'Most Active',
+    'activityStats.na': 'N/A',
+    'activityStats.totalChildren': 'Total Children',
+    'activityStats.weeklyAnalysis': 'Weekly Smart Analysis',
+    'activityStats.aiInsights': '💡 AI Insights',
+    'activityStats.notEnoughData': 'Not enough data yet for detailed insights.',
+    'activityStats.noActivitiesWeek': 'No activities scheduled this week.',
+    'activityStats.tapToAdd': '(Tap + to add one!)',
+    'activityStats.highLoad': 'High activity load this week. Ensure children get enough downtime.',
+    'activityStats.lightSchedule': 'Light schedule this week. Good opportunity for impromptu family time.',
+    'activityStats.balanced': 'Schedule looks balanced across activities.',
+    'activityStats.activity': 'activity',
+    'activityStats.activities': 'activities',
+    'activityStats.child': 'child',
+    'activityStats.children': 'children',
+
+    // Next Activity Countdown
+    'countdown.noUpcoming': 'No upcoming activities',
+    'countdown.createActivity': 'Create an activity to see countdown',
+    'countdown.whatsNext': "What's Next?",
+    'countdown.startingSoon': 'Starting Soon!',
+    'countdown.days': 'days',
+    'countdown.hours': 'hours',
+    'countdown.mins': 'mins',
+    'countdown.secs': 'secs',
+
+    // Upcoming Activities
+    'upcoming.next14days': 'Next 14 days',
+    'upcoming.noActivities': 'No activities scheduled for the next 14 days',
+    'upcoming.moreActivities': 'more activities',
+    'upcoming.activity': 'activity',
+    'upcoming.activities': 'activities',
+
+    // Chores Widget
+    'choresWidget.title': 'Chores',
+    'choresWidget.taskPending': 'task pending attention',
+    'choresWidget.tasksPending': 'tasks pending attention',
+    'choresWidget.allCaughtUp': 'All caught up!',
+    'choresWidget.noPendingChores': 'No pending chores. Great job!',
+    'choresWidget.points': 'Points:',
+
+    // Weekly Savings Widget
+    'weeklySavings.title': 'Weekly Savings',
+    'weeklySavings.goal': 'Goal:',
+    'weeklySavings.progress': 'Progress',
+
+    // Activity Form Dialog
+    'form.activityName': 'Activity Name',
+    'form.activityType': 'Activity Type',
+    'form.inPerson': 'In Person',
+    'form.online': 'Online',
+    'form.assignChildren': 'Assign Children',
+    'form.recurringActivity': 'Recurring Activity',
+    'form.recurrencePattern': 'Recurrence Pattern',
+    'form.selectDays': 'Select Days',
+    'form.startDate': 'Start Date',
+    'form.startTime': 'Start Time',
+    'form.endTime': 'End Time',
+    'form.notes': 'Notes',
+    'form.cancel': 'Cancel',
+    'form.addActivity': 'Add Activity',
+    'form.updateActivity': 'Update Activity',
+    'form.quickStartTemplates': 'Quick Start Templates',
+    'form.hideTemplates': 'Hide Templates',
+    'form.showTemplates': 'Show Templates',
+    'form.noChildrenFound': 'No children found. Please add a child from the Children page first.',
+    'form.daily': 'Daily',
+    'form.weekly': 'Weekly',
+    'form.monthly': 'Monthly',
+
+    // Activity Card
+    'activityCard.noDate': 'No date',
+    'activityCard.noTime': 'No time',
+    'activityCard.sharedBy': 'Shared by',
+    'activityCard.coParent': 'Co-parent',
+    'activityCard.confirmed': 'Confirmed',
+    'activityCard.recurring': 'Recurring',
+    'activityCard.sharing': 'Sharing:',
+    'activityCard.sharingDesc': "Both of you can view and edit shared children's activities in real-time",
+    'activityCard.copy': 'Copy',
+    'activityCard.edit': 'Edit',
+    'activityCard.delete': 'Delete',
+
+    // Child Card
+    'childCard.year': 'year',
+    'childCard.years': 'years',
+    'childCard.old': 'old',
+    'childCard.grade': 'Grade',
+    'childCard.activity': 'activity',
+    'childCard.activities': 'activities',
+    'childCard.edit': 'Edit',
+    'childCard.delete': 'Delete',
+
+    // Chat Window
+    'chat.coParent': 'Co-parent',
+    'chat.noMessages': 'No messages yet. Say hello!',
+    'chat.placeholder': 'Type a message...',
+    'chat.sendError': 'Failed to send message. Please try again.',
+
+    // CoParent extensions
+    'coparent.justNow': 'Just now',
+    'coparent.activeRecently': 'Active in last 24 hours',
+    'coparent.notRecentlyActive': 'Not recently active',
+    'coparent.sharing': 'Sharing:',
+    'coparent.sharingDesc': "Both of you can view and edit shared children's activities in real-time",
+
+    // Calendar extensions
+    'calendar.scheduleConflict': 'Schedule conflict',
+    'calendar.conflictOverlaps': 'Conflict: overlaps with another activity',
+
+    // Children extensions
+    'children.noChildrenYetDesc': 'No children profiles added yet',
+    'children.noActivitiesYet': 'No activities yet',
+    'children.noData': 'No data',
+    'children.dialogAddTitle': 'Add Child',
+    'children.dialogEditTitle': 'Edit Child',
+    'children.updateChild': 'Update Child',
+    'children.childHasActivities': 'Child Has Activities',
+    'children.childHasActivitiesDesc': 'Deleting this child will result in orphaned activities that will show as "No Child Activities" in your Activities page.',
+    'children.deleteRecommendation': 'Recommendation: Please delete or reassign these activities first, then delete the child profile.',
+    'children.associatedActivities': 'Associated Activities:',
+    'children.goToActivities': 'Go to Activities',
+    'children.deleteAnyway': 'Delete Anyway',
+    'children.confirmDeletion': 'Confirm Deletion',
+    'children.confirmDeleteSimple': 'Are you sure you want to delete this child profile?',
+
+    // Offline / Error
+    'offline.message': 'You are offline. Some features may be unavailable.',
+    'error.oops': 'Oops! Something went wrong',
+    'error.sorryMessage': "We're sorry for the inconvenience. The error has been automatically reported and we'll work on fixing it.",
+    'error.tryAgain': 'Try Again',
+    'error.reloadPage': 'Reload Page',
+    'error.errorId': 'Error ID: ',
+
     'coparent.awaitingReply': 'Awaiting Your Reply',
   },
   zh: {
@@ -1454,6 +1630,182 @@ const translations = {
     'coparent.premiumBadge': '高级功能',
     'coparent.acceptWithoutPremiumTitle': '📬 无需高级版即可接受邀请！',
     'coparent.acceptWithoutPremiumDesc': '如果有人向您发送了共同家长邀请，请在下方点击"待您回复"标签查看并接受。您不需要高级版来接受邀请，只需发送邀请时才需要。',
+    // Dashboard extensions
+    'dashboard.quickAddActivity': '活动',
+    'dashboard.quickAddTask': '任务',
+    'dashboard.quickAddChore': '家务',
+    'dashboard.quickAddMessage': '消息',
+    'dashboard.familyMember': '家庭成员',
+    'dashboard.yrs': '岁',
+    'dashboard.invitationsWaiting': '条邀请待处理',
+    'dashboard.invitationsWaitingPlural': '条邀请待处理',
+    'dashboard.activeCoParent': '位活跃共同家长',
+    'dashboard.activeCoParentPlural': '位活跃共同家长',
+    'dashboard.coParentInviteAccepted': '共同家长邀请已接受 — 您现在可以共享孩子的日程',
+    'dashboard.coParentInviteAcceptedChild': '共同家长邀请已接受 — 您现在可以共享{childName}的日程',
+
+    // Dashboard Alerts
+    'dashboardAlerts.actionItems': '待办事项',
+    'dashboardAlerts.learnMore': '了解更多',
+    'dashboardAlerts.unlockCoParent': '解锁共同家长协调功能',
+    'dashboardAlerts.unlockCoParentDesc': '家庭间实时日程同步。两位家长即时查看变更。',
+    'dashboardAlerts.conflicts': '个日程冲突已检测。',
+    'dashboardAlerts.pendingInvite': '待处理共同家长邀请',
+    'dashboardAlerts.pendingInviteDesc': '您有 {n} 条待处理邀请。',
+    'dashboardAlerts.review': '查看',
+    'dashboardAlerts.enableNotifications': '启用通知',
+    'dashboardAlerts.enableNotificationsDesc': '获取即将到来活动的提醒。',
+    'dashboardAlerts.enable': '启用',
+
+    // Week Insights Widget
+    'weekInsights.thisWeek': '本周',
+    'weekInsights.scheduleFirst': '安排本周第一个活动 →',
+    'weekInsights.activity': '个活动',
+    'weekInsights.activities': '个活动',
+    'weekInsights.child': '个孩子',
+    'weekInsights.children': '个孩子',
+    'weekInsights.conflict': '个冲突',
+    'weekInsights.conflicts': '个冲突',
+    'weekInsights.busiest': '最忙碌：',
+
+    // Activity Stats Card
+    'activityStats.thisWeek': '本周',
+    'activityStats.scheduledHours': '已安排小时数',
+    'activityStats.hrs': '小时',
+    'activityStats.mostActive': '最活跃',
+    'activityStats.na': '无',
+    'activityStats.totalChildren': '孩子总数',
+    'activityStats.weeklyAnalysis': '每周智能分析',
+    'activityStats.aiInsights': '💡 AI 洞察',
+    'activityStats.notEnoughData': '暂无足够数据进行详细分析。',
+    'activityStats.noActivitiesWeek': '本周没有安排活动。',
+    'activityStats.tapToAdd': '（点击 + 添加一个！）',
+    'activityStats.highLoad': '本周活动负荷较高。请确保孩子有足够的休息时间。',
+    'activityStats.lightSchedule': '本周日程较轻松。是安排临时家庭活动的好机会。',
+    'activityStats.balanced': '日程在各活动间分布均衡。',
+    'activityStats.activity': '个活动',
+    'activityStats.activities': '个活动',
+    'activityStats.child': '个孩子',
+    'activityStats.children': '个孩子',
+
+    // Next Activity Countdown
+    'countdown.noUpcoming': '暂无即将到来的活动',
+    'countdown.createActivity': '创建一个活动以查看倒计时',
+    'countdown.whatsNext': '下一个是什么？',
+    'countdown.startingSoon': '即将开始！',
+    'countdown.days': '天',
+    'countdown.hours': '时',
+    'countdown.mins': '分',
+    'countdown.secs': '秒',
+
+    // Upcoming Activities
+    'upcoming.next14days': '未来14天',
+    'upcoming.noActivities': '未来14天没有安排活动',
+    'upcoming.moreActivities': '更多活动',
+    'upcoming.activity': '个活动',
+    'upcoming.activities': '个活动',
+
+    // Chores Widget
+    'choresWidget.title': '家务',
+    'choresWidget.taskPending': '项任务待处理',
+    'choresWidget.tasksPending': '项任务待处理',
+    'choresWidget.allCaughtUp': '全部完成！',
+    'choresWidget.noPendingChores': '没有待处理家务。做得好！',
+    'choresWidget.points': '积分：',
+
+    // Weekly Savings Widget
+    'weeklySavings.title': '每周储蓄',
+    'weeklySavings.goal': '目标：',
+    'weeklySavings.progress': '进度',
+
+    // Activity Form Dialog
+    'form.activityName': '活动名称',
+    'form.activityType': '活动类型',
+    'form.inPerson': '线下',
+    'form.online': '线上',
+    'form.assignChildren': '分配孩子',
+    'form.recurringActivity': '重复活动',
+    'form.recurrencePattern': '重复模式',
+    'form.selectDays': '选择日期',
+    'form.startDate': '开始日期',
+    'form.startTime': '开始时间',
+    'form.endTime': '结束时间',
+    'form.notes': '备注',
+    'form.cancel': '取消',
+    'form.addActivity': '添加活动',
+    'form.updateActivity': '更新活动',
+    'form.quickStartTemplates': '快速开始模板',
+    'form.hideTemplates': '隐藏模板',
+    'form.showTemplates': '显示模板',
+    'form.noChildrenFound': '未找到孩子。请先从孩子页面添加孩子。',
+    'form.daily': '每天',
+    'form.weekly': '每周',
+    'form.monthly': '每月',
+
+    // Activity Card
+    'activityCard.noDate': '无日期',
+    'activityCard.noTime': '无时间',
+    'activityCard.sharedBy': '共享者',
+    'activityCard.coParent': '共同家长',
+    'activityCard.confirmed': '已确认',
+    'activityCard.recurring': '重复',
+    'activityCard.sharing': '共享：',
+    'activityCard.sharingDesc': '您们都可以实时查看和编辑共享孩子的活动',
+    'activityCard.copy': '复制',
+    'activityCard.edit': '编辑',
+    'activityCard.delete': '删除',
+
+    // Child Card
+    'childCard.year': '岁',
+    'childCard.years': '岁',
+    'childCard.old': '',
+    'childCard.grade': '年级',
+    'childCard.activity': '个活动',
+    'childCard.activities': '个活动',
+    'childCard.edit': '编辑',
+    'childCard.delete': '删除',
+
+    // Chat Window
+    'chat.coParent': '共同家长',
+    'chat.noMessages': '还没有消息。打个招呼吧！',
+    'chat.placeholder': '输入消息...',
+    'chat.sendError': '发送消息失败。请重试。',
+
+    // CoParent extensions
+    'coparent.justNow': '刚刚',
+    'coparent.activeRecently': '24小时内活跃',
+    'coparent.notRecentlyActive': '近期不活跃',
+    'coparent.sharing': '共享：',
+    'coparent.sharingDesc': '您们都可以实时查看和编辑共享孩子的活动',
+
+    // Calendar extensions
+    'calendar.scheduleConflict': '日程冲突',
+    'calendar.conflictOverlaps': '冲突：与另一个活动时间重叠',
+
+    // Children extensions
+    'children.noChildrenYetDesc': '尚未添加孩子档案',
+    'children.noActivitiesYet': '暂无活动',
+    'children.noData': '暂无数据',
+    'children.dialogAddTitle': '添加孩子',
+    'children.dialogEditTitle': '编辑孩子',
+    'children.updateChild': '更新孩子',
+    'children.childHasActivities': '孩子有关联活动',
+    'children.childHasActivitiesDesc': '删除此孩子将导致孤立活动，这些活动将在您的活动页面显示为"无孩子活动"。',
+    'children.deleteRecommendation': '建议：请先删除或重新分配这些活动，然后再删除孩子档案。',
+    'children.associatedActivities': '关联活动：',
+    'children.goToActivities': '前往活动页面',
+    'children.deleteAnyway': '仍然删除',
+    'children.confirmDeletion': '确认删除',
+    'children.confirmDeleteSimple': '您确定要删除此孩子档案吗？',
+
+    // Offline / Error
+    'offline.message': '您已离线。某些功能可能不可用。',
+    'error.oops': '糟糕！出现了错误',
+    'error.sorryMessage': '对于给您带来的不便，我们深感抱歉。错误已自动上报，我们将努力修复。',
+    'error.tryAgain': '重试',
+    'error.reloadPage': '重新加载页面',
+    'error.errorId': '错误 ID：',
+
     'coparent.awaitingReply': '待您回复',
   }
 };

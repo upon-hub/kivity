@@ -39,13 +39,13 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
     if (stats.totalHoursThisWeek > 15) {
       insights.push({
         type: 'warning',
-        text: 'High activity load this week. Ensure children get enough downtime.',
+        text: t('activityStats.highLoad'),
         color: '#F59E0B'
       });
     } else if (stats.totalHoursThisWeek > 0 && stats.totalHoursThisWeek < 5) {
       insights.push({
         type: 'info',
-        text: 'Light schedule this week. Good opportunity for impromptu family time.',
+        text: t('activityStats.lightSchedule'),
         color: '#10B981'
       });
     }
@@ -55,7 +55,7 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
     if (isBalanced && stats.thisWeekCount > 0) {
       insights.push({
         type: 'success',
-        text: 'Schedule looks balanced across activities.',
+        text: t('activityStats.balanced'),
         color: '#8B5CF6'
       });
     }
@@ -68,33 +68,33 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
   const statItems = [
     {
       icon: <CalendarIcon sx={{ fontSize: 24 }} />,
-      label: 'This Week',
+      label: t('activityStats.thisWeek'),
       value: stats.thisWeekCount,
-      suffix: stats.thisWeekCount === 1 ? 'activity' : 'activities',
+      suffix: stats.thisWeekCount === 1 ? t('activityStats.activity') : t('activityStats.activities'),
       color: '#06B6D4',
       bgGradient: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)'
     },
     {
       icon: <TimeIcon sx={{ fontSize: 24 }} />,
-      label: 'Scheduled Hours',
+      label: t('activityStats.scheduledHours'),
       value: stats.totalHoursThisWeek,
-      suffix: 'hrs',
+      suffix: t('activityStats.hrs'),
       color: '#8B5CF6',
       bgGradient: 'linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%)'
     },
     {
       icon: <PersonIcon sx={{ fontSize: 24 }} />,
-      label: 'Most Active',
-      value: stats.busiestChild?.name || 'N/A',
+      label: t('activityStats.mostActive'),
+      value: stats.busiestChild?.name || t('activityStats.na'),
       suffix: stats.busiestChild ? `(${stats.busiestChild.count})` : '',
       color: stats.busiestChild?.color || '#F472B6',
       bgGradient: 'linear-gradient(135deg, #F472B6 0%, #FB7185 100%)'
     },
     {
       icon: <TrendingIcon sx={{ fontSize: 24 }} />,
-      label: 'Total Children',
+      label: t('activityStats.totalChildren'),
       value: stats.totalChildren,
-      suffix: stats.totalChildren === 1 ? 'child' : 'children',
+      suffix: stats.totalChildren === 1 ? t('activityStats.child') : t('activityStats.children'),
       color: '#10B981',
       bgGradient: 'linear-gradient(135deg, #10B981 0%, #34D399 100%)'
     }
@@ -158,7 +158,7 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
         }}>
           <TrendingIcon fontSize="small" sx={{ color: theme.palette.primary.main }} />
         </Box>
-        Weekly Smart Analysis
+        {t('activityStats.weeklyAnalysis')}
       </Typography>
 
       <Grid container spacing={2} sx={{ position: 'relative', zIndex: 1 }}>
@@ -227,7 +227,7 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
       {/* Smart Insights Section */}
       <Box sx={{ mt: 3, position: 'relative', zIndex: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5, color: theme.palette.text.secondary }}>
-          💡 AI Insights
+          {t('activityStats.aiInsights')}
         </Typography>
         <Grid container spacing={2}>
           {insights.length > 0 ? insights.map((insight, idx) => (
@@ -256,7 +256,7 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
           )) : (
             <Grid item xs={12}>
               <Typography variant="body2" color="text.secondary" fontStyle="italic">
-                Not enough data yet for detailed insights.
+                {t('activityStats.notEnoughData')}
               </Typography>
             </Grid>
           )}
@@ -277,10 +277,10 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
           }}
         >
           <Typography variant="body2" sx={{ color: '#D97706', fontWeight: 600 }}>
-            No activities scheduled this week.
+            {t('activityStats.noActivitiesWeek')}
           </Typography>
           <Typography variant="caption" sx={{ color: '#D97706', opacity: 0.8 }}>
-            (Tap + to add one!)
+            {t('activityStats.tapToAdd')}
           </Typography>
         </Box>
       )}

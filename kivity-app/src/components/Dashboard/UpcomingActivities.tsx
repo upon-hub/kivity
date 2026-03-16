@@ -87,7 +87,7 @@ export const UpcomingActivities: React.FC<UpcomingActivitiesProps> = ({
       ) : activities.length > 0 ? (
         <>
           <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
-            Next 14 days ({activities.length} {activities.length === 1 ? 'activity' : 'activities'})
+            {t('upcoming.next14days')} ({activities.length} {activities.length === 1 ? t('upcoming.activity') : t('upcoming.activities')})
           </Typography>
           <List sx={{ flex: 1, overflow: 'auto' }}>
             {activities.slice(0, 5).map((activity) => (
@@ -106,7 +106,7 @@ export const UpcomingActivities: React.FC<UpcomingActivitiesProps> = ({
               size="small"
               sx={{ textTransform: 'none', mt: 1 }}
             >
-              +{activities.length - 5} more activities
+              +{activities.length - 5} {t('upcoming.moreActivities')}
             </Button>
           )}
         </>
@@ -141,7 +141,7 @@ export const UpcomingActivities: React.FC<UpcomingActivitiesProps> = ({
             {t('dashboard.noUpcomingActivities')}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            No activities scheduled for the next 14 days
+            {t('upcoming.noActivities')}
           </Typography>
           <Button
             component={Link}

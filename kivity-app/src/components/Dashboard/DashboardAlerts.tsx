@@ -39,7 +39,7 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                                 onClick={() => navigate('/co-parent-management')}
                                 sx={{ bgcolor: '#06B6D4', '&:hover': { bgcolor: '#7C3AED' }, borderRadius: '8px' }}
                             >
-                                Learn More
+                                {t('dashboardAlerts.learnMore')}
                             </Button>
                             <IconButton size="small" onClick={alerts.dismissCoparentCTA}>
                                 <CloseIcon fontSize="small" />
@@ -48,10 +48,10 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                     }
                 >
                     <AlertTitle sx={{ fontWeight: 600, color: '#06B6D4' }}>
-                        Unlock Co-Parent Coordination
+                        {t('dashboardAlerts.unlockCoParent')}
                     </AlertTitle>
                     <Typography variant="body2" sx={{ color: isDarkMode ? alpha('#fff', 0.8) : alpha('#000', 0.7) }}>
-                        Real-time schedule sync between households. Both parents see changes instantly.
+                        {t('dashboardAlerts.unlockCoParentDesc')}
                     </Typography>
                 </Alert>
             )}
@@ -72,7 +72,7 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                     }
                 >
                     <AlertTitle sx={{ fontWeight: 600 }}>{t('dashboard.schedulingConflicts')}</AlertTitle>
-                    {alerts.conflicts.length} scheduling conflict(s) detected.
+                    {alerts.conflicts.length} {t('dashboardAlerts.conflicts')}
                     {alerts.conflicts.slice(0, 2).map((conflict, idx) => {
                         const acts = conflict.conflictingActivities as Array<{ title?: string }>;
                         if (!acts || acts.length < 2) return null;
@@ -99,7 +99,7 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                     }}
                 >
                     <Typography variant="h6" sx={{ color: '#EF4444', fontWeight: 'bold', mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <span role="img" aria-label="alert">⚠️</span> Action Items
+                        <span role="img" aria-label="alert">⚠️</span> {t('dashboardAlerts.actionItems')}
                     </Typography>
 
                     <Grid container spacing={2}>
@@ -111,12 +111,12 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                                     sx={{ borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}
                                     action={
                                         <Button size="small" variant="contained" color="warning" onClick={() => navigate('/co-parent-management')} sx={{ borderRadius: '8px' }}>
-                                            Review
+                                            {t('dashboardAlerts.review')}
                                         </Button>
                                     }
                                 >
-                                    <Typography variant="subtitle2" fontWeight="bold">Pending Co-Parent Invite</Typography>
-                                    <Typography variant="body2" color="text.secondary">You have {alerts.pendingInvites.length} pending invitation(s).</Typography>
+                                    <Typography variant="subtitle2" fontWeight="bold">{t('dashboardAlerts.pendingInvite')}</Typography>
+                                    <Typography variant="body2" color="text.secondary">{t('dashboardAlerts.pendingInviteDesc').replace('{n}', String(alerts.pendingInvites.length))}</Typography>
                                 </Alert>
                             </Grid>
                         )}
@@ -129,12 +129,12 @@ export const DashboardAlerts: React.FC<DashboardAlertsProps> = ({ alerts, userPr
                                     sx={{ borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}
                                     action={
                                         <Button size="small" variant="outlined" color="info" onClick={alerts.handleRequestPush} sx={{ borderRadius: '8px' }}>
-                                            Enable
+                                            {t('dashboardAlerts.enable')}
                                         </Button>
                                     }
                                 >
-                                    <Typography variant="subtitle2" fontWeight="bold">Enable Notifications</Typography>
-                                    <Typography variant="body2" color="text.secondary">Get reminders for upcoming activities.</Typography>
+                                    <Typography variant="subtitle2" fontWeight="bold">{t('dashboardAlerts.enableNotifications')}</Typography>
+                                    <Typography variant="body2" color="text.secondary">{t('dashboardAlerts.enableNotificationsDesc')}</Typography>
                                 </Alert>
                             </Grid>
                         )}

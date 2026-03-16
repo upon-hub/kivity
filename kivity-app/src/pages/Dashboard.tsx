@@ -487,7 +487,7 @@ const Dashboard: React.FC = () => {
             onClick={() => navigate('/activities?action=add')}
             sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
           >
-            Activity
+            {t('dashboard.quickAddActivity')}
           </Button>
           <Button
             variant="outlined"
@@ -495,7 +495,7 @@ const Dashboard: React.FC = () => {
             onClick={() => navigate('/tasks?action=add')}
             sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
           >
-            Task
+            {t('dashboard.quickAddTask')}
           </Button>
           <Button
             variant="outlined"
@@ -503,7 +503,7 @@ const Dashboard: React.FC = () => {
             onClick={() => navigate('/chores?action=add')}
             sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
           >
-            Chore
+            {t('dashboard.quickAddChore')}
           </Button>
           <Button
             variant="outlined"
@@ -511,7 +511,7 @@ const Dashboard: React.FC = () => {
             onClick={() => navigate('/messages?action=add')}
             sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
           >
-            Message
+            {t('dashboard.quickAddMessage')}
           </Button>
         </Stack>
 
@@ -633,7 +633,7 @@ const Dashboard: React.FC = () => {
                           <Avatar sx={{ bgcolor: child.colorCode || '#06B6D4', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
                           <Box>
                             <Typography variant="subtitle2" fontWeight="bold">{child.name}</Typography>
-                            <Typography variant="caption" color="text.secondary">{child.age ? `${child.age} yrs` : 'Family Member'}</Typography>
+                            <Typography variant="caption" color="text.secondary">{child.age ? `${child.age} ${t('dashboard.yrs')}` : t('dashboard.familyMember')}</Typography>
                           </Box>
                         </Box>
                       </Grid>
@@ -703,9 +703,9 @@ const Dashboard: React.FC = () => {
                   <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>{t('nav.messages').toUpperCase()}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1, mt: -0.5 }}>
                     {(alerts.pendingInvites?.length ?? 0) > 0
-                      ? `${alerts.pendingInvites.length} invitation${alerts.pendingInvites.length > 1 ? 's' : ''} waiting`
+                      ? `${alerts.pendingInvites.length} ${alerts.pendingInvites.length > 1 ? t('dashboard.invitationsWaitingPlural') : t('dashboard.invitationsWaiting')}`
                       : coParentPreviews.length > 0
-                        ? `${coParentPreviews.length} active co-parent${coParentPreviews.length > 1 ? 's' : ''}`
+                        ? `${coParentPreviews.length} ${coParentPreviews.length > 1 ? t('dashboard.activeCoParentPlural') : t('dashboard.activeCoParent')}`
                         : t('dashboard.coParentMessaging')}
                   </Typography>
                 </Box>
@@ -846,8 +846,8 @@ const Dashboard: React.FC = () => {
         onClose={() => setInviteSnackbar({ open: false })}
         message={
           inviteSnackbar.childName
-            ? `Co-parent invitation accepted — you can now share ${inviteSnackbar.childName}'s schedule`
-            : 'Co-parent invitation accepted — you can now share your children\'s schedule'
+            ? t('dashboard.coParentInviteAcceptedChild').replace('{childName}', inviteSnackbar.childName)
+            : t('dashboard.coParentInviteAccepted')
         }
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />

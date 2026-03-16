@@ -21,6 +21,7 @@ import {
     subscribeToMessages,
     markAsRead,
 } from '../../services/messageService';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface ChatWindowProps {
     conversationId: string;
@@ -49,6 +50,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     recipientAvatar,
 }) => {
     const theme = useTheme();
+    const { t } = useLanguage();
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
@@ -105,7 +107,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             await sendMessage(currentUserId, recipientId, trimmed);
             // Real message will arrive via subscription and replace state
         } catch (err) {
-            setError('Failed to send message. Please try again.');
+            setError(t('chat.sendError'));
             // Remove optimistic entry on failure
             setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
             setInput(trimmed);
@@ -144,7 +146,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                             {recipientName}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
-                            Co-parent
+                            {t('chat.coParent')}
                         </Typography>
                     </Box>
                 </Box>
@@ -175,7 +177,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                         }}
                     >
                         <Typography variant="body2" color="text.secondary">
-                            No messages yet. Say hello!
+                            {t('chat.noMessages')}
                         </Typography>
                     </Box>
                 ) : (
@@ -244,7 +246,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             >
                 <TextField
                     fullWidth
-                    placeholder="Type a message..."
+                    placeholder={t('chat.placeholder')}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}

@@ -19,6 +19,7 @@ import {
 } from '@mui/icons-material';
 import { Activity } from '../../types/activity';
 import { Child } from '../../types/child';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface NextActivityCountdownProps {
   activities: Activity[];
@@ -31,6 +32,7 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
 }) => {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
+  const { t } = useLanguage();
   const [timeRemaining, setTimeRemaining] = useState<{
     days: number;
     hours: number;
@@ -167,12 +169,12 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
       >
         <TimerIcon sx={{ fontSize: 48, color: theme.palette.text.disabled, mb: 1 }} />
         <Typography variant="h6" color="text.secondary">
-          No upcoming activities
+          {t('countdown.noUpcoming')}
         </Typography>
         <Typography variant="body2" color="text.disabled">
           {completedFutureActivities > 0
             ? `${completedFutureActivities} future activities are marked as completed`
-            : 'Create an activity to see countdown'}
+            : t('countdown.createActivity')}
         </Typography>
       </Paper>
     );
@@ -236,12 +238,12 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
           }}
         >
           <TimerIcon sx={{ color: isStartingSoon ? '#FF5722' : theme.palette.primary.main }} />
-          What's Next?
+          {t('countdown.whatsNext')}
         </Typography>
         {isStartingSoon && (
           <Chip
             icon={<AlertIcon />}
-            label="Starting Soon!"
+            label={t('countdown.startingSoon')}
             size="small"
             sx={{
               backgroundColor: alpha('#FF5722', 0.15),
@@ -305,8 +307,8 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
           borderRadius: '12px'
         }}
       >
-        {timeRemaining.days > 0 && formatTimeUnit(timeRemaining.days, 'days')}
-        {formatTimeUnit(timeRemaining.hours, 'hours')}
+        {timeRemaining.days > 0 && formatTimeUnit(timeRemaining.days, t('countdown.days'))}
+        {formatTimeUnit(timeRemaining.hours, t('countdown.hours'))}
         <Typography
           variant="h4"
           sx={{
@@ -318,7 +320,7 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
         >
           :
         </Typography>
-        {formatTimeUnit(timeRemaining.minutes, 'mins')}
+        {formatTimeUnit(timeRemaining.minutes, t('countdown.mins'))}
         <Typography
           variant="h4"
           sx={{
@@ -330,7 +332,7 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
         >
           :
         </Typography>
-        {formatTimeUnit(timeRemaining.seconds, 'secs')}
+        {formatTimeUnit(timeRemaining.seconds, t('countdown.secs'))}
       </Box>
 
       {/* Activity Details */}

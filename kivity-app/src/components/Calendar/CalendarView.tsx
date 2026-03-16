@@ -127,7 +127,7 @@ export const CalendarView = React.memo<CalendarViewProps>(({
               <WarningAmberIcon
                 sx={{ fontSize: 12, color: '#FF9800', flexShrink: 0 }}
                 role="img"
-                aria-label="Schedule conflict"
+                aria-label={t('calendar.scheduleConflict')}
               />
             )}
             <Typography variant="caption" sx={{
@@ -158,7 +158,7 @@ export const CalendarView = React.memo<CalendarViewProps>(({
 
       if (isConflict) {
         return (
-          <Tooltip title="Conflict: overlaps with another activity">
+          <Tooltip title={t('calendar.conflictOverlaps')}>
             {titleContent}
           </Tooltip>
         );

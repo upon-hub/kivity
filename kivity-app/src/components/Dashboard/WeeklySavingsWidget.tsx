@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Typography, Card, LinearProgress, useTheme, Stack } from '@mui/material';
 import { TrendingUp, TrendingDown } from '@mui/icons-material';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface WeeklySavingsWidgetProps {
     current: number;
@@ -9,6 +10,7 @@ interface WeeklySavingsWidgetProps {
 
 const WeeklySavingsWidget: React.FC<WeeklySavingsWidgetProps> = ({ current, target }) => {
     const theme = useTheme();
+    const { t } = useLanguage();
     const percentage = Math.min((current / target) * 100, 100);
 
     return (
@@ -36,11 +38,11 @@ const WeeklySavingsWidget: React.FC<WeeklySavingsWidgetProps> = ({ current, targ
             />
 
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, opacity: 0.9 }}>
-                Weekly Savings
+                {t('weeklySavings.title')}
             </Typography>
 
             <Typography variant="body2" sx={{ opacity: 0.7, mb: 3 }}>
-                Goal: ${target}
+                {t('weeklySavings.goal')} ${target}
             </Typography>
 
             <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
@@ -48,7 +50,7 @@ const WeeklySavingsWidget: React.FC<WeeklySavingsWidgetProps> = ({ current, targ
             </Typography>
 
             <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ opacity: 0.8 }}>Progress</Typography>
+                <Typography variant="body2" sx={{ opacity: 0.8 }}>{t('weeklySavings.progress')}</Typography>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{Math.round(percentage)}%</Typography>
             </Box>
 

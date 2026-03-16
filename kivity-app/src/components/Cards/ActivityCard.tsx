@@ -26,6 +26,7 @@ import {
 import { Activity } from '../../types/activity';
 import { Child } from '../../types/child';
 import { format } from 'date-fns';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface ActivityCardProps {
   activity: Activity;
@@ -55,6 +56,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isTablet = useMediaQuery(theme.breakpoints.down('md'));
+  const { t } = useLanguage();
 
   // Get child names for display
   const childNames = React.useMemo(() => {
@@ -91,11 +93,11 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
   // Format date and time
   const formattedDate = activity.date
     ? format(new Date(activity.date), isMobile ? 'MMM d' : 'MMM d, yyyy')
-    : 'No date';
+    : t('activityCard.noDate');
 
   const timeRange = activity.startTime && activity.endTime
     ? `${activity.startTime} - ${activity.endTime}`
-    : activity.startTime || 'No time';
+    : activity.startTime || t('activityCard.noTime');
 
   const handleCardClick = () => {
     if (batchMode && onSelect) {
@@ -107,7 +109,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
 
   // Determine attribution label: prefer sharedBy (email) for display
   const attributionLabel = activity.isShared
-    ? `Shared by ${activity.sharedBy || 'Co-parent'}`
+    ? `${t('activityCard.sharedBy')} ${activity.sharedBy || t('activityCard.coParent')}`
     : null;
 
   return (
@@ -177,7 +179,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
           {activity.status === 'confirmed' && (
             <Chip
               icon={<CheckCircleIcon sx={{ fontSize: 16 }} />}
-              label={compact ? '' : 'Confirmed'}
+              label={compact ? '' : t('activityCard.confirmed')}
               size="small"
               color="success"
               sx={{ height: 24, fontSize: '0.7rem' }}
@@ -254,7 +256,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
         {/* Recurring indicator */}
         {activity.isRecurring && (
           <Chip
-            label="Recurring"
+            label={t('activityCard.recurring')}
             size="small"
             sx={{
               height: 20,
@@ -289,7 +291,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
       {/* Actions */}
       {!batchMode && (
         <CardActions sx={{ px: compact ? 1.5 : 2, pb: compact ? 1 : 1.5, pt: 0, justifyContent: 'flex-end' }}>
-          <Tooltip title="Copy">
+          <Tooltip title={t('activityCard.copy')}>
             <IconButton
               size="small"
               onClick={(e) => {
@@ -301,7 +303,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
               <CopyIcon fontSize="small" />
             </IconButton>
           </Tooltip>
-          <Tooltip title="Edit">
+          <Tooltip title={t('activityCard.edit')}>
             <IconButton
               size="small"
               onClick={(e) => {
@@ -313,7 +315,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
               <EditIcon fontSize="small" />
             </IconButton>
           </Tooltip>
-          <Tooltip title="Delete">
+          <Tooltip title={t('activityCard.delete')}>
             <IconButton
               size="small"
               onClick={(e) => {

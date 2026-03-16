@@ -68,7 +68,7 @@ export const ChoresWidget: React.FC<ChoresWidgetProps> = ({ chores, childrenList
                     WebkitTextFillColor: 'transparent',
                     backgroundClip: 'text',
                 }}>
-                    <span style={{ WebkitTextFillColor: 'initial' }}>🧹</span> Chores
+                    <span style={{ WebkitTextFillColor: 'initial' }}>🧹</span> {t('choresWidget.title')}
                 </Typography>
                 <IconButton component={Link} to="/chores" size="small" sx={{ bgcolor: alpha('#F59E0B', 0.1) }}>
                     <FormatListBulleted fontSize="small" sx={{ color: '#F59E0B' }} />
@@ -78,7 +78,7 @@ export const ChoresWidget: React.FC<ChoresWidgetProps> = ({ chores, childrenList
             {pendingChores.length > 0 ? (
                 <>
                     <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
-                        {totalPending} {totalPending === 1 ? 'task' : 'tasks'} pending attention
+                        {totalPending} {totalPending === 1 ? t('choresWidget.taskPending') : t('choresWidget.tasksPending')}
                     </Typography>
                     <Box sx={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
                         {pendingChores.map(chore => {
@@ -118,7 +118,7 @@ export const ChoresWidget: React.FC<ChoresWidgetProps> = ({ chores, childrenList
                                             {chore.title}
                                         </Typography>
                                         <Typography variant="caption" color="text.secondary" noWrap>
-                                            Points: {chore.points} • {chore.frequency}
+                                            {t('choresWidget.points')} {chore.points} • {chore.frequency}
                                         </Typography>
                                     </Box>
                                     <CheckCircleOutline sx={{ color: alpha(color, 0.5) }} />
@@ -157,10 +157,10 @@ export const ChoresWidget: React.FC<ChoresWidgetProps> = ({ chores, childrenList
                         <CheckCircleOutline fontSize="large" />
                     </Box>
                     <Typography variant="body1" sx={{ fontWeight: 600, mb: 0.5 }}>
-                        All caught up!
+                        {t('choresWidget.allCaughtUp')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        No pending chores. Great job!
+                        {t('choresWidget.noPendingChores')}
                     </Typography>
                 </Box>
             )}
