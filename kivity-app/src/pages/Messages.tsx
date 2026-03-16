@@ -208,7 +208,7 @@ const Messages: React.FC = () => {
     // Mobile: full-screen stack
     if (isMobile) {
         return (
-            <Box sx={{ height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <Box sx={{ height: 'calc(100vh - 128px)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 {mobileView === 'list' || !selectedConversation ? (
                     conversationList
                 ) : (
@@ -228,7 +228,7 @@ const Messages: React.FC = () => {
     return (
         <Box
             sx={{
-                height: '100%',
+                height: 'calc(100vh - 100px)',
                 display: 'flex',
                 overflow: 'hidden',
                 border: `1px solid ${theme.palette.divider}`,
