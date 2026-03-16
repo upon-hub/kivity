@@ -226,12 +226,12 @@ const Dashboard: React.FC = () => {
   const getRelativeTime = (dateStr: string): string => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const minutes = Math.floor(diff / 60000);
-    if (minutes < 1) return 'just now';
-    if (minutes < 60) return `${minutes}m ago`;
+    if (minutes < 1) return t('common.justNow');
+    if (minutes < 60) return `${minutes}${t('common.minAgoSuffix')}`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
+    if (hours < 24) return `${hours}${t('common.hourAgoSuffix')}`;
     const days = Math.floor(hours / 24);
-    return `${days}d ago`;
+    return `${days}${t('common.dayAgoSuffix')}`;
   };
 
   if (error && !uiActivities.length && !children.length) {
@@ -356,7 +356,7 @@ const Dashboard: React.FC = () => {
                   </Typography>
                 )}
                 <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  Activities Today
+                  {t('dashboard.activitiesToday')}
                 </Typography>
               </Stack>
             </Paper>
@@ -412,7 +412,7 @@ const Dashboard: React.FC = () => {
                   </Typography>
                 )}
                 <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  Tasks Pending
+                  {t('dashboard.tasksPending')}
                 </Typography>
               </Stack>
             </Paper>
@@ -468,7 +468,7 @@ const Dashboard: React.FC = () => {
                   </Typography>
                 )}
                 <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  Chores Pending
+                  {t('dashboard.choresPending')}
                 </Typography>
               </Stack>
             </Paper>
@@ -559,7 +559,7 @@ const Dashboard: React.FC = () => {
                 overflow: 'hidden'
               }}>
                 <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>SCHEDULES</Typography>
+                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>{t('dashboard.schedules').toUpperCase()}</Typography>
                 {loading ? (
                   <Stack spacing={1}>
                     <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
@@ -613,7 +613,7 @@ const Dashboard: React.FC = () => {
               }}>
                 <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>HOUSEHOLD DIRECTORY</Typography>
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>{t('dashboard.householdDirectory').toUpperCase()}</Typography>
                   <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
                     <AddIcon fontSize="small" sx={{ color: '#06B6D4' }} />
                   </IconButton>
@@ -659,7 +659,7 @@ const Dashboard: React.FC = () => {
                 overflow: 'hidden'
               }}>
                 <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
-                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>UP NEXT</Typography>
+                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>{t('dashboard.upNext').toUpperCase()}</Typography>
                 {loading ? (
                   <Stack spacing={1}>
                     <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px', mb: 1 }} />
@@ -700,13 +700,13 @@ const Dashboard: React.FC = () => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Box>
-                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>MESSAGES</Typography>
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>{t('nav.messages').toUpperCase()}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1, mt: -0.5 }}>
                     {(alerts.pendingInvites?.length ?? 0) > 0
                       ? `${alerts.pendingInvites.length} invitation${alerts.pendingInvites.length > 1 ? 's' : ''} waiting`
                       : coParentPreviews.length > 0
                         ? `${coParentPreviews.length} active co-parent${coParentPreviews.length > 1 ? 's' : ''}`
-                        : 'Co-parent messaging'}
+                        : t('dashboard.coParentMessaging')}
                   </Typography>
                 </Box>
                 {alerts.pendingInvites.length > 0 && (
@@ -718,7 +718,7 @@ const Dashboard: React.FC = () => {
                       onClick={() => setInviteModalOpen(true)}
                       sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', py: 0.25, px: 1 }}
                     >
-                      Invites
+                      {t('dashboard.invites')}
                     </Button>
                   </Badge>
                 )}
@@ -731,7 +731,7 @@ const Dashboard: React.FC = () => {
                   size="small"
                   sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4' }}
                 >
-                  View all
+                  {t('dashboard.viewAll')}
                 </Button>
               )}
             </Box>
@@ -745,7 +745,7 @@ const Dashboard: React.FC = () => {
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, gap: 1.5 }}>
                 <ChatIcon sx={{ fontSize: 40, color: alpha(theme.palette.text.secondary, 0.4) }} />
                 <Typography variant="body2" color="text.secondary" textAlign="center">
-                  No co-parent connected yet.
+                  {t('dashboard.noCoParentConnected')}
                 </Typography>
                 <Button
                   variant="outlined"
@@ -754,17 +754,17 @@ const Dashboard: React.FC = () => {
                   endIcon={<ArrowForwardIcon />}
                   sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
                 >
-                  Connect with your co-parent
+                  {t('dashboard.connectCoParent')}
                 </Button>
               </Box>
             ) : coParentPreviews.length === 0 ? (
               <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-                No messages yet. Start a conversation with your co-parent.
+                {t('dashboard.noMessagesStart')}
               </Typography>
             ) : (
               <Stack spacing={1.5}>
                 {coParentPreviews.map(({ coParent, lastMessage }) => {
-                  const fullPreviewText = lastMessage ? lastMessage.content : 'No messages yet';
+                  const fullPreviewText = lastMessage ? lastMessage.content : t('dashboard.noMessages');
                   return (
                     <Box
                       key={coParent.userId}
@@ -812,7 +812,7 @@ const Dashboard: React.FC = () => {
                     size="small"
                     sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4', p: 0 }}
                   >
-                    View all messages
+                    {t('dashboard.viewAllMessages')}
                   </Button>
                 </Box>
               </Stack>

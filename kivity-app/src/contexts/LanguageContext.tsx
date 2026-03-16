@@ -58,6 +58,19 @@ const translations = {
     'dashboard.offline': 'You are offline',
     'dashboard.online': 'You are online',
     'dashboard.schedulingConflicts': 'Scheduling Conflicts',
+    'dashboard.activitiesToday': 'Activities Today',
+    'dashboard.tasksPending': 'Tasks Pending',
+    'dashboard.choresPending': 'Chores Pending',
+    'dashboard.schedules': 'Schedules',
+    'dashboard.householdDirectory': 'Household',
+    'dashboard.upNext': 'Up Next',
+    'dashboard.coParentMessaging': 'Co-parent messaging',
+    'dashboard.invites': 'Invites',
+    'dashboard.noCoParentConnected': 'No co-parent connected yet.',
+    'dashboard.connectCoParent': 'Connect with your co-parent',
+    'dashboard.noMessagesStart': 'No messages yet. Start a conversation with your co-parent.',
+    'dashboard.noMessages': 'No messages yet',
+    'dashboard.viewAllMessages': 'View all messages',
 
     // Activity Status
     'activity.completed': 'Completed',
@@ -82,6 +95,8 @@ const translations = {
     'notification.retry': 'Tap to retry connection',
     'notification.connected': 'You are online and connected',
     'notification.reconnecting': 'Attempting to reconnect...',
+    'notification.emailEnabled': 'Email Enabled',
+    'notification.emailDisabled': 'Email Disabled',
 
     // Error Messages
     'error.something_wrong': 'Oops! Something went wrong',
@@ -99,6 +114,13 @@ const translations = {
     'common.update': 'Update',
     'common.create': 'Create',
     'common.required': 'is required',
+    'common.unknown': 'Unknown',
+    'common.edit': 'Edit',
+    'common.delete': 'Delete',
+    'common.justNow': 'just now',
+    'common.minAgoSuffix': 'm ago',
+    'common.hourAgoSuffix': 'h ago',
+    'common.dayAgoSuffix': 'd ago',
 
     // Children Management
     'children.title': 'Children',
@@ -451,6 +473,8 @@ const translations = {
 
     // Chores
     'chores.title': 'Chore Chart',
+    'chores.premiumFeature': 'Premium Feature',
+    'chores.premiumRequiredDesc': 'Chores management requires a Premium account.',
     'chores.addChore': 'Add Chore',
     'chores.editChore': 'Edit Chore',
     'chores.deleteChore': 'Delete Chore',
@@ -483,6 +507,7 @@ const translations = {
 
     // Tasks
     'tasks.title': 'To-Do Lists',
+    'tasks.failedToUpdate': 'Failed to update task',
     'tasks.addTask': 'Add Task',
     'tasks.editTask': 'Edit Task',
     'tasks.deleteTask': 'Delete Task',
@@ -518,6 +543,11 @@ const translations = {
 
     // Grocery
     'grocery.title': 'Grocery Lists',
+    'grocery.premiumFeature': 'Premium Feature',
+    'grocery.premiumRequiredDesc': 'Grocery & Meal Planning requires a Premium account.',
+    'grocery.mealPlan': 'Meal Plan',
+    'grocery.failedToUpdateItem': 'Failed to update item',
+    'grocery.failedToDeleteItem': 'Failed to delete item',
     'grocery.newList': 'New List',
     'grocery.editList': 'Edit List',
     'grocery.deleteList': 'Delete List',
@@ -595,6 +625,19 @@ const translations = {
     'dashboard.offline': '您已离线',
     'dashboard.online': '您已在线',
     'dashboard.schedulingConflicts': '时间安排冲突',
+    'dashboard.activitiesToday': '今日活动',
+    'dashboard.tasksPending': '待处理任务',
+    'dashboard.choresPending': '待处理家务',
+    'dashboard.schedules': '日程安排',
+    'dashboard.householdDirectory': '家庭成员',
+    'dashboard.upNext': '即将到来',
+    'dashboard.coParentMessaging': '共同家长消息',
+    'dashboard.invites': '邀请',
+    'dashboard.noCoParentConnected': '还没有连接共同家长。',
+    'dashboard.connectCoParent': '与您的共同家长连接',
+    'dashboard.noMessagesStart': '还没有消息。与您的共同家长开始对话。',
+    'dashboard.noMessages': '还没有消息',
+    'dashboard.viewAllMessages': '查看所有消息',
 
     // Activity Status
     'activity.completed': '已完成',
@@ -619,6 +662,8 @@ const translations = {
     'notification.retry': '点击重试连接',
     'notification.connected': '您已在线并连接',
     'notification.reconnecting': '正在尝试重新连接...',
+    'notification.emailEnabled': '电子邮件已启用',
+    'notification.emailDisabled': '电子邮件已禁用',
 
     // Error Messages
     'error.something_wrong': '哎呀！出了点问题',
@@ -636,6 +681,13 @@ const translations = {
     'common.update': '更新',
     'common.create': '创建',
     'common.required': '是必填项',
+    'common.unknown': '未知',
+    'common.edit': '编辑',
+    'common.delete': '删除',
+    'common.justNow': '刚刚',
+    'common.minAgoSuffix': '分钟前',
+    'common.hourAgoSuffix': '小时前',
+    'common.dayAgoSuffix': '天前',
 
     // Children Management
     'children.title': '孩子',
@@ -911,9 +963,11 @@ const translations = {
     'profile.notificationSettings': '通知设置',
     'profile.notificationDesc': '配置您希望如何接收有关孩子活动的通知。',
     'profile.configureNotifications': '配置通知',
-    'profile.subscription': '订阅',
-    'profile.premiumPlan': '您当前使用的是<strong>高级计划</strong>！',
-    'profile.premiumDesc': '享受所有高级功能，包括共同家长协调和无限制的孩子资料。',
+    'profile.subscription': '高级访问',
+    'profile.premiumAccess': '高级访问',
+    'profile.lifetimeAccessActive': '终身访问已激活',
+    'profile.premiumPlan': '您拥有<strong>终身访问权限</strong>！',
+    'profile.premiumDesc': '您永久拥有所有高级功能的完整访问权限。',
     'profile.freePlan': '您当前使用的是<strong>免费计划</strong>。',
     'profile.upgradeToPremium': '升级到高级版',
     'profile.changePasswordTitle': '更改密码',
@@ -986,6 +1040,8 @@ const translations = {
 
     // Chores (家务)
     'chores.title': '家务表',
+    'chores.premiumFeature': '高级功能',
+    'chores.premiumRequiredDesc': '家务管理需要高级账户。',
     'chores.addChore': '添加家务',
     'chores.editChore': '编辑家务',
     'chores.deleteChore': '删除家务',
@@ -1018,6 +1074,7 @@ const translations = {
 
     // Tasks (任务)
     'tasks.title': '待办事项',
+    'tasks.failedToUpdate': '更新任务失败',
     'tasks.addTask': '添加任务',
     'tasks.editTask': '编辑任务',
     'tasks.deleteTask': '删除任务',
@@ -1053,6 +1110,11 @@ const translations = {
 
     // Grocery (购物清单)
     'grocery.title': '购物清单',
+    'grocery.premiumFeature': '高级功能',
+    'grocery.premiumRequiredDesc': '购物清单和饮食计划需要高级账户。',
+    'grocery.mealPlan': '饮食计划',
+    'grocery.failedToUpdateItem': '更新商品失败',
+    'grocery.failedToDeleteItem': '删除商品失败',
     'grocery.newList': '新建清单',
     'grocery.editList': '编辑清单',
     'grocery.deleteList': '删除清单',
@@ -1069,7 +1131,7 @@ const translations = {
     'grocery.categoryMeat': '肉类',
     'grocery.categoryBakery': '烘焙',
     'grocery.categoryFrozen': '冷冻',
-    'grocery.categoryPantry': ' pantry',
+    'grocery.categoryPantry': '储藏室',
     'grocery.categoryBeverages': '饮料',
     'grocery.categoryOther': '其他',
     'grocery.notes': '备注（可选）',

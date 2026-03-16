@@ -225,19 +225,19 @@ const Chores: React.FC = () => {
 
   const getChildName = (childId: string) => {
     const child = children.find(c => c.id === childId);
-    return child?.name || 'Unknown';
+    return child?.name || t('common.unknown');
   };
 
   if (!userProfile?.isPremium) {
     return (
       <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
         <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-        <Typography variant="h5" gutterBottom>Premium Feature</Typography>
+        <Typography variant="h5" gutterBottom>{t('chores.premiumFeature')}</Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          Chores management requires a Premium account.
+          {t('chores.premiumRequiredDesc')}
         </Typography>
         <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-          Upgrade to Premium
+          {t('settings.upgradeToPremium')}
         </Button>
       </Container>
     );
@@ -387,12 +387,12 @@ const Chores: React.FC = () => {
               </CardContent>
 
               <CardActions sx={{ justifyContent: 'flex-end' }}>
-                <Tooltip title="Edit">
+                <Tooltip title={t('common.edit')}>
                   <IconButton size="small" onClick={() => handleOpenDialog(chore)}>
                     <EditIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Delete">
+                <Tooltip title={t('common.delete')}>
                   <IconButton
                     size="small"
                     onClick={() => {

@@ -1160,7 +1160,7 @@ const NotificationSettings: React.FC = () => {
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             <Chip
               icon={<CheckIcon />}
-              label={preferences.emailNotifications ? 'Email Enabled' : 'Email Disabled'}
+              label={preferences.emailNotifications ? t('notification.emailEnabled') : t('notification.emailDisabled')}
               color={preferences.emailNotifications ? 'success' : 'default'}
               variant={preferences.emailNotifications ? 'filled' : 'outlined'}
               sx={{

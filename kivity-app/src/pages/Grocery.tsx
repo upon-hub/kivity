@@ -174,7 +174,7 @@ const Grocery: React.FC = () => {
       handleCloseListDialog();
     } catch (error) {
       console.error('Error saving list:', error);
-      const msg = error instanceof Error ? error.message : (error as { message?: string })?.message || 'Failed to save list';
+      const msg = error instanceof Error ? error.message : (error as { message?: string })?.message || t('grocery.failedToSave');
       setSnackbar({ open: true, message: msg, severity: 'error' });
     } finally {
       setLoading(false);
@@ -255,17 +255,17 @@ const Grocery: React.FC = () => {
       }
     } catch (error) {
       console.error('Error toggling item:', error);
-      setSnackbar({ open: true, message: 'Failed to update item', severity: 'error' });
+      setSnackbar({ open: true, message: t('grocery.failedToUpdateItem'), severity: 'error' });
     }
   };
 
   const handleDeleteItem = async (itemId: string, listId: string) => {
     try {
       await deleteGroceryItem(itemId, listId);
-      setSnackbar({ open: true, message: 'Item deleted successfully', severity: 'success' });
+      setSnackbar({ open: true, message: t('grocery.itemDeleted'), severity: 'success' });
     } catch (error) {
       console.error('Error deleting item:', error);
-      setSnackbar({ open: true, message: 'Failed to delete item', severity: 'error' });
+      setSnackbar({ open: true, message: t('grocery.failedToDeleteItem'), severity: 'error' });
     }
   };
 
@@ -284,12 +284,12 @@ const Grocery: React.FC = () => {
     return (
       <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
         <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-        <Typography variant="h5" gutterBottom>Premium Feature</Typography>
+        <Typography variant="h5" gutterBottom>{t('grocery.premiumFeature')}</Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          Grocery & Meal Planning requires a Premium account.
+          {t('grocery.premiumRequiredDesc')}
         </Typography>
         <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-          Upgrade to Premium
+          {t('settings.upgradeToPremium')}
         </Button>
       </Container>
     );
@@ -327,7 +327,7 @@ const Grocery: React.FC = () => {
         >
           {tabValue === 0
             ? <><ShoppingCartIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />{t('grocery.title')}</>
-            : <><RestaurantMenuIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />Meal Plan</>
+            : <><RestaurantMenuIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />{t('grocery.mealPlan')}</>
           }
         </Typography>
 
@@ -341,7 +341,7 @@ const Grocery: React.FC = () => {
             sx={{ bgcolor: theme.palette.background.paper }}
           >
             <Tab icon={<ShoppingCartIcon />} label={t('grocery.title')} iconPosition="start" />
-            <Tab icon={<RestaurantMenuIcon />} label="Meal Plan" iconPosition="start" />
+            <Tab icon={<RestaurantMenuIcon />} label={t('grocery.mealPlan')} iconPosition="start" />
           </Tabs>
         </Paper>
       </Box>

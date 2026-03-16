@@ -180,7 +180,7 @@ const Tasks: React.FC = () => {
       handleCloseDialog();
     } catch (error) {
       console.error('Error saving task:', error);
-      const msg = error instanceof Error ? error.message : (error as { message?: string })?.message || 'Failed to save task';
+      const msg = error instanceof Error ? error.message : (error as { message?: string })?.message || t('tasks.failedToSave');
       setSnackbar({ open: true, message: msg, severity: 'error' });
     } finally {
       setLoading(false);
@@ -198,7 +198,7 @@ const Tasks: React.FC = () => {
       }
     } catch (error) {
       console.error('Error toggling task completion:', error);
-      setSnackbar({ open: true, message: 'Failed to update task', severity: 'error' });
+      setSnackbar({ open: true, message: t('tasks.failedToUpdate'), severity: 'error' });
     }
   };
 
@@ -208,12 +208,12 @@ const Tasks: React.FC = () => {
     try {
       setLoading(true);
       await deleteTask(taskToDelete);
-      setSnackbar({ open: true, message: 'Task deleted successfully', severity: 'success' });
+      setSnackbar({ open: true, message: t('tasks.taskDeleted'), severity: 'success' });
       setDeleteDialogOpen(false);
       setTaskToDelete(null);
     } catch (error) {
       console.error('Error deleting task:', error);
-      setSnackbar({ open: true, message: 'Failed to delete task', severity: 'error' });
+      setSnackbar({ open: true, message: t('tasks.failedToDelete'), severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -221,7 +221,7 @@ const Tasks: React.FC = () => {
 
   const getChildName = (childId: string) => {
     const child = children.find(c => c.id === childId);
-    return child?.name || 'Unknown';
+    return child?.name || t('common.unknown');
   };
 
   const isOverdue = (dueDate: string) => {
@@ -398,12 +398,12 @@ const Tasks: React.FC = () => {
               </CardContent>
 
               <CardActions sx={{ justifyContent: 'flex-end' }}>
-                <Tooltip title="Edit">
+                <Tooltip title={t('common.edit')}>
                   <IconButton size="small" onClick={() => handleOpenDialog(task)}>
                     <EditIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Delete">
+                <Tooltip title={t('common.delete')}>
                   <IconButton
                     size="small"
                     onClick={() => {
