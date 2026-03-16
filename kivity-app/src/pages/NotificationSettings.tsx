@@ -48,6 +48,7 @@ import {
   Badge as BadgeIcon
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import {
   getNotificationPreferences,
@@ -68,6 +69,7 @@ const NotificationSettings: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [preferences, setPreferences] = useState<NotificationPreferences>({
