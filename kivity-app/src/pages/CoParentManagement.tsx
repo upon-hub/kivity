@@ -161,7 +161,7 @@ export default function CoParentManagement() {
             {/* Premium Badge — right side */}
             <Chip
               icon={<AutoAwesomeIcon sx={{ fontSize: 18 }} />}
-              label="Premium Feature"
+              label={t('coparent.premiumBadge')}
               sx={{
                 bgcolor: alpha('#8B5CF6', 0.15),
                 color: '#8B5CF6',
@@ -190,11 +190,10 @@ export default function CoParentManagement() {
               }}
             >
               <Typography variant="body2" fontWeight="bold" gutterBottom>
-                📬 You can accept invitations without premium!
+                {t('coparent.acceptWithoutPremiumTitle')}
               </Typography>
               <Typography variant="body2">
-                If someone sent you a co-parent invitation, click the <strong>"Awaiting Your Reply"</strong> tab below to view and accept it.
-                You don't need premium to accept invitations, only to send them.
+                {t('coparent.acceptWithoutPremiumDesc')}
               </Typography>
             </Alert>
           )}
@@ -318,8 +317,8 @@ export default function CoParentManagement() {
                     <SyncIcon sx={{ fontSize: 20 }} />
                     <span>
                       {pendingInvitationCount > 0
-                        ? `Awaiting Your Reply (${pendingInvitationCount})`
-                        : 'Awaiting Your Reply'
+                        ? `${t('coparent.awaitingReply')} (${pendingInvitationCount})`
+                        : t('coparent.awaitingReply')
                       }
                     </span>
                     {pendingInvitationCount > 0 && (

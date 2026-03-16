@@ -18,6 +18,7 @@ import { useAuth } from '../contexts/AuthContext';
 import Logo from '../components/Logo';
 import { useTheme } from '@mui/material/styles';
 import { isValidEmail } from '../services/securityService';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -31,6 +32,7 @@ const Login = () => {
   const { login, signInWithGoogle, signInWithApple } = useAuth();
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
+  const { t } = useLanguage();
 
   const oauthError = searchParams.get('error');
   const oauthErrorDesc = searchParams.get('error_description');
@@ -38,10 +40,10 @@ const Login = () => {
   const getOAuthErrorMessage = (): string => {
     if (!oauthError) return '';
     if (oauthError === 'access_denied') {
-      return "Google sign-in was denied. If you're a new user, the app may not be open to the public yet.";
+      return t('auth.error.googleDenied');
     }
     if (oauthError === 'auth_timeout') {
-      return 'Sign-in timed out. Please try again.';
+      return t('auth.error.timeout');
     }
     if (oauthErrorDesc) {
       return oauthErrorDesc;
@@ -54,7 +56,7 @@ const Login = () => {
 
     // Validate email format
     if (!isValidEmail(email)) {
-      setError('Please enter a valid email address.');
+      setError(t('auth.error.invalidEmail'));
       return;
     }
 
@@ -65,7 +67,7 @@ const Login = () => {
       navigate('/dashboard');
     } catch (err: unknown) {
       console.error('Login error:', err);
-      setError(err instanceof Error ? err.message : 'Failed to sign in. Please try again.');
+      setError(err instanceof Error ? err.message : t('auth.error.signInFailed'));
     } finally {
       setLoading(false);
     }
@@ -80,7 +82,7 @@ const Login = () => {
       // On return, /auth/callback handles the redirect to /dashboard.
     } catch (err: unknown) {
       console.error('Google sign in error:', err);
-      setError('Failed to sign in with Google. Please try again.');
+      setError(t('auth.error.signInFailedGoogle'));
       setGoogleLoading(false);
     }
     // Note: setGoogleLoading(false) intentionally omitted from finally —
@@ -96,7 +98,7 @@ const Login = () => {
       // On return, /auth/callback handles the redirect to /dashboard.
     } catch (err: unknown) {
       console.error('Apple sign in error:', err);
-      setError('Failed to sign in with Apple. Please try again.');
+      setError(t('auth.error.signInFailedApple'));
       setAppleLoading(false);
     }
     // Note: setAppleLoading(false) intentionally omitted from finally —
@@ -146,7 +148,7 @@ const Login = () => {
             color="primary.main"
             sx={{ fontWeight: 'bold', mb: 3 }}
           >
-            Welcome Back
+            {t('auth.welcomeBack')}
           </Typography>
 
           {oauthError && (
@@ -167,7 +169,7 @@ const Login = () => {
               required
               fullWidth
               id="email"
-              label="Email Address"
+              label={t('auth.emailAddress')}
               name="email"
               autoComplete="email"
               autoFocus
@@ -179,7 +181,7 @@ const Login = () => {
               required
               fullWidth
               name="password"
-              label="Password"
+              label={t('auth.password')}
               type="password"
               id="password"
               autoComplete="current-password"
@@ -200,18 +202,18 @@ const Login = () => {
               }}
               disabled={loading || googleLoading}
             >
-              {loading ? <CircularProgress size={24} /> : 'Sign In'}
+              {loading ? <CircularProgress size={24} /> : t('auth.signIn')}
             </Button>
 
             <Box sx={{ textAlign: 'right', mb: 2 }}>
               <Link component={RouterLink} to="/password-reset" variant="body2">
-                Forgot password?
+                {t('auth.forgotPassword')}
               </Link>
             </Box>
 
             <Divider sx={{ my: 2 }}>
               <Typography variant="body2" color="text.secondary">
-                or
+                {t('auth.or')}
               </Typography>
             </Divider>
 
@@ -243,7 +245,7 @@ const Login = () => {
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                   </svg>
-                  Sign in with Google
+                  {t('auth.signInWithGoogle')}
                 </>
               )}
             </Button>
@@ -271,14 +273,14 @@ const Login = () => {
               ) : (
                 <>
                   <AppleIcon sx={{ mr: 1 }} />
-                  Sign in with Apple
+                  {t('auth.signInWithApple')}
                 </>
               )}
             </Button>
 
             <Box sx={{ textAlign: 'center', mt: 2 }}>
               <Link component={RouterLink} to="/register" variant="body2">
-                Don't have an account? Sign Up
+                {t('auth.noAccount')}
               </Link>
             </Box>
           </Box>

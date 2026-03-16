@@ -350,7 +350,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               onClick={(e) => setDesktopMoreAnchor(e.currentTarget)}
               sx={{ ml: 1, flexShrink: 0 }}
             >
-              More
+              {t('nav.more')}
             </Button>
           </Box>
 
@@ -359,7 +359,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
           {/* Right controls */}
           <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
-            <Tooltip title="Search activities (Ctrl+K)">
+            <Tooltip title={t('layout.searchTooltip')}>
               <IconButton
                 onClick={handleSearchOpen}
                 sx={{
@@ -374,13 +374,13 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               </IconButton>
             </Tooltip>
 
-            <Tooltip title="Toggle Dark/Light Mode">
+            <Tooltip title={t('layout.darkModeToggle')}>
               <ThemeToggle />
             </Tooltip>
 
             <LanguageToggle />
 
-            <Tooltip title="Account settings">
+            <Tooltip title={t('layout.accountSettings')}>
               <IconButton onClick={handleOpenUserMenu} sx={{ p: 0, ml: 1 }}>
                 <Avatar alt={user?.displayName || 'User'} src={userProfile?.photoURL || user?.photoURL || ''}>
                   {!(userProfile?.photoURL || user?.photoURL) && (user?.displayName?.[0] || user?.email?.[0].toUpperCase() || 'U')}
@@ -520,13 +520,13 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         {!userProfile?.isPremium && (
           <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/premium-upgrade'); }}>
             <ListItemIcon><WorkspacePremiumIcon fontSize="small" color="secondary" /></ListItemIcon>
-            <ListItemText>Premium</ListItemText>
+            <ListItemText>{t('nav.premium')}</ListItemText>
           </MenuItem>
         )}
         {isAdmin && (
           <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/admin'); }}>
             <ListItemIcon><SettingsIcon fontSize="small" /></ListItemIcon>
-            <ListItemText>Admin Panel</ListItemText>
+            <ListItemText>{t('nav.adminPanel')}</ListItemText>
           </MenuItem>
         )}
       </Menu>
@@ -599,7 +599,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                   padding: '12px 0',
                 }
               }}
-              placeholder="Search activities... (e.g., 'soccer next week', 'Emma's dance')"
+              placeholder={t('layout.searchPlaceholder')}
               autoFocus
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -616,7 +616,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 mr: 1,
               }}
             >
-              ESC to close
+              {t('layout.searchHint')}
             </Typography>
             <IconButton onClick={handleSearchClose} size="small">
               <CloseIcon />
@@ -633,7 +633,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               placeItems: 'center'
             }}
           >
-            Press Enter to search or ESC to close
+            {t('layout.searchHelp')}
           </Typography>
         </Box>
       </Fade>
@@ -738,7 +738,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
           { text: t('nav.messages') || 'Messages', icon: <ChatIcon />, path: '/messages' },
           { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
-          ...(!userProfile?.isPremium ? [{ text: 'Premium', icon: <WorkspacePremiumIcon />, path: '/premium-upgrade' }] : []),
+          ...(!userProfile?.isPremium ? [{ text: t('nav.premium'), icon: <WorkspacePremiumIcon />, path: '/premium-upgrade' }] : []),
         ].map((item) => {
           const isActive = location.pathname.startsWith(item.path);
           return (

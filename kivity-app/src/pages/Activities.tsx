@@ -355,7 +355,7 @@ const Activities: React.FC = () => {
 
   const fetchData = async () => {
     if (!user) {
-      setSnackbar({ open: true, message: 'User not logged in.', severity: 'error' });
+      setSnackbar({ open: true, message: t('activities.userNotLoggedIn'), severity: 'error' });
       setLoading(false);
       return;
     }
@@ -636,7 +636,7 @@ const Activities: React.FC = () => {
     if (!currentActivity.title?.trim()) {
       setSnackbar({
         open: true,
-        message: 'Please enter an activity title',
+        message: t('activities.validationTitle'),
         severity: 'error'
       });
       return;
@@ -646,7 +646,7 @@ const Activities: React.FC = () => {
     if (activityChildren.length === 0) {
       setSnackbar({
         open: true,
-        message: 'Please select at least one child for this activity',
+        message: t('activities.validationOneChild'),
         severity: 'error'
       });
       return;
@@ -660,7 +660,7 @@ const Activities: React.FC = () => {
       if (startTime && endTime && endTime <= startTime) {
         setSnackbar({
           open: true,
-          message: 'End time must be after start time',
+          message: t('activities.validationEndTime'),
           severity: 'error'
         });
         setLoading(false);
@@ -671,7 +671,7 @@ const Activities: React.FC = () => {
         if (currentActivity.recurrence.endDate < currentActivity.date) {
           setSnackbar({
             open: true,
-            message: 'Recurrence end date must be on or after the activity date',
+            message: t('activities.validationRecurrenceDate'),
             severity: 'error'
           });
           setLoading(false);
@@ -760,7 +760,7 @@ const Activities: React.FC = () => {
 
   const handleUpdateActivity = async () => {
     if (!user || !currentActivity.id) {
-      setSnackbar({ open: true, message: 'Cannot update activity: Invalid data', severity: 'error' });
+      setSnackbar({ open: true, message: t('activities.cannotUpdate'), severity: 'error' });
       return;
     }
 
@@ -891,7 +891,7 @@ const Activities: React.FC = () => {
 
     setSnackbar({
       open: true,
-      message: 'Activity copied! You can now edit and save it.',
+      message: t('activities.activityCopied'),
       severity: 'info'
     });
   };
@@ -946,7 +946,7 @@ const Activities: React.FC = () => {
       console.error('Batch delete error:', error);
       setSnackbar({
         open: true,
-        message: 'Error deleting activities. Please try again.',
+        message: t('activities.batchDeleteError'),
         severity: 'error'
       });
     } finally {
@@ -983,7 +983,7 @@ const Activities: React.FC = () => {
       console.error('Batch reschedule error:', error);
       setSnackbar({
         open: true,
-        message: 'Error rescheduling activities. Please try again.',
+        message: t('activities.batchRescheduleError'),
         severity: 'error'
       });
     } finally {
@@ -1035,7 +1035,7 @@ const Activities: React.FC = () => {
       console.error('Batch copy error:', error);
       setSnackbar({
         open: true,
-        message: 'Error copying activities. Please try again.',
+        message: t('activities.batchCopyError'),
         severity: 'error'
       });
     } finally {
@@ -1058,7 +1058,7 @@ const Activities: React.FC = () => {
       if (orphanedActivities.length === 0) {
         setSnackbar({
           open: true,
-          message: 'No orphaned activities found.',
+          message: t('activities.noOrphanedFound'),
           severity: 'info'
         });
         return;
@@ -1085,7 +1085,7 @@ const Activities: React.FC = () => {
       console.error('Error cleaning up orphaned activities:', error);
       setSnackbar({
         open: true,
-        message: 'Error cleaning up orphaned activities. Please try again.',
+        message: t('activities.cleanupError'),
         severity: 'error'
       });
     } finally {
@@ -1100,14 +1100,14 @@ const Activities: React.FC = () => {
     const { pattern, days } = activity.recurrence;
     if (!pattern) return '';
 
-    if (pattern === 'daily') return 'Daily';
+    if (pattern === 'daily') return t('activities.recurrenceDaily');
     if (pattern === 'weekly' && Array.isArray(days)) {
       const validDays = days.filter(day => typeof day === 'string' && day !== 'recurrenceDays');
       return validDays.length > 0 ?
-        `Weekly (${validDays.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})` :
-        'Weekly';
+        `${t('activities.recurrenceWeekly')} (${validDays.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})` :
+        t('activities.recurrenceWeekly');
     }
-    return pattern === 'monthly' ? 'Monthly' : '';
+    return pattern === 'monthly' ? t('activities.recurrenceMonthly') : '';
   };
 
   // Get the list of children for an activity
@@ -1136,7 +1136,7 @@ const Activities: React.FC = () => {
     if (matchedChildren.length === 0 && activity.children.length > 0) {
       return activity.children.map(childId => ({
         id: childId,
-        name: 'Unassigned', // More descriptive than 'Child'
+        name: t('activities.unassigned'), // More descriptive than 'Child'
         parentId: activity.parentId,
         age: 0,
         gender: 'other',
@@ -1386,7 +1386,7 @@ const Activities: React.FC = () => {
                 borderRadius: '10px',
                 padding: '4px'
               }}>
-                <Tooltip title="Grid View" arrow>
+                <Tooltip title={t('activities.gridView')} arrow>
                   <IconButton
                     size="small"
                     onClick={() => setViewMode('grid')}
@@ -1402,7 +1402,7 @@ const Activities: React.FC = () => {
                     <ViewModuleIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Compact View" arrow>
+                <Tooltip title={t('activities.compactView')} arrow>
                   <IconButton
                     size="small"
                     onClick={() => setViewMode('compact')}
@@ -1418,7 +1418,7 @@ const Activities: React.FC = () => {
                     <ViewComfyIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="List View" arrow>
+                <Tooltip title={t('activities.listView')} arrow>
                   <IconButton
                     size="small"
                     onClick={() => setViewMode('list')}
@@ -1438,7 +1438,7 @@ const Activities: React.FC = () => {
             )}
 
             {/* Batch Mode Toggle */}
-            <Tooltip title={batchMode ? "Exit Batch Mode" : "Batch Operations"} arrow>
+            <Tooltip title={batchMode ? t('activities.exitBatchMode') : t('activities.batchOperations')} arrow>
               <IconButton
                 onClick={toggleBatchMode}
                 size={isMobile ? "small" : "medium"}
@@ -1463,7 +1463,7 @@ const Activities: React.FC = () => {
             {/* Search Input Field */}
             <TextField
               size="small"
-              placeholder={isMobile ? "Search..." : "Search activities..."}
+              placeholder={isMobile ? t('activities.search') : t('activities.searchActivities')}
               value={searchText}
               onChange={(e) => {
                 setSearchText(e.target.value);
@@ -1543,11 +1543,11 @@ const Activities: React.FC = () => {
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
           {(['all', 'this-week', 'this-month', 'upcoming', 'past'] as const).map(f => {
             const labels: Record<string, string> = {
-              'all': 'All',
-              'this-week': 'This Week',
-              'this-month': 'This Month',
-              'upcoming': 'Upcoming',
-              'past': 'Past',
+              'all': t('activities.filterAll'),
+              'this-week': t('activities.filterThisWeek'),
+              'this-month': t('activities.filterThisMonth'),
+              'upcoming': t('activities.filterUpcoming'),
+              'past': t('activities.filterPast'),
             };
             return (
               <Chip
@@ -1670,7 +1670,7 @@ const Activities: React.FC = () => {
               onClick={selectAllActivities}
               sx={{ textTransform: 'none' }}
             >
-              {selectedActivities.length === filteredActivities.length ? 'Deselect All' : 'Select All'}
+              {selectedActivities.length === filteredActivities.length ? t('activities.deselectAll') : t('activities.selectAll')}
             </Button>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -1690,7 +1690,7 @@ const Activities: React.FC = () => {
                 }
               }}
             >
-              Reschedule
+              {t('activities.reschedule')}
             </Button>
             <Button
               size="small"
@@ -1708,7 +1708,7 @@ const Activities: React.FC = () => {
                 }
               }}
             >
-              Copy
+              {t('activities.copy')}
             </Button>
             <Button
               size="small"
@@ -1726,7 +1726,7 @@ const Activities: React.FC = () => {
                 }
               }}
             >
-              Delete
+              {t('common.delete')}
             </Button>
             <Button
               size="small"
@@ -1754,13 +1754,13 @@ const Activities: React.FC = () => {
             <>
               <FilterIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
               <Typography variant="h6" color="text.secondary" gutterBottom>
-                No activities match your filters
+                {t('activities.noMatchFilters')}
               </Typography>
               <Typography variant="body2" color="text.disabled" gutterBottom>
-                Try a different time range or clear your search
+                {t('activities.tryDifferentFilter')}
               </Typography>
               <Button variant="outlined" onClick={clearAllFilters} sx={{ mt: 2, borderRadius: '8px', textTransform: 'none' }}>
-                Clear Filters
+                {t('activities.clearFilters')}
               </Button>
             </>
           ) : (
@@ -1858,7 +1858,7 @@ const Activities: React.FC = () => {
                 {orphanedActivitiesCount > 0 && (
                   <Tab
                     value="no-child"
-                    label={`Unassigned (${orphanedActivitiesCount})`}
+                    label={`${t('activities.unassigned')} (${orphanedActivitiesCount})`}
                     sx={{
                       color: isDarkMode ? '#9CA3AF' : '#666666',
                       '&.Mui-selected': {
@@ -1898,13 +1898,13 @@ const Activities: React.FC = () => {
                     fontWeight: 600,
                     mb: 0.5
                   }}>
-                    Cleanup Unassigned Activities
+                    {t('activities.cleanupTitle')}
                   </Typography>
                   <Typography variant="body2" sx={{
                     color: isDarkMode ? '#9CA3AF' : '#666666',
                     fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
                   }}>
-                    These activities are not assigned to any child. You can delete them all at once.
+                    {t('activities.cleanupDesc')}
                   </Typography>
                 </Box>
                 <Button
@@ -2907,4 +2907,4 @@ const Activities: React.FC = () => {
   );
 };
 
-export default Activities; 
+export default Activities;

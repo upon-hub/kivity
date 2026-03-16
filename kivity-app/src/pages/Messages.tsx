@@ -22,12 +22,14 @@ import { CoParent } from '../types/coParent';
 import { ConversationSummary, getConversationId } from '../types/message';
 import { getMessages, markAsRead, getUnreadCount } from '../services/messageService';
 import { logger } from '../utils/logger';
+import { useLanguage } from '../contexts/LanguageContext';
 
 const Messages: React.FC = () => {
     const { user, userProfile } = useAuth();
     const theme = useTheme();
     const navigate = useNavigate();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const { t } = useLanguage();
 
     const [conversations, setConversations] = useState<ConversationSummary[]>([]);
     const [loading, setLoading] = useState(true);
@@ -128,9 +130,9 @@ const Messages: React.FC = () => {
     const conversationList = (
         <>
             <Box sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}` }}>
-                <Typography variant="h6" fontWeight={700}>Messages</Typography>
+                <Typography variant="h6" fontWeight={700}>{t('nav.messages')}</Typography>
                 <Typography variant="caption" color="text.secondary">
-                    Your co-parent contacts
+                    {t('messages.subtitle')}
                 </Typography>
             </Box>
 
@@ -151,17 +153,17 @@ const Messages: React.FC = () => {
                 }}>
                     <PeopleIcon sx={{ fontSize: 48, color: alpha(theme.palette.text.secondary, 0.4) }} />
                     <Typography variant="subtitle1" fontWeight={600} color="text.secondary">
-                        No contacts yet
+                        {t('messages.noContacts')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        Add a co-parent to start messaging them here.
+                        {t('messages.noContactsDesc')}
                     </Typography>
                     <Button
                         variant="contained"
                         size="small"
                         onClick={() => navigate('/co-parent-management')}
                     >
-                        Add Co-Parent
+                        {t('messages.addCoParent')}
                     </Button>
                 </Box>
             ) : (
@@ -180,12 +182,12 @@ const Messages: React.FC = () => {
         return (
             <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
                 <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-                <Typography variant="h5" gutterBottom>Premium Feature</Typography>
+                <Typography variant="h5" gutterBottom>{t('chores.premiumFeature')}</Typography>
                 <Typography color="text.secondary" sx={{ mb: 3 }}>
-                    Co-parent messaging requires a Premium account.
+                    {t('messages.premiumRequiredDesc')}
                 </Typography>
                 <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-                    Upgrade to Premium
+                    {t('settings.upgradeToPremium')}
                 </Button>
             </Container>
         );
@@ -272,7 +274,7 @@ const Messages: React.FC = () => {
                             opacity: 0.5,
                         }}>
                             <Typography variant="h5" color="text.secondary">
-                                Select a conversation
+                                {t('messages.selectConversation')}
                             </Typography>
                         </Box>
                     )}

@@ -265,7 +265,7 @@ const Children: React.FC = () => {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: 'Error loading children: ' + (error instanceof Error ? error.message : 'Please try again'),
+        message: t('children.errorLoading') + ': ' + (error instanceof Error ? error.message : 'Please try again'),
         severity: 'error'
       });
     } finally {
@@ -677,7 +677,7 @@ const Children: React.FC = () => {
     if (!userProfile?.isPremium && ownedChildren.length >= 2) {
       setSnackbar({
         open: true,
-        message: 'Free accounts are limited to 2 children. Upgrade to Premium for unlimited children and co-parent features.',
+        message: t('children.premiumLimitWarning'),
         severity: 'warning'
       });
       return;
@@ -725,7 +725,7 @@ const Children: React.FC = () => {
     if (!user) {
       setSnackbar({
         open: true,
-        message: 'Please log in to add a child profile',
+        message: t('children.pleaseLogin'),
         severity: 'error'
       });
       return;
@@ -855,7 +855,7 @@ const Children: React.FC = () => {
       console.error('Error checking child activities:', error);
       setSnackbar({
         open: true,
-        message: 'Error checking child activities. Please try again.',
+        message: t('children.errorCheckingActivities'),
         severity: 'error'
       });
     } finally {
@@ -911,7 +911,7 @@ const Children: React.FC = () => {
       }
       setSnackbar({
         open: true,
-        message: error instanceof Error ? error.message : 'Failed to delete child profile',
+        message: error instanceof Error ? error.message : t('children.errorDeleteFailed'),
         severity: 'error'
       });
     }
@@ -1026,7 +1026,7 @@ const Children: React.FC = () => {
                     mb: 1
                   }}
                 >
-                  You've reached the free account limit (2 children)
+                  {t('children.premiumLimitTitle')}
                 </Typography>
                 <Typography
                   variant="body2"
@@ -1036,7 +1036,7 @@ const Children: React.FC = () => {
                     mb: 2
                   }}
                 >
-                  Upgrade to Premium for unlimited children and co-parent coordination features.
+                  {t('children.premiumLimitDesc')}
                 </Typography>
                 <Button
                   variant="contained"
@@ -1054,7 +1054,7 @@ const Children: React.FC = () => {
                     }
                   }}
                 >
-                  Upgrade to Premium - $4.99
+                  {t('children.upgradeBtn')}
                 </Button>
               </Box>
             </Box>
@@ -1154,12 +1154,12 @@ const Children: React.FC = () => {
                         </Typography>
                       </Box>
                       <Box>
-                        <Tooltip title="Edit Child">
+                        <Tooltip title={t('children.editChild')}>
                           <IconButton onClick={() => handleEditDialogOpen(child as Child)} size={isMobile ? "medium" : "small"}>
                             <EditIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.info.light : theme.palette.info.main }} />
                           </IconButton>
                         </Tooltip>
-                        <Tooltip title="Delete Child">
+                        <Tooltip title={t('children.deleteChild')}>
                           <IconButton onClick={() => openDeleteDialog(child.id || '')} size={isMobile ? "medium" : "small"}>
                             <DeleteIcon fontSize="small" sx={{ color: isDarkMode ? theme.palette.error.light : theme.palette.error.main }} />
                           </IconButton>
@@ -1294,7 +1294,7 @@ const Children: React.FC = () => {
                 letterSpacing: '0.5px'
               }}
             >
-              📊 Activity Insights (This Week)
+              📊 {t('children.activityInsights')}
             </Typography>
             <Grid container spacing={isMobile ? 2 : 3}>
               <Grid item xs={12} sm={6} md={3}>
@@ -1309,7 +1309,7 @@ const Children: React.FC = () => {
                     🏆
                   </Typography>
                   <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                    Most Common
+                    {t('children.mostCommon')}
                   </Typography>
                   <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
                     {activityInsights.mostCommonActivity}
@@ -1328,7 +1328,7 @@ const Children: React.FC = () => {
                     ⏱️
                   </Typography>
                   <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                    Total Hours
+                    {t('children.totalHours')}
                   </Typography>
                   <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
                     {activityInsights.totalWeeklyHours.toFixed(1)}h
@@ -1347,7 +1347,7 @@ const Children: React.FC = () => {
                     📅
                   </Typography>
                   <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                    Busiest Day
+                    {t('children.busiestDay')}
                   </Typography>
                   <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
                     {activityInsights.busiestDay}
@@ -1366,7 +1366,7 @@ const Children: React.FC = () => {
                     ⭐
                   </Typography>
                   <Typography variant="h6" sx={{ color: isDarkMode ? '#E0E0E0' : '#333333', fontWeight: 600, fontSize: isMobile ? '0.95rem' : '1.1rem' }}>
-                    Most Active
+                    {t('children.mostActive')}
                   </Typography>
                   <Typography variant="body1" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666', mt: 1, fontWeight: 500 }}>
                     {activityInsights.mostActiveChild}
@@ -1405,7 +1405,7 @@ const Children: React.FC = () => {
                 letterSpacing: '0.5px'
               }}
             >
-              🔥 Activity Streaks
+              🔥 {t('children.streaks')}
             </Typography>
             <Grid container spacing={isMobile ? 2 : 3}>
               {activityStreaks.map((streakData) => (
@@ -1438,17 +1438,17 @@ const Children: React.FC = () => {
                         {streakData.streak}
                       </Typography>
                       <Typography variant="h6" sx={{ color: isDarkMode ? '#B0B0B0' : '#666666' }}>
-                        {streakData.streak === 1 ? 'week' : 'weeks'}
+                        {streakData.streak === 1 ? t('children.week') : t('children.weeks')}
                       </Typography>
                     </Box>
                     {streakData.streak > 0 && (
                       <Typography variant="caption" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontStyle: 'italic' }}>
-                        {streakData.streak >= 4 ? '🔥 On fire!' : streakData.streak >= 2 ? '⚡ Keep it up!' : '✨ Great start!'}
+                        {streakData.streak >= 4 ? `🔥 ${t('children.onFire')}` : streakData.streak >= 2 ? `⚡ ${t('children.keepItUp')}` : `✨ ${t('children.greatStart')}`}
                       </Typography>
                     )}
                     {streakData.streak === 0 && (
                       <Typography variant="caption" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontStyle: 'italic' }}>
-                        No activities this week
+                        {t('children.noActivitiesWeek')}
                       </Typography>
                     )}
                   </Paper>
@@ -1493,10 +1493,10 @@ const Children: React.FC = () => {
                   fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 }}
               >
-                📊 Detailed Weekly Hours Breakdown
+                📊 {t('children.detailedWeeklyHours')}
               </Typography>
               <Typography sx={{ color: isDarkMode ? '#9CA3AF' : '#666666' }}>
-                {showWeeklyChart ? '▼ Hide' : '▶ Show'}
+                {showWeeklyChart ? `▼ ${t('children.hideDetails')}` : `▶ ${t('children.showDetails')}`}
               </Typography>
             </Box>
             {showWeeklyChart && (
@@ -1596,14 +1596,14 @@ const Children: React.FC = () => {
                 name="interests"
                 value={interestsInput}
                 onChange={handleInputChange}
-                placeholder="Swimming, Art, Reading, etc."
-                helperText="Enter interests separated by commas"
+                placeholder={t('children.interestsPlaceholder')}
+                helperText={t('children.interestsHelper')}
               />
             </Grid>
 
             <Grid item xs={12}>
               <Typography variant="body2" sx={{ mb: 1, color: 'text.secondary' }}>
-                Color
+                {t('children.colorLabel')}
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {CHILD_COLORS.map((color) => (
@@ -1636,7 +1636,7 @@ const Children: React.FC = () => {
                 onChange={handleInputChange}
                 multiline
                 rows={3}
-                placeholder="Any special notes, allergies, etc."
+                placeholder={t('children.notesPlaceholder')}
               />
             </Grid>
           </Grid>
@@ -1722,14 +1722,14 @@ const Children: React.FC = () => {
                 name="interests"
                 value={interestsInput}
                 onChange={handleInputChange}
-                placeholder="Swimming, Art, Reading, etc."
-                helperText="Enter interests separated by commas"
+                placeholder={t('children.interestsPlaceholder')}
+                helperText={t('children.interestsHelper')}
               />
             </Grid>
 
             <Grid item xs={12}>
               <Typography variant="body2" sx={{ mb: 1, color: 'text.secondary' }}>
-                Color
+                {t('children.colorLabel')}
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {CHILD_COLORS.map((color) => (
@@ -1762,7 +1762,7 @@ const Children: React.FC = () => {
                 onChange={handleInputChange}
                 multiline
                 rows={3}
-                placeholder="Any special notes, allergies, etc."
+                placeholder={t('children.notesPlaceholder')}
               />
             </Grid>
           </Grid>

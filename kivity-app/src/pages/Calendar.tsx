@@ -283,7 +283,7 @@ const getActivitiesForTimeSlot = (day: string, timeSlot: TimeSlot, activitiesDat
 };
 
 // Format date for display in a user-friendly way
-const formatDate = (date: Date, options = {}): string => {
+const formatDate = (date: Date, t: (key: string) => string, options = {}): string => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -298,11 +298,11 @@ const formatDate = (date: Date, options = {}): string => {
 
   // Check if date is today, tomorrow or yesterday
   if (activityDate.getTime() === today.getTime()) {
-    return 'Today';
+    return t('calendar.today');
   } else if (activityDate.getTime() === tomorrow.getTime()) {
-    return 'Tomorrow';
+    return t('calendar.tomorrow');
   } else if (activityDate.getTime() === yesterday.getTime()) { // Add yesterday condition
-    return 'Yesterday';
+    return t('calendar.yesterday');
   } else {
     // Default formatting
     return activityDate.toLocaleDateString('en-US', {
@@ -749,7 +749,7 @@ const Calendar: React.FC = (): React.ReactElement => {
             const bLoc = b.location || '';
             const tooltip = (aLoc && bLoc)
               ? `Travel notice: ${aLoc} \u2192 ${bLoc}`
-              : "Travel notice: you'll need to be in two places";
+              : t('calendar.travelNoticeTwoPlaces');
             if (a.id) { travelWarnings.add(a.id); warningTooltips.set(a.id, tooltip); }
             if (b.id) { travelWarnings.add(b.id); warningTooltips.set(b.id, tooltip); }
           }
@@ -1372,14 +1372,14 @@ const Calendar: React.FC = (): React.ReactElement => {
                   sx={{ fontWeight: 600, color: 'primary.main', flexGrow: 1, textAlign: 'center', px: 1 }}
                 >
                   {activeTab === 0
-                    ? formatDate(currentDate)
+                    ? formatDate(currentDate, t)
                     : activeTab === 1
                       ? getWeekDateRange()
                       : format(currentDate, 'MMMM yyyy')}
                 </Typography>
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <Tooltip title="Full Screen">
+                  <Tooltip title={t('calendar.fullScreen')}>
                     <IconButton
                       size="small"
                       onClick={() => navigate('/calendar/fullscreen')}
@@ -1483,7 +1483,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                 sx={{ fontWeight: 600, color: 'primary.main', flexGrow: 1, textAlign: 'center' }}
               >
                 {activeTab === 0
-                  ? formatDate(currentDate)
+                  ? formatDate(currentDate, t)
                   : activeTab === 1
                     ? getWeekDateRange()
                     : format(currentDate, 'MMMM yyyy')}
@@ -1563,7 +1563,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  Full Screen
+                  {t('calendar.fullScreen')}
                 </Button>
 
                 <Button
@@ -1716,10 +1716,10 @@ const Calendar: React.FC = (): React.ReactElement => {
             }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography variant="h6" sx={{ mb: 0.5, fontWeight: 600, color: 'primary.main' }}>
-                  {t('calendar.activitiesFor')}: {formatDate(currentDate)}
+                  {t('calendar.activitiesFor')}: {formatDate(currentDate, t)}
                 </Typography>
                 {/* Feature 3: Quick-add button for daily view date */}
-                <Tooltip title={`Add activity for ${formatDate(currentDate)}`}>
+                <Tooltip title={`Add activity for ${formatDate(currentDate, t)}`}>
                   <IconButton
                     size="small"
                     aria-label="Add activity"
@@ -1936,7 +1936,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                                   }
                                   if (hasTravelWarning) {
                                     return (
-                                      <Tooltip key={`${activity.id}-${idx}`} title={travelWarningTooltips.get(activity.id || '') ?? "Travel notice: you'll need to be in two places"}>
+                                      <Tooltip key={`${activity.id}-${idx}`} title={travelWarningTooltips.get(activity.id || '') ?? t('calendar.travelNoticeTwoPlaces')}>
                                         {cardContent}
                                       </Tooltip>
                                     );
@@ -1957,7 +1957,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                     <TableRow>
                       <TableCell colSpan={2} align="center" sx={{ py: 4 }}>
                         <Typography variant="body2" color="text.secondary">
-                          {t('calendar.noActivitiesScheduledFor')} {formatDate(currentDate)}
+                          {t('calendar.noActivitiesScheduledFor')} {formatDate(currentDate, t)}
                           {collapseEmpty && ` ${t('calendar.duringThisPeriod')}`}.
                         </Typography>
                         {collapseEmpty && (
@@ -2227,14 +2227,14 @@ const Calendar: React.FC = (): React.ReactElement => {
 
                                     if (hasConflict) {
                                       return (
-                                        <Tooltip key={`${activity.id}-${idx}`} title="Conflict: same child is double-booked">
+                                        <Tooltip key={`${activity.id}-${idx}`} title={t('calendar.conflictDoubleBooked')}>
                                           {cardContent}
                                         </Tooltip>
                                       );
                                     }
                                     if (hasTravelWarning) {
                                       return (
-                                        <Tooltip key={`${activity.id}-${idx}`} title={travelWarningTooltips.get(activity.id || '') ?? "Travel notice: you'll need to be in two places"}>
+                                        <Tooltip key={`${activity.id}-${idx}`} title={travelWarningTooltips.get(activity.id || '') ?? t('calendar.travelNoticeTwoPlaces')}>
                                           {cardContent}
                                         </Tooltip>
                                       );
@@ -2411,7 +2411,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                   {t('calendar.generatingPDF')}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1, color: 'text.secondary' }}>
-                  This may take a few seconds...
+                  {t('calendar.exportProgress')}
                 </Typography>
               </Box>
             ) : exportError ? (
@@ -2436,7 +2436,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                   {exportError}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Please try again later or contact support if the issue persists.
+                  {t('calendar.exportErrorDetails')}
                 </Typography>
               </Box>
             ) : (
@@ -2455,7 +2455,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                   <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {/* Orientation Selection */}
                     <Box>
-                      <Typography variant="subtitle2" gutterBottom>Orientation</Typography>
+                      <Typography variant="subtitle2" gutterBottom>{t('calendar.pdfOrientation')}</Typography>
                       <ToggleButtonGroup
                         value={pdfOrientation}
                         exclusive
@@ -2463,14 +2463,14 @@ const Calendar: React.FC = (): React.ReactElement => {
                         fullWidth
                         size="small"
                       >
-                        <ToggleButton value="portrait">Portrait (A4)</ToggleButton>
-                        <ToggleButton value="landscape">Landscape (16:9)</ToggleButton>
+                        <ToggleButton value="portrait">{t('calendar.pdfPortrait')}</ToggleButton>
+                        <ToggleButton value="landscape">{t('calendar.pdfLandscape')}</ToggleButton>
                       </ToggleButtonGroup>
                     </Box>
 
                     {/* Layout Selection */}
                     <Box>
-                      <Typography variant="subtitle2" gutterBottom>Layout Style</Typography>
+                      <Typography variant="subtitle2" gutterBottom>{t('calendar.pdfLayoutStyle')}</Typography>
                       <ToggleButtonGroup
                         value={pdfLayout}
                         exclusive
@@ -2478,8 +2478,8 @@ const Calendar: React.FC = (): React.ReactElement => {
                         fullWidth
                         size="small"
                       >
-                        <ToggleButton value="list">List View</ToggleButton>
-                        <ToggleButton value="grid">Timetable Grid</ToggleButton>
+                        <ToggleButton value="list">{t('calendar.pdfListView')}</ToggleButton>
+                        <ToggleButton value="grid">{t('calendar.pdfTimetableGrid')}</ToggleButton>
                       </ToggleButtonGroup>
                     </Box>
                   </Box>
@@ -2499,7 +2499,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                         backgroundColor: 'primary.main'
                       }} />
                       <Typography variant="body2" color="text.secondary">
-                        Optimized A4 layout for printing
+                        {t('calendar.pdfFeatureOptimized')}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -2510,7 +2510,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                         backgroundColor: 'primary.main'
                       }} />
                       <Typography variant="body2" color="text.secondary">
-                        Organized by day with clear time slots
+                        {t('calendar.pdfFeatureDailyOrg')}
                       </Typography>
                     </Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -2521,7 +2521,7 @@ const Calendar: React.FC = (): React.ReactElement => {
                         backgroundColor: 'primary.main'
                       }} />
                       <Typography variant="body2" color="text.secondary">
-                        Includes all activity details and locations
+                        {t('calendar.pdfFeatureDetails')}
                       </Typography>
                     </Box>
                   </Box>
