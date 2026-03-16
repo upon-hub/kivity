@@ -20,11 +20,15 @@ import { getMessages, markAsRead, getUnreadCountByConversation } from '../servic
 import { logger } from '../utils/logger';
 import { useLanguage } from '../contexts/LanguageContext';
 
+// AppLayout padding per breakpoint (must mirror AppLayout p values)
+const LAYOUT_P = { xs: 1, sm: 1.5, md: 2 }; // in MUI spacing units (×8px)
+
 const Messages: React.FC = () => {
     const { user, userProfile } = useAuth();
     const theme = useTheme();
     const navigate = useNavigate();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
     const { t } = useLanguage();
 
     const [conversations, setConversations] = useState<ConversationSummary[]>([]);
@@ -50,7 +54,6 @@ const Messages: React.FC = () => {
                     avatar: undefined,
                 }));
 
-                // Enrich each conversation with its last message
                 const enriched = await Promise.all(
                     summaries.map(async (conv) => {
                         try {
@@ -69,7 +72,6 @@ const Messages: React.FC = () => {
                     })
                 );
 
-                // Accurate per-conversation unread counts
                 const convIds = enriched.map((c) => c.conversationId);
                 let unreadMap: Record<string, number> = {};
                 try {
@@ -78,12 +80,10 @@ const Messages: React.FC = () => {
                     logger.error('Messages: failed to load unread counts', err instanceof Error ? err : new Error(String(err)));
                 }
 
-                const withUnread = enriched.map((conv) => ({
+                setConversations(enriched.map((conv) => ({
                     ...conv,
                     unreadCount: unreadMap[conv.conversationId] ?? 0,
-                }));
-
-                setConversations(withUnread);
+                })));
             } catch (err) {
                 logger.error('Messages: failed to load conversations', err instanceof Error ? err : new Error(String(err)));
             } finally {
@@ -96,19 +96,13 @@ const Messages: React.FC = () => {
 
     const handleSelect = async (conversationId: string) => {
         setSelectedId(conversationId);
-
-        if (isMobile) {
-            setMobileView('chat');
-        }
-
+        if (isMobile) setMobileView('chat');
         if (user) {
             try {
                 await markAsRead(conversationId, user.uid);
                 setConversations((prev) =>
                     prev.map((conv) =>
-                        conv.conversationId === conversationId
-                            ? { ...conv, unreadCount: 0 }
-                            : conv
+                        conv.conversationId === conversationId ? { ...conv, unreadCount: 0 } : conv
                     )
                 );
             } catch (err) {
@@ -126,12 +120,11 @@ const Messages: React.FC = () => {
         setConversations((prev) =>
             prev.map((conv) => {
                 if (conv.conversationId !== conversationId) return conv;
-                const isActive = conv.conversationId === selectedId;
                 return {
                     ...conv,
                     lastMessage: msg.content,
                     lastMessageAt: msg.createdAt,
-                    unreadCount: isActive ? conv.unreadCount : conv.unreadCount + 1,
+                    unreadCount: conv.conversationId === selectedId ? conv.unreadCount : conv.unreadCount + 1,
                 };
             })
         );
@@ -139,9 +132,10 @@ const Messages: React.FC = () => {
 
     const selectedConversation = conversations.find((c) => c.conversationId === selectedId);
 
+    // Sidebar / list panel content
     const conversationList = (
-        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <Box sx={{ p: 2, borderBottom: `1px solid ${theme.palette.divider}`, flexShrink: 0 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: theme.palette.background.paper }}>
+            <Box sx={{ px: 2, py: 1.5, borderBottom: `1px solid ${theme.palette.divider}`, flexShrink: 0 }}>
                 <Typography variant="h6" fontWeight={700}>{t('nav.messages')}</Typography>
                 <Typography variant="caption" color="text.secondary">
                     {t('messages.subtitle')}
@@ -149,7 +143,7 @@ const Messages: React.FC = () => {
             </Box>
 
             {loading ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, p: 4 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1 }}>
                     <CircularProgress size={32} />
                 </Box>
             ) : conversations.length === 0 ? (
@@ -170,21 +164,13 @@ const Messages: React.FC = () => {
                     <Typography variant="body2" color="text.secondary">
                         {t('messages.noContactsDesc')}
                     </Typography>
-                    <Button
-                        variant="contained"
-                        size="small"
-                        onClick={() => navigate('/co-parent-management')}
-                    >
+                    <Button variant="contained" size="small" onClick={() => navigate('/co-parent-management')}>
                         {t('messages.addCoParent')}
                     </Button>
                 </Box>
             ) : (
                 <Box sx={{ overflowY: 'auto', flexGrow: 1 }}>
-                    <ChatList
-                        conversations={conversations}
-                        selectedId={selectedId}
-                        onSelect={handleSelect}
-                    />
+                    <ChatList conversations={conversations} selectedId={selectedId} onSelect={handleSelect} />
                 </Box>
             )}
         </Box>
@@ -205,10 +191,24 @@ const Messages: React.FC = () => {
         );
     }
 
-    // Mobile: full-screen stack
+    // Negative-margin bleed: cancel AppLayout padding so Messages fills edge-to-edge
+    // AppBar height: 56px (xs), 64px (sm+)
+    // Bottom nav on small screens: 56px fixed + safe-area
+    const bleedSx = {
+        mx: { xs: -LAYOUT_P.xs, sm: -LAYOUT_P.sm, md: -LAYOUT_P.md },
+        mt: { xs: -LAYOUT_P.xs, sm: -LAYOUT_P.sm, md: -LAYOUT_P.md },
+        mb: { xs: -LAYOUT_P.xs, sm: -LAYOUT_P.sm, md: -LAYOUT_P.md },
+    };
+
+    // Mobile full-screen stack
     if (isMobile) {
+        // Height = full viewport - AppBar - bottom nav (fixed) - safe area
+        const mobileH = isSmall
+            ? 'calc(100vh - 56px - 56px - env(safe-area-inset-bottom, 0px))'
+            : 'calc(100vh - 64px)';
+
         return (
-            <Box sx={{ height: 'calc(100vh - 128px)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <Box sx={{ ...bleedSx, height: mobileH, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 {mobileView === 'list' || !selectedConversation ? (
                     conversationList
                 ) : (
@@ -224,16 +224,15 @@ const Messages: React.FC = () => {
         );
     }
 
-    // Desktop: sidebar + chat panel
+    // Desktop: 300px sidebar + flex chat — fills full viewport width edge-to-edge
     return (
         <Box
             sx={{
-                height: 'calc(100vh - 100px)',
+                ...bleedSx,
+                height: 'calc(100vh - 64px)',
                 display: 'flex',
                 overflow: 'hidden',
-                border: `1px solid ${theme.palette.divider}`,
-                borderRadius: 3,
-                bgcolor: theme.palette.background.paper,
+                borderTop: `1px solid ${theme.palette.divider}`,
             }}
         >
             {/* Sidebar */}
@@ -256,7 +255,9 @@ const Messages: React.FC = () => {
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
-                    bgcolor: theme.palette.background.default,
+                    bgcolor: theme.palette.mode === 'dark'
+                        ? alpha(theme.palette.background.paper, 0.4)
+                        : alpha(theme.palette.grey[50], 1),
                 }}
             >
                 {selectedConversation ? (
@@ -267,13 +268,7 @@ const Messages: React.FC = () => {
                         onNewMessage={handleNewMessage}
                     />
                 ) : (
-                    <Box sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        height: '100%',
-                        opacity: 0.5,
-                    }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', opacity: 0.4 }}>
                         <Typography variant="h5" color="text.secondary">
                             {t('messages.selectConversation')}
                         </Typography>
