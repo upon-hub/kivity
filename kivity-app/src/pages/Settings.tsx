@@ -36,6 +36,7 @@ import { useThemeContext } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
+import { hasFamilyAccess, hasFamilyPlusAccess, tierLabel } from '../utils/tierUtils';
 import {
   getNotificationPreferences,
   updateNotificationPreferences
@@ -359,115 +360,101 @@ const Settings: React.FC = () => {
           p: 3,
           transition: 'all 0.3s ease-in-out',
           boxShadow: theme.shadows[2],
-          '&:hover': {
-            boxShadow: theme.shadows[4]
-          },
+          '&:hover': { boxShadow: theme.shadows[4] },
           position: 'relative',
           overflow: 'hidden',
-          backgroundColor: userProfile?.isPremium
+          backgroundColor: hasFamilyAccess(userProfile?.tier, userProfile?.isPremium)
             ? alpha(theme.palette.success.main, 0.1)
-            : alpha(theme.palette.secondary.main, 0.05)
+            : alpha(theme.palette.secondary.main, 0.05),
         }}
       >
-        <Box sx={{
-          display: 'flex',
-          alignItems: 'center',
-          mb: 2
-        }}>
-          <StarIcon sx={{ mr: 1, color: userProfile?.isPremium ? theme.palette.success.main : theme.palette.secondary.main }} />
-          <Typography variant="h6">
-            {t('settings.premiumFeatures')}
-          </Typography>
-          {userProfile?.isPremium && (
-            <Chip
-              label={t('settings.active')}
-              color="success"
-              size="small"
-              sx={{ ml: 2 }}
-            />
-          )}
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+          <StarIcon sx={{ mr: 1, color: hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) ? theme.palette.success.main : theme.palette.secondary.main }} />
+          <Typography variant="h6">{t('settings.premiumFeatures')}</Typography>
+          <Chip
+            label={tierLabel(userProfile?.tier, userProfile?.isPremium)}
+            color={hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) ? 'success' : 'default'}
+            size="small"
+            sx={{ ml: 2 }}
+          />
         </Box>
 
         <Divider sx={{ mb: 2 }} />
 
         <Box>
-          <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-            {userProfile?.isPremium
-              ? t('settings.yourPremiumAccount')
-              : t('settings.upgradeToPremium')}
-          </Typography>
-
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
-            {userProfile?.isPremium
-              ? t('settings.premiumThankYou')
-              : t('settings.premiumUnlockDesc')}
-          </Typography>
-
-          <Box sx={{ mt: 2 }}>
-            <Typography variant="subtitle1" gutterBottom>
-              {t('settings.premiumFeaturesInclude')}
-            </Typography>
-
-            <List dense>
-              <ListItem disablePadding>
-                <ListItemIcon sx={{ minWidth: 40 }}>
-                  <PeopleIcon color="secondary" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t('settings.coParentCoordination')}
-                  secondary={t('settings.coParentCoordinationDesc')}
-                  sx={{
-                    '& .MuiListItemText-primary': {
-                      fontWeight: 'medium',
-                    }
-                  }}
-                />
-              </ListItem>
-
-              <ListItem disablePadding>
-                <ListItemIcon sx={{ minWidth: 40 }}>
-                  <CalendarIcon color="secondary" />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t('settings.calendarSync')}
-                  secondary={t('settings.calendarSyncDesc')}
-                  sx={{
-                    '& .MuiListItemText-primary': {
-                      fontWeight: 'medium',
-                    }
-                  }}
-                />
-              </ListItem>
-            </List>
-          </Box>
-
-          {!userProfile?.isPremium ? (
-            <Button
-              variant="contained"
-              color="secondary"
-              fullWidth
-              startIcon={<StarIcon />}
-              onClick={() => navigate('/premium-upgrade')}
-              sx={{ mt: 3 }}
-            >
-              {t('settings.upgradeToPremium')}
-            </Button>
+          {hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium) ? (
+            <>
+              <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
+                Family+ — Full Access
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+                You have lifetime access to all Kivity features including Chores, Messages, Grocery, unlimited children and co-parent coordination.
+              </Typography>
+              <Button
+                variant="outlined"
+                color="primary"
+                startIcon={<PeopleIcon />}
+                onClick={() => navigate('/co-parent-management')}
+                sx={{ mt: 1 }}
+              >
+                Manage Co-Parents
+              </Button>
+            </>
+          ) : hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) ? (
+            <>
+              <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
+                Family Plan — Active
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+                You have unlimited children, co-parent coordination, and shared activity management.
+                {userProfile?.nextBillingDate && (
+                  <> Next billing: <strong>{new Date(userProfile.nextBillingDate).toLocaleDateString()}</strong>.</>
+                )}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 2 }}>
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  startIcon={<PeopleIcon />}
+                  onClick={() => navigate('/co-parent-management')}
+                >
+                  Manage Co-Parents
+                </Button>
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  startIcon={<StarIcon />}
+                  onClick={() => navigate('/premium-upgrade')}
+                >
+                  Upgrade to Family+
+                </Button>
+              </Box>
+            </>
           ) : (
-            <Button
-              variant="outlined"
-              color="primary"
-              startIcon={<PeopleIcon />}
-              onClick={() => navigate('/children')}
-              sx={{ mt: 3 }}
-            >
-              {t('settings.manageCoParents')}
-            </Button>
+            <>
+              <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
+                {t('settings.upgradeToPremium')}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
+                {t('settings.premiumUnlockDesc')}
+              </Typography>
+              <Button
+                variant="contained"
+                color="secondary"
+                fullWidth
+                startIcon={<StarIcon />}
+                onClick={() => navigate('/premium-upgrade')}
+                sx={{ mt: 3 }}
+              >
+                View Plans
+              </Button>
+            </>
           )}
         </Box>
       </Paper>
 
       {/* Billing & Payment History Section */}
-      {userProfile?.isPremium && (
+      {hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) && (
         <Paper
           sx={{
             p: 3,
@@ -542,13 +529,13 @@ const Settings: React.FC = () => {
               <strong>{t('settings.currentPlan')}:</strong> {t('settings.premiumOneTime')} •
               <span style={{ color: theme.palette.success.main }}> {t('settings.active')}</span>
             </Typography>
-            {userProfile.premiumUpgradeDate && (
+            {userProfile?.premiumUpgradeDate && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                <strong>{t('settings.upgraded')}:</strong> {new Date(userProfile.premiumUpgradeDate.toDate()).toLocaleDateString('en-NZ', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                })}
+                <strong>{t('settings.upgraded')}:</strong> {new Date(
+                  typeof userProfile.premiumUpgradeDate?.toDate === 'function'
+                    ? userProfile.premiumUpgradeDate.toDate()
+                    : userProfile.premiumUpgradeDate
+                ).toLocaleDateString('en-NZ', { year: 'numeric', month: 'long', day: 'numeric' })}
               </Typography>
             )}
           </Box>

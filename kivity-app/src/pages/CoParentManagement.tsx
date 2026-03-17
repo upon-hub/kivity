@@ -24,6 +24,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { getCoParents } from '../services/coParentService';
 import CoParentInvitations from '../components/CoParent/CoParentInvitations';
 import CoParentList from '../components/CoParent/CoParentList';
+import { hasFamilyAccess } from '../utils/tierUtils';
 import {
   LockOutlined,
   StarOutlined,
@@ -68,7 +69,7 @@ export default function CoParentManagement() {
   const theme = useTheme();
   const { userProfile, user } = useAuth();
   const { t } = useLanguage();
-  const isPremium = userProfile?.isPremium === true;
+  const isPremium = hasFamilyAccess(userProfile?.tier, userProfile?.isPremium);
   // For non-premium users, default to invitations tab (index 0)
   // For premium users, default to active co-parents tab (index 0), invitations is index 1
   const [tabValue, setTabValue] = useState(0);

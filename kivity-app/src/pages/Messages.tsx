@@ -18,6 +18,7 @@ import { getCoParents } from '../services/coParentService';
 import { CoParent } from '../types/coParent';
 import { ConversationSummary, Message, getConversationId } from '../types/message';
 import { getMessages, markAsRead, getUnreadCountByConversation } from '../services/messageService';
+import { hasFamilyPlusAccess } from '../utils/tierUtils';
 import { logger } from '../utils/logger';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -174,16 +175,16 @@ const Messages: React.FC = () => {
         </Box>
     );
 
-    if (!userProfile?.isPremium) {
+    if (!hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium)) {
         return (
             <Box sx={{ py: 6, textAlign: 'center', maxWidth: 480, mx: 'auto' }}>
                 <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-                <Typography variant="h5" gutterBottom>{t('chores.premiumFeature')}</Typography>
+                <Typography variant="h5" gutterBottom>Family+ Feature</Typography>
                 <Typography color="text.secondary" sx={{ mb: 3 }}>
-                    {t('messages.premiumRequiredDesc')}
+                    Messages is available on the Family+ plan. Upgrade to get Messages, Chores, Grocery and all Family features.
                 </Typography>
                 <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-                    {t('settings.upgradeToPremium')}
+                    View Plans
                 </Button>
             </Box>
         );

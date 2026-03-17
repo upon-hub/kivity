@@ -58,6 +58,7 @@ import {
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { Chore, CreateChoreData } from '../types/chore';
 import { Child } from '../types/child';
+import { hasFamilyPlusAccess } from '../utils/tierUtils';
 
 const Chores: React.FC = () => {
   const { user, userProfile } = useAuth();
@@ -228,16 +229,16 @@ const Chores: React.FC = () => {
     return child?.name || t('common.unknown');
   };
 
-  if (!userProfile?.isPremium) {
+  if (!hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium)) {
     return (
       <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
         <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-        <Typography variant="h5" gutterBottom>{t('chores.premiumFeature')}</Typography>
+        <Typography variant="h5" gutterBottom>Family+ Feature</Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          {t('chores.premiumRequiredDesc')}
+          Chores is available on the Family+ plan. Upgrade to get Chores, Messages, Grocery and all Family features.
         </Typography>
         <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-          {t('settings.upgradeToPremium')}
+          View Plans
         </Button>
       </Container>
     );

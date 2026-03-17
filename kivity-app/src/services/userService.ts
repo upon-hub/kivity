@@ -134,13 +134,15 @@ export const updateLastLogin = async (userId: string): Promise<void> => {
 };
 
 /**
- * Upgrades a user to premium.
+ * Upgrades a user to Family+ (legacy one-time lifetime payment path).
+ * Sets both isPremium (backward compat) and tier = 'family_plus'.
  */
 export const upgradeToPremium = async (userId: string, expiryDate: Date): Promise<void> => {
   const { error } = await supabase
     .from(TABLE_NAME)
     .update({
       isPremium: true,
+      tier: 'family_plus',
       premiumUpgradeDate: expiryDate.toISOString(),
       updatedAt: new Date().toISOString(),
     })
@@ -148,5 +150,62 @@ export const upgradeToPremium = async (userId: string, expiryDate: Date): Promis
 
   if (error) {
     throw new Error(`Failed to upgrade to premium: ${error.message}`);
+  }
+};
+
+/**
+ * Activates the Family (yearly subscription) tier for a user.
+ * Does NOT set isPremium — that remains false until they upgrade to Family+.
+ */
+export const upgradeToFamily = async (userId: string, subscriptionId: string): Promise<void> => {
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .update({
+      tier: 'family',
+      subscriptionId,
+      updatedAt: new Date().toISOString(),
+    })
+    .eq('id', userId);
+
+  if (error) {
+    throw new Error(`Failed to upgrade to Family tier: ${error.message}`);
+  }
+};
+
+/**
+ * Cancels the Family subscription — reverts user to free tier.
+ * Called by the subscription-webhook when PayPal fires CANCELLED/SUSPENDED.
+ */
+export const cancelFamilySubscription = async (userId: string): Promise<void> => {
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .update({
+      tier: 'free',
+      subscriptionId: null,
+      nextBillingDate: null,
+      updatedAt: new Date().toISOString(),
+    })
+    .eq('id', userId);
+
+  if (error) {
+    throw new Error(`Failed to cancel Family subscription: ${error.message}`);
+  }
+};
+
+/**
+ * Updates the next billing date for a Family subscription user.
+ * Called by subscription-webhook on PAYMENT.SALE.COMPLETED.
+ */
+export const updateNextBillingDate = async (userId: string, nextBillingDate: string): Promise<void> => {
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .update({
+      nextBillingDate,
+      updatedAt: new Date().toISOString(),
+    })
+    .eq('id', userId);
+
+  if (error) {
+    throw new Error(`Failed to update next billing date: ${error.message}`);
   }
 };

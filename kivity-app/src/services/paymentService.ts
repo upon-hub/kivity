@@ -1,5 +1,9 @@
 import { supabase } from '../config/supabase';
-import { getUserProfile, upgradeToPremium as userServiceUpgradeToPremium } from './userService';
+import {
+  getUserProfile,
+  upgradeToPremium as userServiceUpgradeToPremium,
+  upgradeToFamily as userServiceUpgradeToFamily,
+} from './userService';
 
 const PAYMENTS_TABLE = 'Payment';
 
@@ -106,10 +110,20 @@ export const upgradeToPremium = async (upgradeData: PremiumUpgradeData): Promise
       : new Date(upgradeData.upgradeDate || new Date());
 
     await userServiceUpgradeToPremium(upgradeData.userId, new Date(upgradeDate.getTime() + (100 * 365 * 24 * 60 * 60 * 1000))); // lifetime
-
-    console.log('User upgraded to premium:', upgradeData.userId);
   } catch (error) {
     console.error('Error upgrading user to premium:', error);
+    throw error;
+  }
+};
+
+/**
+ * Activates the Family (yearly subscription) tier after PayPal subscription approval.
+ */
+export const activateFamilySubscription = async (userId: string, subscriptionId: string): Promise<void> => {
+  try {
+    await userServiceUpgradeToFamily(userId, subscriptionId);
+  } catch (error) {
+    console.error('Error activating Family subscription:', error);
     throw error;
   }
 };

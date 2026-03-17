@@ -56,6 +56,7 @@ import Footer from './Footer';
 import Logo from '../Logo';
 import OfflineIndicator from '../OfflineIndicator';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { hasFamilyPlusAccess, hasFamilyAccess } from '../../utils/tierUtils';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -505,22 +506,30 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           },
         }}
       >
-        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/chores'); }}>
-          <ListItemIcon><AssignmentIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('nav.chores') || 'Chores'}</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/messages'); }}>
-          <ListItemIcon><ChatIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('nav.messages') || 'Messages'}</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/grocery'); }}>
-          <ListItemIcon><ShoppingCartIcon fontSize="small" /></ListItemIcon>
-          <ListItemText>{t('nav.grocery') || 'Grocery'}</ListItemText>
-        </MenuItem>
-        {!userProfile?.isPremium && (
+        {hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium) && (
+          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/chores'); }}>
+            <ListItemIcon><AssignmentIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('nav.chores') || 'Chores'}</ListItemText>
+          </MenuItem>
+        )}
+        {hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium) && (
+          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/messages'); }}>
+            <ListItemIcon><ChatIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('nav.messages') || 'Messages'}</ListItemText>
+          </MenuItem>
+        )}
+        {hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium) && (
+          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/grocery'); }}>
+            <ListItemIcon><ShoppingCartIcon fontSize="small" /></ListItemIcon>
+            <ListItemText>{t('nav.grocery') || 'Grocery'}</ListItemText>
+          </MenuItem>
+        )}
+        {!hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium) && (
           <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/premium-upgrade'); }}>
             <ListItemIcon><WorkspacePremiumIcon fontSize="small" color="secondary" /></ListItemIcon>
-            <ListItemText>{t('nav.premium')}</ListItemText>
+            <ListItemText>
+              {hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) ? 'Upgrade to Family+' : t('nav.premium')}
+            </ListItemText>
           </MenuItem>
         )}
         {isAdmin && (
@@ -732,13 +741,25 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         }}
       >
         {[
-          { text: t('nav.chores'), icon: <AssignmentIcon />, path: '/chores' },
+          ...(hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium)
+            ? [
+                { text: t('nav.chores'), icon: <AssignmentIcon />, path: '/chores' },
+                { text: t('nav.messages') || 'Messages', icon: <ChatIcon />, path: '/messages' },
+                { text: t('nav.grocery'), icon: <ShoppingCartIcon />, path: '/grocery' },
+              ]
+            : []),
           { text: t('nav.tasks'), icon: <CheckCircleIcon />, path: '/tasks' },
-          { text: t('nav.grocery'), icon: <ShoppingCartIcon />, path: '/grocery' },
           { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
-          { text: t('nav.messages') || 'Messages', icon: <ChatIcon />, path: '/messages' },
           { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
-          ...(!userProfile?.isPremium ? [{ text: t('nav.premium'), icon: <WorkspacePremiumIcon />, path: '/premium-upgrade' }] : []),
+          ...(!hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium)
+            ? [{
+                text: hasFamilyAccess(userProfile?.tier, userProfile?.isPremium)
+                  ? 'Upgrade to Family+'
+                  : t('nav.premium'),
+                icon: <WorkspacePremiumIcon />,
+                path: '/premium-upgrade',
+              }]
+            : []),
         ].map((item) => {
           const isActive = location.pathname.startsWith(item.path);
           return (

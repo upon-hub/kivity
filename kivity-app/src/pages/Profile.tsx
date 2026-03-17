@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { uploadUserPhoto, compressImage } from '../services/photoUploadService';
+import { hasFamilyAccess, hasFamilyPlusAccess, tierLabel } from '../utils/tierUtils';
 import {
   Box,
   Typography,
@@ -28,6 +29,7 @@ import {
   IconButton,
   Stack,
   useTheme,
+  Chip,
 } from '@mui/material';
 import {
   AccountCircle as AccountIcon,
@@ -397,22 +399,40 @@ const Profile: React.FC = () => {
 
           <Paper sx={{ p: 3 }}>
             <Typography variant="subtitle1" fontWeight={700} gutterBottom>
-              {t('profile.premiumAccess') || 'Premium Access'}
+              {t('profile.premiumAccess') || 'Plan'}
             </Typography>
-            {userProfile?.isPremium ? (
+            <Chip
+              label={tierLabel(userProfile?.tier, userProfile?.isPremium)}
+              color={hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) ? 'primary' : 'default'}
+              size="small"
+              sx={{ mb: 1.5 }}
+            />
+            {hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium) ? (
               <Box>
                 <Typography variant="body2" fontWeight={700} color="primary.main" sx={{ mb: 0.5 }}>
-                  {t('profile.lifetimeAccessActive')}
+                  Family+ — All Features Active
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {t('profile.premiumDesc')}
+                  Lifetime access to all Kivity features.
                 </Typography>
+              </Box>
+            ) : hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) ? (
+              <Box>
+                <Typography variant="body2" fontWeight={700} color="primary.main" sx={{ mb: 0.5 }}>
+                  Family Plan — Active
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                  Unlimited children and co-parent coordination included.
+                </Typography>
+                <Button variant="outlined" size="small" onClick={() => navigate('/premium-upgrade')}>
+                  Upgrade to Family+
+                </Button>
               </Box>
             ) : (
               <Box>
                 <Typography variant="body2" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t('profile.freePlan')) }} sx={{ mb: 2 }} />
                 <Button variant="contained" size="small" onClick={() => navigate('/premium-upgrade')}>
-                  {t('profile.upgradeToPremium')}
+                  View Plans
                 </Button>
               </Box>
             )}

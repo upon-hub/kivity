@@ -18,14 +18,17 @@ import ErrorIcon from '@mui/icons-material/Error';
 interface PayPalButtonProps {
   amount: number;
   currency?: string;
-  onSuccess?: (details: any) => void;
-  onError?: (error: any) => void;
+  /** 'one_time' = Family+ lifetime capture; 'subscription' = Family yearly recurring */
+  mode?: 'one_time' | 'subscription';
+  onSuccess?: (details: { orderID?: string; subscriptionID?: string; paymentID?: string; status: string }) => void;
+  onError?: (error: unknown) => void;
   onCancel?: () => void;
 }
 
 const PayPalButton: React.FC<PayPalButtonProps> = ({
   amount,
   currency = 'NZD',
+  mode = 'one_time',
   onSuccess,
   onError,
   onCancel
@@ -38,11 +41,8 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   const [dialogMessage, setDialogMessage] = useState('');
   const [dialogType, setDialogType] = useState<'success' | 'error'>('success');
 
-  // PayPal client ID - REPLACE WITH YOUR LIVE CLIENT ID FOR PRODUCTION
-  // For development/testing: sandbox ID
-  // For production: your live PayPal client ID
-  const paypalClientId = process.env.REACT_APP_PAYPAL_CLIENT_ID || "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
-  const isClientIdConfigured = paypalClientId && paypalClientId !== "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
+  const paypalClientId = process.env.REACT_APP_PAYPAL_CLIENT_ID || 'YOUR_LIVE_PAYPAL_CLIENT_ID_HERE';
+  const isClientIdConfigured = paypalClientId && paypalClientId !== 'YOUR_LIVE_PAYPAL_CLIENT_ID_HERE';
 
   const showMessage = (message: string, type: 'success' | 'error') => {
     setDialogMessage(message);
@@ -50,122 +50,165 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
     setShowDialog(true);
   };
 
+  // ── One-time order (Family+ lifetime) ──────────────────────────────────────
+
   const handleCreateOrder = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      if (!user) {
-        throw new Error('User must be logged in to make a payment');
-      }
+      if (!user) throw new Error('User must be logged in to make a payment');
 
-      console.log('Creating PayPal order for amount:', amount, currency);
-
-      const response = await fetch(`/api/payments/create-order`, {
+      const response = await fetch('/api/payments/create-order', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.uid}` // Or session token
-        },
-        body: JSON.stringify({ amount, currency, userId: user.uid })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, currency, userId: user.uid }),
       });
 
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
+      if (!response.ok) throw new Error('Network response was not ok');
 
       const data = await response.json();
-      console.log('PayPal order created:', data.orderId);
-
       return data.orderId;
-    } catch (error: any) {
-      console.error('Error creating PayPal order:', error);
-      setError(error.message || 'Failed to create payment order');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create payment order';
+      setError(msg);
       showMessage('Failed to create payment order. Please try again.', 'error');
-      if (onError) onError(error);
-      throw error;
+      if (onError) onError(err);
+      throw err;
     } finally {
       setLoading(false);
     }
   };
 
-  const handleApprove = async (data: any) => {
+  const handleApprove = async (data: { orderID: string }) => {
     try {
       setLoading(true);
       setError(null);
 
-      console.log('Capturing PayPal payment for order:', data.orderID);
-
-      const response = await fetch(`/api/payments/capture`, {
+      const response = await fetch('/api/payments/capture', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user?.uid || ''}`
-        },
-        body: JSON.stringify({ orderId: data.orderID, userId: user?.uid })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: data.orderID, userId: user?.uid }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to capture payment');
-      }
+      if (!response.ok) throw new Error('Failed to capture payment');
 
       const captureData = await response.json();
-      console.log('Payment capture result:', captureData);
 
       if (captureData.success) {
         setSuccess(true);
         showMessage(
-          'Payment successful! Your account has been upgraded to Premium. You now have access to unlimited children and co-parent features!',
+          'Payment successful! Your account has been upgraded to Family+. You now have access to all features including Chores, Messages, and Grocery!',
           'success'
         );
 
         if (onSuccess) {
-          onSuccess({
-            orderID: data.orderID,
-            paymentID: captureData.paymentId,
-            status: captureData.status
-          });
+          onSuccess({ orderID: data.orderID, paymentID: captureData.paymentId, status: captureData.status });
         }
 
-        // Redirect to success page with order ID for invoice display
         setTimeout(() => {
           window.location.href = `/premium-success?orderId=${data.orderID}`;
         }, 2000);
       } else {
         throw new Error('Payment was not completed successfully');
       }
-    } catch (error: any) {
-      console.error('Error capturing PayPal payment:', error);
-      setError(error.message || 'Payment processing failed');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Payment processing failed';
+      setError(msg);
       showMessage('Payment processing failed. Please try again or contact support.', 'error');
-      if (onError) onError(error);
+      if (onError) onError(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleError = (error: any) => {
-    console.error('PayPal error:', error);
+  // ── Subscription (Family yearly) ───────────────────────────────────────────
+
+  const handleCreateSubscription = async (_data: Record<string, unknown>, _actions: unknown) => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      if (!user) throw new Error('User must be logged in to subscribe');
+
+      // Use PayPal SDK native subscription creation via plan ID
+      // The plan ID is embedded at PayPal level; we call our backend to get the plan ID
+      // and return it via actions.subscription.create for the SDK to handle the redirect.
+      const response = await fetch('/api/payments/create-subscription', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.uid }),
+      });
+
+      if (!response.ok) throw new Error('Failed to initiate subscription');
+
+      const data = await response.json();
+
+      if (data.approvalUrl) {
+        // Redirect to PayPal approval page (fallback for environments where SDK subscription flow isn't available)
+        window.location.href = data.approvalUrl;
+        return '';
+      }
+
+      // If no approval URL, let SDK handle via plan ID flow
+      return data.subscriptionId || '';
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to initiate subscription';
+      setError(msg);
+      showMessage('Failed to initiate subscription. Please try again.', 'error');
+      if (onError) onError(err);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubscriptionApprove = async (data: { subscriptionID?: string }) => {
+    try {
+      setLoading(true);
+      setSuccess(true);
+      showMessage(
+        'Subscription activated! Your account has been upgraded to the Family plan. Enjoy unlimited children and co-parent features!',
+        'success'
+      );
+
+      if (onSuccess) {
+        onSuccess({ subscriptionID: data.subscriptionID, status: 'ACTIVE' });
+      }
+
+      setTimeout(() => {
+        window.location.href = '/premium-success?type=subscription';
+      }, 2000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Subscription approval failed';
+      setError(msg);
+      showMessage('Subscription approval failed. Please contact support.', 'error');
+      if (onError) onError(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ── Shared handlers ────────────────────────────────────────────────────────
+
+  const handleError = (err: unknown) => {
+    console.error('PayPal error:', err);
     setError('Payment failed. Please try again.');
     showMessage('Payment failed. Please try again or contact support.', 'error');
-    if (onError) onError(error);
+    if (onError) onError(err);
   };
 
   const handleCancel = () => {
-    console.log('Payment cancelled by user');
     showMessage('Payment was cancelled. You can try again anytime.', 'error');
     if (onCancel) onCancel();
   };
 
+  // ── Guards ─────────────────────────────────────────────────────────────────
+
   if (!user) {
-    return (
-      <Alert severity="warning">
-        Please log in to upgrade to Premium
-      </Alert>
-    );
+    return <Alert severity="warning">Please log in to upgrade your plan</Alert>;
   }
 
-  // Show configuration error if PayPal client ID is not set
   if (!isClientIdConfigured) {
     return (
       <Box>
@@ -175,40 +218,27 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
           </Typography>
           <Typography variant="body2" paragraph>
             PayPal payment integration is not yet configured for this environment.
-            The PayPal client ID needs to be set up by the administrator.
-          </Typography>
-          <Typography variant="body2" paragraph>
-            <strong>For users:</strong> Please contact support at support@kivity.app to process your premium upgrade.
           </Typography>
           <Typography variant="body2">
-            <strong>For administrators:</strong> Set the REACT_APP_PAYPAL_CLIENT_ID environment variable with your PayPal client ID.
+            <strong>For administrators:</strong> Set the REACT_APP_PAYPAL_CLIENT_ID environment variable.
           </Typography>
         </Alert>
-
         <Box sx={{ textAlign: 'center', p: 3, border: '2px dashed #ccc', borderRadius: 2 }}>
           <Typography variant="h6" color="text.secondary" gutterBottom>
-            💳 PayPal Payment Button
+            PayPal Payment Button
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            (Temporarily unavailable - configuration required)
+            (Temporarily unavailable — configuration required)
           </Typography>
-          <Box sx={{ mt: 2 }}>
-            <Button
-              variant="contained"
-              color="primary"
-              disabled
-              sx={{ mr: 2 }}
-            >
-              Pay with PayPal - $6.99 NZD
-            </Button>
-          </Box>
           <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>
-            Please contact support to process your upgrade manually
+            Please contact support@kivity.app to process your upgrade manually
           </Typography>
         </Box>
       </Box>
     );
   }
+
+  const isSubscription = mode === 'subscription';
 
   return (
     <Box>
@@ -220,7 +250,9 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
 
       {success && (
         <Alert severity="success" sx={{ mb: 2 }} icon={<CheckCircleIcon />}>
-          Payment successful! Your account has been upgraded to Premium.
+          {isSubscription
+            ? 'Subscription activated! Your Family plan is now active.'
+            : 'Payment successful! Your account has been upgraded to Family+.'}
         </Alert>
       )}
 
@@ -228,7 +260,8 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
         options={{
           clientId: paypalClientId,
           currency: currency,
-          intent: "capture"
+          intent: isSubscription ? 'subscription' : 'capture',
+          ...(isSubscription ? { vault: 'true' } : {}),
         }}
       >
         <Box sx={{ position: 'relative' }}>
@@ -236,60 +269,56 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
             <Box
               sx={{
                 position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
+                top: 0, left: 0, right: 0, bottom: 0,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: 'rgba(255, 255, 255, 0.8)',
                 zIndex: 10,
-                borderRadius: 1
+                borderRadius: 1,
               }}
             >
               <CircularProgress />
             </Box>
           )}
 
-          <PayPalButtons
-            style={{
-              layout: "vertical",
-              color: "blue",
-              shape: "rect",
-              label: "paypal"
-            }}
-            createOrder={handleCreateOrder}
-            onApprove={handleApprove}
-            onError={handleError}
-            onCancel={handleCancel}
-            disabled={loading || success}
-          />
+          {isSubscription ? (
+            <PayPalButtons
+              style={{ layout: 'vertical', color: 'blue', shape: 'rect', label: 'subscribe' }}
+              createSubscription={handleCreateSubscription as unknown as Parameters<typeof PayPalButtons>[0]['createSubscription']}
+              onApprove={handleSubscriptionApprove as Parameters<typeof PayPalButtons>[0]['onApprove']}
+              onError={handleError}
+              onCancel={handleCancel}
+              disabled={loading || success}
+            />
+          ) : (
+            <PayPalButtons
+              style={{ layout: 'vertical', color: 'blue', shape: 'rect', label: 'paypal' }}
+              createOrder={handleCreateOrder}
+              onApprove={handleApprove as Parameters<typeof PayPalButtons>[0]['onApprove']}
+              onError={handleError}
+              onCancel={handleCancel}
+              disabled={loading || success}
+            />
+          )}
         </Box>
       </PayPalScriptProvider>
 
       <Typography variant="body2" color="text.secondary" sx={{ mt: 2, textAlign: 'center' }}>
-        💳 Secure payment powered by PayPal
+        Secure payment powered by PayPal
       </Typography>
 
-      <Dialog
-        open={showDialog}
-        onClose={() => setShowDialog(false)}
-        maxWidth="sm"
-        fullWidth
-      >
+      <Dialog open={showDialog} onClose={() => setShowDialog(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {dialogType === 'success' ? (
             <CheckCircleIcon color="success" />
           ) : (
             <ErrorIcon color="error" />
           )}
-          {dialogType === 'success' ? 'Payment Successful!' : 'Payment Failed'}
+          {dialogType === 'success' ? 'Success!' : 'Payment Failed'}
         </DialogTitle>
         <DialogContent>
-          <Typography>
-            {dialogMessage}
-          </Typography>
+          <Typography>{dialogMessage}</Typography>
         </DialogContent>
         <DialogActions>
           <Button
@@ -305,4 +334,4 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   );
 };
 
-export default PayPalButton; 
+export default PayPalButton;

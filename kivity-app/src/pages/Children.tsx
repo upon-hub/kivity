@@ -39,6 +39,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CHILD_COLORS } from '../constants/childColors';
 import { addChild, updateChild, deleteChild, getAllAccessibleChildProfiles, checkChildHasActivities } from '../services/childProfileService';
+import { hasFamilyAccess } from '../utils/tierUtils';
 import { removeCoParentChildAccess } from '../services/coParentService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import ChildCard from '../components/Cards/ChildCard';
@@ -674,7 +675,7 @@ const Children: React.FC = () => {
     // Check if user has reached the child limit for free accounts
     // Only count children owned by the current user (not shared children)
     const ownedChildren = children.filter(child => child.parentId === user?.uid);
-    if (!userProfile?.isPremium && ownedChildren.length >= 2) {
+    if (!hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) && ownedChildren.length >= 2) {
       setSnackbar({
         open: true,
         message: t('children.premiumLimitWarning'),

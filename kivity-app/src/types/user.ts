@@ -14,6 +14,9 @@ export interface UserProfile {
   photoURL?: string;
   role?: 'USER' | 'ADMIN';
   isPremium?: boolean;
+  tier?: 'free' | 'family' | 'family_plus';
+  subscriptionId?: string;
+  nextBillingDate?: string;
   premiumUpgradeDate?: any; // ISO date string
   isAdmin?: boolean;     // System administrator role
   isSiteAdmin?: boolean; // Site administrator role (highest level)

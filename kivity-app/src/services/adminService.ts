@@ -57,9 +57,33 @@ export const setUserRole = async (userId: string, role: 'USER' | 'ADMIN'): Promi
 };
 
 export const setUserPremium = async (userId: string, isPremium: boolean): Promise<void> => {
+    const update: Record<string, unknown> = { isPremium };
+    if (isPremium) {
+        update.tier = 'family_plus';
+    } else {
+        update.tier = 'free';
+    }
+
     const { error } = await supabase
         .from('User')
-        .update({ isPremium })
+        .update(update)
+        .eq('id', userId);
+
+    if (error) throw error;
+};
+
+export const setUserTier = async (userId: string, tier: 'free' | 'family' | 'family_plus'): Promise<void> => {
+    const update: Record<string, unknown> = { tier };
+    // Keep isPremium in sync for backward compatibility
+    if (tier === 'family_plus') {
+        update.isPremium = true;
+    } else {
+        update.isPremium = false;
+    }
+
+    const { error } = await supabase
+        .from('User')
+        .update(update)
         .eq('id', userId);
 
     if (error) throw error;

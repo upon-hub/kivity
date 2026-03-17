@@ -40,8 +40,10 @@ import {
     getAllUsers,
     setUserRole,
     setUserPremium,
+    setUserTier,
     AdminUserData,
 } from '../../services/adminService';
+import { tierLabel } from '../../utils/tierUtils';
 
 type SortField = 'email' | 'createdAt' | 'isPremium';
 type SortDirection = 'asc' | 'desc';
@@ -245,11 +247,11 @@ const UserManagement: React.FC = () => {
                                 <Typography variant="body2" color="text.secondary">{user.email}</Typography>
                                 <Box sx={{ display: 'flex', gap: 1, mt: 1, flexWrap: 'wrap', alignItems: 'center' }}>
                                     {user.role === 'ADMIN' && <Chip label="Admin" color="error" size="small" />}
-                                    {user.isPremium ? (
-                                        <Chip label="Premium" color="success" size="small" />
-                                    ) : (
-                                        <Typography variant="caption" color="text.disabled">Free</Typography>
-                                    )}
+                                    <Chip
+                                        label={tierLabel((user as AdminUserData & { tier?: string }).tier, user.isPremium)}
+                                        color={user.isPremium || (user as AdminUserData & { tier?: string }).tier === 'family' ? 'success' : 'default'}
+                                        size="small"
+                                    />
                                     <Typography variant="caption" color="text.secondary">
                                         Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-NZ', { year: 'numeric', month: 'short' }) : '-'}
                                     </Typography>
@@ -342,13 +344,11 @@ const UserManagement: React.FC = () => {
                                                     />
                                                 </TableCell>
                                                 <TableCell>
-                                                    {user.isPremium ? (
-                                                        <Chip label="Premium" color="success" size="small" />
-                                                    ) : (
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            Free
-                                                        </Typography>
-                                                    )}
+                                                    <Chip
+                                                        label={tierLabel((user as AdminUserData & { tier?: string }).tier, user.isPremium)}
+                                                        color={user.isPremium || (user as AdminUserData & { tier?: string }).tier === 'family' ? 'success' : 'default'}
+                                                        size="small"
+                                                    />
                                                 </TableCell>
                                                 <TableCell>{formatDate(user.createdAt)}</TableCell>
                                                 <TableCell>{formatDate(user.lastLoginAt)}</TableCell>

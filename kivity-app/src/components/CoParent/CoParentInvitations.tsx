@@ -73,6 +73,7 @@ import { getUserProfile } from '../../services/userService';
 import { supabase } from '../../config/supabase';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { hasFamilyAccess } from '../../utils/tierUtils';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -138,7 +139,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const invitationsRef = useRef<HTMLDivElement>(null);
   const hasScrolledRef = useRef(false);
 
-  const isPremiumUser = userProfile?.isPremium === true;
+  const isPremiumUser = hasFamilyAccess(userProfile?.tier, userProfile?.isPremium);
 
   // Emails for which an active (accepted) connection already exists via sent invitations.
   // Used to suppress cross-invitation ghost entries in "Awaiting Your Reply".

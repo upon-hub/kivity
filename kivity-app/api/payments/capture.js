@@ -160,15 +160,19 @@ module.exports = async function handler(req, res) {
     const capturedAmount = captureUnit?.amount?.value || '6.99';
     const capturedCurrency = captureUnit?.amount?.currency_code || 'NZD';
 
-    // Mark user as premium
+    // Mark user as Family+ (lifetime)
     if (userId) {
       const { error: updateError } = await supabase
         .from('User')
-        .update({ isPremium: true, premiumPurchaseDate: new Date().toISOString() })
+        .update({
+          isPremium: true,
+          tier: 'family_plus',
+          premiumUpgradeDate: new Date().toISOString(),
+        })
         .eq('id', userId);
 
       if (updateError) {
-        console.error('[capture] Failed to set isPremium:', updateError.message);
+        console.error('[capture] Failed to set tier/isPremium:', updateError.message);
       }
     }
 

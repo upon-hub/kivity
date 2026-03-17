@@ -1,5 +1,6 @@
 import { supabase } from '../config/supabase';
 import { getUserProfile, updateUserProfile } from './userService';
+import { hasFamilyAccess } from '../utils/tierUtils';
 import { getChildProfiles } from './childProfileService';
 import { CoParentInvitation, CoParentInvitationFormData, CoParentEntry, CoParent } from '../types/coParent';
 import { UserProfile } from '../types/user';
@@ -491,8 +492,8 @@ export const sendCoParentInvitation = async (
   childName: string
 ): Promise<string> => {
   const senderProfile = await getUserProfile(senderId);
-  if (!senderProfile?.isPremium) {
-    throw new Error('This is a premium feature. Please upgrade your account to send co-parent invitations.');
+  if (!hasFamilyAccess(senderProfile?.tier, senderProfile?.isPremium)) {
+    throw new Error('Co-parent invitations require the Family plan or higher. Please upgrade your account.');
   }
   return await createInvitation(formData, senderName, senderEmail, senderId, childName);
 };

@@ -64,6 +64,7 @@ import {
 } from '../services/groceryService';
 import { GroceryList, GroceryItem, CreateGroceryListData, CreateGroceryItemData } from '../types/grocery';
 import MealPlanner from '../components/Meals/MealPlanner'; // Import MealPlanner
+import { hasFamilyPlusAccess } from '../utils/tierUtils';
 
 // Note: Categories will be translated in the component using t() function
 const GROCERY_CATEGORIES = [
@@ -280,16 +281,16 @@ const Grocery: React.FC = () => {
     return grouped;
   };
 
-  if (!userProfile?.isPremium) {
+  if (!hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium)) {
     return (
       <Container maxWidth="lg" sx={{ py: 6, textAlign: 'center' }}>
         <LockIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-        <Typography variant="h5" gutterBottom>{t('grocery.premiumFeature')}</Typography>
+        <Typography variant="h5" gutterBottom>Family+ Feature</Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          {t('grocery.premiumRequiredDesc')}
+          Grocery is available on the Family+ plan. Upgrade to get Grocery, Chores, Messages and all Family features.
         </Typography>
         <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-          {t('settings.upgradeToPremium')}
+          View Plans
         </Button>
       </Container>
     );
