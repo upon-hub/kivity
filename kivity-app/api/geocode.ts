@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import axios from 'axios';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET') {
@@ -13,20 +14,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5&addressdetails=1`;
 
   try {
-    const response = await fetch(url, {
+    const response = await axios.get(url, {
       headers: {
         'User-Agent': 'Kivity-App/1.0 (https://kivity.app)',
         'Accept': 'application/json',
       },
+      timeout: 8000,
     });
 
-    if (!response.ok) {
-      return res.status(response.status).json({ error: `Nominatim error: ${response.status}` });
-    }
-
-    const data = await response.json();
     res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
-    return res.status(200).json(data);
+    return res.status(200).json(response.data);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error';
     return res.status(500).json({ error: msg });
