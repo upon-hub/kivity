@@ -700,6 +700,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
               }}
               size="small"
               sx={{
+                gap: 1,
                 '& .MuiToggleButton-root': {
                   borderRadius: '8px',
                   textTransform: 'none',
@@ -716,6 +717,14 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                   '&.Mui-selected:hover': {
                     backgroundColor: alpha(theme.palette.primary.main, 0.15),
                   },
+                },
+                '& .MuiToggleButtonGroup-grouped:not(:first-of-type)': {
+                  marginLeft: 0,
+                  borderLeft: `1px solid ${theme.palette.divider}`,
+                  borderRadius: '8px',
+                },
+                '& .MuiToggleButtonGroup-grouped:not(:last-of-type)': {
+                  borderRadius: '8px',
                 },
               }}
             >

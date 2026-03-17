@@ -12,20 +12,9 @@ import {
   InputAdornment,
 } from '@mui/material';
 
-interface PhotonFeature {
-  geometry: { coordinates: [number, number] };
-  properties: {
-    osm_id: number;
-    name?: string;
-    housenumber?: string;
-    street?: string;
-    city?: string;
-    town?: string;
-    village?: string;
-    state?: string;
-    country?: string;
-    postcode?: string;
-  };
+interface NominatimResult {
+  place_id: number;
+  display_name: string;
 }
 
 interface AddressAutocompleteProps {
@@ -39,21 +28,10 @@ const DISPLAY_NAME_MAX = 80;
 const truncate = (s: string): string =>
   s.length > DISPLAY_NAME_MAX ? s.slice(0, DISPLAY_NAME_MAX) + '\u2026' : s;
 
-const formatPhotonAddress = (p: PhotonFeature['properties']): string => {
-  const parts = [
-    p.name,
-    [p.housenumber, p.street].filter(Boolean).join(' '),
-    p.city || p.town || p.village,
-    p.state,
-    p.country,
-  ].filter(Boolean) as string[];
-  return parts.join(', ');
-};
-
 const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChange, disabled }) => {
   const theme = useTheme();
   const [inputValue, setInputValue] = useState(value);
-  const [results, setResults] = useState<PhotonFeature[]>([]);
+  const [results, setResults] = useState<NominatimResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -77,11 +55,13 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChan
     setSearched(false);
     setFetchError(null);
     try {
-      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Photon ${res.status}: ${res.statusText}`);
-      const data: { features: PhotonFeature[] } = await res.json();
-      setResults(data.features ?? []);
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(query)}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `HTTP ${res.status}`);
+      }
+      const data: NominatimResult[] = await res.json();
+      setResults(data);
       setSearched(true);
       setOpen(true);
     } catch (err) {
@@ -103,8 +83,8 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChan
     debounceRef.current = setTimeout(() => fetchResults(q), 400);
   };
 
-  const handleSelect = (result: PhotonFeature) => {
-    const addr = truncate(formatPhotonAddress(result.properties));
+  const handleSelect = (result: NominatimResult) => {
+    const addr = truncate(result.display_name);
     setInputValue(addr);
     onChange(addr);
     setOpen(false);
@@ -191,7 +171,7 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChan
             <List dense disablePadding>
               {results.map((result) => (
                 <ListItem
-                  key={result.properties.osm_id}
+                  key={result.place_id}
                   onMouseDown={() => handleSelect(result)}
                   sx={{
                     cursor: 'pointer',
@@ -201,7 +181,7 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChan
                   }}
                 >
                   <ListItemText
-                    primary={truncate(formatPhotonAddress(result.properties))}
+                    primary={truncate(result.display_name)}
                     primaryTypographyProps={{
                       variant: 'body2',
                       sx: {
