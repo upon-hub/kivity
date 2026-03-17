@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
     Box,
+    Paper,
     Typography,
     useTheme,
     useMediaQuery,
@@ -19,9 +20,6 @@ import { ConversationSummary, Message, getConversationId } from '../types/messag
 import { getMessages, markAsRead, getUnreadCountByConversation } from '../services/messageService';
 import { logger } from '../utils/logger';
 import { useLanguage } from '../contexts/LanguageContext';
-
-// AppLayout padding per breakpoint (must mirror AppLayout p values)
-const LAYOUT_P = { xs: 1, sm: 1.5, md: 2 }; // in MUI spacing units (×8px)
 
 const Messages: React.FC = () => {
     const { user, userProfile } = useAuth();
@@ -191,24 +189,14 @@ const Messages: React.FC = () => {
         );
     }
 
-    // Negative-margin bleed: cancel AppLayout padding so Messages fills edge-to-edge
-    // AppBar height: 56px (xs), 64px (sm+)
-    // Bottom nav on small screens: 56px fixed + safe-area
-    const bleedSx = {
-        mx: { xs: -LAYOUT_P.xs, sm: -LAYOUT_P.sm, md: -LAYOUT_P.md },
-        mt: { xs: -LAYOUT_P.xs, sm: -LAYOUT_P.sm, md: -LAYOUT_P.md },
-        mb: { xs: -LAYOUT_P.xs, sm: -LAYOUT_P.sm, md: -LAYOUT_P.md },
-    };
-
-    // Mobile full-screen stack
+    // Mobile: contained card, clears AppBar + bottom nav + safe area + padding
     if (isMobile) {
-        // Height = full viewport - AppBar - bottom nav (fixed) - safe area
         const mobileH = isSmall
-            ? 'calc(100vh - 56px - 56px - env(safe-area-inset-bottom, 0px))'
-            : 'calc(100vh - 64px)';
+            ? 'calc(100vh - 56px - 56px - env(safe-area-inset-bottom, 0px) - 8px)'
+            : 'calc(100vh - 88px)';
 
         return (
-            <Box sx={{ ...bleedSx, height: mobileH, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <Paper variant="outlined" sx={{ height: mobileH, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRadius: 1 }}>
                 {mobileView === 'list' || !selectedConversation ? (
                     conversationList
                 ) : (
@@ -220,19 +208,19 @@ const Messages: React.FC = () => {
                         onNewMessage={handleNewMessage}
                     />
                 )}
-            </Box>
+            </Paper>
         );
     }
 
-    // Desktop: 300px sidebar + flex chat — fills full viewport width edge-to-edge
+    // Desktop: contained card — 100vh - AppBar(64px) - padding top(16px) - padding bottom(16px)
     return (
-        <Box
+        <Paper
+            variant="outlined"
             sx={{
-                ...bleedSx,
-                height: 'calc(100vh - 64px)',
+                height: { sm: 'calc(100vh - 88px)', md: 'calc(100vh - 96px)' },
                 display: 'flex',
                 overflow: 'hidden',
-                borderTop: `1px solid ${theme.palette.divider}`,
+                borderRadius: 2,
             }}
         >
             {/* Sidebar */}
@@ -275,7 +263,7 @@ const Messages: React.FC = () => {
                     </Box>
                 )}
             </Box>
-        </Box>
+        </Paper>
     );
 };
 

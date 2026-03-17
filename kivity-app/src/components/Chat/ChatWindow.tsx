@@ -96,6 +96,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const bottomRef = useRef<HTMLDivElement | null>(null);
+    const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         if (!conversationId) return;
@@ -142,7 +143,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     }, [conversationId, currentUserId, onNewMessage]);
 
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        scrollContainerRef.current?.scrollTo({
+            top: scrollContainerRef.current.scrollHeight,
+            behavior: 'smooth',
+        });
     }, [messages]);
 
     const handleSend = async () => {
@@ -324,6 +328,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
             {/* Message List */}
             <Box
+                ref={scrollContainerRef}
                 sx={{
                     flexGrow: 1,
                     overflowY: 'auto',

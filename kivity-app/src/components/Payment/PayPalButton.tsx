@@ -202,7 +202,7 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
               disabled
               sx={{ mr: 2 }}
             >
-              Pay with PayPal - $4.99 NZD
+              Pay with PayPal - $6.99 NZD
             </Button>
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block' }}>

@@ -879,7 +879,7 @@ const LandingPage: React.FC = () => {
                   {language === 'zh' ? '高级版' : 'Premium'}
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 1 }}>
-                  <Typography variant="h3" fontWeight={800} sx={{ color: '#3B82F6' }}>$4.99</Typography>
+                  <Typography variant="h3" fontWeight={800} sx={{ color: '#3B82F6' }}>$6.99</Typography>
                   <Typography variant="body1" color="text.secondary">NZD</Typography>
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>

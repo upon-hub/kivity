@@ -75,7 +75,7 @@ const PremiumUpgrade: React.FC = () => {
     {
       id: 'pricing',
       question: 'How much does Premium cost?',
-      answer: 'Premium costs just $4.99 USD as a one-time payment. This is not a subscription - you pay once and get lifetime access to all premium features.'
+      answer: 'Premium costs just $6.99 NZD as a one-time payment. This is not a subscription - you pay once and get lifetime access to all premium features.'
     },
     {
       id: 'features',
@@ -90,7 +90,7 @@ const PremiumUpgrade: React.FC = () => {
     {
       id: 'vs-hardware',
       question: 'How does Kivity compare to hardware calendar devices?',
-      answer: 'Kivity is software-based, so you can access it anywhere on any device - no $200+ hardware purchase needed. More importantly, Kivity is built specifically for co-parenting families with real-time sync between households, which hardware solutions cannot provide. Plus, at a one-time $4.99 vs $200-400, it\'s vastly more affordable.'
+      answer: 'Kivity is software-based, so you can access it anywhere on any device - no $200+ hardware purchase needed. More importantly, Kivity is built specifically for co-parenting families with real-time sync between households, which hardware solutions cannot provide. Plus, at a one-time $6.99 NZD vs $200-400, it\'s vastly more affordable.'
     },
     {
       id: 'payment',
@@ -206,7 +206,7 @@ const PremiumUpgrade: React.FC = () => {
               <Box component="span" sx={{ fontWeight: 600 }}>• No $200-400 hardware purchase</Box> - Works on devices you already own<br />
               <Box component="span" sx={{ fontWeight: 600 }}>• Access anywhere</Box> - Phone, tablet, computer (not just home)<br />
               <Box component="span" sx={{ fontWeight: 600 }}>• Co-parenting built-in</Box> - Real-time sync between households (hardware can't do this)<br />
-              <Box component="span" sx={{ fontWeight: 600 }}>• $4.99 One-time</Box> vs $200+ - Lifetime access for the price of a coffee
+              <Box component="span" sx={{ fontWeight: 600 }}>• $6.99 One-time</Box> vs $200+ - Lifetime access for the price of a coffee
             </Typography>
           </Alert>
 
@@ -402,7 +402,7 @@ const PremiumUpgrade: React.FC = () => {
                           letterSpacing: '-0.02em',
                         }}
                       >
-                        $4.99
+                        $6.99
                       </Typography>
                       <Typography variant="h6" component="span" color="text.secondary" sx={{ ml: 1 }}>
                         NZD
@@ -503,7 +503,7 @@ const PremiumUpgrade: React.FC = () => {
               </Typography>
 
               <PayPalButton
-                amount={4.99}
+                amount={6.99}
                 currency="NZD"
                 onSuccess={handlePaymentSuccess}
                 onError={handlePaymentError}
