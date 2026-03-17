@@ -228,7 +228,8 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
         options={{
           clientId: paypalClientId,
           currency: currency,
-          intent: "capture"
+          intent: "capture",
+          locale: "en_NZ"
         }}
       >
         <Box sx={{ position: 'relative' }}>
