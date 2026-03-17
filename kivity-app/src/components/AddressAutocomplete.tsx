@@ -57,6 +57,7 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChan
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blurRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -74,15 +75,18 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChan
     }
     setLoading(true);
     setSearched(false);
+    setFetchError(null);
     try {
       const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`;
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`Photon error: ${res.status}`);
+      if (!res.ok) throw new Error(`Photon ${res.status}: ${res.statusText}`);
       const data: { features: PhotonFeature[] } = await res.json();
       setResults(data.features ?? []);
       setSearched(true);
       setOpen(true);
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setFetchError(msg);
       setResults([]);
       setSearched(true);
       setOpen(true);
@@ -177,11 +181,11 @@ const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({ value, onChan
               variant="body2"
               sx={{
                 p: 2,
-                color: theme.palette.text.secondary,
+                color: fetchError ? theme.palette.error.main : theme.palette.text.secondary,
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
               }}
             >
-              No results found
+              {fetchError ? `Search error: ${fetchError}` : 'No results found'}
             </Typography>
           ) : (
             <List dense disablePadding>
