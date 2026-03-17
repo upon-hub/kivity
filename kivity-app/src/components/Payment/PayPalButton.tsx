@@ -44,9 +44,6 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
   const paypalClientId = process.env.REACT_APP_PAYPAL_CLIENT_ID || "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
   const isClientIdConfigured = paypalClientId && paypalClientId !== "YOUR_LIVE_PAYPAL_CLIENT_ID_HERE";
 
-  // Add YOUR Render backend URL here
-  const BACKEND_URL = process.env.REACT_APP_API_URL || 'http://localhost:10000';
-
   const showMessage = (message: string, type: 'success' | 'error') => {
     setDialogMessage(message);
     setDialogType(type);
@@ -64,13 +61,13 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
 
       console.log('Creating PayPal order for amount:', amount, currency);
 
-      const response = await fetch(`${BACKEND_URL}/api/payments/create-paypal-order`, {
+      const response = await fetch(`/api/payments/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${user.uid}` // Or session token
         },
-        body: JSON.stringify({ amount, currency })
+        body: JSON.stringify({ amount, currency, userId: user.uid })
       });
 
       if (!response.ok) {
@@ -99,13 +96,13 @@ const PayPalButton: React.FC<PayPalButtonProps> = ({
 
       console.log('Capturing PayPal payment for order:', data.orderID);
 
-      const response = await fetch(`${BACKEND_URL}/api/payments/capture-paypal-payment`, {
+      const response = await fetch(`/api/payments/capture`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${user?.uid || ''}`
         },
-        body: JSON.stringify({ orderId: data.orderID })
+        body: JSON.stringify({ orderId: data.orderID, userId: user?.uid })
       });
 
       if (!response.ok) {
