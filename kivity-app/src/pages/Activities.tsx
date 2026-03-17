@@ -214,10 +214,13 @@ const formatTimeForDisplay = (timeString: string): string => {
   return `${displayHour}:${minutes} ${suffix}`;
 };
 
-// Create Google Maps link if location is provided
+// Create map link — Apple Maps on Apple devices, Google Maps elsewhere
 const createMapLink = (location?: string): string => {
   if (!location) return '';
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+  const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  return isApple
+    ? `https://maps.apple.com/?q=${encodeURIComponent(location)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
 };
 
 const activityColors = CHILD_COLORS;

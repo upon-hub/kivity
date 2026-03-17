@@ -239,13 +239,21 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
             <LocationIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
             <Typography
+              component="a"
+              href={/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+                ? `https://maps.apple.com/?q=${encodeURIComponent(activity.location)}`
+                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activity.location)}`}
+              target="_blank"
+              rel="noopener noreferrer"
               variant="body2"
               sx={{
                 color: 'text.secondary',
+                textDecoration: 'none',
                 display: '-webkit-box',
                 WebkitLineClamp: 1,
                 WebkitBoxOrient: 'vertical',
-                overflow: 'hidden'
+                overflow: 'hidden',
+                '&:hover': { textDecoration: 'underline' },
               }}
             >
               {activity.location}

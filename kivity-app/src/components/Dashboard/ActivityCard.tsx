@@ -91,7 +91,16 @@ export const ActivityCard = React.memo<ActivityCardProps>(({ activity, isDarkMod
             {activity.location && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <LocationIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                  component="a"
+                  href={/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+                    ? `https://maps.apple.com/?q=${encodeURIComponent(activity.location)}`
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activity.location)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="caption"
+                  sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+                >
                   {activity.location}
                 </Typography>
               </Box>
