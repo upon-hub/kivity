@@ -1103,8 +1103,12 @@ const Activities: React.FC = () => {
     if (pattern === 'daily') return t('activities.recurrenceDaily');
     if (pattern === 'weekly' && Array.isArray(days)) {
       const validDays = days.filter(day => typeof day === 'string' && day !== 'recurrenceDays');
+      const DAY_SHORT_MAP: Record<string, string> = {
+        sunday: t('calendar.sun'), monday: t('calendar.mon'), tuesday: t('calendar.tue'),
+        wednesday: t('calendar.wed'), thursday: t('calendar.thu'), friday: t('calendar.fri'), saturday: t('calendar.sat'),
+      };
       return validDays.length > 0 ?
-        `${t('activities.recurrenceWeekly')} (${validDays.map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')})` :
+        `${t('activities.recurrenceWeekly')} (${validDays.map(day => DAY_SHORT_MAP[day.toLowerCase()] ?? (day.charAt(0).toUpperCase() + day.slice(1, 3))).join(', ')})` :
         t('activities.recurrenceWeekly');
     }
     return pattern === 'monthly' ? t('activities.recurrenceMonthly') : '';

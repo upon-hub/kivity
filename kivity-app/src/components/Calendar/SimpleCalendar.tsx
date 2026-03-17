@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Grid, Typography, IconButton, useTheme, useMediaQuery } from '@mui/material';
 import { ChevronLeft, ChevronRight } from '@mui/icons-material';
 import { getCalendarDays, formatDateKey } from '../../utils/calendarUtils';
+import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CalendarActivity {
   id: string;
@@ -23,11 +24,12 @@ export const SimpleCalendar: React.FC<SimpleCalendarProps> = ({
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [currentMonth, setCurrentMonth] = useState(new Date(selectedDate));
-  
+  const { language, t } = useLanguage();
+
   const isDarkMode = theme.palette.mode === 'dark';
-  
+
   // Days of the week headers
-  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const weekdays = [t('calendar.sun'), t('calendar.mon'), t('calendar.tue'), t('calendar.wed'), t('calendar.thu'), t('calendar.fri'), t('calendar.sat')];
   
   // Helper to navigate to previous/next month
   const navigateMonth = (increment: number) => {
@@ -74,10 +76,7 @@ export const SimpleCalendar: React.FC<SimpleCalendarProps> = ({
         </IconButton>
         
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          {currentMonth.toLocaleDateString('en-US', { 
-            month: 'long', 
-            year: 'numeric' 
-          })}
+          {currentMonth.toLocaleDateString(language === 'zh' ? 'zh-CN' : 'en-US', { month: 'long', year: 'numeric' })}
         </Typography>
         
         <IconButton onClick={() => navigateMonth(1)} size="small">

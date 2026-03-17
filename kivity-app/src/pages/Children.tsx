@@ -1180,7 +1180,7 @@ const Children: React.FC = () => {
                               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                             }}
                           >
-                            <strong>School:</strong> {child.school}
+                            <strong>{t('children.school')}:</strong> {child.school}
                           </Typography>
                         )}
                         {child.grade && (
@@ -1192,7 +1192,7 @@ const Children: React.FC = () => {
                               fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                             }}
                           >
-                            <strong>Grade:</strong> {child.grade}
+                            <strong>{t('children.grade')}:</strong> {child.grade}
                           </Typography>
                         )}
                         {child.interests && child.interests.length > 0 && (
@@ -1206,7 +1206,7 @@ const Children: React.FC = () => {
                                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                               }}
                             >
-                              Interests:
+                              {t('children.interests')}:
                             </Typography>
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                               {child.interests.map((interest, index) => (

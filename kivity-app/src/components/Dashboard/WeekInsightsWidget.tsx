@@ -14,12 +14,11 @@ interface WeekInsightsWidgetProps {
   children: Child[];
 }
 
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, conflicts, children }) => {
   const theme = useTheme();
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const insights = useMemo(() => {
     const now = new Date();
@@ -92,9 +91,11 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
       if (dayCounts[a.date] !== undefined) dayCounts[a.date]++;
     });
     const busiestEntry = Object.entries(dayCounts).reduce((best, cur) => cur[1] > best[1] ? cur : best, ['', 0]);
-    const busiestDay = busiestEntry[1] > 0 ? DAY_NAMES[new Date(busiestEntry[0] + 'T12:00:00').getDay()] : null;
+    const dayKeys = ['calendar.sunday', 'calendar.monday', 'calendar.tuesday', 'calendar.wednesday', 'calendar.thursday', 'calendar.friday', 'calendar.saturday'];
+    const busiestDay = busiestEntry[1] > 0 ? t(dayKeys[new Date(busiestEntry[0] + 'T12:00:00').getDay()]) : null;
 
-    const weekLabel = `${format(weekStart, 'MMM d')}–${format(weekEnd, 'MMM d')}`;
+    const locale = language === 'zh' ? 'zh-CN' : 'en-US';
+    const weekLabel = `${weekStart.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}–${weekEnd.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}`;
 
     return {
       weekLabel,
@@ -103,7 +104,7 @@ const WeekInsightsWidget: React.FC<WeekInsightsWidgetProps> = ({ activities, con
       conflictCount: conflicts.length,
       busiestDay,
     };
-  }, [activities, conflicts]);
+  }, [activities, conflicts, t, language]);
 
   const isEmpty = insights.activityCount === 0 && insights.conflictCount === 0;
 
