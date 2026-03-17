@@ -2041,8 +2041,8 @@ const Activities: React.FC = () => {
                         >
                           {activity.title}
                         </Typography>
-                        {activity.isShared && (
-                          <Tooltip title={`Shared by ${activity.sharedBy || 'Co-parent'}`} arrow>
+                        {activity.isShared && activity.sharedBy && (
+                          <Tooltip title={`Shared by ${activity.sharedBy}`} arrow>
                             <Chip
                               size="small"
                               label="Shared"

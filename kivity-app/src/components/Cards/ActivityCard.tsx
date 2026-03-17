@@ -108,8 +108,8 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
   };
 
   // Determine attribution label: prefer sharedBy (email) for display
-  const attributionLabel = activity.isShared
-    ? `${t('activityCard.sharedBy')} ${activity.sharedBy || t('activityCard.coParent')}`
+  const attributionLabel = activity.isShared && activity.sharedBy
+    ? `${t('activityCard.sharedBy')} ${activity.sharedBy}`
     : null;
 
   return (
