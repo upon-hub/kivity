@@ -47,6 +47,7 @@ import {
   RestaurantMenu as RestaurantMenuIcon,
   Lock as LockIcon
 } from '@mui/icons-material';
+import PageHeader from '../components/common/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -305,32 +306,14 @@ const Grocery: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: 0, maxWidth: '1200px', mx: 'auto', minHeight: '100vh', color: isDarkMode ? '#EAEAEA' : '#333333' }}>
+    <Box sx={{ p: 0, maxWidth: '1200px', mx: 'auto', minHeight: '100vh' }}>
 
       {/* Header and Tabs */}
       <Box sx={{ mb: 3 }}>
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: 700,
-            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-            background: isDarkMode
-              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            letterSpacing: '-0.02em',
-            mb: 2,
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          {tabValue === 0
-            ? <><ShoppingCartIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />{t('grocery.title')}</>
-            : <><RestaurantMenuIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />{t('grocery.mealPlan')}</>
-          }
-        </Typography>
+        <PageHeader
+          icon={tabValue === 0 ? <ShoppingCartIcon /> : <RestaurantMenuIcon />}
+          title={tabValue === 0 ? t('grocery.title') : t('grocery.mealPlan')}
+        />
 
         <Paper elevation={0} sx={{ borderRadius: 2, overflow: 'hidden', border: `1px solid ${theme.palette.divider}` }}>
           <Tabs

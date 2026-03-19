@@ -39,6 +39,7 @@ import {
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useDashboardAlerts } from '../hooks/useDashboardAlerts';
 import { useActivityFilters } from '../hooks/useActivityFilters';
+import PageHeader from '../components/common/PageHeader';
 import { TodayActivities } from '../components/Dashboard/TodayActivities';
 import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
 import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
@@ -266,29 +267,10 @@ const Dashboard: React.FC = () => {
         }}
       >
         {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Typography
-              variant={isMobile ? "h5" : "h4"}
-              sx={{
-                fontWeight: 800,
-                fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-                background: isDarkMode
-                  ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-                  : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
-                letterSpacing: '-0.02em',
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <DashboardIcon sx={{ mr: 1, fontSize: '1.2rem', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
-              {t('dashboard.welcome')}
-            </Typography>
-          </Box>
-        </Box>
+        <PageHeader
+          title={t('dashboard.welcome')}
+          icon={<DashboardIcon />}
+        />
 
         {/* Alerts Widget */}
         {!loading && (

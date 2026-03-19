@@ -41,8 +41,10 @@ import {
   RadioButtonUnchecked as UncheckedIcon,
   Assignment as AssignmentIcon,
   People as PeopleIcon,
-  Lock as LockIcon
+  Lock as LockIcon,
+  CleaningServices as CleaningServicesIcon
 } from '@mui/icons-material';
+import PageHeader from '../components/common/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -253,36 +255,21 @@ const Chores: React.FC = () => {
   }
 
   return (
-    <Box sx={{ p: 0, maxWidth: '1200px', mx: 'auto', minHeight: '100vh', color: isDarkMode ? '#EAEAEA' : '#333333' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: 700,
-            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-            background: isDarkMode
-              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            letterSpacing: '-0.02em',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <AssignmentIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
-          {t('chores.title')}
-        </Typography>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => handleOpenDialog()}
-          sx={{ borderRadius: 2 }}
-        >
-          {t('chores.addChore')}
-        </Button>
-      </Box>
+    <Box sx={{ p: 0, maxWidth: '1200px', mx: 'auto', minHeight: '100vh' }}>
+      <PageHeader
+        icon={<CleaningServicesIcon />}
+        title={t('chores.title')}
+        action={
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => handleOpenDialog()}
+            sx={{ borderRadius: 2 }}
+          >
+            {t('chores.addChore')}
+          </Button>
+        }
+      />
 
       <Paper sx={{ mb: 3, borderRadius: 2 }}>
         <Tabs

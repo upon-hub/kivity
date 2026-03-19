@@ -12,6 +12,7 @@ import {
   Stack,
   Chip,
   Divider,
+  Avatar,
 } from '@mui/material';
 import {
   Security as SecurityIcon,
@@ -29,56 +30,42 @@ import Logo from '../components/Logo';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useLanguage } from '../contexts/LanguageContext';
 import Footer from '../components/Footer';
+import landingHero from '../assets/images/landing_hero.png';
+import featureChat from '../assets/images/feature_chat.png';
+import featureChores from '../assets/images/feature_chores.png';
+import featureMeal from '../assets/images/feature_meal.png';
 
 // ─── Mock UI Panel Components ────────────────────────────────────────────────
 
 const CalendarPanel: React.FC = () => {
-  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const events = [
-    { day: 1, label: 'Sophie — Soccer', color: '#3B82F6' },
-    { day: 2, label: 'Liam — Piano', color: '#10B981' },
-    { day: 4, label: 'Emma — Dance', color: '#8B5CF6' },
-    { day: 5, label: 'Sophie — Swimming', color: '#3B82F6' },
+    { title: "Soccer Practice", time: "9:00 AM", color: "#3B82F6", child: "S" },
+    { title: "Piano Lesson", time: "2:00 PM", color: "#8B5CF6", child: "E" },
+    { title: "Dance Class", time: "4:30 PM", color: "#EC4899", child: "L" },
+    { title: "Swim Training", time: "6:00 PM", color: "#10B981", child: "J" },
   ];
+
   return (
-    <Box
-      sx={{
-        background: '#1e293b',
-        borderRadius: '20px',
-        p: 2.5,
-        minHeight: { xs: 220, md: 300 },
-        border: '1px solid rgba(255,255,255,0.1)',
-      }}
-    >
-      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-        This Week
-      </Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 0.5, mt: 1 }}>
-        {days.map((d) => (
-          <Typography key={d} variant="caption" sx={{ color: 'rgba(255,255,255,0.4)', textAlign: 'center', fontSize: '0.65rem' }}>
-            {d}
-          </Typography>
-        ))}
+    <Box sx={{ background: 'rgba(30,41,59,0.9)', borderRadius: '20px', p: { xs: 2.5, md: 3 }, border: '1px solid rgba(255,255,255,0.1)' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, gap: 1 }}>
+        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', letterSpacing: '0.08em', textTransform: 'uppercase', fontSize: '0.65rem' }}>
+          March 2026
+        </Typography>
       </Box>
-      <Stack spacing={1} sx={{ mt: 1.5 }}>
-        {events.map((ev, i) => (
-          <Box
-            key={i}
-            sx={{
-              background: alpha(ev.color, 0.2),
-              border: `1px solid ${alpha(ev.color, 0.4)}`,
-              borderLeft: `3px solid ${ev.color}`,
-              borderRadius: '6px',
-              px: 1.5,
-              py: 0.75,
-            }}
-          >
-            <Typography variant="caption" sx={{ color: '#fff', fontSize: '0.75rem', fontWeight: 500 }}>
-              {ev.label}
-            </Typography>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {events.map((event, i) => (
+          <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: '10px', background: 'rgba(255,255,255,0.05)' }}>
+            <Box sx={{ width: 4, height: 36, borderRadius: '2px', backgroundColor: event.color, flexShrink: 0 }} />
+            <Box sx={{ width: 24, height: 24, borderRadius: '50%', backgroundColor: event.color + '33', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Typography sx={{ fontSize: '0.6rem', fontWeight: 700, color: event.color }}>{event.child}</Typography>
+            </Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#E2E8F0', lineHeight: 1.2 }}>{event.title}</Typography>
+              <Typography sx={{ fontSize: '0.65rem', color: 'rgba(255,255,255,0.4)' }}>{event.time}</Typography>
+            </Box>
           </Box>
         ))}
-      </Stack>
+      </Box>
     </Box>
   );
 };
@@ -141,71 +128,57 @@ const CoParentPanel: React.FC = () => (
         Both households updated
       </Typography>
     </Box>
+    <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Box sx={{ background: 'rgba(59,130,246,0.3)', borderRadius: '12px 12px 4px 12px', px: 1.5, py: 0.75, maxWidth: '75%' }}>
+          <Typography sx={{ fontSize: '0.7rem', color: '#E2E8F0' }}>Did you see Sophie's schedule?</Typography>
+        </Box>
+      </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-start' }}>
+        <Box sx={{ background: 'rgba(255,255,255,0.1)', borderRadius: '12px 12px 12px 4px', px: 1.5, py: 0.75, maxWidth: '75%' }}>
+          <Typography sx={{ fontSize: '0.7rem', color: '#E2E8F0' }}>Yes! Updated it already ✓</Typography>
+        </Box>
+      </Box>
+      <Typography sx={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.35)', textAlign: 'center', mt: 0.5 }}>Synced 2 min ago</Typography>
+    </Box>
   </Box>
 );
 
 const TaskPanel: React.FC = () => {
   const tasks = [
-    { label: 'Homework — Sophie', done: true, color: '#3B82F6' },
-    { label: 'Pack swim bag — Liam', done: true, color: '#10B981' },
-    { label: 'Piano practice — Emma', done: false, color: '#8B5CF6' },
-    { label: 'Read 20 mins — Sophie', done: false, color: '#3B82F6' },
+    { title: "Pack sports bag", done: true, priority: "#10B981", due: "Today" },
+    { title: "School permission slip", done: true, priority: "#F59E0B", due: "Tomorrow" },
+    { title: "Book swimming lessons", done: false, priority: "#EF4444", due: "Fri" },
+    { title: "Buy cleats (size 5)", done: false, priority: "#3B82F6", due: "Next wk" },
   ];
+
   return (
-    <Box
-      sx={{
-        background: '#1e293b',
-        borderRadius: '20px',
-        p: 2.5,
-        minHeight: { xs: 220, md: 300 },
-        border: '1px solid rgba(255,255,255,0.1)',
-      }}
-    >
-      <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-        Today's Tasks
-      </Typography>
-      <Stack spacing={1} sx={{ mt: 1.5 }}>
+    <Box sx={{ background: 'rgba(30,41,59,0.9)', borderRadius: '20px', p: { xs: 2.5, md: 3 }, border: '1px solid rgba(255,255,255,0.1)' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', letterSpacing: '0.08em', textTransform: 'uppercase', fontSize: '0.65rem' }}>
+          TASKS · TODAY
+        </Typography>
+        <Box sx={{ background: 'rgba(16,185,129,0.2)', borderRadius: '8px', px: 1, py: 0.25 }}>
+          <Typography sx={{ fontSize: '0.65rem', color: '#10B981', fontWeight: 700 }}>3/4</Typography>
+        </Box>
+      </Box>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
         {tasks.map((task, i) => (
-          <Box
-            key={i}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.5,
-              background: alpha('#fff', 0.04),
-              borderRadius: '8px',
-              px: 1.5,
-              py: 0.75,
-            }}
-          >
-            <Box
-              sx={{
-                width: 18,
-                height: 18,
-                borderRadius: '50%',
-                border: `2px solid ${task.color}`,
-                background: task.done ? task.color : 'transparent',
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {task.done && <CheckCircleIcon sx={{ fontSize: 12, color: '#fff' }} />}
+          <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: '10px', background: task.done ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.06)' }}>
+            <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: task.priority, flexShrink: 0 }} />
+            <Typography sx={{ flex: 1, fontSize: '0.75rem', color: task.done ? 'rgba(255,255,255,0.35)' : '#E2E8F0', textDecoration: task.done ? 'line-through' : 'none', lineHeight: 1.2 }}>{task.title}</Typography>
+            <Box sx={{ background: 'rgba(255,255,255,0.08)', borderRadius: '6px', px: 0.75, py: 0.25, flexShrink: 0 }}>
+              <Typography sx={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.4)' }}>{task.due}</Typography>
             </Box>
-            <Typography
-              variant="caption"
-              sx={{
-                color: task.done ? 'rgba(255,255,255,0.4)' : '#fff',
-                fontSize: '0.75rem',
-                textDecoration: task.done ? 'line-through' : 'none',
-              }}
-            >
-              {task.label}
-            </Typography>
           </Box>
         ))}
-      </Stack>
+      </Box>
+      <Box sx={{ mt: 2 }}>
+        <Box sx={{ height: 6, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+          <Box sx={{ height: '100%', width: '75%', borderRadius: 4, background: 'linear-gradient(90deg, #10B981, #3B82F6)' }} />
+        </Box>
+        <Typography sx={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.35)', mt: 0.5 }}>75% complete</Typography>
+      </Box>
     </Box>
   );
 };
@@ -635,7 +608,25 @@ const LandingPage: React.FC = () => {
 
             {/* Right: mock app panel */}
             <Box sx={{ flex: 1, maxWidth: { xs: '100%', md: 480 }, width: '100%' }}>
-              <CalendarPanel />
+              <Box sx={{ position: 'relative' }}>
+                <Box
+                  component="img"
+                  src={landingHero}
+                  alt=""
+                  sx={{
+                    width: '100%',
+                    borderRadius: '20px',
+                    opacity: 0.35,
+                    position: 'absolute',
+                    top: 8,
+                    right: -8,
+                    zIndex: 0,
+                  }}
+                />
+                <Box sx={{ position: 'relative', zIndex: 1 }}>
+                  <CalendarPanel />
+                </Box>
+              </Box>
             </Box>
           </Box>
         </Container>
@@ -699,7 +690,26 @@ const LandingPage: React.FC = () => {
 
                 {/* Panel block */}
                 <Box sx={{ flex: 1, maxWidth: { xs: '100%', md: 460 }, width: '100%' }}>
-                  {section.panel}
+                  <Box sx={{ position: 'relative', overflow: 'hidden', borderRadius: '20px' }}>
+                    <Box
+                      component="img"
+                      src={idx === 0 ? featureMeal : idx === 1 ? featureChat : featureChores}
+                      alt=""
+                      sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        opacity: idx === 0 ? 0.12 : 0.2,
+                        borderRadius: '20px',
+                        zIndex: 0,
+                      }}
+                    />
+                    <Box sx={{ position: 'relative', zIndex: 1 }}>
+                      {section.panel}
+                    </Box>
+                  </Box>
                 </Box>
               </Box>
             </Container>
@@ -754,6 +764,8 @@ const LandingPage: React.FC = () => {
                   : '"Finally stopped the \u201cdid you get my message?\u201d loop with my ex. We both see the same calendar now."',
                 author: 'Sarah M.',
                 location: language === 'zh' ? '\u5965\u514b\u5170' : 'Auckland',
+                avatarSrc: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=80&h=80&fit=crop',
+                avatarInitial: 'S',
               },
               {
                 quote: language === 'zh'
@@ -761,6 +773,8 @@ const LandingPage: React.FC = () => {
                   : '"Colour-coded kids was a game-changer. I know at a glance whose activity is whose."',
                 author: 'James T.',
                 location: language === 'zh' ? '\u60e0\u7075\u987f' : 'Wellington',
+                avatarSrc: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop',
+                avatarInitial: 'M',
               },
               {
                 quote: language === 'zh'
@@ -768,6 +782,8 @@ const LandingPage: React.FC = () => {
                   : '"One-time payment for something I use every day. Best $19.99 I\u2019ve ever spent."',
                 author: 'Priya K.',
                 location: language === 'zh' ? '\u6089\u5c3c' : 'Sydney',
+                avatarSrc: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=80&h=80&fit=crop',
+                avatarInitial: 'J',
               },
             ].map((testimonial, i) => (
               <Card key={i} sx={{ p: 0 }}>
@@ -783,9 +799,18 @@ const LandingPage: React.FC = () => {
                   >
                     {testimonial.quote}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.5)' : '#64748b', fontWeight: 600 }}>
-                    — {testimonial.author}, {testimonial.location}
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Avatar
+                      src={testimonial.avatarSrc}
+                      sx={{ width: 40, height: 40 }}
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                    >
+                      {testimonial.avatarInitial}
+                    </Avatar>
+                    <Typography variant="caption" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.5)' : '#64748b', fontWeight: 600 }}>
+                      — {testimonial.author}, {testimonial.location}
+                    </Typography>
+                  </Box>
                 </CardContent>
               </Card>
             ))}

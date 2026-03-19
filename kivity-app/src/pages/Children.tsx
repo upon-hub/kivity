@@ -44,6 +44,7 @@ import { removeCoParentChildAccess } from '../services/coParentService';
 import { getAllAccessibleActivities } from '../services/activityService';
 import ChildCard from '../components/Cards/ChildCard';
 import { ChildCardSkeleton } from '../components/Cards/CardSkeleton';
+import PageHeader from '../components/common/PageHeader';
 import { Activity as FirestoreActivity } from '../types/activity';
 import { Child } from '../types/child';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
@@ -641,7 +642,7 @@ const Children: React.FC = () => {
                     <RechartsTooltip
                       formatter={(value: number, name: string) => [`${value}h`, name]}
                       contentStyle={{
-                        backgroundColor: isDarkMode ? '#1f2937' : '#ffffff',
+                        backgroundColor: theme.palette.background.paper,
                         border: `1px solid ${isDarkMode ? '#374151' : '#e5e7eb'}`,
                         borderRadius: '8px'
                       }}
@@ -959,29 +960,11 @@ const Children: React.FC = () => {
       maxWidth: '1200px',
       mx: 'auto',
       minHeight: '100vh',
-      color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-          <Typography
-            variant="h6"
-            sx={{
-              fontWeight: 700,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              background: isDarkMode
-                ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-                : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              letterSpacing: '-0.02em',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <ChildCareIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
-            {t('children.title')}
-          </Typography>
-
+      <PageHeader
+        icon={<ChildCareIcon />}
+        title={t('children.title')}
+        action={
           <Button
             variant="contained"
             startIcon={<AddIcon />}
@@ -1000,7 +983,8 @@ const Children: React.FC = () => {
           >
             {t('children.addChild')}
           </Button>
-      </Box>
+        }
+      />
 
       {/* Premium Upgrade Banner for Child Limit */}
       {
@@ -1009,14 +993,14 @@ const Children: React.FC = () => {
             p: 3,
             mb: 3,
             borderRadius: '16px',
-            background: 'linear-gradient(45deg, #f8f0ff 30%, #f0f8ff 90%)',
+            background: isDarkMode ? 'rgba(59,130,246,0.12)' : 'rgba(59,130,246,0.06)',
             border: '1px solid #e0e0ff',
             boxShadow: isDarkMode
               ? '0 4px 20px rgba(0, 0, 0, 0.25)'
               : '0 4px 20px rgba(0, 0, 0, 0.05)'
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <StarIcon sx={{ color: '#06B6D4', fontSize: '2rem' }} />
+              <StarIcon sx={{ color: theme.palette.primary.main, fontSize: '2rem' }} />
               <Box sx={{ flexGrow: 1 }}>
                 <Typography
                   variant="h6"

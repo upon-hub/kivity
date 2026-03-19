@@ -30,8 +30,10 @@ import {
   Star as StarIcon,
   Close as CloseIcon,
   Receipt as ReceiptIcon,
-  CreditCard as CreditCardIcon
+  CreditCard as CreditCardIcon,
+  Settings as SettingsIcon,
 } from '@mui/icons-material';
+import PageHeader from '../components/common/PageHeader';
 import { useThemeContext } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
@@ -103,25 +105,11 @@ const Settings: React.FC = () => {
       maxWidth: '1200px',
       mx: 'auto',
       minHeight: '100vh',
-      color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
     }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: 700,
-            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-            background: theme.palette.mode === 'dark'
-              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-          }}
-        >
-          {t('settings.title')}
-        </Typography>
-      </Box>
+      <PageHeader
+        title={t('settings.title')}
+        icon={<SettingsIcon />}
+      />
 
       <Paper
         sx={{

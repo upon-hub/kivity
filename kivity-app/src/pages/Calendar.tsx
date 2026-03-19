@@ -44,6 +44,7 @@ import {
 import CalendarView from '../components/Calendar/CalendarView';
 import { useCalendarEvents } from '../hooks/useCalendarEvents';
 import { AccessTime as TimeIcon, PictureAsPdf as PdfIcon, Close as CloseIcon, GetApp as DownloadIcon, Fullscreen as FullscreenIcon, Add as AddIcon, CalendarMonth as CalendarMonthIcon } from '@mui/icons-material';
+import PageHeader from '../components/common/PageHeader';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import { useNavigate } from 'react-router-dom';
@@ -1294,32 +1295,14 @@ const Calendar: React.FC = (): React.ReactElement => {
       maxWidth: '1200px',
       mx: 'auto',
       minHeight: '100vh',
-      color: theme.palette.mode === 'dark' ? '#EAEAEA' : '#333333',
       display: 'flex',
       flexDirection: 'column'
     }}>
       {/* Enhanced Header */}
-      <Box sx={{ mb: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: 700,
-            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-            background: theme.palette.mode === 'dark'
-              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            letterSpacing: '-0.02em',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <CalendarMonthIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: theme.palette.mode === 'dark' ? '#e0e0e0' : '#06B6D4' }} />
-          {t('calendar.title')}
-        </Typography>
-      </Box>
+      <PageHeader
+        icon={<CalendarMonthIcon />}
+        title={t('calendar.title')}
+      />
 
       {/* Enhanced Controls Bar — 2-tier layout */}
       <Paper

@@ -96,6 +96,7 @@ import { v4 as uuidv4 } from 'uuid';
 import ActivityFormDialog from '../components/ActivityFormDialog';
 import ActivityCard from '../components/Cards/ActivityCard';
 import { ActivityCardSkeleton } from '../components/Cards/CardSkeleton';
+import PageHeader from '../components/common/PageHeader';
 
 interface ActivityState extends Activity {
   recurring?: boolean;
@@ -1322,9 +1323,8 @@ const Activities: React.FC = () => {
         justifyContent: 'center',
         alignItems: 'center',
         height: '50vh',
-        color: isDarkMode ? '#EAEAEA' : '#333333'
       }}>
-        <CircularProgress sx={{ color: '#06B6D4' }} />
+        <CircularProgress />
       </Box>
     );
   }
@@ -1335,216 +1335,198 @@ const Activities: React.FC = () => {
       maxWidth: '1200px',
       mx: 'auto',
       minHeight: '100vh',
-      color: isDarkMode ? '#EAEAEA' : '#333333'
     }}>
 
       <Box sx={{ mb: 1.5 }}>
-        <Stack direction={isMobile ? "column" : "row"} justifyContent="space-between" alignItems="center" spacing={isMobile ? 1 : 0}>
-          <Typography
-            variant="h6"
-            gutterBottom={false}
-            sx={{
-              mb: 0,
-              fontWeight: 700,
-              fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-              background: isDarkMode
-                ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-                : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-              letterSpacing: '-0.02em',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <SportsIcon sx={{ mr: 0.75, fontSize: '1.1em', WebkitTextFillColor: isDarkMode ? '#e0e0e0' : '#06B6D4' }} />
-            {t('activities.title')}
-          </Typography>
-          <Stack direction="row" spacing={1} alignItems="center">
-            {!isMobile && (
-              <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={handleAddDialogOpen}
-                size={isMobile ? "small" : "medium"}
+        <PageHeader
+          icon={<SportsIcon />}
+          title={t('activities.title')}
+          action={
+            <Stack direction="row" spacing={1} alignItems="center">
+              {!isMobile && (
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
+                  onClick={handleAddDialogOpen}
+                  size={isMobile ? "small" : "medium"}
+                  sx={{
+                    background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
+                    borderRadius: '12px',
+                    fontWeight: 500,
+                    textTransform: 'none',
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
+                    '&:hover': {
+                      boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
+                    }
+                  }}
+                >
+                  {t('activities.addActivity')}
+                </Button>
+              )}
+
+              {/* View Mode Toggle */}
+              {!isMobile && (
+                <Box sx={{
+                  display: 'flex',
+                  gap: 0.5,
+                  backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.08 : 0.05),
+                  borderRadius: '10px',
+                  padding: '4px'
+                }}>
+                  <Tooltip title={t('activities.gridView')} arrow>
+                    <IconButton
+                      size="small"
+                      onClick={() => setViewMode('grid')}
+                      sx={{
+                        color: viewMode === 'grid' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
+                        backgroundColor: viewMode === 'grid' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
+                        borderRadius: '8px',
+                        '&:hover': {
+                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
+                        }
+                      }}
+                    >
+                      <ViewModuleIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title={t('activities.compactView')} arrow>
+                    <IconButton
+                      size="small"
+                      onClick={() => setViewMode('compact')}
+                      sx={{
+                        color: viewMode === 'compact' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
+                        backgroundColor: viewMode === 'compact' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
+                        borderRadius: '8px',
+                        '&:hover': {
+                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
+                        }
+                      }}
+                    >
+                      <ViewComfyIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title={t('activities.listView')} arrow>
+                    <IconButton
+                      size="small"
+                      onClick={() => setViewMode('list')}
+                      sx={{
+                        color: viewMode === 'list' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
+                        backgroundColor: viewMode === 'list' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
+                        borderRadius: '8px',
+                        '&:hover': {
+                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
+                        }
+                      }}
+                    >
+                      <ViewListIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
+              )}
+
+              {/* Batch Mode Toggle */}
+              <Tooltip title={batchMode ? t('activities.exitBatchMode') : t('activities.batchOperations')} arrow>
+                <IconButton
+                  onClick={toggleBatchMode}
+                  size={isMobile ? "small" : "medium"}
+                  sx={{
+                    color: batchMode ? '#FF5722' : (isDarkMode ? '#9CA3AF' : '#666666'),
+                    backgroundColor: batchMode
+                      ? alpha('#FF5722', isDarkMode ? 0.2 : 0.15)
+                      : alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
+                    borderRadius: '10px',
+                    padding: '8px',
+                    '&:hover': {
+                      backgroundColor: batchMode
+                        ? alpha('#FF5722', isDarkMode ? 0.25 : 0.2)
+                        : alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                    }
+                  }}
+                >
+                  <SelectAllIcon />
+                </IconButton>
+              </Tooltip>
+
+              {/* Search Input Field */}
+              <TextField
+                size="small"
+                placeholder={isMobile ? t('activities.search') : t('activities.searchActivities')}
+                value={searchText}
+                onChange={(e) => {
+                  setSearchText(e.target.value);
+                  // Update URL if search text changes
+                  if (e.target.value) {
+                    searchParams.set('search', e.target.value);
+                  } else {
+                    searchParams.delete('search');
+                  }
+                  setSearchParams(searchParams, { replace: true });
+                }}
                 sx={{
-                  background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
-                  borderRadius: '12px',
-                  fontWeight: 500,
-                  textTransform: 'none',
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
-                  '&:hover': {
-                    boxShadow: '0 6px 16px rgba(6, 182, 212, 0.45)',
+                  flex: { xs: 1, sm: 'unset' },
+                  width: { sm: 200, md: 250 },
+                  minWidth: 0,
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '12px',
+                    backgroundColor: isDarkMode ? alpha('#ffffff', 0.05) : alpha('#000000', 0.03),
+                    '& fieldset': {
+                      borderColor: isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000000', 0.1),
+                    },
+                    '&:hover fieldset': {
+                      borderColor: alpha('#06B6D4', 0.5),
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: '#06B6D4',
+                    }
+                  },
+                  '& .MuiInputBase-input': {
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    padding: '8px 12px',
                   }
                 }}
-              >
-                {t('activities.addActivity')}
-              </Button>
-            )}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontSize: '1.2rem' }} />
+                    </InputAdornment>
+                  ),
+                  endAdornment: searchText && (
+                    <InputAdornment position="end">
+                      <IconButton
+                        size="small"
+                        onClick={() => {
+                          setSearchText('');
+                          searchParams.delete('search');
+                          setSearchParams(searchParams, { replace: true });
+                        }}
+                        sx={{ padding: '2px' }}
+                      >
+                        <ClearIcon sx={{ fontSize: '1rem' }} />
+                      </IconButton>
+                    </InputAdornment>
+                  )
+                }}
+              />
 
-            {/* View Mode Toggle */}
-            {!isMobile && (
-              <Box sx={{
-                display: 'flex',
-                gap: 0.5,
-                backgroundColor: alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
-                borderRadius: '10px',
-                padding: '4px'
-              }}>
-                <Tooltip title={t('activities.gridView')} arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewMode('grid')}
-                    sx={{
-                      color: viewMode === 'grid' ? '#06B6D4' : (isDarkMode ? '#9CA3AF' : '#666666'),
-                      backgroundColor: viewMode === 'grid' ? alpha('#06B6D4', isDarkMode ? 0.2 : 0.15) : 'transparent',
-                      borderRadius: '8px',
-                      '&:hover': {
-                        backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-                      }
-                    }}
-                  >
-                    <ViewModuleIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title={t('activities.compactView')} arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewMode('compact')}
-                    sx={{
-                      color: viewMode === 'compact' ? '#06B6D4' : (isDarkMode ? '#9CA3AF' : '#666666'),
-                      backgroundColor: viewMode === 'compact' ? alpha('#06B6D4', isDarkMode ? 0.2 : 0.15) : 'transparent',
-                      borderRadius: '8px',
-                      '&:hover': {
-                        backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-                      }
-                    }}
-                  >
-                    <ViewComfyIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title={t('activities.listView')} arrow>
-                  <IconButton
-                    size="small"
-                    onClick={() => setViewMode('list')}
-                    sx={{
-                      color: viewMode === 'list' ? '#06B6D4' : (isDarkMode ? '#9CA3AF' : '#666666'),
-                      backgroundColor: viewMode === 'list' ? alpha('#06B6D4', isDarkMode ? 0.2 : 0.15) : 'transparent',
-                      borderRadius: '8px',
-                      '&:hover': {
-                        backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-                      }
-                    }}
-                  >
-                    <ViewListIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </Box>
-            )}
-
-            {/* Batch Mode Toggle */}
-            <Tooltip title={batchMode ? t('activities.exitBatchMode') : t('activities.batchOperations')} arrow>
               <IconButton
-                onClick={toggleBatchMode}
+                onClick={handleFilterClick}
                 size={isMobile ? "small" : "medium"}
                 sx={{
-                  color: batchMode ? '#FF5722' : (isDarkMode ? '#9CA3AF' : '#666666'),
-                  backgroundColor: batchMode
-                    ? alpha('#FF5722', isDarkMode ? 0.2 : 0.15)
-                    : alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
+                  color: isDarkMode ? '#9CA3AF' : '#666666',
+                  backgroundColor: alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
                   borderRadius: '10px',
                   padding: '8px',
                   '&:hover': {
-                    backgroundColor: batchMode
-                      ? alpha('#FF5722', isDarkMode ? 0.25 : 0.2)
-                      : alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                    backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
                   }
                 }}
               >
-                <SelectAllIcon />
+                <FilterIcon />
               </IconButton>
-            </Tooltip>
-
-            {/* Search Input Field */}
-            <TextField
-              size="small"
-              placeholder={isMobile ? t('activities.search') : t('activities.searchActivities')}
-              value={searchText}
-              onChange={(e) => {
-                setSearchText(e.target.value);
-                // Update URL if search text changes
-                if (e.target.value) {
-                  searchParams.set('search', e.target.value);
-                } else {
-                  searchParams.delete('search');
-                }
-                setSearchParams(searchParams, { replace: true });
-              }}
-              sx={{
-                flex: { xs: 1, sm: 'unset' },
-                width: { sm: 200, md: 250 },
-                minWidth: 0,
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: '12px',
-                  backgroundColor: isDarkMode ? alpha('#ffffff', 0.05) : alpha('#000000', 0.03),
-                  '& fieldset': {
-                    borderColor: isDarkMode ? alpha('#ffffff', 0.1) : alpha('#000000', 0.1),
-                  },
-                  '&:hover fieldset': {
-                    borderColor: alpha('#06B6D4', 0.5),
-                  },
-                  '&.Mui-focused fieldset': {
-                    borderColor: '#06B6D4',
-                  }
-                },
-                '& .MuiInputBase-input': {
-                  fontSize: { xs: '0.875rem', sm: '1rem' },
-                  padding: '8px 12px',
-                }
-              }}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', fontSize: '1.2rem' }} />
-                  </InputAdornment>
-                ),
-                endAdornment: searchText && (
-                  <InputAdornment position="end">
-                    <IconButton
-                      size="small"
-                      onClick={() => {
-                        setSearchText('');
-                        searchParams.delete('search');
-                        setSearchParams(searchParams, { replace: true });
-                      }}
-                      sx={{ padding: '2px' }}
-                    >
-                      <ClearIcon sx={{ fontSize: '1rem' }} />
-                    </IconButton>
-                  </InputAdornment>
-                )
-              }}
-            />
-
-            <IconButton
-              onClick={handleFilterClick}
-              size={isMobile ? "small" : "medium"}
-              sx={{
-                color: isDarkMode ? '#9CA3AF' : '#666666',
-                backgroundColor: alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
-                borderRadius: '10px',
-                padding: '8px',
-                '&:hover': {
-                  backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-                }
-              }}
-            >
-              <FilterIcon />
-            </IconButton>
-          </Stack>
-        </Stack>
+            </Stack>
+          }
+        />
 
         {/* Date & Status Filter Chips */}
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
@@ -1575,9 +1557,9 @@ const Activities: React.FC = () => {
           open={Boolean(filterAnchorEl)}
           onClose={handleFilterClose}
           PaperProps={{
-            style: {
+            sx: {
               width: '200px',
-              backgroundColor: isDarkMode ? '#121212' : '#ffffff',
+              backgroundColor: theme.palette.background.paper,
               borderRadius: '12px',
               boxShadow: isDarkMode
                 ? '0 4px 20px rgba(0, 0, 0, 0.25)'

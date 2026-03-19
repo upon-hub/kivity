@@ -42,7 +42,9 @@ import {
   CameraAlt as CameraIcon,
   PhotoLibrary as PhotoLibraryIcon,
   Close as CloseIcon,
+  Person as PersonIcon,
 } from '@mui/icons-material';
+import PageHeader from '../components/common/PageHeader';
 
 const Profile: React.FC = () => {
   const { user, userProfile, updateUserProfile, updatePassword, isOAuthUser } = useAuth();
@@ -184,26 +186,12 @@ const Profile: React.FC = () => {
       maxWidth: '1200px',
       mx: 'auto',
       minHeight: '100vh',
-      color: isDarkMode ? '#EAEAEA' : '#333333',
     }}>
       {/* Title row */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography
-          variant="h6"
-          sx={{
-            fontWeight: 700,
-            fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
-            background: isDarkMode
-              ? 'linear-gradient(135deg, #ffffff 0%, #e0e0e0 50%, #ffffff 100%)'
-              : 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-          }}
-        >
-          {t('profile.title')}
-        </Typography>
-      </Box>
+      <PageHeader
+        title={t('profile.title')}
+        icon={<PersonIcon />}
+      />
 
       {/* Avatar / identity card */}
       <Paper sx={{ p: 3, mb: 2 }}>

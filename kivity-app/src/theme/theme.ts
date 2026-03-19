@@ -201,7 +201,7 @@ const baseTheme: ThemeOptions = {
         root: ({ theme }) => ({
           background: theme.palette.mode === 'light'
             ? 'rgba(255, 255, 255, 0.95)'
-            : 'rgba(28, 28, 30, 0.95)',
+            : 'rgba(30, 41, 59, 0.95)',
           backdropFilter: 'blur(4px)',
           WebkitBackdropFilter: 'blur(4px)',
           border: `1px solid ${theme.palette.mode === 'light'
@@ -221,11 +221,11 @@ const baseTheme: ThemeOptions = {
         root: ({ theme }) => ({
           background: theme.palette.mode === 'light'
             ? '#ffffff'
-            : 'rgba(28, 28, 30, 0.95)',
+            : 'rgba(30, 41, 59, 0.95)',
           border: `1px solid ${theme.palette.mode === 'light'
             ? 'rgba(0, 0, 0, 0.08)'
             : 'rgba(255, 255, 255, 0.1)'}`,
-          borderRadius: 6,
+          borderRadius: 16,
           boxShadow: theme.palette.mode === 'light'
             ? '0 1px 3px rgba(0,0,0,0.08)'
             : '0 1px 4px rgba(0,0,0,0.3)',
@@ -330,7 +330,7 @@ const baseTheme: ThemeOptions = {
         root: ({ theme }) => ({
           background: theme.palette.mode === 'light'
             ? 'rgba(255, 255, 255, 0.95)' // High opacity for navigation
-            : 'rgba(28, 28, 30, 0.95)',
+            : 'rgba(15, 23, 42, 0.95)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
           boxShadow: theme.palette.mode === 'light'
@@ -373,6 +373,104 @@ const baseTheme: ThemeOptions = {
             WebkitBoxOrient: 'vertical' as const,
             maxWidth: '100%',
           },
+        }),
+      },
+    },
+
+    MuiChip: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            backgroundColor: 'rgba(255,255,255,0.1)',
+            color: '#E2E8F0',
+            borderColor: 'rgba(255,255,255,0.15)',
+          }),
+        }),
+      },
+    },
+
+    MuiToggleButton: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            borderColor: 'rgba(255,255,255,0.1)',
+            '&.Mui-selected': {
+              backgroundColor: 'rgba(59,130,246,0.2)',
+              color: '#60A5FA',
+            },
+          }),
+        }),
+      },
+    },
+
+    MuiTabs: {
+      styleOverrides: {
+        indicator: ({ theme }) => ({
+          backgroundColor: theme.palette.primary.main,
+        }),
+      },
+    },
+
+    MuiTab: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            color: 'rgba(255,255,255,0.5)',
+            '&.Mui-selected': {
+              color: '#60A5FA',
+            },
+          }),
+        }),
+      },
+    },
+
+    MuiAvatar: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            backgroundColor: 'rgba(59,130,246,0.2)',
+            color: '#60A5FA',
+          }),
+        }),
+      },
+    },
+
+    MuiTableCell: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            borderBottom: '1px solid rgba(255,255,255,0.08)',
+          }),
+        }),
+      },
+    },
+
+    MuiAccordion: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            backgroundColor: 'transparent',
+          }),
+        }),
+      },
+    },
+
+    MuiAccordionSummary: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
+          }),
+        }),
+      },
+    },
+
+    MuiLinearProgress: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          ...(theme.palette.mode === 'dark' && {
+            backgroundColor: 'rgba(255,255,255,0.08)',
+          }),
         }),
       },
     },
@@ -450,8 +548,8 @@ export const darkTheme = createTheme({
       contrastText: '#000000',
     },
     background: {
-      default: appleColors.systemBackgroundDark,
-      paper: appleColors.systemBackgroundSecondaryDark,
+      default: '#0f172a',
+      paper: '#1e293b',
     },
     text: {
       primary: appleColors.labelDark,
