@@ -20,25 +20,29 @@ import {
   AccordionSummary,
   AccordionDetails,
   Alert,
-  Divider,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  IconButton,
 } from '@mui/material';
 import {
   CheckCircle as CheckCircleIcon,
   Cancel as CancelIcon,
-  People as PeopleIcon,
   Star as StarIcon,
-  ChildCare as ChildCareIcon,
-  Schedule as ScheduleIcon,
   ExpandMore as ExpandMoreIcon,
   HelpOutline as HelpIcon,
   Security as SecurityIcon,
   AutoAwesome as AutoAwesomeIcon,
-  Lock as LockIcon,
+  Close as CloseIcon,
+  Devices as DevicesIcon,
+  DeviceHub as DeviceHubIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import PayPalButton from '../components/Payment/PayPalButton';
+import StripeButton from '../components/Payment/StripeButton';
 import { hasFamilyAccess, hasFamilyPlusAccess, tierLabel } from '../utils/tierUtils';
+
+type CheckoutPlan = 'family' | 'family_plus' | null;
 
 const PremiumUpgrade: React.FC = () => {
   const theme = useTheme();
@@ -47,6 +51,7 @@ const PremiumUpgrade: React.FC = () => {
   const { user, userProfile } = useAuth();
   const isDarkMode = theme.palette.mode === 'dark';
   const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
+  const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlan>(null);
 
   const handleFaqChange = (panel: string) => (_: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedFaq(isExpanded ? panel : false);
@@ -60,44 +65,88 @@ const PremiumUpgrade: React.FC = () => {
     {
       id: 'pricing',
       question: 'What plans does Kivity offer?',
-      answer: 'Kivity has three plans: Starter (free forever), Family ($6.99 NZD/year, recurring subscription with unlimited children and co-parent features), and Family+ ($19.99 NZD one-time, lifetime access to everything including Chores, Messages, and Grocery).',
+      answer:
+        'Three plans: Starter (free, forever), Family ($6.99 NZD/year — unlimited children and co-parent coordination), and Family+ ($19.99 NZD one-time — lifetime access to everything including Chores, Messages, and Grocery).',
     },
     {
       id: 'grandfather',
-      question: 'I already paid $6.99 — what happens to my account?',
-      answer: 'You are grandfathered in as a Family+ member with lifetime access to all features. No action needed — your account already has full access.',
+      question: 'I already paid — what happens to my account?',
+      answer:
+        'You are grandfathered as a Family+ member with lifetime access to all features. No action needed — your account is fully unlocked.',
     },
     {
       id: 'coparent',
       question: 'How does co-parent coordination work?',
-      answer: "On the Family or Family+ plan, you can invite co-parents to share and manage your children's schedules in real-time. Both households see changes instantly, coordinate pickups/drop-offs, and stay synchronised.",
+      answer:
+        "On the Family or Family+ plan, you invite co-parents to share your children's schedules. Both households see changes instantly — pickups, drop-offs, activities — all in sync, across devices.",
     },
     {
       id: 'vs-hardware',
-      question: 'How does Kivity compare to hardware calendar devices?',
-      answer: 'Kivity works on devices you already own with no $200–400 upfront hardware cost. It offers real-time sync across households — something hardware solutions cannot do.',
+      question: 'How is Kivity different from a hardware family calendar?',
+      answer:
+        'Hardware calendars are static and single-location — one device on your wall, no remote updates, no co-parenting across households. Kivity lives on devices you already own, syncs in real-time, and works across households. Starting at $6.99/year vs $200–400 upfront for hardware.',
     },
     {
       id: 'payment',
       question: 'Is the payment secure?',
-      answer: 'Yes. All payments are processed through PayPal. Your financial information is never stored on our servers.',
+      answer:
+        'Yes. All payments are processed by Stripe — card, Apple Pay, and Google Pay are supported. Your financial information is never stored on Kivity servers.',
     },
     {
       id: 'activation',
       question: 'How quickly is my plan activated?',
-      answer: 'Instantly after payment. Family+ one-time is activated on capture. Family subscription is activated when PayPal confirms your subscription.',
+      answer:
+        'Instantly. Family+ one-time is activated on payment completion. Family subscription is activated the moment Stripe confirms your subscription.',
     },
     {
       id: 'cancel',
       question: 'Can I cancel the Family yearly subscription?',
-      answer: 'Yes, you can cancel anytime through PayPal. Your access continues until the end of your billing period.',
+      answer:
+        'Yes — email support@kivity.app to cancel anytime. Access continues until the end of your current billing period.',
     },
     {
       id: 'refund',
       question: 'Can I get a refund?',
-      answer: 'We offer a 30-day money-back guarantee. Contact support@kivity.app within 30 days for a full refund.',
+      answer:
+        '30-day money-back guarantee. Email support@kivity.app within 30 days for a full refund.',
     },
   ];
+
+  // ── Checkout Dialog ─────────────────────────────────────────────────────────
+  const CheckoutDialog = () => {
+    const isSubscription = checkoutPlan === 'family';
+    const planLabel = isSubscription ? 'Family' : 'Family+';
+    const priceLabel = isSubscription ? '$6.99 NZD / year' : '$19.99 NZD — one-time';
+
+    return (
+      <Dialog
+        open={checkoutPlan !== null}
+        onClose={() => setCheckoutPlan(null)}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <Box>
+            <Typography variant="h6" fontWeight={800}>
+              {planLabel}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {priceLabel}
+            </Typography>
+          </Box>
+          <IconButton onClick={() => setCheckoutPlan(null)} size="small" edge="end">
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ pt: 1 }}>
+          {checkoutPlan !== null && (
+            <StripeButton plan={checkoutPlan} />
+          )}
+        </DialogContent>
+      </Dialog>
+    );
+  };
 
   // ── Already on Family+ ─────────────────────────────────────────────────────
   if (isFamilyPlus) {
@@ -105,11 +154,11 @@ const PremiumUpgrade: React.FC = () => {
       <Container maxWidth="md" sx={{ py: 4 }}>
         <Paper sx={{ p: 4, textAlign: 'center', borderRadius: '16px' }}>
           <AutoAwesomeIcon sx={{ fontSize: 80, color: 'primary.main', mb: 2 }} />
-          <Typography variant="h4" gutterBottom>
-            You're on Family+!
+          <Typography variant="h4" gutterBottom fontWeight={800}>
+            You're on Family+
           </Typography>
           <Chip
-            label="Family+ — All Features"
+            label="Family+ — Lifetime Access"
             sx={{
               background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
               color: '#fff',
@@ -120,8 +169,8 @@ const PremiumUpgrade: React.FC = () => {
               mb: 3,
             }}
           />
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            You have lifetime access to every Kivity feature including Chores, Messages, Grocery, unlimited children, and co-parent coordination.
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 3, maxWidth: 480, mx: 'auto' }}>
+            You have lifetime access to every Kivity feature — Chores, Messages, Grocery, unlimited children, and co-parent coordination.
           </Typography>
           <Button variant="contained" onClick={() => navigate('/children')} sx={{ mr: 2, borderRadius: '12px' }}>
             Manage Children
@@ -134,17 +183,13 @@ const PremiumUpgrade: React.FC = () => {
     );
   }
 
-  // ── Already on Family (yearly subscription) — show upgrade to Family+ ─────
+  // ── Already on Family (yearly) — show upgrade to Family+ only ─────────────
   if (isFamily && !isFamilyPlus) {
     return (
       <Box sx={{ bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh', py: 4 }}>
         <Container maxWidth="md">
           <Box sx={{ textAlign: 'center', mb: 4 }}>
-            <Chip
-              label="Currently on Family Plan"
-              color="primary"
-              sx={{ fontWeight: 700, mb: 2 }}
-            />
+            <Chip label="Currently on Family Plan" color="primary" sx={{ fontWeight: 700, mb: 2 }} />
             <Typography
               variant="h4"
               sx={{
@@ -159,7 +204,7 @@ const PremiumUpgrade: React.FC = () => {
               Upgrade to Family+
             </Typography>
             <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 560, mx: 'auto' }}>
-              Get lifetime access to Chores, Messages, Grocery, and everything in your Family plan — all for a single one-time payment.
+              Add Chores, Messages, and Grocery to your plan — one-time payment, lifetime access.
             </Typography>
           </Box>
 
@@ -179,7 +224,9 @@ const PremiumUpgrade: React.FC = () => {
             <CardContent sx={{ p: { xs: 3, md: 4 } }}>
               <Box sx={{ textAlign: 'center', mb: 3 }}>
                 <AutoAwesomeIcon sx={{ fontSize: 48, color: 'primary.main', mb: 1 }} />
-                <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>Family+</Typography>
+                <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+                  Family+
+                </Typography>
                 <Box>
                   <Typography variant="h3" component="span" sx={{ fontWeight: 900, color: 'primary.main' }}>
                     $19.99
@@ -188,7 +235,9 @@ const PremiumUpgrade: React.FC = () => {
                     NZD — one-time
                   </Typography>
                 </Box>
-                <Typography variant="body2" color="text.secondary">Lifetime access</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Pay once. Keep forever.
+                </Typography>
               </Box>
 
               <List dense>
@@ -198,24 +247,35 @@ const PremiumUpgrade: React.FC = () => {
                   'Family messaging',
                   'Grocery lists & meal planning',
                   'All future Family+ features',
-                  'Lifetime — no annual renewal',
+                  'No annual renewal — ever',
                 ].map((text) => (
                   <ListItem key={text} disablePadding sx={{ py: 0.5 }}>
                     <ListItemIcon sx={{ minWidth: 32 }}>
                       <CheckCircleIcon sx={{ fontSize: '1.1rem', color: 'success.main' }} />
                     </ListItemIcon>
-                    <ListItemText primary={text} primaryTypographyProps={{ variant: 'body2', fontWeight: 500 }} />
+                    <ListItemText
+                      primary={text}
+                      primaryTypographyProps={{ variant: 'body2', fontWeight: 500 }}
+                    />
                   </ListItem>
                 ))}
               </List>
 
-              <Box sx={{ mt: 3 }}>
-                <PayPalButton
-                  amount={19.99}
-                  currency="NZD"
-                  mode="one_time"
-                />
-              </Box>
+              <Button
+                variant="contained"
+                fullWidth
+                size="large"
+                onClick={() => setCheckoutPlan('family_plus')}
+                sx={{
+                  mt: 3,
+                  borderRadius: '12px',
+                  fontWeight: 700,
+                  background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
+                  '&:hover': { background: 'linear-gradient(135deg, #0891B2, #7C3AED)' },
+                }}
+              >
+                Upgrade to Family+ — $19.99 NZD
+              </Button>
             </CardContent>
           </Card>
 
@@ -232,6 +292,8 @@ const PremiumUpgrade: React.FC = () => {
             </Button>
           </Alert>
         </Container>
+
+        <CheckoutDialog />
       </Box>
     );
   }
@@ -257,10 +319,10 @@ const PremiumUpgrade: React.FC = () => {
               letterSpacing: '-0.02em',
             }}
           >
-            Plans & Pricing
+            Simple, Honest Pricing
           </Typography>
-          <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 600, mx: 'auto' }}>
-            The only calendar built for co-parenting families. Start free, upgrade when you're ready.
+          <Typography variant="h6" color="text.secondary" sx={{ maxWidth: 560, mx: 'auto' }}>
+            Start free. Upgrade when co-parenting or extra features matter to you.
           </Typography>
         </Box>
 
@@ -282,11 +344,17 @@ const PremiumUpgrade: React.FC = () => {
             >
               <CardContent sx={{ p: { xs: 3, md: 4 }, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                 <Box sx={{ mb: 3 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Starter</Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>
+                    Starter
+                  </Typography>
                   <Box>
-                    <Typography variant="h3" component="span" sx={{ fontWeight: 900 }}>$0</Typography>
+                    <Typography variant="h3" component="span" sx={{ fontWeight: 900 }}>
+                      $0
+                    </Typography>
                   </Box>
-                  <Typography variant="body2" color="text.secondary">Forever free</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Free, forever
+                  </Typography>
                 </Box>
 
                 <List dense sx={{ flexGrow: 1 }}>
@@ -294,10 +362,10 @@ const PremiumUpgrade: React.FC = () => {
                     { ok: true, text: 'Up to 2 children' },
                     { ok: true, text: 'Full activity management' },
                     { ok: true, text: 'Recurring activities & templates' },
-                    { ok: true, text: 'Full calendar views & PDF export' },
+                    { ok: true, text: 'Calendar views & PDF export' },
                     { ok: true, text: 'Smart conflict detection' },
-                    { ok: false, text: 'No co-parent sharing' },
-                    { ok: false, text: 'No Chores / Messages / Grocery' },
+                    { ok: false, text: 'Co-parent sharing' },
+                    { ok: false, text: 'Chores / Messages / Grocery' },
                   ].map(({ ok, text }) => (
                     <ListItem key={text} disablePadding sx={{ py: 0.6 }}>
                       <ListItemIcon sx={{ minWidth: 32 }}>
@@ -309,7 +377,7 @@ const PremiumUpgrade: React.FC = () => {
                         primary={text}
                         primaryTypographyProps={{
                           variant: 'body2',
-                          color: ok ? 'text.primary' : 'text.secondary',
+                          color: ok ? 'text.primary' : 'text.disabled',
                         }}
                       />
                     </ListItem>
@@ -322,7 +390,7 @@ const PremiumUpgrade: React.FC = () => {
                   disabled
                   sx={{ mt: 3, borderRadius: '10px' }}
                 >
-                  Current Plan
+                  Your Current Plan
                 </Button>
               </CardContent>
             </Card>
@@ -358,7 +426,9 @@ const PremiumUpgrade: React.FC = () => {
               />
               <CardContent sx={{ p: { xs: 3, md: 4 }, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                 <Box sx={{ mb: 3 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: 'primary.main' }}>Family</Typography>
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5, color: 'primary.main' }}>
+                    Family
+                  </Typography>
                   <Box>
                     <Typography variant="h3" component="span" sx={{ fontWeight: 900, color: 'primary.main' }}>
                       $6.99
@@ -367,44 +437,48 @@ const PremiumUpgrade: React.FC = () => {
                       NZD / year
                     </Typography>
                   </Box>
-                  <Typography variant="body2" color="text.secondary">Billed annually via PayPal</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Renews annually · cancel anytime
+                  </Typography>
                 </Box>
 
                 <List dense sx={{ flexGrow: 1 }}>
                   {[
-                    'Everything in Starter',
-                    'Unlimited children',
-                    'Co-parent coordination',
-                    'Invite co-parents to collaborate',
-                    'Shared activity management',
-                    'Cross-household sync',
-                    'Priority support',
-                  ].map((text, i) => (
+                    { star: false, text: 'Everything in Starter' },
+                    { star: true, text: 'Unlimited children' },
+                    { star: true, text: 'Co-parent coordination' },
+                    { star: true, text: 'Invite co-parents to collaborate' },
+                    { star: true, text: 'Shared activity management' },
+                    { star: true, text: 'Cross-household real-time sync' },
+                    { star: true, text: 'Priority support' },
+                  ].map(({ star, text }, i) => (
                     <ListItem key={text} disablePadding sx={{ py: 0.6 }}>
                       <ListItemIcon sx={{ minWidth: 32 }}>
-                        {i === 0
-                          ? <CheckCircleIcon color="success" sx={{ fontSize: '1.1rem' }} />
-                          : <StarIcon sx={{ fontSize: '1.1rem', color: 'primary.main' }} />}
+                        {star
+                          ? <StarIcon sx={{ fontSize: '1.1rem', color: 'primary.main' }} />
+                          : <CheckCircleIcon color="success" sx={{ fontSize: '1.1rem' }} />}
                       </ListItemIcon>
                       <ListItemText
                         primary={text}
                         primaryTypographyProps={{
                           variant: 'body2',
-                          fontWeight: i > 0 ? 600 : 500,
-                          color: i > 0 ? 'primary.main' : 'text.primary',
+                          fontWeight: star ? 600 : 500,
+                          color: star ? 'primary.main' : 'text.primary',
                         }}
                       />
                     </ListItem>
                   ))}
                 </List>
 
-                <Box sx={{ mt: 3 }}>
-                  <PayPalButton
-                    amount={6.99}
-                    currency="NZD"
-                    mode="subscription"
-                  />
-                </Box>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  size="large"
+                  onClick={() => setCheckoutPlan('family')}
+                  sx={{ mt: 3, borderRadius: '10px', fontWeight: 700 }}
+                >
+                  Get Family — $6.99 / year
+                </Button>
               </CardContent>
             </Card>
           </Grid>
@@ -473,51 +547,64 @@ const PremiumUpgrade: React.FC = () => {
                       NZD — one-time
                     </Typography>
                   </Box>
-                  <Typography variant="body2" color="text.secondary">Lifetime access, pay once</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Pay once. Keep forever.
+                  </Typography>
                 </Box>
 
                 <List dense sx={{ flexGrow: 1 }}>
                   {[
-                    'Everything in Family plan',
-                    'Chores management',
-                    'Family messaging',
-                    'Grocery lists & meal planning',
-                    'All future Family+ features',
-                    'Lifetime — no annual renewal',
-                  ].map((text, i) => (
+                    { text: 'Everything in Family plan', star: false },
+                    { text: 'Chores management', star: true },
+                    { text: 'Family messaging', star: true },
+                    { text: 'Grocery lists & meal planning', star: true },
+                    { text: 'All future Family+ features', star: true },
+                    { text: 'No annual renewal — ever', star: true },
+                  ].map(({ text, star }, i) => (
                     <ListItem key={text} disablePadding sx={{ py: 0.6 }}>
                       <ListItemIcon sx={{ minWidth: 32 }}>
-                        {i === 0
-                          ? <CheckCircleIcon color="success" sx={{ fontSize: '1.1rem' }} />
-                          : <AutoAwesomeIcon sx={{ fontSize: '1.1rem', color: '#8B5CF6' }} />}
+                        {star
+                          ? <AutoAwesomeIcon sx={{ fontSize: '1.1rem', color: '#8B5CF6' }} />
+                          : <CheckCircleIcon color="success" sx={{ fontSize: '1.1rem' }} />}
                       </ListItemIcon>
                       <ListItemText
                         primary={text}
                         primaryTypographyProps={{
                           variant: 'body2',
-                          fontWeight: i > 0 ? 600 : 500,
+                          fontWeight: star ? 600 : 500,
                         }}
                       />
                     </ListItem>
                   ))}
                 </List>
 
-                <Box sx={{ mt: 3 }}>
-                  <PayPalButton
-                    amount={19.99}
-                    currency="NZD"
-                    mode="one_time"
-                  />
-                </Box>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  size="large"
+                  onClick={() => setCheckoutPlan('family_plus')}
+                  sx={{
+                    mt: 3,
+                    borderRadius: '10px',
+                    fontWeight: 700,
+                    background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
+                    '&:hover': { background: 'linear-gradient(135deg, #0891B2, #7C3AED)' },
+                  }}
+                >
+                  Get Family+ — $19.99 one-time
+                </Button>
               </CardContent>
             </Card>
           </Grid>
         </Grid>
 
-        {/* ── 3. HARDWARE vs KIVITY ── */}
+        {/* ── 3. KIVITY vs HARDWARE CALENDAR ── */}
         <Box sx={{ mb: 5 }}>
-          <Typography variant="h5" sx={{ textAlign: 'center', fontWeight: 800, mb: 3 }}>
-            Why Kivity vs Hardware Calendar Devices?
+          <Typography variant="h5" sx={{ textAlign: 'center', fontWeight: 800, mb: 1 }}>
+            Kivity vs. a Physical Family Calendar
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 3 }}>
+            Hardware calendar devices sound convenient — until you try to use them across two households.
           </Typography>
 
           <Grid container spacing={3} alignItems="stretch">
@@ -534,16 +621,20 @@ const PremiumUpgrade: React.FC = () => {
                 }}
               >
                 <CardContent sx={{ p: { xs: 3, md: 4 } }}>
-                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 2.5, color: 'warning.dark' }}>
-                    Hardware Calendar Device
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
+                    <DevicesIcon sx={{ color: 'warning.dark' }} />
+                    <Typography variant="h6" sx={{ fontWeight: 700, color: 'warning.dark' }}>
+                      Hardware Calendar Device
+                    </Typography>
+                  </Box>
                   <List dense disablePadding>
                     {[
                       { icon: '❌', text: '$200–400 upfront cost' },
-                      { icon: '⚠️', text: 'Stuck at home — not portable' },
-                      { icon: '❌', text: 'No co-parenting across households' },
-                      { icon: '❌', text: "Can't update remotely" },
-                      { icon: '❌', text: 'No real-time sync' },
+                      { icon: '⚠️', text: 'Tied to one location — not portable' },
+                      { icon: '❌', text: 'No co-parenting across two households' },
+                      { icon: '❌', text: "Can't update from work or school pickup" },
+                      { icon: '❌', text: 'No real-time sync between parents' },
+                      { icon: '⚠️', text: 'Becomes obsolete — no software updates' },
                     ].map(({ icon, text }) => (
                       <ListItem key={text} disablePadding sx={{ py: 0.75 }}>
                         <ListItemIcon sx={{ minWidth: 32 }}>
@@ -575,7 +666,7 @@ const PremiumUpgrade: React.FC = () => {
                 }}
               >
                 <Chip
-                  label="BEST VALUE"
+                  label="FROM $6.99 / YEAR"
                   size="small"
                   sx={{
                     position: 'absolute',
@@ -588,27 +679,36 @@ const PremiumUpgrade: React.FC = () => {
                   }}
                 />
                 <CardContent sx={{ p: { xs: 3, md: 4 } }}>
-                  <Typography
-                    variant="h6"
-                    sx={{
-                      fontWeight: 700,
-                      mb: 2.5,
-                      background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
-                      backgroundClip: 'text',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
-                    }}
-                  >
-                    Kivity — from $6.99/year
-                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
+                    <DeviceHubIcon
+                      sx={{
+                        background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
+                        backgroundClip: 'text',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                      }}
+                    />
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontWeight: 700,
+                        background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
+                        backgroundClip: 'text',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                      }}
+                    >
+                      Kivity — works on devices you own
+                    </Typography>
+                  </Box>
                   <List dense disablePadding>
                     {[
-                      'Works on devices you already own',
-                      'Access anywhere — phone, tablet, computer',
-                      'Co-parenting built-in with real-time sync',
-                      'Both households see changes instantly',
-                      'Family plan from just $6.99/year',
-                      'Invite co-parents, grandparents & caregivers',
+                      'No hardware to buy — phone, tablet, or computer',
+                      'Update from anywhere, any time',
+                      'Both households see changes the moment they happen',
+                      'Co-parent coordination built in from day one',
+                      'Invite co-parents, grandparents, and caregivers',
+                      'New features added continuously — no hardware upgrades',
                     ].map((text) => (
                       <ListItem key={text} disablePadding sx={{ py: 0.75 }}>
                         <ListItemIcon sx={{ minWidth: 32 }}>
@@ -639,7 +739,7 @@ const PremiumUpgrade: React.FC = () => {
             }}
           >
             <HelpIcon sx={{ mr: 1.5, verticalAlign: 'middle' }} />
-            Frequently Asked Questions
+            Common Questions
           </Typography>
 
           <Box sx={{ maxWidth: 800, mx: 'auto' }}>
@@ -673,17 +773,20 @@ const PremiumUpgrade: React.FC = () => {
         </Box>
 
         {/* ── 5. SECURITY & TRUST ── */}
-        <Paper elevation={0} sx={{ p: 4, mb: 4, borderRadius: '16px', textAlign: 'center', border: '1px solid', borderColor: 'divider' }}>
+        <Paper
+          elevation={0}
+          sx={{ p: 4, mb: 4, borderRadius: '16px', textAlign: 'center', border: '1px solid', borderColor: 'divider' }}
+        >
           <SecurityIcon sx={{ fontSize: 52, color: 'primary.main', mb: 1.5 }} />
           <Typography variant="h5" gutterBottom sx={{ fontWeight: 800 }}>
-            Secure & Trusted
+            Secure & Private
           </Typography>
           <Typography variant="body2" color="text.secondary" paragraph sx={{ maxWidth: 560, mx: 'auto' }}>
-            SSL encryption, PayPal secure checkout, GDPR compliant. Your family's data is never shared.
+            SSL encryption, Stripe secure checkout, GDPR compliant. Your family's data is never shared or sold.
           </Typography>
           <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', flexWrap: 'wrap', mt: 2 }}>
             <Chip label="SSL Encrypted" variant="outlined" size="small" />
-            <Chip label="PayPal Secure" variant="outlined" size="small" />
+            <Chip label="Stripe Secure" variant="outlined" size="small" />
             <Chip label="GDPR Compliant" variant="outlined" size="small" />
             <Chip label="30-day Guarantee" variant="outlined" size="small" />
           </Box>
@@ -692,7 +795,7 @@ const PremiumUpgrade: React.FC = () => {
         {/* ── 6. SUPPORT ── */}
         <Alert severity="info" sx={{ borderRadius: '12px' }}>
           <Typography variant="body2">
-            <strong>Still have questions?</strong> Contact our support team at{' '}
+            <strong>Questions?</strong> Email{' '}
             <Button
               variant="text"
               component="a"
@@ -702,11 +805,14 @@ const PremiumUpgrade: React.FC = () => {
             >
               support@kivity.app
             </Button>
-            {' '}for personalised assistance.
+            {' '}— we're happy to help.
           </Typography>
         </Alert>
 
       </Container>
+
+      {/* Single checkout dialog — only ONE PayPalScriptProvider mounts at a time */}
+      <CheckoutDialog />
     </Box>
   );
 };

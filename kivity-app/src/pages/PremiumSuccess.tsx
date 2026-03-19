@@ -38,7 +38,7 @@ const PremiumSuccess: React.FC = () => {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, refreshUserData } = useAuth();
   const [searchParams] = useSearchParams();
   
   const [payment, setPayment] = useState<PaymentData | null>(null);
@@ -46,9 +46,18 @@ const PremiumSuccess: React.FC = () => {
   const [loadingPayment, setLoadingPayment] = useState(false);
 
   useEffect(() => {
-    // Page will automatically update when user profile changes
-    // Also try to load payment details if order ID is in URL
-    const loadPaymentDetails = async () => {
+    const initialize = async () => {
+      // If arriving from Stripe checkout, refresh user profile so tier updates are reflected immediately
+      const sessionId = searchParams.get('session_id');
+      if (sessionId && user) {
+        try {
+          await refreshUserData();
+        } catch (error) {
+          console.error('Error refreshing user profile after Stripe checkout:', error);
+        }
+      }
+
+      // Load payment details if a PayPal order ID is in the URL (legacy support)
       const orderId = searchParams.get('orderId') || searchParams.get('token');
       if (orderId && user) {
         try {
@@ -65,8 +74,8 @@ const PremiumSuccess: React.FC = () => {
       }
     };
 
-    loadPaymentDetails();
-  }, [userProfile, searchParams, user]);
+    initialize();
+  }, [userProfile, searchParams, user, refreshUserData]);
 
   const premiumFeatures = [
     {
