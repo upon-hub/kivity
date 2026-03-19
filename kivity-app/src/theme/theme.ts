@@ -230,6 +230,7 @@ const baseTheme: ThemeOptions = {
             ? '0 1px 3px rgba(0,0,0,0.08)'
             : '0 1px 4px rgba(0,0,0,0.3)',
           transition: 'all 0.2s ease-out',
+          padding: theme.spacing(2),
 
           '&:hover': {
             boxShadow: theme.palette.mode === 'light'
@@ -237,6 +238,35 @@ const baseTheme: ThemeOptions = {
               : '0 2px 8px rgba(0,0,0,0.4)',
           },
         }),
+      },
+    },
+
+    // CardContent - tighter default padding
+    MuiCardContent: {
+      styleOverrides: {
+        root: {
+          padding: '16px',
+          '&:last-child': {
+            paddingBottom: '16px',
+          },
+        },
+      },
+    },
+
+    // Dialog — tighter padding
+    MuiDialogContent: {
+      styleOverrides: {
+        root: {
+          padding: '16px 20px',
+        },
+      },
+    },
+
+    MuiDialogTitle: {
+      styleOverrides: {
+        root: {
+          padding: '12px 20px',
+        },
       },
     },
 

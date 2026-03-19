@@ -545,7 +545,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         component="main"
         sx={{
           flexGrow: 1,
-          p: { xs: 1, sm: 1.5, md: 2 },
+          p: { xs: 0.5, sm: 1, md: 1.5 },
           width: '100%',
           ml: 0,
           mt: { xs: '56px', sm: '64px' },
