@@ -193,7 +193,7 @@ const LandingPage: React.FC = () => {
   const { language } = useLanguage();
 
   const [heroVisible, setHeroVisible] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(() => window.scrollY > 50);
 
   // Supabase sends OAuth server-side errors to the Site URL (landing page) instead of
   // /auth/callback. Detect error params in query string or hash and forward to /login.
@@ -441,7 +441,7 @@ const LandingPage: React.FC = () => {
                   display: { xs: 'none', md: 'inline-flex' },
                   color: scrolled
                     ? isDarkMode ? '#fff' : '#374151'
-                    : '#fff',
+                    : isDarkMode ? '#fff' : 'rgba(255,255,255,0.95)',
                   fontWeight: 500,
                   fontSize: '0.9rem',
                   textTransform: 'none',
@@ -459,6 +459,7 @@ const LandingPage: React.FC = () => {
                 variant="outlined"
                 size="small"
                 sx={{
+                  display: { xs: 'none', sm: 'inline-flex' },
                   borderColor: scrolled
                     ? isDarkMode ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.2)'
                     : 'rgba(255,255,255,0.5)',
@@ -481,7 +482,13 @@ const LandingPage: React.FC = () => {
                 to="/register"
                 variant="contained"
                 size="small"
-                sx={{ fontWeight: 600, whiteSpace: 'nowrap', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+                sx={{
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                  px: { xs: 1.5, sm: 2 },
+                  py: { xs: 0.5, sm: 0.75 },
+                }}
               >
                 {language === 'zh' ? '免费注册' : 'Sign Up Free'}
               </Button>
