@@ -481,7 +481,7 @@ const LandingPage: React.FC = () => {
                 to="/register"
                 variant="contained"
                 size="small"
-                sx={{ fontWeight: 600 }}
+                sx={{ fontWeight: 600, whiteSpace: 'nowrap', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
               >
                 {language === 'zh' ? '免费注册' : 'Sign Up Free'}
               </Button>
@@ -523,7 +523,7 @@ const LandingPage: React.FC = () => {
                   border: '1px solid rgba(59,130,246,0.3)',
                   fontWeight: 600,
                   letterSpacing: '0.05em',
-                  mb: 3,
+                  mb: 2.5,
                   fontSize: '0.7rem',
                 }}
               />
@@ -565,10 +565,11 @@ const LandingPage: React.FC = () => {
                   onClick={() => navigate('/register')}
                   endIcon={<ArrowForwardIcon />}
                   sx={{
-                    px: 3.5,
-                    py: 1.5,
-                    fontSize: '1rem',
+                    px: { xs: 2, sm: 3.5 },
+                    py: { xs: 1.25, sm: 1.5 },
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
                     fontWeight: 700,
+                    whiteSpace: { xs: 'normal', sm: 'nowrap' },
                     background: 'linear-gradient(135deg, #3B82F6, #2563EB)',
                     '&:hover': { background: 'linear-gradient(135deg, #2563EB, #1d4ed8)' },
                   }}
@@ -581,9 +582,9 @@ const LandingPage: React.FC = () => {
                   size="large"
                   onClick={scrollToFeatures}
                   sx={{
-                    px: 3,
+                    px: { xs: 2, sm: 3 },
                     py: 1.5,
-                    fontSize: '1rem',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
                     borderColor: 'rgba(255,255,255,0.3)',
                     color: '#fff',
                     '&:hover': { borderColor: 'rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.05)' },
@@ -727,7 +728,7 @@ const LandingPage: React.FC = () => {
               justifyContent: 'center',
               gap: { xs: 2, md: 6 },
               flexWrap: 'wrap',
-              mb: 6,
+              mb: 4,
             }}
           >
             {[
@@ -886,7 +887,7 @@ const LandingPage: React.FC = () => {
           </Typography>
           <Typography
             variant="body1"
-            sx={{ textAlign: 'center', color: isDarkMode ? 'rgba(255,255,255,0.6)' : '#64748b', mb: 6 }}
+            sx={{ textAlign: 'center', color: isDarkMode ? 'rgba(255,255,255,0.6)' : '#64748b', mb: 4 }}
           >
             {language === 'zh' ? '从免费开始，按需升级。' : 'Start free. Upgrade when you need more.'}
           </Typography>
@@ -1046,9 +1047,9 @@ const LandingPage: React.FC = () => {
             onClick={() => navigate('/register')}
             endIcon={<ArrowForwardIcon />}
             sx={{
-              px: 4,
-              py: 1.75,
-              fontSize: '1.1rem',
+              px: { xs: 3, sm: 4 },
+              py: { xs: 1.5, sm: 1.75 },
+              fontSize: { xs: '1rem', sm: '1.1rem' },
               fontWeight: 700,
               background: 'linear-gradient(135deg, #3B82F6, #2563EB)',
               '&:hover': { background: 'linear-gradient(135deg, #2563EB, #1d4ed8)' },

@@ -670,7 +670,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
           }}
         >
           <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
-            You can accept invitations without premium!
+            You can accept invitations on any plan!
           </Typography>
           <Typography variant="body2">
             You have received co-parent invitations. You can accept them to start sharing schedules, even without a premium account. Upgrade to send your own invitations.

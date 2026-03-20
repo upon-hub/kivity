@@ -183,14 +183,14 @@ const PaymentHistory: React.FC = () => {
             No Payment History
           </Typography>
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            You haven't made any payments yet. Upgrade to Premium to access advanced features!
+            You haven't made any payments yet. Upgrade to a Family plan to access advanced features!
           </Typography>
           <Button
             variant="contained"
             onClick={() => navigate('/premium-upgrade')}
             sx={{ borderRadius: '12px' }}
           >
-            Upgrade to Premium
+            Upgrade to Family+
           </Button>
         </Paper>
       )}
@@ -218,7 +218,7 @@ const PaymentHistory: React.FC = () => {
                         <TableCell>{formatDate(payment.createdAt)}</TableCell>
                         <TableCell>
                           <Typography variant="body2">
-                            {payment.description || 'Kivity Premium Subscription'}
+                            {payment.description || 'Kivity Family Plan'}
                           </Typography>
                         </TableCell>
                         <TableCell>
@@ -283,9 +283,9 @@ const PaymentHistory: React.FC = () => {
                     </Box>
                     
                     <Typography variant="body2" sx={{ mb: 2 }}>
-                      {payment.description || 'Kivity Premium Subscription'}
+                      {payment.description || 'Kivity Family Plan'}
                     </Typography>
-                    
+
                     <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
                       Transaction: {(payment.paypalPaymentId || payment.paypalOrderId)?.slice(0, 16)}...
                     </Typography>

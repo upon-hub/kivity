@@ -258,8 +258,8 @@ const PaymentInvoice: React.FC<PaymentInvoiceProps> = ({
           icon={<CheckCircleIcon />}
         >
           <Typography variant="body2">
-            <strong>Payment Successful!</strong> Your premium features have been activated.
-            Thank you for upgrading to Kivity Premium!
+            <strong>Payment Successful!</strong> Your Family+ features have been activated.
+            Thank you for upgrading to Kivity Family+!
           </Typography>
         </Alert>
       )}

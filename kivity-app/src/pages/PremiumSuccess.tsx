@@ -149,7 +149,7 @@ const PremiumSuccess: React.FC = () => {
               WebkitTextFillColor: 'transparent'
             }}
           >
-            Welcome to Premium! 🎉
+            Welcome to Family+! 🎉
           </Typography>
 
           <Typography variant="h5" color="text.secondary" sx={{ mb: 2 }}>
@@ -157,7 +157,7 @@ const PremiumSuccess: React.FC = () => {
           </Typography>
 
           <Typography variant="body1" sx={{ mb: 4, maxWidth: 600, mx: 'auto' }}>
-            Thank you for upgrading to Kivity Premium! Your account has been activated with all premium features. 
+            Thank you for upgrading to Kivity Family+! Your account has been activated with all Family+ features.
             You now have access to unlimited children, co-parent coordination, and advanced scheduling tools.
           </Typography>
 
@@ -178,14 +178,14 @@ const PremiumSuccess: React.FC = () => {
             >
               <StarIcon />
               <Typography variant="h6" fontWeight="bold">
-                Premium Member
+                Family+ Member
               </Typography>
             </Paper>
           </Box>
 
           {/* Premium Features */}
           <Typography variant="h6" gutterBottom sx={{ mb: 3 }}>
-            Your Premium Features:
+            Your Family+ Features:
           </Typography>
 
           <Grid container spacing={2} sx={{ mb: 4 }}>
@@ -330,7 +330,7 @@ const PremiumSuccess: React.FC = () => {
           <Box sx={{ mt: 4, pt: 3, borderTop: '1px solid', borderColor: 'divider' }}>
             <Typography variant="body2" color="text.secondary">
               📧 A confirmation email has been sent to your email address.<br/>
-              💬 Need help? Contact our premium support team anytime.
+              💬 Need help? Contact our support team anytime.
             </Typography>
           </Box>
         </Paper>

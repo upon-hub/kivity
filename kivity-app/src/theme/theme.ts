@@ -230,7 +230,7 @@ const baseTheme: ThemeOptions = {
             ? '0 1px 3px rgba(0,0,0,0.08)'
             : '0 1px 4px rgba(0,0,0,0.3)',
           transition: 'all 0.2s ease-out',
-          padding: theme.spacing(2),
+          padding: theme.spacing(1.5),
 
           '&:hover': {
             boxShadow: theme.palette.mode === 'light'
@@ -245,9 +245,9 @@ const baseTheme: ThemeOptions = {
     MuiCardContent: {
       styleOverrides: {
         root: {
-          padding: '16px',
+          padding: '12px',
           '&:last-child': {
-            paddingBottom: '16px',
+            paddingBottom: '12px',
           },
         },
       },
@@ -257,7 +257,7 @@ const baseTheme: ThemeOptions = {
     MuiDialogContent: {
       styleOverrides: {
         root: {
-          padding: '16px 20px',
+          padding: '12px 20px',
         },
       },
     },
@@ -380,12 +380,19 @@ const baseTheme: ThemeOptions = {
     MuiChip: {
       styleOverrides: {
         root: ({ theme }) => ({
+          padding: '2px 8px',
           ...(theme.palette.mode === 'dark' && {
             backgroundColor: 'rgba(255,255,255,0.1)',
             color: '#E2E8F0',
             borderColor: 'rgba(255,255,255,0.15)',
           }),
         }),
+      },
+    },
+
+    MuiListItem: {
+      defaultProps: {
+        dense: true,
       },
     },
 

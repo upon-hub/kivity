@@ -182,7 +182,7 @@ export const sendWelcomeEmail = async (
       <ol>
         <li><a href="https://kivity.app/children">Add your children's profiles</a></li>
         <li><a href="https://kivity.app/activities">Create your first activity</a></li>
-        <li><a href="https://kivity.app/co-parent">Invite your co-parent</a> (Premium)</li>
+        <li><a href="https://kivity.app/co-parent">Invite your co-parent</a> (Family)</li>
       </ol>
       <p>Questions? Reply to this email and we'll help you out.</p>
       <hr />
