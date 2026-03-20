@@ -7,12 +7,16 @@ interface StripeButtonProps {
   plan: 'family' | 'family_plus';
   label?: string;
   fullWidth?: boolean;
+  promoCode?: string;
+  referralCode?: string;
 }
 
 const StripeButton: React.FC<StripeButtonProps> = ({
   plan,
   label,
   fullWidth = true,
+  promoCode,
+  referralCode,
 }) => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -32,7 +36,12 @@ const StripeButton: React.FC<StripeButtonProps> = ({
       const response = await fetch('/api/payments/stripe-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.uid, plan }),
+        body: JSON.stringify({
+          userId: user.uid,
+          plan,
+          promoCode: promoCode || '',
+          referralCode: referralCode || '',
+        }),
       });
 
       const data: { url?: string; error?: string } = await response.json();

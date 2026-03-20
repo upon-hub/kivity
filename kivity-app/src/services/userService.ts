@@ -193,6 +193,40 @@ export const cancelFamilySubscription = async (userId: string): Promise<void> =>
 };
 
 /**
+ * Returns the user's referral code, generating and saving one if it doesn't exist yet.
+ * Format: 'KIV' + first 7 chars of userId (no dashes, uppercase) — e.g. KIVA1B2C3D
+ */
+export const ensureReferralCode = async (userId: string): Promise<string> => {
+  const { data, error } = await supabase
+    .from(TABLE_NAME)
+    .select('referralCode')
+    .eq('id', userId)
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to get referral code: ${error.message}`);
+  }
+
+  const existing = data?.referralCode as string | null | undefined;
+  if (existing) {
+    return existing;
+  }
+
+  const generated = 'KIV' + userId.replace(/-/g, '').slice(0, 7).toUpperCase();
+
+  const { error: updateError } = await supabase
+    .from(TABLE_NAME)
+    .update({ referralCode: generated, updatedAt: new Date().toISOString() })
+    .eq('id', userId);
+
+  if (updateError) {
+    throw new Error(`Failed to save referral code: ${updateError.message}`);
+  }
+
+  return generated;
+};
+
+/**
  * Updates the next billing date for a Family subscription user.
  * Called by subscription-webhook on PAYMENT.SALE.COMPLETED.
  */

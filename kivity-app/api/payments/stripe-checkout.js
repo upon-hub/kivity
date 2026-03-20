@@ -40,6 +40,49 @@ function httpsPost(hostname, path, headers, bodyStr) {
   });
 }
 
+/**
+ * Generic HTTPS GET helper — returns { status, data }.
+ */
+function httpsGet(hostname, path, headers) {
+  return new Promise((resolve, reject) => {
+    const options = { hostname, path, method: 'GET', headers };
+
+    const req = https.request(options, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        try {
+          resolve({ status: res.statusCode, data: JSON.parse(raw) });
+        } catch {
+          resolve({ status: res.statusCode, data: raw });
+        }
+      });
+    });
+
+    req.on('error', reject);
+    req.setTimeout(10000, () => req.destroy(new Error('Stripe request timed out')));
+    req.end();
+  });
+}
+
+/**
+ * Resolves a human-readable promo code string to a Stripe promotion_code object ID.
+ * Returns the ID string on success, null if not found or inactive.
+ */
+async function resolvePromoCodeId(code, auth) {
+  try {
+    const path = `/v1/promotion_codes?code=${encodeURIComponent(code)}&limit=1&active=true`;
+    const result = await httpsGet('api.stripe.com', path, { Authorization: `Basic ${auth}` });
+    if (result.status !== 200) return null;
+    const items = result.data && result.data.data;
+    if (!items || items.length === 0) return null;
+    return items[0].id || null;
+  } catch {
+    return null;
+  }
+}
+
 async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
@@ -51,7 +94,7 @@ async function handler(req, res) {
     return;
   }
 
-  const { userId, plan } = req.body || {};
+  const { userId, plan, promoCode, referralCode } = req.body || {};
 
   if (!userId || !plan) {
     res.status(400).json({ error: 'userId and plan are required' });
@@ -73,6 +116,12 @@ async function handler(req, res) {
   const mode = plan === 'family' ? 'subscription' : 'payment';
   const auth = Buffer.from(`${STRIPE_SECRET_KEY}:`).toString('base64');
 
+  // Resolve promo code to Stripe promotion_code ID if provided
+  let resolvedPromoId = null;
+  if (promoCode && typeof promoCode === 'string' && promoCode.trim()) {
+    resolvedPromoId = await resolvePromoCodeId(promoCode.trim(), auth);
+  }
+
   const params = new URLSearchParams();
   params.append('mode', mode);
   params.append('payment_method_types[]', 'card');
@@ -82,7 +131,15 @@ async function handler(req, res) {
   params.append('cancel_url', 'https://kivity.app/premium-upgrade');
   params.append('metadata[userId]', userId);
   params.append('metadata[tier]', plan);
-  params.append('allow_promotion_codes', 'true');
+  params.append('metadata[referralCode]', (referralCode && typeof referralCode === 'string') ? referralCode.trim() : '');
+
+  if (resolvedPromoId) {
+    // Apply the specific promotion code — mutually exclusive with allow_promotion_codes
+    params.append('discounts[0][promotion_code]', resolvedPromoId);
+  } else {
+    // Let Stripe's hosted page show a generic promo code field
+    params.append('allow_promotion_codes', 'true');
+  }
 
   try {
     const result = await httpsPost(

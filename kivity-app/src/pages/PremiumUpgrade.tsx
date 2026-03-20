@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Container,
@@ -24,6 +24,9 @@ import {
   DialogTitle,
   DialogContent,
   IconButton,
+  TextField,
+  InputAdornment,
+  CircularProgress,
 } from '@mui/material';
 import {
   CheckCircle as CheckCircleIcon,
@@ -36,11 +39,16 @@ import {
   Close as CloseIcon,
   Devices as DevicesIcon,
   DeviceHub as DeviceHubIcon,
+  ContentCopy as ContentCopyIcon,
+  CardGiftcard as CardGiftcardIcon,
+  CheckCircleOutline as CheckCircleOutlineIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import StripeButton from '../components/Payment/StripeButton';
 import { hasFamilyAccess, hasFamilyPlusAccess, tierLabel } from '../utils/tierUtils';
+import { ensureReferralCode } from '../services/userService';
+import { getUserReferrals, ReferralStats } from '../services/referralService';
 
 type CheckoutPlan = 'family' | 'family_plus' | null;
 
@@ -53,6 +61,17 @@ const PremiumUpgrade: React.FC = () => {
   const [expandedFaq, setExpandedFaq] = useState<string | false>(false);
   const [checkoutPlan, setCheckoutPlan] = useState<CheckoutPlan>(null);
 
+  // Promo code state (lifted to avoid losing state on parent re-render inside dialog)
+  const [promoCode, setPromoCode] = useState('');
+  const [promoValidating, setPromoValidating] = useState(false);
+  const [promoResult, setPromoResult] = useState<{ valid: boolean; discount?: string; error?: string } | null>(null);
+
+  // Referral state
+  const [userReferralCode, setUserReferralCode] = useState<string | null>(null);
+  const [referralStats, setReferralStats] = useState<ReferralStats>({ total: 0, rewards: [] });
+  const [referralCopied, setReferralCopied] = useState(false);
+  const [storedReferralCode, setStoredReferralCode] = useState('');
+
   const handleFaqChange = (panel: string) => (_: React.SyntheticEvent, isExpanded: boolean) => {
     setExpandedFaq(isExpanded ? panel : false);
   };
@@ -60,6 +79,59 @@ const PremiumUpgrade: React.FC = () => {
   const currentTier = tierLabel(userProfile?.tier, userProfile?.isPremium);
   const isFamily = hasFamilyAccess(userProfile?.tier, userProfile?.isPremium);
   const isFamilyPlus = hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium);
+
+  // Read ?ref= from URL on mount; store in localStorage
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref');
+    if (ref && ref.trim()) {
+      localStorage.setItem('kivity_referral', ref.trim());
+    }
+    const stored = localStorage.getItem('kivity_referral') || '';
+    setStoredReferralCode(stored);
+  }, []);
+
+  // Load referral code + stats for logged-in users
+  useEffect(() => {
+    if (!user?.uid) return;
+    ensureReferralCode(user.uid)
+      .then(setUserReferralCode)
+      .catch((err: unknown) => console.error('[PremiumUpgrade] ensureReferralCode failed:', err));
+    getUserReferrals(user.uid)
+      .then(setReferralStats)
+      .catch((err: unknown) => console.error('[PremiumUpgrade] getUserReferrals failed:', err));
+  }, [user?.uid]);
+
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) return;
+    setPromoValidating(true);
+    setPromoResult(null);
+    try {
+      const response = await fetch(`/api/payments/validate-promo?code=${encodeURIComponent(promoCode.trim())}`);
+      const data: { valid: boolean; discount?: string; error?: string } = await response.json();
+      setPromoResult(data);
+    } catch {
+      setPromoResult({ valid: false, error: 'Failed to validate code' });
+    } finally {
+      setPromoValidating(false);
+    }
+  };
+
+  const handleCloseDialog = () => {
+    setCheckoutPlan(null);
+    setPromoCode('');
+    setPromoResult(null);
+  };
+
+  const handleCopyReferralLink = () => {
+    const link = `https://kivity.app/premium-upgrade?ref=${userReferralCode}`;
+    navigator.clipboard.writeText(link).then(() => {
+      setReferralCopied(true);
+      setTimeout(() => setReferralCopied(false), 2000);
+    }).catch(() => {
+      setReferralCopied(false);
+    });
+  };
 
   const faqData = [
     {
@@ -121,7 +193,7 @@ const PremiumUpgrade: React.FC = () => {
     return (
       <Dialog
         open={checkoutPlan !== null}
-        onClose={() => setCheckoutPlan(null)}
+        onClose={handleCloseDialog}
         maxWidth="xs"
         fullWidth
         PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}
@@ -135,16 +207,157 @@ const PremiumUpgrade: React.FC = () => {
               {priceLabel}
             </Typography>
           </Box>
-          <IconButton onClick={() => setCheckoutPlan(null)} size="small" edge="end">
+          <IconButton onClick={handleCloseDialog} size="small" edge="end">
             <CloseIcon fontSize="small" />
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: 1 }}>
+          {/* Promo / referral code input */}
+          <Box sx={{ mb: 2 }}>
+            <TextField
+              label="Promo / referral code"
+              value={promoCode}
+              onChange={(e) => {
+                setPromoCode(e.target.value);
+                setPromoResult(null);
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleApplyPromo(); }}
+              size="small"
+              fullWidth
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <Button
+                      size="small"
+                      onClick={handleApplyPromo}
+                      disabled={promoValidating || !promoCode.trim()}
+                      sx={{ minWidth: 56, fontWeight: 700 }}
+                    >
+                      {promoValidating ? <CircularProgress size={14} /> : 'Apply'}
+                    </Button>
+                  </InputAdornment>
+                ),
+              }}
+            />
+            {promoResult && (
+              <Box sx={{ mt: 0.75, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                {promoResult.valid ? (
+                  <>
+                    <CheckCircleOutlineIcon sx={{ fontSize: '1rem', color: 'success.main' }} />
+                    <Typography variant="caption" color="success.main" fontWeight={600}>
+                      {promoResult.discount} applied
+                    </Typography>
+                  </>
+                ) : (
+                  <Typography variant="caption" color="error.main">
+                    {promoResult.error || 'Invalid code'}
+                  </Typography>
+                )}
+              </Box>
+            )}
+          </Box>
+
           {checkoutPlan !== null && (
-            <StripeButton plan={checkoutPlan} />
+            <StripeButton
+              plan={checkoutPlan}
+              promoCode={promoResult?.valid ? promoCode.trim() : ''}
+              referralCode={storedReferralCode}
+            />
           )}
         </DialogContent>
       </Dialog>
+    );
+  };
+
+  // ── Referral Section ────────────────────────────────────────────────────────
+  const ReferralSection = () => {
+    if (!user) return null;
+
+    const referralLink = userReferralCode
+      ? `kivity.app/premium-upgrade?ref=${userReferralCode}`
+      : null;
+
+    return (
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2.5, md: 3 },
+          mb: 5,
+          borderRadius: '16px',
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
+          background: isDarkMode
+            ? alpha(theme.palette.primary.main, 0.06)
+            : alpha(theme.palette.primary.main, 0.04),
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+          <CardGiftcardIcon sx={{ color: 'primary.main' }} />
+          <Typography variant="h6" fontWeight={700}>
+            Refer friends — earn 1 month free per 2 referrals
+          </Typography>
+        </Box>
+
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Share your link. When a friend upgrades, you earn credit. Every 2 referrals generates a reward code worth 1 month free on the Family plan.
+        </Typography>
+
+        {referralLink ? (
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, alignItems: { sm: 'center' } }}>
+            <TextField
+              value={referralLink}
+              size="small"
+              fullWidth
+              InputProps={{ readOnly: true }}
+              sx={{ flexGrow: 1 }}
+            />
+            <Button
+              variant="outlined"
+              startIcon={referralCopied ? <CheckCircleOutlineIcon /> : <ContentCopyIcon />}
+              onClick={handleCopyReferralLink}
+              color={referralCopied ? 'success' : 'primary'}
+              sx={{ whiteSpace: 'nowrap', minWidth: 120 }}
+            >
+              {referralCopied ? 'Copied!' : 'Copy Link'}
+            </Button>
+          </Box>
+        ) : (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CircularProgress size={16} />
+            <Typography variant="body2" color="text.secondary">Generating your referral link…</Typography>
+          </Box>
+        )}
+
+        <Box sx={{ display: 'flex', gap: 3, mt: 2, flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">
+            <strong>{referralStats.total}</strong> referral{referralStats.total !== 1 ? 's' : ''} completed
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            <strong>{referralStats.rewards.length}</strong> reward{referralStats.rewards.length !== 1 ? 's' : ''} earned
+          </Typography>
+        </Box>
+
+        {referralStats.rewards.length > 0 && (
+          <Box sx={{ mt: 1.5 }}>
+            <Typography variant="body2" fontWeight={600} sx={{ mb: 0.75 }}>
+              Your reward codes — use these at checkout:
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {referralStats.rewards.map((code) => (
+                <Chip
+                  key={code}
+                  label={code}
+                  size="small"
+                  variant="outlined"
+                  color="primary"
+                  icon={<CardGiftcardIcon />}
+                  onClick={() => navigator.clipboard.writeText(code)}
+                  sx={{ fontFamily: 'monospace', fontWeight: 700, cursor: 'pointer' }}
+                />
+              ))}
+            </Box>
+          </Box>
+        )}
+      </Paper>
     );
   };
 
@@ -451,7 +664,7 @@ const PremiumUpgrade: React.FC = () => {
                     { star: true, text: 'Shared activity management' },
                     { star: true, text: 'Cross-household real-time sync' },
                     { star: true, text: 'Priority support' },
-                  ].map(({ star, text }, i) => (
+                  ].map(({ star, text }) => (
                     <ListItem key={text} disablePadding sx={{ py: 0.6 }}>
                       <ListItemIcon sx={{ minWidth: 32 }}>
                         {star
@@ -560,7 +773,7 @@ const PremiumUpgrade: React.FC = () => {
                     { text: 'Grocery lists & meal planning', star: true },
                     { text: 'All future Family+ features', star: true },
                     { text: 'No annual renewal — ever', star: true },
-                  ].map(({ text, star }, i) => (
+                  ].map(({ text, star }) => (
                     <ListItem key={text} disablePadding sx={{ py: 0.6 }}>
                       <ListItemIcon sx={{ minWidth: 32 }}>
                         {star
@@ -598,7 +811,10 @@ const PremiumUpgrade: React.FC = () => {
           </Grid>
         </Grid>
 
-        {/* ── 3. KIVITY vs HARDWARE CALENDAR ── */}
+        {/* ── 3. REFERRAL SECTION ── */}
+        <ReferralSection />
+
+        {/* ── 4. KIVITY vs HARDWARE CALENDAR ── */}
         <Box sx={{ mb: 5 }}>
           <Typography variant="h5" sx={{ textAlign: 'center', fontWeight: 800, mb: 1 }}>
             Kivity vs. a Physical Family Calendar
@@ -727,7 +943,7 @@ const PremiumUpgrade: React.FC = () => {
           </Grid>
         </Box>
 
-        {/* ── 4. FAQ ── */}
+        {/* ── 5. FAQ ── */}
         <Box sx={{ mb: 6 }}>
           <Typography
             variant="h4"
@@ -772,7 +988,7 @@ const PremiumUpgrade: React.FC = () => {
           </Box>
         </Box>
 
-        {/* ── 5. SECURITY & TRUST ── */}
+        {/* ── 6. SECURITY & TRUST ── */}
         <Paper
           elevation={0}
           sx={{ p: 4, mb: 4, borderRadius: '16px', textAlign: 'center', border: '1px solid', borderColor: 'divider' }}
@@ -792,7 +1008,7 @@ const PremiumUpgrade: React.FC = () => {
           </Box>
         </Paper>
 
-        {/* ── 6. SUPPORT ── */}
+        {/* ── 7. SUPPORT ── */}
         <Alert severity="info" sx={{ borderRadius: '12px' }}>
           <Typography variant="body2">
             <strong>Questions?</strong> Email{' '}
@@ -811,7 +1027,7 @@ const PremiumUpgrade: React.FC = () => {
 
       </Container>
 
-      {/* Single checkout dialog — only ONE PayPalScriptProvider mounts at a time */}
+      {/* Single checkout dialog */}
       <CheckoutDialog />
     </Box>
   );
