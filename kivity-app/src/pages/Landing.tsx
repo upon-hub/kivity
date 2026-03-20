@@ -13,6 +13,7 @@ import {
   Chip,
   Divider,
   Avatar,
+  IconButton,
 } from '@mui/material';
 import {
   Security as SecurityIcon,
@@ -24,6 +25,7 @@ import {
   ChildCare as ChildCareIcon,
   VisibilityOff as VisibilityOffIcon,
   Devices as DevicesIcon,
+  PersonOutline as PersonOutlineIcon,
 } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import Logo from '../components/Logo';
@@ -452,6 +454,21 @@ const LandingPage: React.FC = () => {
               </Button>
 
               <LanguageSwitcher />
+
+              <IconButton
+                component={RouterLink}
+                to="/login"
+                size="small"
+                sx={{
+                  display: { xs: 'flex', sm: 'none' },
+                  color: scrolled
+                    ? isDarkMode ? '#fff' : '#374151'
+                    : '#fff',
+                  '&:hover': { background: 'rgba(255,255,255,0.1)' },
+                }}
+              >
+                <PersonOutlineIcon fontSize="small" />
+              </IconButton>
 
               <Button
                 component={RouterLink}

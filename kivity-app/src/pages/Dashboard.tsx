@@ -15,7 +15,8 @@ import {
   GlobalStyles,
   Stack,
   Skeleton,
-  Tooltip
+  Tooltip,
+  Chip,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
@@ -45,6 +46,7 @@ import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
 import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
 import { DashboardAlerts } from '../components/Dashboard/DashboardAlerts';
 import { ChoresWidget } from '../components/Dashboard/ChoresWidget';
+import { TasksWidget } from '../components/Dashboard/TasksWidget';
 import WeekInsightsWidget from '../components/Dashboard/WeekInsightsWidget';
 import InvitationQuickModal from '../components/CoParent/InvitationQuickModal';
 import OnboardingWizard from '../components/OnboardingWizard';
@@ -652,6 +654,17 @@ const Dashboard: React.FC = () => {
               </Paper>
             </ErrorBoundary>
           </Grid>
+
+          {/* Tasks Widget — full width */}
+          <Grid item xs={12}>
+            <ErrorBoundary>
+              {loading ? (
+                <Skeleton variant="rectangular" height={220} sx={{ borderRadius: '24px' }} />
+              ) : (
+                <TasksWidget tasks={tasks} t={t} />
+              )}
+            </ErrorBoundary>
+          </Grid>
         </Grid>
 
         {/* Messages Preview Widget */}
@@ -745,6 +758,61 @@ const Dashboard: React.FC = () => {
               </Typography>
             ) : (
               <Stack spacing={1.5}>
+                {/* CoParent sync visual */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
+                  <Avatar
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      fontSize: '0.8rem',
+                      bgcolor: theme.palette.primary.main,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {(user?.displayName?.charAt(0) || user?.email?.charAt(0) || 'A').toUpperCase()}
+                  </Avatar>
+                  <Box sx={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <Box
+                      sx={{
+                        width: '100%',
+                        height: 2,
+                        background: 'linear-gradient(90deg, #06B6D4, #10B981)',
+                        borderRadius: 1,
+                      }}
+                    />
+                    <Chip
+                      label="Synced"
+                      size="small"
+                      sx={{
+                        position: 'absolute',
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        bgcolor: '#10B981',
+                        color: '#fff',
+                        fontWeight: 700,
+                        fontSize: '0.65rem',
+                        height: 20,
+                        '& .MuiChip-label': { px: 1 },
+                      }}
+                    />
+                  </Box>
+                  <Avatar
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      fontSize: '0.8rem',
+                      bgcolor: '#10B981',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {coParentPreviews[0].coParent.name.charAt(0).toUpperCase()}
+                  </Avatar>
+                </Box>
+                {coParentPreviews[0].lastMessage && (
+                  <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: 'block', mt: -0.5 }}>
+                    Synced {getRelativeTime(coParentPreviews[0].lastMessage.createdAt)} ago
+                  </Typography>
+                )}
                 {coParentPreviews.map(({ coParent, lastMessage }) => {
                   const fullPreviewText = lastMessage ? lastMessage.content : t('dashboard.noMessages');
                   return (
