@@ -13,7 +13,7 @@ import {
 } from '@mui/material';
 
 interface NominatimResult {
-  place_id: number;
+  place_id: string | number;
   display_name: string;
 }
 
