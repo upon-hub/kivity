@@ -633,6 +633,86 @@ const LandingPage: React.FC = () => {
         </Container>
       </Box>
 
+      {/* ── CIRCULAR FEATURE HIGHLIGHTS ── */}
+      <Box sx={{ backgroundColor: isDarkMode ? alpha('#0f172a', 0.95) : '#ffffff', py: { xs: 6, md: 8 } }}>
+        <Container maxWidth="lg">
+          <Typography
+            variant="h4"
+            textAlign="center"
+            fontWeight={700}
+            mb={{ xs: 4, md: 6 }}
+            sx={{ color: isDarkMode ? '#fff' : '#0f172a', fontSize: { xs: '1.6rem', md: '2rem' } }}
+          >
+            {language === 'zh' ? '家庭所需，一应俱全' : 'Everything your family needs'}
+          </Typography>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: { xs: 5, md: 6 },
+            }}
+          >
+            {[
+              {
+                img: featureMeal,
+                title: language === 'zh' ? '餐饮规划' : 'Meal Planning',
+                desc: language === 'zh'
+                  ? '提前规划全家一周的饮食，几分钟搞定。'
+                  : 'Pre-plan family meals for the entire week in just minutes.',
+              },
+              {
+                img: featureChat,
+                title: language === 'zh' ? '共同家长同步' : 'Co-Parent Sync',
+                desc: language === 'zh'
+                  ? '两个家庭实时同步更新，无需群聊。'
+                  : 'Both households stay in sync in real time — no group chats needed.',
+              },
+              {
+                img: featureChores,
+                title: language === 'zh' ? '任务与家务' : 'Tasks & Chores',
+                desc: language === 'zh'
+                  ? '分配家务与作业，孩子打勾，家长实时跟踪。'
+                  : 'Assign chores and homework. Kids check off, parents see progress.',
+              },
+            ].map((item, i) => (
+              <Box
+                key={i}
+                sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2 }}
+              >
+                <Box
+                  sx={{
+                    width: { xs: 140, md: 168 },
+                    height: { xs: 140, md: 168 },
+                    borderRadius: '50%',
+                    overflow: 'hidden',
+                    flexShrink: 0,
+                    background: '#1e293b',
+                    boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src={item.img}
+                    alt=""
+                    sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                </Box>
+                <Typography
+                  variant="h6"
+                  fontWeight={700}
+                  sx={{ color: isDarkMode ? '#fff' : '#0f172a', fontSize: { xs: '1.1rem', md: '1.25rem' } }}
+                >
+                  {item.title}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 260 }}>
+                  {item.desc}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+        </Container>
+      </Box>
+
       {/* ── Z-PATTERN FEATURES ── */}
       <Box id="features">
         {featureSections.map((section, idx) => (
