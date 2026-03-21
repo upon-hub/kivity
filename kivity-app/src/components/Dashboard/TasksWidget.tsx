@@ -190,7 +190,7 @@ export const TasksWidget: React.FC<TasksWidgetProps> = ({ tasks, t }) => {
                                 sx={{
                                     height: 6,
                                     borderRadius: 3,
-                                    bgcolor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.07)',
+                                    bgcolor: isDarkMode ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)',
                                     '& .MuiLinearProgress-bar': {
                                         borderRadius: 3,
                                         background: pct === 100

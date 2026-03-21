@@ -21,8 +21,13 @@ export const useDashboardAlerts = (user: ExtendedUser | null): DashboardAlerts =
         dismissedConflicts: [] as string[],
         pendingInvites: [] as any[],
         showCoparentCTA: true,
-        notificationPermission: typeof window !== 'undefined' && window.Notification ?
-            window.Notification.permission : 'default' as NotificationPermission
+        notificationPermission: (() => {
+            if (typeof window === 'undefined' || !window.Notification) return 'default' as NotificationPermission;
+            const perm = window.Notification.permission;
+            if (perm !== 'default') return perm;
+            if (localStorage.getItem('kivity_notif_prompted')) return 'denied' as NotificationPermission;
+            return 'default' as NotificationPermission;
+        })()
     });
 
     // Check if co-parent CTA was dismissed
@@ -87,7 +92,17 @@ export const useDashboardAlerts = (user: ExtendedUser | null): DashboardAlerts =
     const handleRequestPush = async () => {
         try {
             const { requestNotificationPermission } = await import('../services/notificationService');
+            localStorage.setItem('kivity_notif_prompted', '1');
             const granted = await requestNotificationPermission();
+            if (granted) {
+                try {
+                    new window.Notification('Kivity', {
+                        body: "Notifications enabled. You'll receive reminders for upcoming activities.",
+                        icon: '/logo192.png',
+                        tag: 'kivity-enabled',
+                    });
+                } catch (_) { /* ignore */ }
+            }
             setAlerts(prev => ({
                 ...prev,
                 notificationPermission: granted ? 'granted' : 'denied'

@@ -3,7 +3,11 @@ import { IconButton, Menu, MenuItem, Box, Typography } from '@mui/material';
 import { Language as LanguageIcon } from '@mui/icons-material';
 import { useLanguage, Language } from '../contexts/LanguageContext';
 
-const LanguageSwitcher: React.FC = () => {
+interface LanguageSwitcherProps {
+  color?: string;
+}
+
+const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ color }) => {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const { language, setLanguage } = useLanguage();
 
@@ -29,10 +33,10 @@ const LanguageSwitcher: React.FC = () => {
 
   return (
     <>
-      <IconButton 
+      <IconButton
         onClick={handleClick}
-        sx={{ 
-          color: 'inherit',
+        sx={{
+          color: color ?? 'inherit',
           '&:hover': {
             backgroundColor: 'rgba(255, 255, 255, 0.1)'
           }

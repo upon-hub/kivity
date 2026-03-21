@@ -415,11 +415,11 @@ const LandingPage: React.FC = () => {
           right: 0,
           zIndex: 1100,
           transition: 'all 0.3s ease',
-          backgroundColor: scrolled
+          background: scrolled
             ? isDarkMode
               ? 'rgba(15, 23, 42, 0.9)'
               : 'rgba(255, 255, 255, 0.9)'
-            : 'transparent',
+            : 'linear-gradient(180deg, rgba(0,0,0,0.28) 0%, transparent 100%)',
           backdropFilter: scrolled ? 'blur(20px)' : 'none',
           WebkitBackdropFilter: scrolled ? 'blur(20px)' : 'none',
           borderBottom: scrolled ? `1px solid ${isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}` : 'none',
@@ -453,7 +453,7 @@ const LandingPage: React.FC = () => {
                 {language === 'zh' ? '价格' : 'Pricing'}
               </Button>
 
-              <LanguageSwitcher />
+              <LanguageSwitcher color={scrolled ? (isDarkMode ? '#fff' : '#374151') : '#fff'} />
 
               <IconButton
                 component={RouterLink}
