@@ -442,18 +442,23 @@ const LandingPage: React.FC = () => {
                 sx={{
                   display: { xs: 'none', md: 'inline-flex' },
                   color: scrolled
-                    ? isDarkMode ? '#fff' : '#374151'
-                    : isDarkMode ? '#fff' : 'rgba(255,255,255,0.95)',
+                    ? isDarkMode ? '#fff' : '#1e293b'
+                    : '#fff',
                   fontWeight: 500,
                   fontSize: '0.9rem',
                   textTransform: 'none',
-                  '&:hover': { background: 'rgba(255,255,255,0.1)' },
+                  '&:hover': {
+                    background: scrolled && !isDarkMode ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.12)',
+                  },
                 }}
               >
                 {language === 'zh' ? '价格' : 'Pricing'}
               </Button>
 
-              <LanguageSwitcher color={scrolled ? (isDarkMode ? '#fff' : '#374151') : '#fff'} />
+              <LanguageSwitcher
+                color={scrolled ? (isDarkMode ? '#fff' : '#374151') : '#fff'}
+                hoverBg={scrolled && !isDarkMode ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.12)'}
+              />
 
               <IconButton
                 component={RouterLink}
@@ -478,16 +483,18 @@ const LandingPage: React.FC = () => {
                 sx={{
                   display: { xs: 'none', sm: 'inline-flex' },
                   borderColor: scrolled
-                    ? isDarkMode ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.2)'
-                    : 'rgba(255,255,255,0.5)',
+                    ? isDarkMode ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)'
+                    : 'rgba(255,255,255,0.75)',
                   color: scrolled
-                    ? isDarkMode ? '#fff' : '#374151'
+                    ? isDarkMode ? '#fff' : '#1e293b'
                     : '#fff',
                   '&:hover': {
                     borderColor: scrolled
-                      ? isDarkMode ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.4)'
-                      : 'rgba(255,255,255,0.8)',
-                    background: 'rgba(255,255,255,0.1)',
+                      ? isDarkMode ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.7)'
+                      : 'rgba(255,255,255,0.95)',
+                    background: scrolled
+                      ? isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'
+                      : 'rgba(255,255,255,0.1)',
                   },
                 }}
               >
@@ -609,9 +616,9 @@ const LandingPage: React.FC = () => {
                     px: { xs: 2, sm: 3 },
                     py: 1.5,
                     fontSize: { xs: '0.875rem', sm: '1rem' },
-                    borderColor: 'rgba(255,255,255,0.3)',
+                    borderColor: 'rgba(255,255,255,0.65)',
                     color: '#fff',
-                    '&:hover': { borderColor: 'rgba(255,255,255,0.6)', background: 'rgba(255,255,255,0.05)' },
+                    '&:hover': { borderColor: 'rgba(255,255,255,0.95)', background: 'rgba(255,255,255,0.08)' },
                   }}
                 >
                   {language === 'zh' ? '了解功能' : 'See How It Works'}

@@ -5,9 +5,10 @@ import { useLanguage, Language } from '../contexts/LanguageContext';
 
 interface LanguageSwitcherProps {
   color?: string;
+  hoverBg?: string;
 }
 
-const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ color }) => {
+const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ color, hoverBg }) => {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const { language, setLanguage } = useLanguage();
 
@@ -31,6 +32,8 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ color }) => {
 
   const currentLanguage = languages.find(lang => lang.code === language);
 
+  const resolvedHoverBg = hoverBg ?? 'rgba(255, 255, 255, 0.1)';
+
   return (
     <>
       <IconButton
@@ -38,7 +41,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ color }) => {
         sx={{
           color: color ?? 'inherit',
           '&:hover': {
-            backgroundColor: 'rgba(255, 255, 255, 0.1)'
+            backgroundColor: resolvedHoverBg,
           }
         }}
       >
@@ -47,7 +50,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ color }) => {
           <LanguageIcon sx={{ fontSize: '1.1rem' }} />
         </Box>
       </IconButton>
-      
+
       <Menu
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}

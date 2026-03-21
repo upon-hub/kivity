@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Container, Grid, Typography, Link, Stack, alpha, useTheme } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const Footer: React.FC = () => {
@@ -11,26 +12,36 @@ const Footer: React.FC = () => {
     {
       title: language === 'zh' ? '产品' : 'Product',
       links: [
-        { label: language === 'zh' ? '功能' : 'Features', href: '#' },
-        { label: language === 'zh' ? '安全与隐私' : 'Security & Privacy', href: '#' },
-        { label: language === 'zh' ? '定价' : 'Pricing', href: '#' },
+        { label: language === 'zh' ? '功能' : 'Features', href: '/', internal: true },
+        { label: language === 'zh' ? '安全与隐私' : 'Security & Privacy', href: '/privacy', internal: true },
+        { label: language === 'zh' ? '定价' : 'Pricing', href: '/', internal: true },
       ]
     },
     {
       title: language === 'zh' ? '关于我们' : 'About Kivity',
       links: [
-        { label: language === 'zh' ? '我们的使命' : 'Our Mission', href: '#' },
-        { label: language === 'zh' ? '联系我们' : 'Contact Us', href: '#' },
+        { label: language === 'zh' ? '我们的使命' : 'Our Mission', href: '/about', internal: true },
+        { label: language === 'zh' ? '联系我们' : 'Contact Us', href: 'mailto:support@kivity.app', internal: false },
       ]
     },
     {
       title: language === 'zh' ? '法律' : 'Legal',
       links: [
-        { label: language === 'zh' ? '隐私政策' : 'Privacy Policy', href: '#' },
-        { label: language === 'zh' ? '服务条款' : 'Terms of Service', href: '#' },
+        { label: language === 'zh' ? '隐私政策' : 'Privacy Policy', href: '/privacy', internal: true },
+        { label: language === 'zh' ? '服务条款' : 'Terms of Service', href: '/terms', internal: true },
       ]
     }
   ];
+
+  const linkSx = {
+    textDecoration: 'none',
+    fontSize: '0.875rem',
+    transition: 'color 0.2s',
+    cursor: 'pointer',
+    '&:hover': {
+      color: '#F59E0B'
+    }
+  };
 
   return (
     <Box
@@ -43,7 +54,6 @@ const Footer: React.FC = () => {
     >
       <Container maxWidth="lg">
         <Grid container spacing={3}>
-          {/* Links */}
           {footerLinks.map((column, index) => (
             <Grid item xs={6} sm={4} key={index}>
               <Typography variant="subtitle2" fontWeight="bold" sx={{ mb: 1.5 }}>
@@ -51,21 +61,26 @@ const Footer: React.FC = () => {
               </Typography>
               <Stack spacing={1}>
                 {column.links.map((link, i) => (
-                  <Link
-                    key={i}
-                    href={link.href}
-                    color="text.secondary"
-                    sx={{
-                      textDecoration: 'none',
-                      fontSize: '0.875rem',
-                      transition: 'color 0.2s',
-                      '&:hover': {
-                        color: '#F59E0B'
-                      }
-                    }}
-                  >
-                    {link.label}
-                  </Link>
+                  link.internal ? (
+                    <Link
+                      key={i}
+                      component={RouterLink}
+                      to={link.href}
+                      color="text.secondary"
+                      sx={linkSx}
+                    >
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <Link
+                      key={i}
+                      href={link.href}
+                      color="text.secondary"
+                      sx={linkSx}
+                    >
+                      {link.label}
+                    </Link>
+                  )
                 ))}
               </Stack>
             </Grid>
