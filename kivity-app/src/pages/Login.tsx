@@ -13,7 +13,7 @@ import {
   CircularProgress,
   Divider
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon, Apple as AppleIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import Logo from '../components/Logo';
 import { useTheme } from '@mui/material/styles';
@@ -26,10 +26,9 @@ const Login = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [appleLoading, setAppleLoading] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, signInWithGoogle, signInWithApple } = useAuth();
+  const { login, signInWithGoogle } = useAuth();
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
   const { t } = useLanguage();
@@ -86,22 +85,6 @@ const Login = () => {
       setGoogleLoading(false);
     }
     // Note: setGoogleLoading(false) intentionally omitted from finally —
-    // the browser navigates away, so the loading state is irrelevant.
-  };
-
-  const handleAppleSignIn = async () => {
-    try {
-      setError('');
-      setAppleLoading(true);
-      await signInWithApple();
-      // Browser will redirect to Apple OAuth — no navigate needed here.
-      // On return, /auth/callback handles the redirect to /dashboard.
-    } catch (err: unknown) {
-      console.error('Apple sign in error:', err);
-      setError(t('auth.error.signInFailedApple'));
-      setAppleLoading(false);
-    }
-    // Note: setAppleLoading(false) intentionally omitted from finally —
     // the browser navigates away, so the loading state is irrelevant.
   };
 
@@ -250,6 +233,7 @@ const Login = () => {
               )}
             </Button>
 
+            {/* Apple Sign In button hidden — pending Apple Developer org verification
             <Button
               fullWidth
               variant="outlined"
@@ -265,18 +249,11 @@ const Login = () => {
                   backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'
                 }
               }}
-              disabled={loading || googleLoading || appleLoading}
               onClick={handleAppleSignIn}
             >
-              {appleLoading ? (
-                <CircularProgress size={24} />
-              ) : (
-                <>
-                  <AppleIcon sx={{ mr: 1 }} />
-                  {t('auth.signInWithApple')}
-                </>
-              )}
+              Sign in with Apple
             </Button>
+            */}
 
             <Box sx={{ textAlign: 'center', mt: 2 }}>
               <Link component={RouterLink} to="/register" variant="body2">

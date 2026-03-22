@@ -16,7 +16,7 @@ import {
   Grid,
   Divider
 } from '@mui/material';
-import { ArrowBack as ArrowBackIcon, Apple as AppleIcon } from '@mui/icons-material';
+import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
 import { useTheme } from '@mui/material/styles';
 import { useAuth } from '../contexts/AuthContext';
 import { createUserProfile } from '../services/userService';
@@ -34,11 +34,10 @@ const Register = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
-  const [appleLoading, setAppleLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { register, signInWithGoogle, signInWithApple } = useAuth();
+  const { register, signInWithGoogle } = useAuth();
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
   const { t } = useLanguage();
@@ -153,22 +152,6 @@ const Register = () => {
       setGoogleLoading(false);
     }
     // Note: setGoogleLoading(false) intentionally omitted from finally —
-    // the browser navigates away, so the loading state is irrelevant.
-  };
-
-  const handleAppleSignIn = async () => {
-    try {
-      setError('');
-      setAppleLoading(true);
-      await signInWithApple();
-      // Browser will redirect to Apple OAuth — no navigate needed here.
-      // On return, /auth/callback handles the redirect to /dashboard.
-    } catch (err: unknown) {
-      console.error('Apple sign in error:', err);
-      setError(t('auth.error.signInFailedApple'));
-      setAppleLoading(false);
-    }
-    // Note: setAppleLoading(false) intentionally omitted from finally —
     // the browser navigates away, so the loading state is irrelevant.
   };
 
@@ -375,7 +358,7 @@ const Register = () => {
                   backgroundColor: 'rgba(219, 68, 55, 0.04)'
                 }
               }}
-              disabled={loading || googleLoading || appleLoading}
+              disabled={loading || googleLoading}
               onClick={handleGoogleSignIn}
             >
               {googleLoading ? (
@@ -393,6 +376,7 @@ const Register = () => {
               )}
             </Button>
 
+            {/* Apple Sign Up button hidden — pending Apple Developer org verification
             <Button
               fullWidth
               variant="outlined"
@@ -408,18 +392,11 @@ const Register = () => {
                   backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)'
                 }
               }}
-              disabled={loading || googleLoading || appleLoading}
               onClick={handleAppleSignIn}
             >
-              {appleLoading ? (
-                <CircularProgress size={24} />
-              ) : (
-                <>
-                  <AppleIcon sx={{ mr: 1 }} />
-                  {t('auth.signUpWithApple')}
-                </>
-              )}
+              Sign up with Apple
             </Button>
+            */}
 
             <Box sx={{ textAlign: 'center', mt: 2 }}>
               <Link component={RouterLink} to="/login" variant="body2">
