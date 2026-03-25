@@ -92,8 +92,60 @@ function httpsPost(hostname, path, headers, bodyStr) {
 }
 
 /**
+ * Generic HTTPS GET helper — returns { status, data }.
+ */
+function httpsGet(hostname, path, headers) {
+  const https = require('https');
+  return new Promise((resolve, reject) => {
+    const options = { hostname, path, method: 'GET', headers };
+
+    const req = https.request(options, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        try {
+          resolve({ status: res.statusCode, data: JSON.parse(raw) });
+        } catch {
+          resolve({ status: res.statusCode, data: raw });
+        }
+      });
+    });
+
+    req.on('error', reject);
+    req.setTimeout(15000, () => req.destroy(new Error('Stripe GET request timed out')));
+    req.end();
+  });
+}
+
+/**
+ * Fetches a Stripe subscription and returns current_period_end as an ISO date string.
+ * Returns null on failure.
+ */
+async function getStripeSubscriptionExpiry(subscriptionId) {
+  if (!STRIPE_SECRET_KEY || !subscriptionId) return null;
+  const auth = Buffer.from(`${STRIPE_SECRET_KEY}:`).toString('base64');
+  try {
+    const result = await httpsGet(
+      'api.stripe.com',
+      `/v1/subscriptions/${subscriptionId}`,
+      { Authorization: `Basic ${auth}` }
+    );
+    if (result.status === 200 && result.data.current_period_end) {
+      return new Date(result.data.current_period_end * 1000).toISOString();
+    }
+    console.error('[stripe-webhook] Failed to fetch subscription:', result.status);
+    return null;
+  } catch (err) {
+    console.error('[stripe-webhook] getStripeSubscriptionExpiry error:', err.message);
+    return null;
+  }
+}
+
+/**
  * Creates a single-use Stripe promotion code for the referral reward.
  * Returns the human-readable code string (e.g. "KIVITY-REWARD-XXXXX"), or null on failure.
+ * Only used for free-tier referrers who haven't yet upgraded.
  */
 async function createReferralRewardCode(referrerId) {
   if (!STRIPE_SECRET_KEY || !STRIPE_REFERRAL_COUPON_ID) {
@@ -132,7 +184,10 @@ async function createReferralRewardCode(referrerId) {
 
 /**
  * Processes a referral code after a successful checkout.
- * Creates a Referral row and awards a reward code every 2 completed referrals.
+ * Creates a Referral row and awards a tier-appropriate reward every 2 completed referrals:
+ *  - family tier referrer   → extends nextBillingDate by 30 days
+ *  - family_plus referrer   → increments referralCredits only (lifetime, nothing to extend)
+ *  - free tier referrer     → creates a Stripe promo code for use at checkout
  */
 async function processReferral(supabase, referralCode, userId, userEmail) {
   if (!referralCode || !referralCode.trim()) return;
@@ -195,33 +250,99 @@ async function processReferral(supabase, referralCode, userId, userEmail) {
 
   // Every 2 completed referrals earns a reward
   if (completedCount > 0 && completedCount % 2 === 0) {
-    const rewardCode = await createReferralRewardCode(referrer.id);
+    // Fetch referrer's current tier and nextBillingDate for tier-aware reward
+    const { data: referrerFull, error: tierError } = await supabase
+      .from('User')
+      .select('id, tier, nextBillingDate, referralCredits')
+      .eq('id', referrer.id)
+      .single();
 
-    if (rewardCode) {
-      // Store reward code on the newly created Referral row
-      const { error: rewardError } = await supabase
-        .from('Referral')
-        .update({ rewardCode })
-        .eq('id', newReferralId);
+    if (tierError) {
+      console.error('[stripe-webhook] Failed to fetch referrer tier:', tierError.message);
+      return;
+    }
 
-      if (rewardError) {
-        console.error('[stripe-webhook] Failed to store reward code on Referral:', rewardError.message);
+    const referrerTier = referrerFull?.tier || 'free';
+    const now = new Date().toISOString();
+
+    if (referrerTier === 'family') {
+      // Annual subscriber — extend nextBillingDate by 30 days
+      const base = referrerFull?.nextBillingDate
+        ? new Date(referrerFull.nextBillingDate)
+        : new Date();
+      base.setDate(base.getDate() + 30);
+      const newExpiry = base.toISOString();
+
+      const { error: extendError } = await supabase
+        .from('User')
+        .update({
+          nextBillingDate: newExpiry,
+          referralCredits: (referrerFull?.referralCredits || 0) + 1,
+          updatedAt: now,
+        })
+        .eq('id', referrer.id);
+
+      if (extendError) {
+        console.error('[stripe-webhook] Failed to extend nextBillingDate:', extendError.message);
+      } else {
+        console.log('[stripe-webhook] Extended subscription for referrer:', referrer.id, '→', newExpiry);
       }
 
-      // Increment referralCredits on the referrer
+      // Store descriptive reward string on the Referral row
+      await supabase
+        .from('Referral')
+        .update({ rewardCode: `EXT:${newExpiry.slice(0, 10)}` })
+        .eq('id', newReferralId);
+
+    } else if (referrerTier === 'family_plus') {
+      // Lifetime member — just increment credits, no membership to extend
       const { error: creditError } = await supabase
         .from('User')
         .update({
-          referralCredits: (referrer.referralCredits || 0) + 1,
-          updatedAt: new Date().toISOString(),
+          referralCredits: (referrerFull?.referralCredits || 0) + 1,
+          updatedAt: now,
         })
         .eq('id', referrer.id);
 
       if (creditError) {
-        console.error('[stripe-webhook] Failed to increment referral credits:', creditError.message);
+        console.error('[stripe-webhook] Failed to increment referral credits (family_plus):', creditError.message);
+      } else {
+        console.log('[stripe-webhook] Referral credit earned for lifetime member:', referrer.id);
       }
 
-      console.log('[stripe-webhook] Referral reward issued — referrer:', referrer.id, 'code:', rewardCode);
+      await supabase
+        .from('Referral')
+        .update({ rewardCode: 'CREDIT:lifetime' })
+        .eq('id', newReferralId);
+
+    } else {
+      // Free tier — create a Stripe promo code for use at checkout
+      const rewardCode = await createReferralRewardCode(referrer.id);
+
+      if (rewardCode) {
+        const { error: rewardError } = await supabase
+          .from('Referral')
+          .update({ rewardCode })
+          .eq('id', newReferralId);
+
+        if (rewardError) {
+          console.error('[stripe-webhook] Failed to store reward code on Referral:', rewardError.message);
+        }
+
+        const { error: creditError } = await supabase
+          .from('User')
+          .update({
+            referralCredits: (referrerFull?.referralCredits || 0) + 1,
+            updatedAt: now,
+          })
+          .eq('id', referrer.id);
+
+        if (creditError) {
+          console.error('[stripe-webhook] Failed to increment referral credits:', creditError.message);
+        }
+
+        console.log('[stripe-webhook] Referral promo code issued — referrer:', referrer.id, 'code:', rewardCode);
+      }
     }
   }
 }
@@ -294,6 +415,7 @@ async function handler(req, res) {
           .eq('id', userId);
 
         if (error) console.error('[stripe-webhook] Failed to set family_plus tier:', error.message);
+
       } else if (tier === 'family') {
         const { error } = await supabase
           .from('User')
@@ -306,6 +428,19 @@ async function handler(req, res) {
           .eq('id', userId);
 
         if (error) console.error('[stripe-webhook] Failed to set family tier:', error.message);
+
+        // Fetch subscription current_period_end → set nextBillingDate
+        if (obj.subscription) {
+          const nextBillingDate = await getStripeSubscriptionExpiry(obj.subscription);
+          if (nextBillingDate) {
+            const { error: dateError } = await supabase
+              .from('User')
+              .update({ nextBillingDate, updatedAt: new Date().toISOString() })
+              .eq('id', userId);
+            if (dateError) console.error('[stripe-webhook] Failed to set nextBillingDate:', dateError.message);
+            else console.log('[stripe-webhook] Set nextBillingDate for user:', userId, '→', nextBillingDate);
+          }
+        }
       }
 
       const { error: paymentError } = await supabase
@@ -331,6 +466,23 @@ async function handler(req, res) {
       const referralCode = obj.metadata && obj.metadata.referralCode;
       const userEmail = obj.customer_details && obj.customer_details.email;
       await processReferral(supabase, referralCode, userId, userEmail);
+
+    } else if (eventType === 'invoice.paid') {
+      // Annual subscription renewal — update nextBillingDate so the frontend stays accurate
+      const subId = obj.subscription;
+      const lines = obj.lines && obj.lines.data;
+      const periodEnd = lines && lines[0] && lines[0].period && lines[0].period.end;
+
+      if (subId && periodEnd) {
+        const nextBillingDate = new Date(periodEnd * 1000).toISOString();
+        const { error } = await supabase
+          .from('User')
+          .update({ nextBillingDate, updatedAt: new Date().toISOString() })
+          .eq('stripeSubscriptionId', subId);
+
+        if (error) console.error('[stripe-webhook] Failed to update nextBillingDate on renewal:', error.message);
+        else console.log('[stripe-webhook] Renewed nextBillingDate for subscription:', subId, '→', nextBillingDate);
+      }
 
     } else if (eventType === 'customer.subscription.deleted') {
       const stripeSubscriptionId = obj.id;
@@ -360,6 +512,7 @@ async function handler(req, res) {
         .update({
           tier: 'free',
           stripeSubscriptionId: null,
+          nextBillingDate: null,
           updatedAt: new Date().toISOString(),
         })
         .eq('id', userId);

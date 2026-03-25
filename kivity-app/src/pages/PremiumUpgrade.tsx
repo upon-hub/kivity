@@ -277,6 +277,30 @@ const PremiumUpgrade: React.FC = () => {
       ? `kivity.app/premium-upgrade?ref=${userReferralCode}`
       : null;
 
+    // Tier-aware copy
+    let heading = 'Refer friends — earn 1 month free per 2 referrals';
+    let description = 'Share your link. When a friend upgrades, you earn credit. Every 2 referrals generates a reward code worth 1 month free on the Family plan.';
+    let rewardsLabel = 'Your reward codes — use these at checkout:';
+
+    if (isFamilyPlus) {
+      heading = 'Refer friends — earn referral credits';
+      description = 'Share Kivity with friends. Every 2 referrals earns you a referral credit. Your lifetime membership never needs renewing, so credits accumulate for future rewards.';
+      rewardsLabel = 'Your earned rewards:';
+    } else if (isFamily) {
+      heading = 'Refer friends — add 1 month per 2 referrals';
+      description = 'Share your link. Every 2 referrals automatically adds 1 month to your annual subscription — no action needed, your expiry date is extended directly.';
+      rewardsLabel = 'Your earned rewards:';
+    }
+
+    // Parse reward display: EXT:YYYY-MM-DD = membership extended, CREDIT:lifetime = credit earned, else promo code
+    const formatReward = (code: string): string => {
+      if (code.startsWith('EXT:')) return `Membership extended to ${code.slice(4)}`;
+      if (code.startsWith('CREDIT:')) return 'Referral credit earned';
+      return code;
+    };
+
+    const isPromoCode = (code: string) => !code.startsWith('EXT:') && !code.startsWith('CREDIT:');
+
     return (
       <Paper
         elevation={0}
@@ -293,12 +317,12 @@ const PremiumUpgrade: React.FC = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
           <CardGiftcardIcon sx={{ color: 'primary.main' }} />
           <Typography variant="h6" fontWeight={700}>
-            Refer friends — earn 1 month free per 2 referrals
+            {heading}
           </Typography>
         </Box>
 
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Share your link. When a friend upgrades, you earn credit. Every 2 referrals generates a reward code worth 1 month free on the Family plan.
+          {description}
         </Typography>
 
         {referralLink ? (
@@ -339,19 +363,23 @@ const PremiumUpgrade: React.FC = () => {
         {referralStats.rewards.length > 0 && (
           <Box sx={{ mt: 1.5 }}>
             <Typography variant="body2" fontWeight={600} sx={{ mb: 0.75 }}>
-              Your reward codes — use these at checkout:
+              {rewardsLabel}
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
               {referralStats.rewards.map((code) => (
                 <Chip
                   key={code}
-                  label={code}
+                  label={formatReward(code)}
                   size="small"
                   variant="outlined"
                   color="primary"
                   icon={<CardGiftcardIcon />}
-                  onClick={() => navigator.clipboard.writeText(code)}
-                  sx={{ fontFamily: 'monospace', fontWeight: 700, cursor: 'pointer' }}
+                  onClick={() => isPromoCode(code) ? navigator.clipboard.writeText(code) : undefined}
+                  sx={{
+                    fontFamily: isPromoCode(code) ? 'monospace' : 'inherit',
+                    fontWeight: 700,
+                    cursor: isPromoCode(code) ? 'pointer' : 'default',
+                  }}
                 />
               ))}
             </Box>
@@ -365,7 +393,7 @@ const PremiumUpgrade: React.FC = () => {
   if (isFamilyPlus) {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
-        <Paper sx={{ p: 4, textAlign: 'center', borderRadius: '16px' }}>
+        <Paper sx={{ p: 4, textAlign: 'center', borderRadius: '16px', mb: 4 }}>
           <AutoAwesomeIcon sx={{ fontSize: 80, color: 'primary.main', mb: 2 }} />
           <Typography variant="h4" gutterBottom fontWeight={800}>
             You're on Family+
@@ -392,15 +420,29 @@ const PremiumUpgrade: React.FC = () => {
             Go to Dashboard
           </Button>
         </Paper>
+        <ReferralSection />
       </Container>
     );
   }
 
   // ── Already on Family (yearly) — show upgrade to Family+ only ─────────────
   if (isFamily && !isFamilyPlus) {
+    const nextBilling = userProfile?.nextBillingDate
+      ? new Date(userProfile.nextBillingDate).toLocaleDateString('en-NZ', { year: 'numeric', month: 'long', day: 'numeric' })
+      : null;
+
     return (
       <Box sx={{ bgcolor: isDarkMode ? 'transparent' : '#f5f5f5', minHeight: '100vh', py: 4 }}>
         <Container maxWidth="md">
+          {/* Subscription status + expiry */}
+          <Alert
+            severity="success"
+            sx={{ mb: 3, borderRadius: '12px', fontWeight: 500 }}
+          >
+            Your Family plan is active.{nextBilling ? ` Renews on: ${nextBilling}.` : ' Contact support@kivity.app for renewal details.'}
+            {' '}Referrals add 1 month to your subscription automatically.
+          </Alert>
+
           <Box sx={{ textAlign: 'center', mb: 4 }}>
             <Chip label="Currently on Family Plan" color="primary" sx={{ fontWeight: 700, mb: 2 }} />
             <Typography
@@ -492,7 +534,7 @@ const PremiumUpgrade: React.FC = () => {
             </CardContent>
           </Card>
 
-          <Alert severity="info" sx={{ borderRadius: '12px' }}>
+          <Alert severity="info" sx={{ borderRadius: '12px', mb: 4 }}>
             Questions? Contact{' '}
             <Button
               variant="text"
@@ -504,6 +546,8 @@ const PremiumUpgrade: React.FC = () => {
               support@kivity.app
             </Button>
           </Alert>
+
+          <ReferralSection />
         </Container>
 
         <CheckoutDialog />
