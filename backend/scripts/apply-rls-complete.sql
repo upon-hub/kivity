@@ -26,6 +26,7 @@ ALTER TABLE "Payment"             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "SystemSetting"       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "BackupLog"           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "AdminAuditLog"       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Referral"            ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------
 -- 2. User — own profile only
@@ -334,6 +335,20 @@ CREATE POLICY "auditlog_admin" ON "AdminAuditLog"
       WHERE id::text = auth.uid()::text AND role = 'ADMIN'
     )
   );
+
+-- ---------------------------------------------------------------------------
+-- 17. Referral — referrer sees/inserts their own records only
+-- ---------------------------------------------------------------------------
+DROP POLICY IF EXISTS "referral_select_owner" ON "Referral";
+DROP POLICY IF EXISTS "referral_insert_owner" ON "Referral";
+
+CREATE POLICY "referral_select_owner" ON "Referral"
+  FOR SELECT TO authenticated
+  USING ("referrerId"::text = auth.uid()::text);
+
+CREATE POLICY "referral_insert_owner" ON "Referral"
+  FOR INSERT TO authenticated
+  WITH CHECK ("referrerId"::text = auth.uid()::text);
 
 -- =============================================================================
 -- Done. Verify with:

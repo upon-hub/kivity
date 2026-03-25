@@ -172,6 +172,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         {/* Public Information Pages */}
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
         <Route path="/about" element={<About />} />
 
         {/* Supabase Auth Callback — must be public and unwrapped so PKCE exchange can complete */}

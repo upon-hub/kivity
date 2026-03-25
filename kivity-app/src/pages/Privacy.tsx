@@ -10,9 +10,39 @@ const Privacy = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
 
+  const headingColor1 = isDarkMode ? '#06B6D4' : '#06B6D4';
+  const headingColor2 = isDarkMode ? '#F472B6' : '#F472B6';
+  const headingColor3 = isDarkMode ? '#A855F7' : '#A855F7';
+  const bodyColor = isDarkMode ? '#EAEAEA' : '#333333';
+  const subColor = isDarkMode ? '#9CA3AF' : '#666666';
+
+  const sectionHeadingSx = (color: string) => ({
+    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+    fontWeight: 600,
+    color,
+    mt: 4,
+    mb: 2,
+  });
+
+  const bodySx = {
+    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+    color: bodyColor,
+    lineHeight: 1.7,
+  };
+
+  const listSx = {
+    pl: 4,
+    '& li': {
+      marginBottom: 1,
+      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+      color: bodyColor,
+      lineHeight: 1.7,
+    },
+  };
+
   return (
-    <Box 
-      sx={{ 
+    <Box
+      sx={{
         ...backgroundPatterns.meshGradient(theme),
         minHeight: '100vh',
         position: 'relative',
@@ -34,34 +64,32 @@ const Privacy = () => {
       />
       <Container maxWidth="md" sx={{ py: 6, position: 'relative', zIndex: 1 }}>
         {/* Logo and Header */}
-        <Box sx={{ 
-          display: 'flex', 
-          justifyContent: 'center', 
+        <Box sx={{
+          display: 'flex',
+          justifyContent: 'center',
           mb: 5,
           ...animations.float,
         }}>
-          <Logo variant="large" color={isDarkMode ? "#0A84FF" : "#007AFF"} />
+          <Logo variant="large" color={isDarkMode ? '#0A84FF' : '#007AFF'} />
         </Box>
-        
-        <Breadcrumbs 
-          sx={{ 
+
+        <Breadcrumbs
+          sx={{
             mb: 3,
             '& .MuiBreadcrumbs-separator': {
               color: isDarkMode ? 'rgba(255, 255, 255, 0.4)' : 'rgba(0, 0, 0, 0.4)'
             }
           }}
         >
-          <Link 
-            component={RouterLink} 
-            to="/" 
+          <Link
+            component={RouterLink}
+            to="/"
             color="inherit"
-            sx={{ 
-              display: 'flex', 
+            sx={{
+              display: 'flex',
               alignItems: 'center',
-              color: isDarkMode ? '#06B6D4' : '#06B6D4',
-              '&:hover': {
-                color: isDarkMode ? '#3B82F6' : '#3B82F6',
-              }
+              color: '#06B6D4',
+              '&:hover': { color: '#3B82F6' }
             }}
           >
             <HomeIcon sx={{ mr: 0.5, fontSize: 20 }} />
@@ -70,438 +98,316 @@ const Privacy = () => {
           <Typography color={isDarkMode ? '#EAEAEA' : '#333333'}>Privacy Policy</Typography>
         </Breadcrumbs>
 
-        <Paper 
-          sx={{ 
-            p: { xs: 3, md: 6 }, 
+        <Paper
+          sx={{
+            p: { xs: 3, md: 6 },
             ...glassmorphismStyles.hero(theme),
             ...animations.scaleIn,
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-            <PrivacyIcon 
-              sx={{ 
-                fontSize: '2.5rem', 
-                color: isDarkMode ? '#06B6D4' : '#06B6D4'
-              }} 
-            />
-            <Typography 
-              variant="h4" 
-              component="h1" 
+            <PrivacyIcon sx={{ fontSize: '2.5rem', color: '#06B6D4' }} />
+            <Typography
+              variant="h4"
+              component="h1"
               gutterBottom
-              sx={{ 
+              sx={{
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 fontWeight: 600,
-                color: isDarkMode ? '#FFFFFF' : '#333333'
+                color: isDarkMode ? '#FFFFFF' : '#333333',
               }}
             >
               Privacy Policy
             </Typography>
           </Box>
-          <Typography 
-            variant="subtitle1" 
-            color="text.secondary" 
+          <Typography
+            variant="subtitle1"
             gutterBottom
-            sx={{ 
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              color: isDarkMode ? '#9CA3AF' : '#666666',
-              mb: 3
-            }}
+            sx={{ fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif', color: subColor, mb: 1 }}
           >
-            Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+            Last updated: March 25, 2026
           </Typography>
-          
-          <Divider sx={{ 
-            my: 3, 
-            borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' 
-          }} />
-          
+          <Typography
+            variant="body2"
+            sx={{ fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif', color: subColor, mb: 3 }}
+          >
+            This policy applies to the Kivity web application and mobile apps available at{' '}
+            <Link href="https://kivity.app" target="_blank" rel="noopener noreferrer" sx={{ color: '#06B6D4' }}>
+              kivity.app
+            </Link>.
+          </Typography>
+
+          <Divider sx={{ my: 3, borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+
           <Box>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              At Kivity, we take your privacy seriously. This Privacy Policy describes how we collect, use, and share information about you when you use our application.
+            <Typography paragraph sx={bodySx}>
+              At Kivity, your privacy matters. This policy explains what information we collect, why we collect it, how we use it, and what rights you have. We've written it in plain language — no legal jargon.
             </Typography>
 
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#06B6D4' : '#06B6D4',
-                mt: 4,
-                mb: 2
-              }}
-            >
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 1 — Information We Collect */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor1)}>
               1. Information We Collect
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              We collect the following types of information:
+            <Typography paragraph sx={bodySx}>
+              We collect only what we need to run Kivity for your family:
             </Typography>
-            <Typography 
-              component="ul" 
-              sx={{ 
-                pl: 4,
-                '& li': { 
-                  marginBottom: 1,
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  color: isDarkMode ? '#EAEAEA' : '#333333',
-                },
-                '& strong': {
-                  color: isDarkMode ? '#06B6D4' : '#06B6D4',
-                  fontWeight: 600
-                }
-              }}
-            >
+            <Typography component="ul" sx={{ ...listSx, '& strong': { color: headingColor1, fontWeight: 600 } }}>
               <li>
-                <strong>Account Information:</strong> When you create an account, we collect your name, email address, and password.
+                <strong>Account Information:</strong> Name, email address, and password when you register directly. If you sign in with Google, we receive the data described in Section 2 below.
               </li>
               <li>
-                <strong>Profile Information:</strong> Information you provide in your user profile, such as phone number and preferences.
+                <strong>Child Profiles:</strong> Names, ages, schools, and activity interests you add for your children. This information is provided by you and is never collected directly from children.
               </li>
               <li>
-                <strong>Child Information:</strong> Information about your children, including names, ages, and activities they participate in.
+                <strong>Activity Data:</strong> Scheduled activities, dates, times, locations, and notes you create in the app.
               </li>
               <li>
-                <strong>Activity Data:</strong> Information about scheduled activities, including dates, times, locations, and notes.
+                <strong>Co-Parent Connections:</strong> Email addresses of co-parents you invite. They receive an invitation and must accept before any data is shared between accounts.
               </li>
               <li>
-                <strong>Usage Information:</strong> Data about how you interact with our application, including log data, device information, and analytics.
+                <strong>Usage Information:</strong> Basic app interaction data (page views, feature usage) to help us improve Kivity. We do not use cross-site tracking or advertising trackers.
               </li>
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#F472B6' : '#F472B6',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              2. How We Use Your Information
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 2 — Google Sign-In & Your Data */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor2)}>
+              2. Google Sign-In &amp; Your Data
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
+            <Typography paragraph sx={bodySx}>
+              This section explains exactly how Kivity handles data from Google accounts, as required by the{' '}
+              <Link
+                href="https://developers.google.com/terms/api-services-user-data-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{ color: headingColor2 }}
+              >
+                Google API Services User Data Policy
+              </Link>.
+            </Typography>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: bodyColor, mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
+              What data we access from Google
+            </Typography>
+            <Typography paragraph sx={bodySx}>
+              When you choose "Sign in with Google", Google shares three things with us: your <strong>email address</strong>, your <strong>display name</strong>, and your <strong>profile photo URL</strong>. We request only the standard <code>email</code>, <code>profile</code>, and <code>openid</code> OAuth scopes. We do not access your Google Contacts, Google Calendar, Gmail, Google Drive, or any other Google service. We do not request or receive your Google password.
+            </Typography>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: bodyColor, mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
+              How we use your Google account data
+            </Typography>
+            <Typography paragraph sx={bodySx}>
+              Your Google account data is used for one purpose only: to create and identify your Kivity account. Your name is displayed in your profile, and your email is used for account login and service notifications (such as co-parent invitations and activity reminders). We do not use your Google data for advertising, we do not build profiles for ad targeting, and we do not sell it to anyone.
+            </Typography>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: bodyColor, mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
+              Who we share your Google data with
+            </Typography>
+            <Typography paragraph sx={bodySx}>
+              Your Google account data is stored in our database (Supabase, a US-based PostgreSQL provider). It is not shared with advertisers, data brokers, or any third party for commercial purposes. It is not visible to other Kivity users — including co-parents you connect with — unless you explicitly share it through the app. The only circumstances in which we would disclose your data are if required by law or to protect the safety of our users.
+            </Typography>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: bodyColor, mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
+              How we protect your Google data
+            </Typography>
+            <Typography paragraph sx={bodySx}>
+              Your data is stored in Supabase PostgreSQL with Row Level Security (RLS) enforced at the database level — this means no other user can read your data even if they somehow bypassed the application. All data travels between your device and our servers over HTTPS with TLS 1.2 or higher. Passwords are hashed and salted by Supabase Auth. Importantly, <strong>we never store your Google OAuth tokens</strong> — once sign-in is complete, we retain only your name, email, and profile photo.
+            </Typography>
+
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: bodyColor, mb: 0.5, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
+              How long we keep it, and how to delete it
+            </Typography>
+            <Typography paragraph sx={bodySx}>
+              Your Google account data stays in Kivity for as long as your account is open. To delete everything: go to <strong>Profile → Account Settings → Delete Account</strong>, or email us at{' '}
+              <Link href="mailto:privacy@kivity.app" sx={{ color: headingColor2 }}>privacy@kivity.app</Link>. When your account is deleted, all personal data — including anything sourced from Google — is permanently removed from our systems within 30 days.
+            </Typography>
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 3 — How We Use Your Information */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor3)}>
+              3. How We Use Your Information
+            </Typography>
+            <Typography paragraph sx={bodySx}>
               We use the information we collect to:
             </Typography>
-            <Typography 
-              component="ul" 
-              sx={{ 
-                pl: 4,
-                '& li': { 
-                  marginBottom: 1,
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  color: isDarkMode ? '#EAEAEA' : '#333333',
-                }
-              }}
-            >
-              <li>Provide, maintain, and improve our services</li>
-              <li>Process transactions and send related information</li>
-              <li>Send notifications, updates, and support messages</li>
-              <li>Respond to your comments and questions</li>
-              <li>Understand how users interact with our application</li>
-              <li>Personalize your experience and provide content</li>
-              <li>Protect against misuse and unauthorized access</li>
+            <Typography component="ul" sx={listSx}>
+              <li>Provide, maintain, and improve Kivity's features</li>
+              <li>Send activity reminders, co-parent notifications, and account alerts</li>
+              <li>Process payments (handled by PayPal — we never see your payment card details)</li>
+              <li>Respond to your support requests</li>
+              <li>Understand how families use the app so we can improve it</li>
+              <li>Detect and prevent abuse or unauthorized access</li>
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#A855F7' : '#A855F7',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              3. Sharing Your Information
+            <Typography paragraph sx={{ ...bodySx, mt: 2 }}>
+              We do not use your data to serve ads, build advertising profiles, or sell insights to third parties.
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              We may share your information in the following circumstances:
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 4 — Sharing Your Information */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor1)}>
+              4. Sharing Your Information
             </Typography>
-            <Typography 
-              component="ul" 
-              sx={{ 
-                pl: 4,
-                '& li': { 
-                  marginBottom: 1,
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  color: isDarkMode ? '#EAEAEA' : '#333333',
-                },
-                '& strong': {
-                  color: isDarkMode ? '#A855F7' : '#A855F7',
-                  fontWeight: 600
-                }
-              }}
-            >
+            <Typography paragraph sx={bodySx}>
+              We share your information only in these circumstances:
+            </Typography>
+            <Typography component="ul" sx={{ ...listSx, '& strong': { color: headingColor1, fontWeight: 600 } }}>
               <li>
-                <strong>With Other Users:</strong> If you use co-parenting features (premium tier), information may be shared with co-parents you've connected with.
+                <strong>With co-parents you invite:</strong> When you use the co-parenting feature, the co-parent you connect with can see the shared children's activities. You control who you connect with and can disconnect at any time.
               </li>
               <li>
-                <strong>Service Providers:</strong> We may share information with third-party vendors who help us provide the service.
+                <strong>With service providers:</strong> Supabase (database), Vercel (hosting), PayPal (payments), and Resend (transactional email). Each provider processes only the data necessary for their service and is bound by appropriate data agreements.
               </li>
               <li>
-                <strong>Legal Requirements:</strong> When required by law or to protect our rights.
+                <strong>If required by law:</strong> We will disclose data if compelled by a valid legal process. We will notify you where legally permitted before doing so.
               </li>
               <li>
-                <strong>Business Transfers:</strong> In connection with a sale, merger, or acquisition of all or part of our company.
+                <strong>In a business transfer:</strong> If Kivity is acquired or merges with another company, your data would transfer to the new entity, and you would be notified in advance.
               </li>
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#06B6D4' : '#06B6D4',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              4. Data Security
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 5 — Data Security */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor2)}>
+              5. Data Security
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              We implement appropriate security measures to protect your personal information from unauthorized access, alteration, or disclosure. However, no method of transmission over the Internet is 100% secure, and we cannot guarantee absolute security.
+            <Typography paragraph sx={bodySx}>
+              We take security seriously and have implemented the following protections:
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#F472B6' : '#F472B6',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              5. Children's Privacy
+            <Typography component="ul" sx={listSx}>
+              <li>All data in transit is encrypted using HTTPS / TLS 1.2 or higher</li>
+              <li>Database access is protected by Supabase Row Level Security (RLS) — each user can only access their own data at the database level, regardless of what the application layer does</li>
+              <li>Authentication is managed by Supabase Auth — passwords are hashed and salted using bcrypt and are never stored in plain text</li>
+              <li>Google OAuth tokens are never stored on our servers — only your name, email, and profile photo are retained after sign-in</li>
+              <li>All admin operations are logged in an audit trail accessible only to administrators</li>
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              Our application is intended for use by parents and caregivers. We do not knowingly collect personal information directly from children under the age of 13. Information about children is provided by their parents or legal guardians.
+            <Typography paragraph sx={{ ...bodySx, mt: 2 }}>
+              No system is 100% secure, and we cannot guarantee absolute security. If you believe your account has been compromised, contact us immediately at{' '}
+              <Link href="mailto:privacy@kivity.app" sx={{ color: headingColor2 }}>privacy@kivity.app</Link>.
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#A855F7' : '#A855F7',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              6. Your Rights and Choices
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 6 — Children's Privacy */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor3)}>
+              6. Children's Privacy
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              You have certain rights regarding your personal information:
+            <Typography paragraph sx={bodySx}>
+              Kivity is designed for parents and caregivers — not children. We do not knowingly collect personal information directly from anyone under 13. Information about children (names, ages, activities) is provided by the parent or legal guardian who holds the account. If you believe a child has provided us personal information without parental consent, contact us at{' '}
+              <Link href="mailto:privacy@kivity.app" sx={{ color: headingColor3 }}>privacy@kivity.app</Link> and we will delete it promptly.
             </Typography>
-            <Typography 
-              component="ul" 
-              sx={{ 
-                pl: 4,
-                '& li': { 
-                  marginBottom: 1,
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  color: isDarkMode ? '#EAEAEA' : '#333333',
-                }
-              }}
-            >
-              <li>Access and update your account information through your profile settings</li>
-              <li>Opt-out of promotional emails by following the unsubscribe instructions</li>
-              <li>Request deletion of your account and associated data</li>
-              <li>Choose whether to share information with co-parents or caregivers</li>
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 7 — Your Rights and Choices */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor1)}>
+              7. Your Rights and Choices
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#06B6D4' : '#06B6D4',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              7. Data Retention
+            <Typography paragraph sx={bodySx}>
+              You have control over your data:
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              We retain your information for as long as your account is active or as needed to provide services. We may retain certain information as required by law or for legitimate business purposes.
+            <Typography component="ul" sx={listSx}>
+              <li>Access and update your account information at any time through your profile settings</li>
+              <li>Opt out of promotional emails by using the unsubscribe link in any marketing email</li>
+              <li>Request a copy of the data we hold about you by emailing privacy@kivity.app</li>
+              <li>Delete your account and all associated data (see Section 8 for details)</li>
+              <li>Disconnect co-parents or remove shared child profiles at any time</li>
+              <li>If you are in the EU/EEA, you may have additional rights under GDPR including the right to object to processing and the right to data portability — contact us to exercise these rights</li>
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#F472B6' : '#F472B6',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              8. International Data Transfers
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 8 — Data Retention & Deletion */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor2)}>
+              8. Data Retention &amp; Deletion
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              Your information may be transferred to, and processed in, countries other than your country of residence, including the United States. These countries may have different data protection laws.
+            <Typography paragraph sx={bodySx}>
+              We keep your data only as long as needed:
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#A855F7' : '#A855F7',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              9. Third-Party Services
+            <Typography component="ul" sx={listSx}>
+              <li><strong>Active accounts:</strong> Data is retained for as long as your account remains open</li>
+              <li><strong>Deleted accounts:</strong> All personal data is permanently purged within 30 days of account deletion</li>
+              <li><strong>How to delete your account:</strong> Profile → Account Settings → Delete Account. Alternatively, email <Link href="mailto:privacy@kivity.app" sx={{ color: headingColor2 }}>privacy@kivity.app</Link> with the subject "Delete my account" and we will process your request within 7 business days</li>
+              <li><strong>Legal holds:</strong> Some records (such as payment history) may be retained longer where required by applicable law or tax regulations</li>
+              <li><strong>Backups:</strong> Your data may persist in encrypted backup snapshots for up to 90 days after deletion, after which it is purged from backups as well</li>
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              Our application may contain links to third-party websites or services that are not owned or controlled by Kivity. We have no control over and assume no responsibility for the content, privacy policies, or practices of any third-party services.
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 9 — International Data Transfers */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor3)}>
+              9. International Data Transfers
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#06B6D4' : '#06B6D4',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              10. Changes to This Privacy Policy
+            <Typography paragraph sx={bodySx}>
+              Kivity is operated from New Zealand. Our database and hosting providers (Supabase and Vercel) are US-based, so your data may be stored and processed in the United States. By using Kivity, you consent to this transfer. Both Supabase and Vercel maintain robust data protection practices and comply with applicable privacy frameworks.
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last updated" date. You are advised to review this Privacy Policy periodically for any changes.
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 10 — Third-Party Services */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor1)}>
+              10. Third-Party Services
             </Typography>
-            
-            <Typography 
-              variant="h6" 
-              gutterBottom
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                color: isDarkMode ? '#F472B6' : '#F472B6',
-                mt: 4,
-                mb: 2
-              }}
-            >
-              11. Contact Us
+            <Typography paragraph sx={bodySx}>
+              Kivity integrates with the following third-party services. Each has its own privacy policy:
             </Typography>
-            <Typography 
-              paragraph
-              sx={{ 
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                lineHeight: 1.6
-              }}
-            >
-              If you have any questions about this Privacy Policy, please contact us at privacy@kivity.app.
+            <Typography component="ul" sx={{ ...listSx, '& strong': { color: headingColor1, fontWeight: 600 } }}>
+              <li><strong>Supabase</strong> — Database and authentication (supabase.com)</li>
+              <li><strong>Vercel</strong> — Web hosting (vercel.com)</li>
+              <li><strong>Google</strong> — Optional OAuth sign-in (policies.google.com/privacy)</li>
+              <li><strong>PayPal</strong> — Payment processing (paypal.com/privacy)</li>
+              <li><strong>Resend</strong> — Transactional email delivery (resend.com/privacy)</li>
+            </Typography>
+            <Typography paragraph sx={{ ...bodySx, mt: 2 }}>
+              We are not responsible for the privacy practices of these third-party services. We encourage you to review their policies.
+            </Typography>
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 11 — Changes to This Policy */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor2)}>
+              11. Changes to This Privacy Policy
+            </Typography>
+            <Typography paragraph sx={bodySx}>
+              We may update this policy from time to time. When we make material changes, we will update the "Last updated" date at the top and notify you by email or an in-app notice. We encourage you to review this policy periodically. Continued use of Kivity after changes take effect constitutes your acceptance of the updated policy.
+            </Typography>
+
+            {/* ------------------------------------------------------------------ */}
+            {/* Section 12 — Contact Us */}
+            {/* ------------------------------------------------------------------ */}
+            <Typography variant="h6" gutterBottom sx={sectionHeadingSx(headingColor3)}>
+              12. Contact Us
+            </Typography>
+            <Typography paragraph sx={bodySx}>
+              If you have questions about this Privacy Policy, want to exercise your data rights, or need to report a privacy concern:
+            </Typography>
+            <Typography component="ul" sx={{ ...listSx, '& strong': { color: headingColor3, fontWeight: 600 } }}>
+              <li><strong>Email:</strong> <Link href="mailto:privacy@kivity.app" sx={{ color: headingColor3 }}>privacy@kivity.app</Link></li>
+              <li><strong>Support:</strong> <Link href="mailto:support@kivity.app" sx={{ color: headingColor3 }}>support@kivity.app</Link></li>
+            </Typography>
+            <Typography paragraph sx={{ ...bodySx, mt: 2 }}>
+              We aim to respond to all privacy requests within 7 business days.
             </Typography>
           </Box>
-          
-          <Divider sx={{ 
-            my: 3, 
-            borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' 
-          }} />
-          
+
+          <Divider sx={{ my: 3, borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
+
           <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
-            <Button 
-              component={RouterLink} 
+            <Button
+              component={RouterLink}
               to="/"
               startIcon={<ArrowBackIcon />}
-              sx={{ 
+              sx={{
                 borderRadius: '12px',
                 textTransform: 'none',
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 borderColor: isDarkMode ? 'rgba(6, 182, 212, 0.5)' : 'rgba(6, 182, 212, 0.3)',
-                color: isDarkMode ? '#06B6D4' : '#06B6D4',
+                color: '#06B6D4',
                 '&:hover': {
                   borderColor: '#06B6D4',
                   backgroundColor: isDarkMode ? 'rgba(6, 182, 212, 0.1)' : 'rgba(6, 182, 212, 0.05)',
@@ -510,19 +416,17 @@ const Privacy = () => {
             >
               Back to Home
             </Button>
-            <Button 
-              component={RouterLink} 
+            <Button
+              component={RouterLink}
               to="/terms"
               variant="contained"
-              sx={{ 
+              sx={{
                 borderRadius: '12px',
                 background: 'linear-gradient(45deg, #F472B6 30%, #A855F7 90%)',
                 textTransform: 'none',
                 fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
                 boxShadow: '0 4px 12px rgba(244, 114, 182, 0.3)',
-                '&:hover': {
-                  boxShadow: '0 6px 16px rgba(244, 114, 182, 0.45)',
-                }
+                '&:hover': { boxShadow: '0 6px 16px rgba(244, 114, 182, 0.45)' }
               }}
             >
               Terms of Service
@@ -534,4 +438,4 @@ const Privacy = () => {
   );
 };
 
-export default Privacy; 
+export default Privacy;
