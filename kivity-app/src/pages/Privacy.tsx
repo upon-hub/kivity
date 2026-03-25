@@ -360,7 +360,8 @@ const Privacy = () => {
               <li><strong>Supabase</strong> — Database and authentication (supabase.com)</li>
               <li><strong>Vercel</strong> — Web hosting (vercel.com)</li>
               <li><strong>Google</strong> — Optional OAuth sign-in (policies.google.com/privacy)</li>
-              <li><strong>PayPal</strong> — Payment processing (paypal.com/privacy)</li>
+              <li><strong>Stripe</strong> — Primary payment processing for Premium upgrades (stripe.com/privacy)</li>
+              <li><strong>PayPal</strong> — Alternative/legacy payment processing (paypal.com/privacy)</li>
               <li><strong>Resend</strong> — Transactional email delivery (resend.com/privacy)</li>
             </Typography>
             <Typography paragraph sx={{ ...bodySx, mt: 2 }}>
