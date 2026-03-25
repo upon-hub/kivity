@@ -71,7 +71,6 @@ export const createPaymentRecord = async (paymentData: Omit<PaymentData, 'create
       .single();
 
     if (error) throw error;
-    console.log('Payment record created:', data.id);
     return data.id;
   } catch (error) {
     console.error('Error creating payment record:', error);
@@ -96,7 +95,6 @@ export const updatePaymentRecord = async (
       .eq('id', paymentId);
 
     if (error) throw error;
-    console.log('Payment record updated:', paymentId);
   } catch (error) {
     console.error('Error updating payment record:', error);
     throw error;
@@ -171,7 +169,6 @@ export const cancelPremiumSubscription = async (userId: string): Promise<void> =
       .eq('id', userId);
 
     if (error) throw error;
-    console.log('Premium subscription cancelled for user:', userId);
   } catch (error) {
     console.error('Error cancelling premium subscription:', error);
     throw error;
@@ -189,7 +186,6 @@ export const getUserPaymentHistory = async (userId: string): Promise<PaymentData
 
     if (error) throw error;
 
-    console.log('Retrieved payment history for user:', userId, (data || []).length, 'payments');
     return (data || []).map(mapPayment);
   } catch (error) {
     console.error('Error retrieving payment history:', error);
@@ -211,7 +207,6 @@ export const getPaymentDetails = async (paymentId: string, userId: string): Prom
     }
 
     if (data.userId !== userId) {
-      console.log('Payment does not belong to user:', paymentId, userId);
       return null;
     }
 

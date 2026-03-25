@@ -177,7 +177,6 @@ const NotificationSettings: React.FC = () => {
 
     try {
       setSaving(true);
-      console.log(`Updating ${key} to ${value} for user ${user.uid}`);
 
       // Optimistically update UI
       const updatedPreferences = { ...preferences, [key]: value };
