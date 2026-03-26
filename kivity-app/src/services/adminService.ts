@@ -13,6 +13,15 @@ export interface AdminUserData {
     lastLoginAt?: string;
 }
 
+export interface AdminChildData {
+    id: string;
+    name: string;
+    age?: number;
+    parentId: string;
+    parentEmail: string;
+    createdAt: string;
+}
+
 export interface AdminPaymentData {
     id: string;
     userId: string;
@@ -199,6 +208,51 @@ export const getFeatureFlags = async (): Promise<Record<string, boolean>> => {
 export const setFeatureFlag = async (key: string, enabled: boolean): Promise<void> => {
     await setSystemSetting(`feature.${key}`, String(enabled));
     sessionStorage.removeItem('kivity_feature_flags');
+};
+
+export const getAllChildren = async (): Promise<AdminChildData[]> => {
+    const { data: children, error } = await supabase
+        .from('ChildProfile')
+        .select('id, name, age, parentId, createdAt')
+        .order('createdAt', { ascending: false });
+
+    if (error) throw new Error('Failed to load children: ' + error.message);
+
+    const parentIds = [...new Set((children || []).map(c => c.parentId).filter(Boolean))];
+    let parentEmailMap: Record<string, string> = {};
+
+    if (parentIds.length > 0) {
+        const { data: parents } = await supabase
+            .from('User')
+            .select('id, email')
+            .in('id', parentIds);
+        (parents || []).forEach(p => { parentEmailMap[p.id] = p.email; });
+    }
+
+    return (children || []).map(c => ({
+        id: c.id,
+        name: c.name,
+        age: c.age,
+        parentId: c.parentId,
+        parentEmail: parentEmailMap[c.parentId] || c.parentId,
+        createdAt: c.createdAt,
+    }));
+};
+
+export const adminDeleteChildProfile = async (childId: string): Promise<void> => {
+    const { error: activityError } = await supabase
+        .from('Activity')
+        .delete()
+        .eq('childId', childId);
+
+    if (activityError) throw new Error('Failed to delete child activities: ' + activityError.message);
+
+    const { error: childError } = await supabase
+        .from('ChildProfile')
+        .delete()
+        .eq('id', childId);
+
+    if (childError) throw new Error('Failed to delete child profile: ' + childError.message);
 };
 
 export const deleteUser = async (userId: string): Promise<void> => {

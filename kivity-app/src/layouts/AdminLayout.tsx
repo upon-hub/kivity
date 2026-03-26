@@ -25,7 +25,8 @@ import {
     Storage as StorageIcon,
     Payment as PaymentIcon,
     ExitToApp as LogoutIcon,
-    ArrowBack as BackIcon
+    ArrowBack as BackIcon,
+    ChildCare as ChildIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -54,6 +55,7 @@ const AdminLayout: React.FC = () => {
     const menuItems = [
         { text: 'Dashboard', icon: <DashboardIcon />, path: '/admin' },
         { text: 'User Management', icon: <PeopleIcon />, path: '/admin/users' },
+        { text: 'Child Management', icon: <ChildIcon />, path: '/admin/children' },
         { text: 'System Settings', icon: <SettingsIcon />, path: '/admin/settings' },
         { text: 'Database Ops', icon: <StorageIcon />, path: '/admin/database' },
         { text: 'Payments', icon: <PaymentIcon />, path: '/admin/payments' },

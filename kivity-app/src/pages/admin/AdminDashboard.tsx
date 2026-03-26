@@ -263,6 +263,9 @@ const AdminDashboard: React.FC = () => {
                 <Button variant="outlined" onClick={() => navigate('/admin/database')}>
                     Database Tools
                 </Button>
+                <Button variant="outlined" onClick={() => navigate('/admin/children')}>
+                    Manage Children
+                </Button>
             </Box>
         </Box>
     );

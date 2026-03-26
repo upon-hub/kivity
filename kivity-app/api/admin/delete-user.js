@@ -52,31 +52,92 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  // Prevent self-deletion
   if (userId === caller.id) {
     res.status(403).json({ error: 'Cannot delete your own account' });
     return;
   }
 
   try {
-    // Delete app data first
-    const { error: deleteAppError } = await supabase
+    // Step 1: Get child IDs for this user
+    const { data: children, error: childFetchError } = await supabase
+      .from('ChildProfile')
+      .select('id')
+      .eq('parentId', userId);
+
+    if (childFetchError) {
+      console.error('[delete-user] Failed to fetch child profiles:', childFetchError.message);
+      res.status(500).json({ error: 'Failed to fetch child profiles: ' + childFetchError.message });
+      return;
+    }
+
+    const childIds = (children || []).map(c => c.id);
+
+    // Step 2: Delete Activities linked to those children
+    if (childIds.length > 0) {
+      const { error: activityError } = await supabase
+        .from('Activity')
+        .delete()
+        .in('childId', childIds);
+
+      if (activityError) {
+        console.error('[delete-user] Failed to delete child activities:', activityError.message);
+        res.status(500).json({ error: 'Failed to delete child activities: ' + activityError.message });
+        return;
+      }
+    }
+
+    // Step 3: Delete ChildProfile records
+    const { error: childDeleteError } = await supabase
+      .from('ChildProfile')
+      .delete()
+      .eq('parentId', userId);
+
+    if (childDeleteError) {
+      console.error('[delete-user] Failed to delete child profiles:', childDeleteError.message);
+      res.status(500).json({ error: 'Failed to delete child profiles: ' + childDeleteError.message });
+      return;
+    }
+
+    // Step 4: Delete Referral records (as referrer or referred)
+    const { error: referralError } = await supabase
+      .from('Referral')
+      .delete()
+      .or(`referrerId.eq.${userId},referredId.eq.${userId}`);
+
+    if (referralError) {
+      console.error('[delete-user] Failed to delete referral records:', referralError.message);
+      // Non-fatal — log and continue
+    }
+
+    // Step 5: Delete Payment records
+    const { error: paymentError } = await supabase
+      .from('Payment')
+      .delete()
+      .eq('userId', userId);
+
+    if (paymentError) {
+      console.error('[delete-user] Failed to delete payment records:', paymentError.message);
+      // Non-fatal — log and continue
+    }
+
+    // Step 6: Delete app User record
+    const { error: userDeleteError } = await supabase
       .from('User')
       .delete()
       .eq('id', userId);
 
-    if (deleteAppError) {
-      console.error('[delete-user] Failed to delete app User record:', deleteAppError.message);
-      res.status(500).json({ error: 'Failed to delete user data: ' + deleteAppError.message });
+    if (userDeleteError) {
+      console.error('[delete-user] Failed to delete User record:', userDeleteError.message);
+      res.status(500).json({ error: 'Failed to delete user record: ' + userDeleteError.message });
       return;
     }
 
-    // Delete from auth.users
-    const { error: deleteAuthError } = await supabase.auth.admin.deleteUser(userId);
+    // Step 7: Delete from auth.users
+    const { error: authDeleteError } = await supabase.auth.admin.deleteUser(userId);
 
-    if (deleteAuthError) {
-      console.error('[delete-user] Failed to delete auth user:', deleteAuthError.message);
-      res.status(500).json({ error: 'User data deleted but auth record removal failed: ' + deleteAuthError.message });
+    if (authDeleteError) {
+      console.error('[delete-user] Failed to delete auth user:', authDeleteError.message);
+      res.status(500).json({ error: 'User data deleted but auth record removal failed: ' + authDeleteError.message });
       return;
     }
 

@@ -37,6 +37,7 @@ const UserManagement = React.lazy(() => import('../pages/admin/UserManagement'))
 const PaymentManagement = React.lazy(() => import('../pages/admin/PaymentManagement'));
 const SystemSettings = React.lazy(() => import('../pages/admin/SystemSettings'));
 const DatabaseOps = React.lazy(() => import('../pages/admin/DatabaseOps'));
+const ChildManagement = React.lazy(() => import('../pages/admin/ChildManagement'));
 const Messages = React.lazy(() => import('../pages/Messages'));
 
 const PremiumSuccess = React.lazy(() => import('../pages/PremiumSuccess'));
@@ -381,6 +382,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
             <Route path="payments" element={<PaymentManagement />} />
             <Route path="settings" element={<SystemSettings />} />
             <Route path="database" element={<DatabaseOps />} />
+            <Route path="children" element={<ChildManagement />} />
           </Route>
         </Route>
 
