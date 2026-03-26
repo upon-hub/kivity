@@ -1,4 +1,4 @@
-import { supabase } from '../config/supabase';
+import { supabaseAdmin as supabase } from '../config/supabaseAdmin';
 import { UserProfile } from '../types/user';
 
 export interface AdminUserData {
