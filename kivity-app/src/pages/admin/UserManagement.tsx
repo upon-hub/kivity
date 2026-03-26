@@ -35,20 +35,24 @@ import {
     WorkspacePremium as PremiumIcon,
     RemoveModerator as RevokePremiumIcon,
     Download as DownloadIcon,
+    DeleteForever as DeleteIcon,
 } from '@mui/icons-material';
 import {
     getAllUsers,
     setUserRole,
     setUserPremium,
     setUserTier,
+    deleteUser,
     AdminUserData,
 } from '../../services/adminService';
 import { tierLabel } from '../../utils/tierUtils';
+import { useAuth } from '../../contexts/AuthContext';
 
 type SortField = 'email' | 'createdAt' | 'isPremium';
 type SortDirection = 'asc' | 'desc';
 
 const UserManagement: React.FC = () => {
+    const { user: currentUser } = useAuth();
     const [users, setUsers] = useState<AdminUserData[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -61,6 +65,10 @@ const UserManagement: React.FC = () => {
 
     const [revokeConfirmOpen, setRevokeConfirmOpen] = useState(false);
     const [revokeTarget, setRevokeTarget] = useState<{ userId: string; name: string } | null>(null);
+
+    const [deleteTarget, setDeleteTarget] = useState<{ userId: string; email: string } | null>(null);
+    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     const [sortField, setSortField] = useState<SortField>('createdAt');
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -153,6 +161,28 @@ const UserManagement: React.FC = () => {
         } catch (err: unknown) {
             const e = err as { message?: string };
             setError(e?.message || 'Failed to update premium status.');
+        }
+    };
+
+    const handleDeleteClick = (user: AdminUserData) => {
+        setDeleteTarget({ userId: user.id, email: user.email });
+        setDeleteConfirmOpen(true);
+    };
+
+    const handleDeleteConfirm = async () => {
+        if (!deleteTarget) return;
+        setDeleting(true);
+        try {
+            await deleteUser(deleteTarget.userId);
+            setDeleteConfirmOpen(false);
+            setDeleteTarget(null);
+            await fetchUsers();
+        } catch (err: unknown) {
+            const e = err as { message?: string };
+            setError(e?.message || 'Failed to delete user.');
+            setDeleteConfirmOpen(false);
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -256,7 +286,7 @@ const UserManagement: React.FC = () => {
                                         Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-NZ', { year: 'numeric', month: 'short' }) : '-'}
                                     </Typography>
                                 </Box>
-                                <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
+                                <Box sx={{ display: 'flex', gap: 1, mt: 1.5, flexWrap: 'wrap' }}>
                                     <Button
                                         size="small"
                                         variant="outlined"
@@ -278,6 +308,15 @@ const UserManagement: React.FC = () => {
                                         }}
                                     >
                                         {user.isPremium ? 'Revoke Premium' : 'Grant Premium'}
+                                    </Button>
+                                    <Button
+                                        size="small"
+                                        variant="outlined"
+                                        color="error"
+                                        disabled={user.id === currentUser?.uid}
+                                        onClick={() => handleDeleteClick(user)}
+                                    >
+                                        Delete
                                     </Button>
                                 </Box>
                             </Card>
@@ -378,6 +417,18 @@ const UserManagement: React.FC = () => {
                                                             )}
                                                         </IconButton>
                                                     </Tooltip>
+                                                    <Tooltip title={user.id === currentUser?.uid ? 'Cannot delete your own account' : 'Delete User'}>
+                                                        <span>
+                                                            <IconButton
+                                                                size="small"
+                                                                color="error"
+                                                                disabled={user.id === currentUser?.uid}
+                                                                onClick={() => handleDeleteClick(user)}
+                                                            >
+                                                                <DeleteIcon fontSize="small" />
+                                                            </IconButton>
+                                                        </span>
+                                                    </Tooltip>
                                                 </TableCell>
                                             </TableRow>
                                         ))}
@@ -426,6 +477,29 @@ const UserManagement: React.FC = () => {
                     </Button>
                     <Button variant="contained" onClick={handleSaveRole} disabled={saving}>
                         {saving ? 'Saving...' : 'Save'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Delete User Confirmation Dialog */}
+            <Dialog open={deleteConfirmOpen} onClose={() => !deleting && setDeleteConfirmOpen(false)} maxWidth="xs">
+                <DialogTitle>Delete User</DialogTitle>
+                <DialogContent>
+                    <Typography>
+                        Permanently delete <strong>{deleteTarget?.email}</strong>? This removes their account and all app data. This cannot be undone.
+                    </Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setDeleteConfirmOpen(false)} disabled={deleting}>
+                        Cancel
+                    </Button>
+                    <Button
+                        color="error"
+                        variant="contained"
+                        onClick={handleDeleteConfirm}
+                        disabled={deleting}
+                    >
+                        {deleting ? 'Deleting...' : 'Delete Permanently'}
                     </Button>
                 </DialogActions>
             </Dialog>

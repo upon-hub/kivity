@@ -201,6 +201,27 @@ export const setFeatureFlag = async (key: string, enabled: boolean): Promise<voi
     sessionStorage.removeItem('kivity_feature_flags');
 };
 
+export const deleteUser = async (userId: string): Promise<void> => {
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !session?.access_token) {
+        throw new Error('Not authenticated');
+    }
+
+    const response = await fetch('/api/admin/delete-user', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ userId }),
+    });
+
+    if (!response.ok) {
+        const data: { error?: string } = await response.json().catch(() => ({ error: 'Unknown error' }));
+        throw new Error(data.error || `Delete failed: ${response.status}`);
+    }
+};
+
 /**
  * Repairs the co-parenting link between two users identified by their emails.
  * Uses direct Supabase SQL equivalent logic mapping from the original Firestore batch logic.
