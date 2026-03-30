@@ -17,17 +17,9 @@ import {
   Alert,
   CircularProgress,
   useTheme,
-  Tab,
-  Tabs,
-  InputLabel,
-  Select,
-  MenuItem,
   Snackbar,
   useMediaQuery,
-  Link as MuiLink,
   Paper,
-  Card,
-  CardContent,
   Divider,
   Stepper,
   Step,
@@ -46,11 +38,6 @@ import {
   Refresh as RefreshIcon,
   Cancel as CancelIcon,
   CheckCircle as CheckCircleIcon,
-  ErrorOutline as ErrorOutlineIcon,
-  PersonAddDisabled as PersonAddDisabledIcon,
-  Lock as LockIcon,
-  Diamond as DiamondIcon,
-  ArrowForward as ArrowForwardIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import { getChildProfiles } from '../../services/childProfileService';
@@ -71,40 +58,11 @@ import { CoParentInvitation } from '../../types/coParent';
 import { Child } from '../../types/child';
 import { getUserProfile } from '../../services/userService';
 import { supabase } from '../../config/supabase';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { hasFamilyAccess } from '../../utils/tierUtils';
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
-
-const TabPanel = (props: TabPanelProps) => {
-  const { children, value, index, ...other } = props;
-
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`invitation-tabpanel-${index}`}
-      aria-labelledby={`invitation-tab-${index}`}
-      {...other}
-    >
-      {value === index && (
-        <Box sx={{ p: 3 }}>
-          {children}
-        </Box>
-      )}
-    </div>
-  );
-};
-
-// Add interface for props
+// Props interface
 interface CoParentInvitationsProps {
   onCoParentUpdate?: () => void;
-  onPendingInvitationsChange?: (count: number) => void;
 }
 
 const STEPPER_STEPS = ['Select Children', 'Enter Email', 'Confirm & Send'];
@@ -113,17 +71,15 @@ const isValidEmail = (email: string): boolean => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 };
 
-const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpdate, onPendingInvitationsChange }) => {
+const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpdate }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, userProfile, isAdmin } = useAuth();
   const { t } = useLanguage();
-  const navigate = useNavigate();
   const [openDialog, setOpenDialog] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [showPremiumDialog, setShowPremiumDialog] = useState(false);
 
   // Stepper state
   const [activeStep, setActiveStep] = useState(0);
@@ -138,8 +94,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const [receivedInvitations, setReceivedInvitations] = useState<CoParentInvitation[]>([]);
   const invitationsRef = useRef<HTMLDivElement>(null);
   const hasScrolledRef = useRef(false);
-
-  const isPremiumUser = hasFamilyAccess(userProfile?.tier, userProfile?.isPremium);
 
   // Emails for which an active (accepted) connection already exists via sent invitations.
   // Used to suppress cross-invitation ghost entries in "Awaiting Your Reply".
@@ -159,13 +113,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       .filter(inv => inv.status === 'accepted' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase()))
       .map(inv => ({ id: inv.id, coParentEmail: inv.senderEmail, childName: inv.childName, updatedAt: inv.updatedAt })),
   ];
-
-  // Notify parent of pending received invitation count whenever receivedInvitations changes
-  useEffect(() => {
-    if (onPendingInvitationsChange) {
-      onPendingInvitationsChange(receivedInvitations.filter(inv => inv.status === 'pending').length);
-    }
-  }, [receivedInvitations, onPendingInvitationsChange]);
 
   // Load children on mount
   useEffect(() => {
@@ -194,9 +141,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         }
       },
       (err) => {
-        if (isPremiumUser) {
-          setError(`Failed to load sent invitations: ${err.message}`);
-        }
+        setError(`Failed to load sent invitations: ${err.message}`);
         setLoading(false);
       }
     );
@@ -217,7 +162,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       unsubscribeSent();
       unsubscribeReceived();
     };
-  }, [user, isPremiumUser]);
+  }, [user]);
 
   const loadChildren = async () => {
     try {
@@ -252,10 +197,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   };
 
   const handleOpenDialog = () => {
-    if (!userProfile?.isPremium) {
-      setShowPremiumDialog(true);
-      return;
-    }
     setActiveStep(0);
     setSelectedChildren([]);
     setInviteEmail('');
@@ -271,15 +212,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     setInviteEmail('');
     setError('');
     setSuccess('');
-  };
-
-  const handleClosePremiumDialog = () => {
-    setShowPremiumDialog(false);
-  };
-
-  const handleUpgradeAccount = () => {
-    setShowPremiumDialog(false);
-    navigate('/premium-upgrade');
   };
 
   const handleToggleChild = (childId: string) => {
@@ -304,11 +236,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
   const handleSendInvitation = async () => {
     if (!user || selectedChildren.length === 0) return;
-
-    if (!userProfile?.isPremium) {
-      setError(t('coparent.invitation.errorPremiumRequired'));
-      return;
-    }
 
     setError('');
     setSuccess('');
@@ -576,247 +503,40 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
   return (
     <Box sx={{ width: '100%' }}>
-      {/* Visual Flow Guide - shown for premium users or always as context */}
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="center"
-        spacing={2}
-        sx={{ mb: 3, p: 2, bgcolor: 'background.paper', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}
-      >
-        <Box textAlign="center">
-          <Avatar sx={{ bgcolor: 'primary.main', mx: 'auto', mb: 1, width: 36, height: 36 }}>1</Avatar>
-          <Typography variant="caption">You invite</Typography>
-        </Box>
-        <ArrowForwardIcon color="disabled" />
-        <Box textAlign="center">
-          <Avatar sx={{ bgcolor: 'grey.400', mx: 'auto', mb: 1, width: 36, height: 36 }}>2</Avatar>
-          <Typography variant="caption">They receive email</Typography>
-        </Box>
-        <ArrowForwardIcon color="disabled" />
-        <Box textAlign="center">
-          <Avatar sx={{ bgcolor: 'grey.400', mx: 'auto', mb: 1, width: 36, height: 36 }}>3</Avatar>
-          <Typography variant="caption">They accept &amp; sync starts</Typography>
-        </Box>
-      </Stack>
-
-      {/* Premium Feature Banner - Only show if no pending invitations */}
-      {!isPremiumUser && receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && (
-        <Paper
-          elevation={0}
-          sx={{
-            p: { xs: 2, sm: 2 },
-            mb: 3,
-            background: 'linear-gradient(45deg, #f8f0ff 30%, #f0f8ff 90%)',
-            border: '1px solid #e0e0ff',
-            borderRadius: 2
-          }}
-        >
-          <Box sx={{
-            display: 'flex',
-            alignItems: { xs: 'flex-start', sm: 'center' },
-            gap: { xs: 1.5, sm: 2 },
-            flexDirection: { xs: 'column', sm: 'row' }
-          }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 2 }, width: { xs: '100%', sm: 'auto' } }}>
-              <DiamondIcon color="primary" sx={{ fontSize: { xs: 24, sm: 28 } }} />
-              <Box sx={{ flex: 1 }}>
-                <Typography
-                  variant={isMobile ? "body1" : "subtitle1"}
-                  fontWeight="bold"
-                  sx={{ fontSize: { xs: '0.95rem', sm: '1rem' } }}
-                >
-                  {t('coparent.invitation.premiumFeature')}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}
-                >
-                  {t('coparent.invitation.premiumDesc')}
-                </Typography>
-              </Box>
-            </Box>
-            <Button
-              variant="contained"
-              color="primary"
-              size={isMobile ? "medium" : "small"}
-              onClick={() => setShowPremiumDialog(true)}
-              fullWidth={isMobile}
-              sx={{
-                ml: { xs: 0, sm: 'auto' },
-                fontSize: { xs: '0.875rem', sm: '0.875rem' },
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {t('coparent.invitation.upgradeButton')}
-            </Button>
-          </Box>
-        </Paper>
-      )}
-
-      {/* Info Banner for Non-Premium Users with Pending Invitations */}
-      {!isPremiumUser && receivedInvitations.filter(inv => inv.status === 'pending').length > 0 && (
-        <Alert
-          severity="success"
-          icon={<CheckCircleIcon />}
-          sx={{
-            mb: 3,
-            bgcolor: 'success.light',
-            border: '2px solid',
-            borderColor: 'success.main',
-            '& .MuiAlert-icon': {
-              fontSize: { xs: 24, sm: 28 }
-            }
-          }}
-        >
-          <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
-            You can accept invitations on any plan!
-          </Typography>
-          <Typography variant="body2">
-            You have received co-parent invitations. You can accept them to start sharing schedules, even without a premium account. Upgrade to send your own invitations.
-          </Typography>
-        </Alert>
-      )}
-
-      {/* Debug Info - Show invitation counts for troubleshooting */}
-      {(process.env.NODE_ENV === 'development' || !isPremiumUser) && (
-        <Alert
-          severity={receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? "success" : "info"}
-          sx={{
-            mb: 2,
-            border: receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? '2px solid' : '1px solid',
-            borderColor: receivedInvitations.filter(inv => inv.status === 'pending').length > 0 ? 'success.main' : 'info.main'
-          }}
-        >
-          <Typography variant="body2" fontWeight="bold">
-            Invitation Status
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 0.5 }}>
-            <strong>Received:</strong> {receivedInvitations.length} |
-            <strong> Pending:</strong> {receivedInvitations.filter(inv => inv.status === 'pending').length} |
-            <strong> Sent:</strong> {sentInvitations.length}
-          </Typography>
-          {user?.email && (
-            <Typography variant="caption" display="block" sx={{ mt: 1, fontFamily: 'monospace' }}>
-              Your email: {user.email} | Premium: {isPremiumUser ? 'Yes' : 'No'}
-            </Typography>
-          )}
-          {receivedInvitations.filter(inv => inv.status === 'pending').length === 0 && !isPremiumUser && (
-            <Typography variant="caption" display="block" sx={{ mt: 1, fontStyle: 'italic' }}>
-              Tip: When someone sends you an invitation, it will appear here. Make sure they use the exact email address you registered with: {user?.email}
-            </Typography>
-          )}
-        </Alert>
-      )}
-
-      {/* Main Action Button */}
-      <Box sx={{
-        mb: 3,
-        display: 'flex',
-        gap: { xs: 1, sm: 2 },
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexDirection: { xs: 'row', sm: 'row' }
-      }}>
-        <Button
-          variant="contained"
-          size={isMobile ? 'medium' : 'large'}
-          startIcon={isPremiumUser ? <SendIcon /> : <LockIcon />}
-          onClick={handleOpenDialog}
-          disabled={loading}
-          color={isPremiumUser ? "primary" : "secondary"}
-          sx={{
-            fontWeight: 600,
-            boxShadow: 3,
-            fontSize: { xs: '0.875rem', sm: '1rem' },
-            px: { xs: 2, sm: 3 },
-            py: { xs: 1, sm: 1.5 },
-            flexGrow: { xs: 1, sm: 0 },
-            '&:hover': { boxShadow: 6 }
-          }}
-        >
-          {isPremiumUser ? (isMobile ? 'Invite' : 'Invite Co-Parent') : (isMobile ? 'Upgrade' : 'Upgrade to Invite')}
-        </Button>
-
-        <IconButton
-          color="primary"
-          onClick={handleRefreshInvitations}
-          disabled={loading}
-          title="Refresh"
-          sx={{
-            ml: { xs: 0, sm: 'auto' },
-            border: '1px solid',
-            borderColor: 'primary.main',
-            borderRadius: 1
-          }}
-        >
-          <RefreshIcon />
-        </IconButton>
-      </Box>
-
-      {error && (
-        <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>
-      )}
-
-      {success && !openDialog && (
-        <Alert severity="success" sx={{ mt: 2 }}>{success}</Alert>
-      )}
-
-      {/* Premium upgrade dialog */}
-      <Dialog open={showPremiumDialog} onClose={handleClosePremiumDialog} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          background: 'linear-gradient(45deg, #f0f8ff 30%, #e6f7ff 90%)',
-        }}>
-          <DiamondIcon color="primary" />
-          {t('coparent.invitation.upgradeTitle')}
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ py: 2 }}>
-            <Typography variant="h6" gutterBottom>
-              {t('coparent.invitation.premiumFeatureTitle')}
-            </Typography>
-            <Typography variant="body1" paragraph>
-              {t('coparent.invitation.premiumPaymentDesc')}
-            </Typography>
-            <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-              {t('coparent.invitation.benefitsTitle')}
-            </Typography>
-            <Box component="ul" sx={{ pl: 2, mb: 2 }}>
-              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit1')}</Typography></Box>
-              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit2')}</Typography></Box>
-              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit3')}</Typography></Box>
-              <Box component="li"><Typography variant="body2">{t('coparent.invitation.benefit4')}</Typography></Box>
-            </Box>
-            <Alert severity="info" sx={{ mb: 2 }}>
-              <Typography variant="body2">
-                {t('coparent.invitation.noteExisting')}
-              </Typography>
-            </Alert>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{
-          flexDirection: { xs: 'column-reverse', sm: 'row' },
-          gap: { xs: 1, sm: 0 },
-          px: { xs: 2, sm: 3 },
-          pb: { xs: 2, sm: 2 }
-        }}>
-          <Button onClick={handleClosePremiumDialog} fullWidth={isMobile}>
-            {t('coparent.invitation.cancelButton')}
-          </Button>
+      {/* Header row: section title + invite button */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
+        <Typography variant="h6" fontWeight={600}>
+          Invitations
+        </Typography>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <IconButton
+            size="small"
+            onClick={handleRefreshInvitations}
+            disabled={loading}
+            title="Refresh"
+          >
+            <RefreshIcon fontSize="small" />
+          </IconButton>
           <Button
             variant="contained"
-            color="primary"
-            onClick={handleUpgradeAccount}
-            startIcon={<DiamondIcon />}
-            fullWidth={isMobile}
+            size="small"
+            startIcon={<SendIcon />}
+            onClick={handleOpenDialog}
+            disabled={loading}
           >
-            {t('coparent.invitation.upgradeFor499')}
+            {isMobile ? 'Invite' : 'Invite Co-Parent'}
           </Button>
-        </DialogActions>
-      </Dialog>
+        </Stack>
+      </Box>
+
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {success && !openDialog && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+
+      {process.env.NODE_ENV === 'development' && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          <strong>Dev:</strong> received={receivedInvitations.length} pending={receivedInvitations.filter(i => i.status === 'pending').length} sent={sentInvitations.length} email={user?.email}
+        </Alert>
+      )}
 
       {/* Stepper Invitation Dialog */}
       {openDialog && (
@@ -883,54 +603,12 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Dialog>
       )}
 
-      {/* Action Needed Section (Received Pending Invitations) */}
+      {/* Received Pending Invitations */}
       {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length > 0 && (
-        <Box ref={invitationsRef} sx={{ mb: { xs: 3, sm: 4 } }}>
-          <Alert
-            severity="warning"
-            icon={<TimeIcon />}
-            sx={{
-              mb: 2,
-              bgcolor: 'warning.light',
-              border: '3px solid',
-              borderColor: 'warning.main',
-              boxShadow: 3,
-              '& .MuiAlert-icon': { fontSize: { xs: 28, sm: 32 } }
-            }}
-          >
-            <Typography
-              variant={isMobile ? "subtitle1" : "h6"}
-              sx={{ fontWeight: 700, mb: 1, fontSize: { xs: '1.1rem', sm: '1.35rem' }, color: 'warning.dark' }}
-            >
-              ACTION NEEDED: You have {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length} pending invitation{receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length > 1 ? 's' : ''}
-            </Typography>
-            <Typography variant="body1" sx={{ mb: 1, fontWeight: 500 }}>
-              {!isPremiumUser
-                ? "You can accept these invitations without a premium account! Scroll down to see them and click Accept."
-                : "Review and respond to the invitations below."
-              }
-            </Typography>
-            {!isPremiumUser && (
-              <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
-                Upgrade to premium to send your own invitations to other co-parents.
-              </Typography>
-            )}
+        <Box ref={invitationsRef} sx={{ mb: 3 }}>
+          <Alert severity="warning" icon={<TimeIcon />} sx={{ mb: 2 }}>
+            You have {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length} invitation{receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length > 1 ? 's' : ''} waiting for your response.
           </Alert>
-          <Typography
-            variant={isMobile ? "subtitle1" : "h6"}
-            sx={{
-              mb: 2,
-              fontWeight: 600,
-              color: 'warning.main',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              fontSize: { xs: '1rem', sm: '1.25rem' }
-            }}
-          >
-            <TimeIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
-            Awaiting Your Reply ({receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length})
-          </Typography>
           <Paper
             elevation={2}
             sx={{
@@ -1074,74 +752,9 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Box>
       )}
 
-      {/* Active Connections Section (accepted from either side) */}
-      {acceptedConnections.length > 0 && (
-        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
-          <Typography
-            variant={isMobile ? "subtitle1" : "h6"}
-            sx={{
-              mb: 2,
-              fontWeight: 600,
-              color: 'success.main',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              fontSize: { xs: '1rem', sm: '1.25rem' }
-            }}
-          >
-            <CheckCircleIcon sx={{ fontSize: { xs: 20, sm: 24 } }} />
-            Active Connections ({acceptedConnections.length})
-          </Typography>
-          <Paper
-            elevation={1}
-            sx={{
-              overflow: 'hidden',
-              borderRadius: { xs: 2, sm: 2 },
-              border: '1px solid',
-              borderColor: 'success.light'
-            }}
-          >
-            <List sx={{ py: 0 }}>
-              {acceptedConnections.map((connection, index) => (
-                <React.Fragment key={connection.id}>
-                  {index > 0 && <Divider />}
-                  <ListItem sx={{ py: { xs: 2, sm: 2 }, px: { xs: 2, sm: 3 } }}>
-                    <ListItemText
-                      primary={
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                          <Typography
-                            variant="body1"
-                            fontWeight="medium"
-                            sx={{ fontSize: { xs: '0.95rem', sm: '1rem' }, wordBreak: 'break-word' }}
-                          >
-                            {connection.coParentEmail}
-                          </Typography>
-                          <Chip label="Connected" color="success" size="small" />
-                        </Box>
-                      }
-                      secondary={
-                        <>
-                          <Typography variant="body2" component="span" display="block">
-                            For {connection.childName}
-                          </Typography>
-                          <Typography variant="caption" component="span" display="block" color="text.secondary">
-                            Connected on {new Date(connection.updatedAt).toLocaleDateString()}
-                          </Typography>
-                        </>
-                      }
-                    />
-                  </ListItem>
-                </React.Fragment>
-              ))}
-            </List>
-          </Paper>
-        </Box>
-      )}
-
       {/* Empty State */}
       {sentInvitations.filter(inv => inv.status === 'pending').length === 0 &&
-        receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length === 0 &&
-        acceptedConnections.length === 0 && (
+        receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length === 0 && (
           <Paper
             elevation={0}
             sx={{ p: { xs: 4, sm: 6 }, textAlign: 'center', bgcolor: 'grey.50', borderRadius: { xs: 2, sm: 2 } }}
@@ -1159,33 +772,17 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
               color="text.secondary"
               sx={{ mb: 3, fontSize: { xs: '0.875rem', sm: '0.875rem' }, px: { xs: 2, sm: 0 } }}
             >
-              {isPremiumUser
-                ? "You're all caught up! Invite a co-parent to start sharing schedules."
-                : "You don't have any pending invitations. When someone sends you a co-parent invitation, it will appear here. Upgrade to premium to send your own invitations."
-              }
+              You're all caught up! Invite a co-parent to start sharing schedules.
             </Typography>
-            {isPremiumUser && (
-              <Button
-                variant="contained"
-                startIcon={<SendIcon />}
-                onClick={handleOpenDialog}
-                size={isMobile ? "medium" : "large"}
-                sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, px: { xs: 3, sm: 4 } }}
-              >
-                Invite Co-Parent
-              </Button>
-            )}
-            {!isPremiumUser && (
-              <Button
-                variant="contained"
-                startIcon={<DiamondIcon />}
-                onClick={() => setShowPremiumDialog(true)}
-                size={isMobile ? "medium" : "large"}
-                sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, px: { xs: 3, sm: 4 } }}
-              >
-                Upgrade to Send Invitations
-              </Button>
-            )}
+            <Button
+              variant="contained"
+              startIcon={<SendIcon />}
+              onClick={handleOpenDialog}
+              size={isMobile ? "medium" : "large"}
+              sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, px: { xs: 3, sm: 4 } }}
+            >
+              Invite Co-Parent
+            </Button>
           </Paper>
         )}
 

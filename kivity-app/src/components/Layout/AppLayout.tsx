@@ -406,6 +406,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             }}
             open={Boolean(anchorEl)}
             onClose={handleCloseUserMenu}
+            disableScrollLock
             transitionDuration={200}
             slotProps={{
               paper: {
@@ -495,6 +496,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         onClose={() => setDesktopMoreAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        disableScrollLock
         slotProps={{
           paper: {
             elevation: 3,
@@ -726,6 +728,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         onClose={() => setMoreMenuAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        disableScrollLock
         slotProps={{
           paper: {
             elevation: 8,
