@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  FormControl,
   List,
   ListItem,
   ListItemText,
@@ -17,7 +16,6 @@ import {
   Alert,
   CircularProgress,
   useTheme,
-  Snackbar,
   useMediaQuery,
   Paper,
   Divider,
@@ -42,11 +40,8 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { getChildProfiles } from '../../services/childProfileService';
 import {
-  createInvitation,
   getSentInvitations,
   getReceivedInvitations,
-  cancelInvitation,
-  updateInvitationStatus,
   sendCoParentInvitation,
   cancelSentInvitation,
   acceptInvitation,
@@ -59,6 +54,7 @@ import { Child } from '../../types/child';
 import { getUserProfile } from '../../services/userService';
 import { supabase } from '../../config/supabase';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { isValidEmail } from '../../services/securityService';
 
 // Props interface
 interface CoParentInvitationsProps {
@@ -66,10 +62,6 @@ interface CoParentInvitationsProps {
 }
 
 const STEPPER_STEPS = ['Select Children', 'Enter Email', 'Confirm & Send'];
-
-const isValidEmail = (email: string): boolean => {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-};
 
 const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpdate }) => {
   const theme = useTheme();
@@ -86,40 +78,29 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
   const [selectedChildren, setSelectedChildren] = useState<string[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
 
-  // Legacy single-child form state (kept for reference; stepper supersedes)
   const [children, setChildren] = useState<Child[]>([]);
 
   // Invitations state
   const [sentInvitations, setSentInvitations] = useState<CoParentInvitation[]>([]);
   const [receivedInvitations, setReceivedInvitations] = useState<CoParentInvitation[]>([]);
-  const invitationsRef = useRef<HTMLDivElement>(null);
-  const hasScrolledRef = useRef(false);
 
-  // Emails for which an active (accepted) connection already exists via sent invitations.
-  // Used to suppress cross-invitation ghost entries in "Awaiting Your Reply".
-  const activeConnectionEmails = new Set(
-    sentInvitations
-      .filter(inv => inv.status === 'accepted')
-      .map(inv => inv.recipientEmail.toLowerCase())
+  // Emails with an active accepted connection (from sent side) — suppresses ghost
+  // entries in received pending list when both sides invited each other.
+  const activeConnectionEmails = useMemo(
+    () => new Set(
+      sentInvitations
+        .filter(inv => inv.status === 'accepted')
+        .map(inv => inv.recipientEmail.toLowerCase())
+    ),
+    [sentInvitations]
   );
-
-  // Unified accepted connections list: includes both sides (inviter + invitee).
-  // Deduplicates by co-parent email so cross-invitations only appear once.
-  const acceptedConnections: Array<{ id?: string; coParentEmail: string; childName: string; updatedAt: string }> = [
-    ...sentInvitations
-      .filter(inv => inv.status === 'accepted')
-      .map(inv => ({ id: inv.id, coParentEmail: inv.recipientEmail, childName: inv.childName, updatedAt: inv.updatedAt })),
-    ...receivedInvitations
-      .filter(inv => inv.status === 'accepted' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase()))
-      .map(inv => ({ id: inv.id, coParentEmail: inv.senderEmail, childName: inv.childName, updatedAt: inv.updatedAt })),
-  ];
 
   // Load children on mount
   useEffect(() => {
-    if (user) {
+    if (user?.uid) {
       loadChildren();
     }
-  }, [user]);
+  }, [user?.uid]);
 
   // Subscribe to real-time invitation updates
   useEffect(() => {
@@ -162,7 +143,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       unsubscribeSent();
       unsubscribeReceived();
     };
-  }, [user]);
+  }, [user?.uid, user?.email]);
 
   const loadChildren = async () => {
     try {
@@ -190,10 +171,8 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     }
   };
 
-  const handleRefreshInvitations = async () => {
-    setLoading(true);
-    await loadInvitations();
-    setLoading(false);
+  const handleRefreshInvitations = () => {
+    loadInvitations();
   };
 
   const handleOpenDialog = () => {
@@ -259,7 +238,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       await Promise.all(sendPromises);
 
       setSuccess(`Invitation sent to ${inviteEmail}`);
-      loadInvitations();
 
       if (onCoParentUpdate) {
         onCoParentUpdate();
@@ -285,7 +263,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     try {
       setLoading(true);
       await cancelSentInvitation(invitationId);
-      loadInvitations();
       setSuccess(t('coparent.invitation.successCancelled'));
       if (onCoParentUpdate) onCoParentUpdate();
     } catch (err) {
@@ -319,7 +296,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     try {
       setLoading(true);
       await declineInvitation(invitationId);
-      loadInvitations();
       setSuccess(t('coparent.invitation.successDeclined'));
       if (onCoParentUpdate) onCoParentUpdate();
     } catch (err) {
@@ -501,6 +477,10 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     );
   };
 
+  const pendingReceived = receivedInvitations.filter(
+    inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())
+  );
+
   return (
     <Box sx={{ width: '100%' }}>
       {/* Header row: section title + invite button */}
@@ -539,8 +519,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       )}
 
       {/* Stepper Invitation Dialog */}
-      {openDialog && (
-        <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
           <DialogTitle>
             {activeStep < 3 ? t('coparent.invitation.inviteTitle') : 'Invitation Sent'}
           </DialogTitle>
@@ -601,13 +580,12 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             )}
           </DialogActions>
         </Dialog>
-      )}
 
       {/* Received Pending Invitations */}
-      {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length > 0 && (
-        <Box ref={invitationsRef} sx={{ mb: 3 }}>
+      {pendingReceived.length > 0 && (
+        <Box sx={{ mb: 3 }}>
           <Alert severity="warning" icon={<TimeIcon />} sx={{ mb: 2 }}>
-            You have {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length} invitation{receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length > 1 ? 's' : ''} waiting for your response.
+            You have {pendingReceived.length} invitation{pendingReceived.length > 1 ? 's' : ''} waiting for your response.
           </Alert>
           <Paper
             elevation={2}
@@ -619,7 +597,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
             }}
           >
             <List sx={{ py: 0 }}>
-              {receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).map((invitation, index) => (
+              {pendingReceived.map((invitation, index) => (
                 <React.Fragment key={invitation.id}>
                   {index > 0 && <Divider />}
                   <ListItem
@@ -754,7 +732,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
 
       {/* Empty State */}
       {sentInvitations.filter(inv => inv.status === 'pending').length === 0 &&
-        receivedInvitations.filter(inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())).length === 0 && (
+        pendingReceived.length === 0 && (
           <Paper
             elevation={0}
             sx={{ p: { xs: 4, sm: 6 }, textAlign: 'center', bgcolor: 'grey.50', borderRadius: { xs: 2, sm: 2 } }}
@@ -796,18 +774,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
         </Box>
       )}
 
-      <Snackbar
-        open={!!error || !!success}
-        autoHideDuration={6000}
-        onClose={() => { setError(''); setSuccess(''); }}
-      >
-        <Alert
-          onClose={() => { setError(''); setSuccess(''); }}
-          severity={error ? "error" : "success"}
-        >
-          {error || success}
-        </Alert>
-      </Snackbar>
     </Box>
   );
 };
