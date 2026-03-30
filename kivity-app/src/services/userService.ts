@@ -134,6 +134,26 @@ export const updateLastLogin = async (userId: string): Promise<void> => {
 };
 
 /**
+ * Grants a time-limited premium membership as a referral reward.
+ * Sets isPremium and tier = 'family_plus' with a 30-day expiry date.
+ */
+export const grantReferralPremium = async (userId: string, expiryDate: Date): Promise<void> => {
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .update({
+      isPremium: true,
+      tier: 'family_plus',
+      premiumUpgradeDate: expiryDate.toISOString(),
+      updatedAt: new Date().toISOString(),
+    })
+    .eq('id', userId);
+
+  if (error) {
+    throw new Error(`Failed to grant referral premium: ${error.message}`);
+  }
+};
+
+/**
  * Upgrades a user to Family+ (legacy one-time lifetime payment path).
  * Sets both isPremium (backward compat) and tier = 'family_plus'.
  */

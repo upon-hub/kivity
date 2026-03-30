@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { supabase } from '../config/supabase';
 import { User, Session } from '@supabase/supabase-js';
 import { createUserProfile, updateLastLogin, getUserProfile, updateUserProfile as updateUserData } from '../services/userService';
+import { checkAndGrantReferralPremium } from '../services/referralService';
 import { UserProfile } from '../types/user';
 
 import {
@@ -209,6 +210,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             userProfile: existingProfile,
             isAdmin: checkIfAdmin(currentUser.email, existingProfile)
           }));
+
+          // Non-critical: check if user has earned referral premium (2 accepted co-parent invites).
+          // Fire-and-forget — refreshes profile if premium was just granted.
+          if (!existingProfile.isPremium) {
+            checkAndGrantReferralPremium(currentUser.uid).then(async (granted) => {
+              if (granted && !cancelled) {
+                const updatedProfile = await getUserProfile(currentUser.uid);
+                if (!cancelled && updatedProfile) {
+                  setAuthState(prev => ({
+                    ...prev,
+                    userProfile: updatedProfile,
+                    isAdmin: checkIfAdmin(currentUser.email, updatedProfile)
+                  }));
+                }
+              }
+            }).catch(() => {});
+          }
         }
       } catch (e) {
         console.error('Error loading user profile:', e);
