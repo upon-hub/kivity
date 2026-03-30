@@ -124,7 +124,7 @@ const PremiumUpgrade: React.FC = () => {
   };
 
   const handleCopyReferralLink = () => {
-    const link = `https://kivity.app/premium-upgrade?ref=${userReferralCode}`;
+    const link = `https://kivity.app/register?ref=${userReferralCode}`;
     navigator.clipboard.writeText(link).then(() => {
       setReferralCopied(true);
       setTimeout(() => setReferralCopied(false), 2000);
@@ -274,7 +274,7 @@ const PremiumUpgrade: React.FC = () => {
     if (!user) return null;
 
     const referralLink = userReferralCode
-      ? `kivity.app/premium-upgrade?ref=${userReferralCode}`
+      ? `https://kivity.app/register?ref=${userReferralCode}`
       : null;
 
     // Tier-aware copy
@@ -385,6 +385,12 @@ const PremiumUpgrade: React.FC = () => {
             </Box>
           </Box>
         )}
+
+        <Box sx={{ mt: 2 }}>
+          <Button size="small" onClick={() => navigate('/referral')} sx={{ px: 0, textTransform: 'none' }}>
+            Manage referrals →
+          </Button>
+        </Box>
       </Paper>
     );
   };

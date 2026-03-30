@@ -45,6 +45,7 @@ import {
   MoreHoriz as MoreHorizIcon,
   Chat as ChatIcon,
   WorkspacePremium as WorkspacePremiumIcon,
+  CardGiftcard as CardGiftcardIcon,
 } from '@mui/icons-material';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Keyboard } from '@capacitor/keyboard';
@@ -248,6 +249,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const handleSettingsClick = useCallback(() => {
     setAnchorEl(null);
     setTimeout(() => { navigate('/settings'); }, 100);
+  }, [navigate]);
+
+  const handleReferralClick = useCallback(() => {
+    setAnchorEl(null);
+    setTimeout(() => { navigate('/referral'); }, 100);
   }, [navigate]);
 
   const handleAboutClick = useCallback(() => {
@@ -477,6 +483,12 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 <InfoIcon fontSize="small" />
               </ListItemIcon>
               <Typography textAlign="center">{t('nav.about')}</Typography>
+            </MenuItem>
+            <MenuItem onClick={handleReferralClick}>
+              <ListItemIcon>
+                <CardGiftcardIcon fontSize="small" />
+              </ListItemIcon>
+              <Typography textAlign="center">Refer a Friend</Typography>
             </MenuItem>
             <Divider />
             <MenuItem onClick={handleLogoutClick}>

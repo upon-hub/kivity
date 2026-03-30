@@ -36,7 +36,6 @@ import {
   Refresh as RefreshIcon,
   Cancel as CancelIcon,
   CheckCircle as CheckCircleIcon,
-  CardGiftcard as GiftIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import { getChildProfiles } from '../../services/childProfileService';
@@ -482,16 +481,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
     inv => inv.status === 'pending' && !activeConnectionEmails.has(inv.senderEmail.toLowerCase())
   );
 
-  // Count unique co-parents who accepted an invitation from this user
-  const acceptedUniqueCount = useMemo(
-    () => new Set(
-      sentInvitations
-        .filter(inv => inv.status === 'accepted')
-        .map(inv => inv.recipientEmail.toLowerCase())
-    ).size,
-    [sentInvitations]
-  );
-
   return (
     <Box sx={{ width: '100%' }}>
       {/* Header row: section title + invite button */}
@@ -519,25 +508,6 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
           </Button>
         </Stack>
       </Box>
-
-      {/* Referral reward progress — only shown to non-premium users */}
-      {!userProfile?.isPremium && (
-        <Alert
-          severity="info"
-          icon={<GiftIcon />}
-          sx={{ mb: 2 }}
-          action={
-            <Chip
-              label={`${Math.min(acceptedUniqueCount, 2)}/2`}
-              size="small"
-              color={acceptedUniqueCount >= 2 ? 'success' : 'primary'}
-              sx={{ fontWeight: 700, minWidth: 44 }}
-            />
-          }
-        >
-          Invite 2 friends to Kivity and earn 1 month of Premium free!
-        </Alert>
-      )}
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {success && !openDialog && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}

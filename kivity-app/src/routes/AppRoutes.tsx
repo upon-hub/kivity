@@ -41,6 +41,7 @@ const ChildManagement = React.lazy(() => import('../pages/admin/ChildManagement'
 const Messages = React.lazy(() => import('../pages/Messages'));
 
 const PremiumSuccess = React.lazy(() => import('../pages/PremiumSuccess'));
+const Referral = React.lazy(() => import('../pages/Referral'));
 
 // OAuth Callback Components
 const GoogleCalendarCallback = React.lazy(() => import('../components/CalendarIntegrationCallbacks').then(module => ({ default: module.GoogleCalendarCallback })));
@@ -372,7 +373,16 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
           }
         />
 
-
+        <Route
+          path="/referral"
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <Referral />
+              </AppLayout>
+            </ProtectedRoute>
+          }
+        />
 
         {/* System Admin Routes - Protected by Admin Role */}
         <Route element={<AdminRoute />}>

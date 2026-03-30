@@ -203,6 +203,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
           if (cancelled) return;
           await loadUserProfile(currentUser);
+
+          // Record referral for OAuth signups (e.g. Google) — the ?ref= code is stored
+          // in sessionStorage before the OAuth redirect and survives the round-trip.
+          const inviteRef = sessionStorage.getItem('kivity_invite_ref');
+          if (inviteRef) {
+            sessionStorage.removeItem('kivity_invite_ref');
+            void supabase.from('User').update({ referredByCode: inviteRef }).eq('id', currentUser.uid).then(null, () => {});
+          }
         } else {
           if (cancelled) return;
           setAuthState(prev => ({
@@ -211,9 +219,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             isAdmin: checkIfAdmin(currentUser.email, existingProfile)
           }));
 
-          // Non-critical: check if user has earned referral premium (2 accepted co-parent invites).
+          // Non-critical: check if user has earned referral premium (2 friends signed up via their code).
+          // Excluded for family_plus (lifetime) users — they have no benefit to gain.
           // Fire-and-forget — refreshes profile if premium was just granted.
-          if (!existingProfile.isPremium) {
+          if (!existingProfile.isPremium && existingProfile.tier !== 'family_plus') {
             checkAndGrantReferralPremium(currentUser.uid).then(async (granted) => {
               if (granted && !cancelled) {
                 const updatedProfile = await getUserProfile(currentUser.uid);

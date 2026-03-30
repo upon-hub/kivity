@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { supabase } from '../config/supabase';
 import {
   Container,
   Box,
@@ -41,6 +42,14 @@ const Register = () => {
   const theme = useTheme();
   const isDarkMode = theme.palette.mode === 'dark';
   const { t } = useLanguage();
+
+  // Store ?ref= referral code from the invite link for recording after signup
+  useEffect(() => {
+    const ref = searchParams.get('ref');
+    if (ref?.trim()) {
+      sessionStorage.setItem('kivity_invite_ref', ref.trim().toUpperCase());
+    }
+  }, []);
 
   const oauthError = searchParams.get('error');
   const oauthErrorDesc = searchParams.get('error_description');
@@ -117,6 +126,13 @@ const Register = () => {
           email,
           createdAt: new Date().toISOString(),
         });
+
+        // Record referral if user arrived via an invite link — non-critical, fire-and-forget
+        const inviteRef = sessionStorage.getItem('kivity_invite_ref');
+        if (inviteRef) {
+          sessionStorage.removeItem('kivity_invite_ref');
+          void supabase.from('User').update({ referredByCode: inviteRef }).eq('id', userCredential.user.uid).then(null, () => {});
+        }
 
         setSuccess(t('auth.success.accountCreated'));
         setTimeout(() => {
