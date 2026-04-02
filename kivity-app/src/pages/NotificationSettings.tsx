@@ -50,6 +50,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '../config/supabase';
 import {
   getNotificationPreferences,
   updateNotificationPreferences,
@@ -108,6 +109,10 @@ const NotificationSettings: React.FC = () => {
     return 'default';
   });
   const [testingEmail, setTestingEmail] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
+  const [isPushSubscribed, setIsPushSubscribed] = useState(false);
+  const vapidConfigured = !!process.env.REACT_APP_VAPID_PUBLIC_KEY;
+  const pushManagerSupported = typeof window !== 'undefined' && 'PushManager' in window;
 
   // Load user preferences on mount
   useEffect(() => {
@@ -279,6 +284,44 @@ const NotificationSettings: React.FC = () => {
       });
     } finally {
       setTestingEmail(false);
+    }
+  };
+
+  // Check if push subscription exists in the browser
+  useEffect(() => {
+    if (!pushManagerSupported || browserNotificationPermission !== 'granted') {
+      setIsPushSubscribed(false);
+      return;
+    }
+    navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => setIsPushSubscribed(!!sub))
+      .catch(() => setIsPushSubscribed(false));
+  }, [browserNotificationPermission, pushManagerSupported]);
+
+  const handleTestPush = async () => {
+    if (!user?.uid) return;
+    try {
+      setTestingPush(true);
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch('/api/push/test', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ userId: user.uid }),
+      });
+      if (response.ok) {
+        setSnackbar({ open: true, message: 'Test notification sent! Check your browser notifications.', severity: 'success' });
+      } else {
+        const err = await response.json().catch(() => ({}));
+        setSnackbar({ open: true, message: err.error || 'Failed to send test notification', severity: 'error' });
+      }
+    } catch {
+      setSnackbar({ open: true, message: 'Failed to send test notification', severity: 'error' });
+    } finally {
+      setTestingPush(false);
     }
   };
 
@@ -580,6 +623,53 @@ const NotificationSettings: React.FC = () => {
             '.MuiFormControlLabel-label': { mt: 0.5 }
           }}
         />
+
+        {/* Push status banner */}
+        <Box sx={{ mt: 2 }}>
+          {!pushManagerSupported ? (
+            <Alert severity="info" sx={{ borderRadius: '8px' }}>
+              Push notifications are not supported in this browser. Try Chrome or Edge, or install Kivity as a PWA.
+            </Alert>
+          ) : !vapidConfigured ? (
+            <Alert severity="error" sx={{ borderRadius: '8px' }}>
+              <AlertTitle>Server setup required</AlertTitle>
+              VAPID keys are not configured. See <strong>Settings → Notifications setup guide</strong> to complete the one-time server configuration.
+            </Alert>
+          ) : browserNotificationPermission === 'granted' && isPushSubscribed ? (
+            <Alert severity="success" icon={<CheckIcon />} sx={{ borderRadius: '8px' }}>
+              Push notifications are active. You will receive reminders before activities.
+            </Alert>
+          ) : browserNotificationPermission === 'granted' && !isPushSubscribed ? (
+            <Alert severity="warning" sx={{ borderRadius: '8px' }}>
+              Permission granted but not yet subscribed. Toggle the switch above to complete setup.
+            </Alert>
+          ) : null}
+        </Box>
+
+        {/* Test push button — only shown when subscription is active */}
+        {vapidConfigured && isPushSubscribed && browserNotificationPermission === 'granted' && (
+          <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}` }}>
+            <Typography variant="body2" sx={{ color: isDarkMode ? '#9CA3AF' : '#666666', mb: 1, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>
+              Send a test notification to confirm everything is working end-to-end.
+            </Typography>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={handleTestPush}
+              disabled={testingPush}
+              startIcon={testingPush ? <CircularProgress size={16} /> : <NotificationsIcon />}
+              sx={{
+                textTransform: 'none',
+                borderColor: '#10B981',
+                color: '#10B981',
+                '&:hover': { borderColor: '#059669', backgroundColor: alpha('#10B981', 0.05) },
+                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              }}
+            >
+              {testingPush ? 'Sending...' : 'Send Test Notification'}
+            </Button>
+          </Box>
+        )}
       </Paper>
 
       {/* Reminder Timing */}

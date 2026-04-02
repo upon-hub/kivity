@@ -196,6 +196,7 @@ const PremiumUpgrade: React.FC = () => {
         onClose={handleCloseDialog}
         maxWidth="xs"
         fullWidth
+        disableScrollLock
         PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>

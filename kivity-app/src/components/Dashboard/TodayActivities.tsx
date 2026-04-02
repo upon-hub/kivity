@@ -8,6 +8,7 @@ import {
   Button,
   useTheme
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { ArrowForward as ArrowIcon, Add as AddIcon } from '@mui/icons-material';
 import { ActivityCard } from './ActivityCard';
 
@@ -41,7 +42,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
       elevation={0}
       sx={{
         p: 3,
-        borderRadius: '24px', // Consistent 24px radius
+        borderRadius: '24px',
         background: isDarkMode
           ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
           : 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
@@ -85,16 +86,27 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
           </Typography>
         </Box>
       ) : activities.length > 0 ? (
-        <List sx={{ flex: 1, overflow: 'auto' }}>
-          {activities.slice(0, 3).map((activity) => (
-            <ActivityCard
-              key={activity.id}
-              activity={activity}
-              isDarkMode={isDarkMode}
-              t={t}
-            />
-          ))}
-        </List>
+        <Box
+          sx={{
+            borderLeft: '2px solid',
+            borderColor: alpha(theme.palette.primary.main, 0.15),
+            pl: 2,
+            ml: 1,
+            flex: 1,
+            overflow: 'auto',
+          }}
+        >
+          <List disablePadding>
+            {activities.slice(0, 3).map((activity) => (
+              <ActivityCard
+                key={activity.id}
+                activity={activity}
+                isDarkMode={isDarkMode}
+                t={t}
+              />
+            ))}
+          </List>
+        </Box>
       ) : (
         <Box
           sx={{
@@ -107,6 +119,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
             textAlign: 'center',
           }}
         >
+          <Typography sx={{ fontSize: '2rem', mb: 1, lineHeight: 1 }}>📅</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {t('dashboard.noActivitiesToday')}
           </Typography>

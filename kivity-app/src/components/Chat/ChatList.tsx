@@ -18,6 +18,15 @@ interface ChatListProps {
     onSelect: (conversationId: string) => void;
 }
 
+function getAvatarColor(name: string): string {
+    const colors = ['#06B6D4', '#8B5CF6', '#EC4899', '#F97316', '#10B981', '#3B82F6', '#EF4444', '#F59E0B'];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
+}
+
 function formatConversationTime(lastMessageAt: string): string {
     if (!lastMessageAt) return '';
     try {
@@ -39,7 +48,7 @@ function formatConversationTime(lastMessageAt: string): string {
     }
 }
 
-const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect }) => {
+const ChatList: React.FC<ChatListProps> = React.memo(({ conversations, selectedId, onSelect }) => {
     const theme = useTheme();
 
     return (
@@ -47,6 +56,7 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
             {conversations.map((conv) => {
                 const isSelected = selectedId === conv.conversationId;
                 const hasUnread = conv.unreadCount > 0;
+                const avatarColor = getAvatarColor(conv.otherUserName);
 
                 return (
                     <ListItemButton
@@ -57,12 +67,12 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
                             py: 1.5,
                             px: 2,
                             borderLeft: isSelected
-                                ? `3px solid ${theme.palette.primary.main}`
+                                ? `3px solid ${avatarColor}`
                                 : '3px solid transparent',
                             '&.Mui-selected': {
-                                bgcolor: alpha(theme.palette.primary.main, 0.08),
+                                bgcolor: alpha(avatarColor, 0.08),
                                 '&:hover': {
-                                    bgcolor: alpha(theme.palette.primary.main, 0.12),
+                                    bgcolor: alpha(avatarColor, 0.12),
                                 },
                             },
                             '&:hover': {
@@ -77,9 +87,10 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
                                     sx={{
                                         width: 44,
                                         height: 44,
-                                        bgcolor: theme.palette.primary.main,
+                                        bgcolor: avatarColor,
                                         fontSize: '1.1rem',
                                         fontWeight: 600,
+                                        boxShadow: isSelected ? `0 0 0 2px ${avatarColor}` : 'none',
                                     }}
                                 >
                                     {conv.otherUserName.charAt(0).toUpperCase()}
@@ -88,15 +99,26 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
                                     <Box
                                         sx={{
                                             position: 'absolute',
-                                            bottom: 0,
-                                            right: 0,
-                                            width: 12,
-                                            height: 12,
-                                            borderRadius: '50%',
-                                            bgcolor: 'success.main',
+                                            top: -2,
+                                            right: -2,
+                                            minWidth: 18,
+                                            height: 18,
+                                            borderRadius: 9,
+                                            bgcolor: 'error.main',
                                             border: `2px solid ${theme.palette.background.paper}`,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            px: 0.5,
                                         }}
-                                    />
+                                    >
+                                        <Typography
+                                            variant="caption"
+                                            sx={{ color: '#fff', fontWeight: 700, fontSize: '0.6rem', lineHeight: 1 }}
+                                        >
+                                            {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
+                                        </Typography>
+                                    </Box>
                                 )}
                             </Box>
                         </ListItemAvatar>
@@ -114,7 +136,7 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
                                     </Typography>
                                     <Typography
                                         variant="caption"
-                                        color={hasUnread ? 'success.main' : 'text.secondary'}
+                                        color={hasUnread ? 'error.main' : 'text.secondary'}
                                         fontWeight={hasUnread ? 600 : 400}
                                         sx={{ flexShrink: 0 }}
                                     >
@@ -123,42 +145,17 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
                                 </Box>
                             }
                             secondary={
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <Typography
-                                        variant="body2"
-                                        noWrap
-                                        sx={{
-                                            flex: 1,
-                                            mr: 1,
-                                            fontWeight: hasUnread ? 600 : 400,
-                                            color: hasUnread ? 'text.primary' : 'text.secondary',
-                                            fontStyle: conv.lastMessage ? 'normal' : 'italic',
-                                        }}
-                                    >
-                                        {conv.lastMessage || '\u00A0'}
-                                    </Typography>
-                                    {hasUnread && (
-                                        <Box
-                                            sx={{
-                                                minWidth: 20,
-                                                height: 20,
-                                                borderRadius: 10,
-                                                bgcolor: 'success.main',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                px: 0.75,
-                                            }}
-                                        >
-                                            <Typography
-                                                variant="caption"
-                                                sx={{ color: '#fff', fontWeight: 700, fontSize: '0.65rem', lineHeight: 1 }}
-                                            >
-                                                {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
-                                            </Typography>
-                                        </Box>
-                                    )}
-                                </Box>
+                                <Typography
+                                    variant="body2"
+                                    noWrap
+                                    sx={{
+                                        fontWeight: hasUnread ? 600 : 400,
+                                        color: hasUnread ? 'text.primary' : 'text.secondary',
+                                        fontStyle: conv.lastMessage ? 'normal' : 'italic',
+                                    }}
+                                >
+                                    {conv.lastMessage || '\u00A0'}
+                                </Typography>
                             }
                         />
                     </ListItemButton>
@@ -166,6 +163,8 @@ const ChatList: React.FC<ChatListProps> = ({ conversations, selectedId, onSelect
             })}
         </List>
     );
-};
+});
+
+ChatList.displayName = 'ChatList';
 
 export default ChatList;

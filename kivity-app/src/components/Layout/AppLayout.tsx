@@ -227,7 +227,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   };
 
   const handleTabChange = useCallback((_event: React.SyntheticEvent, newPath: string) => {
-    setAnchorEl(null);
     navigate(newPath);
   }, [navigate]);
 
@@ -242,28 +241,23 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   }, []);
 
   const handleProfileClick = useCallback(() => {
-    setAnchorEl(null);
-    setTimeout(() => { navigate('/profile'); }, 100);
+    navigate('/profile');
   }, [navigate]);
 
   const handleSettingsClick = useCallback(() => {
-    setAnchorEl(null);
-    setTimeout(() => { navigate('/settings'); }, 100);
+    navigate('/settings');
   }, [navigate]);
 
   const handleReferralClick = useCallback(() => {
-    setAnchorEl(null);
-    setTimeout(() => { navigate('/referral'); }, 100);
+    navigate('/referral');
   }, [navigate]);
 
   const handleAboutClick = useCallback(() => {
-    setAnchorEl(null);
-    setTimeout(() => { navigate('/about'); }, 100);
+    navigate('/about');
   }, [navigate]);
 
   const handleLogoutClick = useCallback(() => {
-    setAnchorEl(null);
-    setTimeout(() => { handleLogout(); }, 100);
+    handleLogout();
   }, [handleLogout]);
 
   const displayName = userProfile?.displayName || user?.displayName || '';
@@ -413,7 +407,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             open={Boolean(anchorEl)}
             onClose={handleCloseUserMenu}
             disableScrollLock
-            transitionDuration={200}
+            transitionDuration={0}
             slotProps={{
               paper: {
                 elevation: 3,
@@ -441,12 +435,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                   },
                 },
               },
-            }}
-            BackdropProps={{
-              sx: {
-                backgroundColor: 'transparent',
-              },
-              onClick: handleCloseUserMenu,
             }}
           >
             {/* User identity header — non-clickable */}

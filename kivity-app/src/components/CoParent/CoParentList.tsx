@@ -44,6 +44,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 
 interface CoParentListProps {
   onCoParentUpdate?: () => void;
+  refreshTrigger?: number;
 }
 
 /**
@@ -77,7 +78,7 @@ interface CoParentWithActivity extends CoParent {
   lastLoginAt?: string;
 }
 
-const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
+const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate, refreshTrigger }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user, refreshUserData } = useAuth();
@@ -104,6 +105,14 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       fetchChildren();
     }
   }, [user]);
+
+  useEffect(() => {
+    if (refreshTrigger && refreshTrigger > 0) {
+      fetchCoParents();
+      fetchChildren();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshTrigger]);
 
   const fetchCoParents = async () => {
     if (!user) return;
@@ -405,7 +414,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       </Paper>
 
       {/* Edit Dialog */}
-      <Dialog open={openEditDialog} onClose={handleCloseEdit}>
+      <Dialog open={openEditDialog} onClose={handleCloseEdit} disableScrollLock>
         <DialogTitle>{t('coparent.list.editTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText>
@@ -459,7 +468,7 @@ const CoParentList = React.memo<CoParentListProps>(({ onCoParentUpdate }) => {
       </Dialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={openDeleteDialog} onClose={handleCloseDelete}>
+      <Dialog open={openDeleteDialog} onClose={handleCloseDelete} disableScrollLock>
         <DialogTitle>{t('coparent.list.removeTitle')}</DialogTitle>
         <DialogContent>
           <DialogContentText>

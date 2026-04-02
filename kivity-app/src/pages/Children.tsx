@@ -1106,6 +1106,29 @@ const Children: React.FC = () => {
                   }}
                 >
                   <CardContent sx={{ p: 2, display: 'flex', flexDirection: 'column', height: '100%' }}>
+                    {/* Color gradient band */}
+                    <Box sx={{
+                      height: 6,
+                      background: `linear-gradient(90deg, ${child.colorCode || '#06B6D4'}, ${alpha(child.colorCode || '#06B6D4', 0.4)})`,
+                      borderRadius: '12px 12px 0 0',
+                      mx: -2,
+                      mt: -2,
+                      mb: 1.5,
+                    }} />
+                    {/* Streak badge */}
+                    {(() => {
+                      const streakInfo = activityStreaks.find(s => s.child.id === child.id);
+                      const streak = streakInfo?.streak ?? 0;
+                      return streak > 0 ? (
+                        <Chip label={`🔥 ${streak}`} size="small" sx={{
+                          position: 'absolute', top: 12, right: 12,
+                          bgcolor: alpha('#F97316', 0.15), color: '#F97316',
+                          border: `1px solid ${alpha('#F97316', 0.3)}`, fontWeight: 700,
+                          height: 20, fontSize: '0.65rem',
+                          '& .MuiChip-label': { px: 0.75 },
+                        }} />
+                      ) : null;
+                    })()}
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
                       <Avatar
                         sx={{
@@ -1153,6 +1176,40 @@ const Children: React.FC = () => {
                     </Box>
 
                     <Divider sx={{ my: 1, borderColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }} />
+
+                    {/* Weekly activity dot strip */}
+                    {(() => {
+                      const todayDots = new Date();
+                      const dayOfWeekDots = todayDots.getDay();
+                      const diffToMondayDots = dayOfWeekDots === 0 ? -6 : 1 - dayOfWeekDots;
+                      const weekStartDots = new Date(todayDots);
+                      weekStartDots.setDate(todayDots.getDate() + diffToMondayDots);
+                      weekStartDots.setHours(0, 0, 0, 0);
+                      return (
+                        <Box sx={{ display: 'flex', gap: 0.5, my: 1 }}>
+                          {[0, 1, 2, 3, 4, 5, 6].map(i => {
+                            const day = new Date(weekStartDots);
+                            day.setDate(weekStartDots.getDate() + i);
+                            const yyyy = day.getFullYear();
+                            const mm = String(day.getMonth() + 1).padStart(2, '0');
+                            const dd = String(day.getDate()).padStart(2, '0');
+                            const dayStr = `${yyyy}-${mm}-${dd}`;
+                            const hasAct = child.weeklyActivities?.some(a => a.date === dayStr);
+                            return (
+                              <Box key={i} sx={{ textAlign: 'center', flex: 1 }}>
+                                <Typography variant="caption" sx={{ fontSize: '0.58rem', color: 'text.disabled', display: 'block', lineHeight: 1, mb: 0.25 }}>
+                                  {['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}
+                                </Typography>
+                                <Box sx={{
+                                  width: 10, height: 10, borderRadius: '50%', mx: 'auto',
+                                  bgcolor: hasAct ? (child.colorCode || '#06B6D4') : alpha(theme.palette.text.disabled, 0.15),
+                                }} />
+                              </Box>
+                            );
+                          })}
+                        </Box>
+                      );
+                    })()}
 
                     {(child.interests && child.interests.length > 0) || child.school || child.grade ? (
                       <Box sx={{ mt: 'auto', pt: 1.5 }}>
@@ -1244,6 +1301,22 @@ const Children: React.FC = () => {
                         )}
                       </Box>
                     ) : null}
+                    {/* Next activity */}
+                    {(() => {
+                      const todayStr = new Date().toISOString().slice(0, 10);
+                      const next = activities
+                        .filter(a => (a.childId === child.id || a.children?.includes(child.id ?? '')) && a.date >= todayStr)
+                        .sort((a, b) => a.date.localeCompare(b.date))[0];
+                      if (!next) return null;
+                      const nextDate = new Date(next.date + 'T12:00:00');
+                      const diffDays = Math.round((nextDate.getTime() - new Date(todayStr + 'T12:00:00').getTime()) / 86400000);
+                      const when = diffDays === 0 ? 'Today' : diffDays === 1 ? 'Tomorrow' : nextDate.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
+                      return (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, fontSize: '0.72rem' }}>
+                          Next: {next.title} · {when}
+                        </Typography>
+                      );
+                    })()}
                   </CardContent>
                 </Card>
               </Grid>

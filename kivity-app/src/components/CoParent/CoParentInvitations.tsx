@@ -519,7 +519,7 @@ const CoParentInvitations: React.FC<CoParentInvitationsProps> = ({ onCoParentUpd
       )}
 
       {/* Stepper Invitation Dialog */}
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
+      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth disableScrollLock>
           <DialogTitle>
             {activeStep < 3 ? t('coparent.invitation.inviteTitle') : 'Invitation Sent'}
           </DialogTitle>

@@ -21,7 +21,7 @@ export default function CoParentManagement() {
       />
 
       <CoParentList
-        key={`coparent-list-${coParentUpdated}`}
+        refreshTrigger={coParentUpdated}
         onCoParentUpdate={handleUpdate}
       />
 

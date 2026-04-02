@@ -328,7 +328,7 @@ const Activities: React.FC = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
   const [filterAnchorEl, setFilterAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [viewMode, setViewMode] = useState<'grid' | 'compact' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'compact' | 'list' | 'grouped'>('grid');
 
   // Batch operations state
   const [batchMode, setBatchMode] = useState(false);
@@ -1262,6 +1262,19 @@ const Activities: React.FC = () => {
     ).length;
   }, [activities]);
 
+  // Activities grouped by date for grouped view
+  const groupedActivities = useMemo(() =>
+    Array.from(
+      filteredActivities.reduce((map, a) => {
+        map.set(a.date, [...(map.get(a.date) ?? []), a]);
+        return map;
+      }, new Map<string, typeof filteredActivities>())
+    )
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, acts]) => ({ date, activities: acts })),
+    [filteredActivities]
+  );
+
   // Filter day handler with type
   const handleToggleDay = (dayToToggle: string) => {
     if (currentActivity) {
@@ -1422,6 +1435,22 @@ const Activities: React.FC = () => {
                       <ViewListIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>
+                  <Tooltip title="Grouped by date" arrow>
+                    <IconButton
+                      size="small"
+                      onClick={() => setViewMode('grouped')}
+                      sx={{
+                        color: viewMode === 'grouped' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
+                        backgroundColor: viewMode === 'grouped' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
+                        borderRadius: '8px',
+                        '&:hover': {
+                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
+                        }
+                      }}
+                    >
+                      <DateRangeIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 </Box>
               )}
 
@@ -1527,6 +1556,35 @@ const Activities: React.FC = () => {
             </Stack>
           }
         />
+
+        {/* Stats summary bar */}
+        {!loading && filteredActivities.length > 0 && (() => {
+          const now = new Date();
+          const dayOfWeekNow = now.getDay();
+          const diffToMondayNow = dayOfWeekNow === 0 ? -6 : 1 - dayOfWeekNow;
+          const weekStartDate = new Date(now);
+          weekStartDate.setDate(now.getDate() + diffToMondayNow);
+          weekStartDate.setHours(0, 0, 0, 0);
+          const weekEndDate = new Date(weekStartDate);
+          weekEndDate.setDate(weekStartDate.getDate() + 6);
+          const weekStart = format(weekStartDate, 'yyyy-MM-dd');
+          const weekEnd = format(weekEndDate, 'yyyy-MM-dd');
+          const weekActs = filteredActivities.filter(a => a.date >= weekStart && a.date <= weekEnd);
+          const weekHrs = weekActs.reduce((s, a) => {
+            if (!a.startTime || !a.endTime) return s;
+            const [sh, sm] = a.startTime.split(':').map(Number);
+            const [eh, em] = a.endTime.split(':').map(Number);
+            return s + Math.max(0, (eh + em / 60) - (sh + sm / 60));
+          }, 0);
+          const childIds = new Set(weekActs.flatMap(a => a.children?.length ? a.children : a.childId ? [a.childId] : []));
+          return (
+            <Stack direction="row" spacing={1} sx={{ mt: 1.5, mb: 0.5, flexWrap: 'wrap', gap: 1 }}>
+              <Chip size="small" label={`${weekActs.length} this week`} variant="outlined" sx={{ borderRadius: '8px' }} />
+              <Chip size="small" label={`${Math.round(weekHrs * 10) / 10}h`} variant="outlined" sx={{ borderRadius: '8px' }} />
+              <Chip size="small" label={`${childIds.size} ${childIds.size === 1 ? 'child' : 'children'}`} variant="outlined" sx={{ borderRadius: '8px' }} />
+            </Stack>
+          );
+        })()}
 
         {/* Date & Status Filter Chips */}
         <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
@@ -2654,6 +2712,47 @@ const Activities: React.FC = () => {
                 );
               })}
             </Paper>
+          )}
+
+          {/* Grouped by Date View */}
+          {viewMode === 'grouped' && (
+            <Box>
+              {groupedActivities.map(({ date, activities: dayActs }) => {
+                const dateObj = new Date(date + 'T12:00:00');
+                const todayStr = format(new Date(), 'yyyy-MM-dd');
+                const diffDays = Math.round((dateObj.getTime() - new Date(todayStr + 'T12:00:00').getTime()) / 86400000);
+                const dateLabel = diffDays === 0 ? 'Today' : diffDays === 1 ? 'Tomorrow' : diffDays === -1 ? 'Yesterday'
+                  : dateObj.toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' });
+                return (
+                  <Box key={date} sx={{ mb: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+                      <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.2, color: diffDays === 0 ? theme.palette.primary.main : theme.palette.text.secondary }}>
+                        {dateLabel}
+                      </Typography>
+                      <Box sx={{ flex: 1, height: 1, bgcolor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }} />
+                      <Typography variant="caption" color="text.disabled">{dayActs.length} {dayActs.length === 1 ? 'activity' : 'activities'}</Typography>
+                    </Box>
+                    <Grid container spacing={isMobile ? 2 : 3}>
+                      {dayActs.map(activity => (
+                        <Grid item xs={12} sm={6} lg={4} key={activity.id}>
+                          <ActivityCard
+                            activity={activity}
+                            children={children}
+                            onEdit={handleEditDialogOpen}
+                            onDelete={openDeleteDialog}
+                            onCopy={handleCopyActivity}
+                            onClick={handleEditDialogOpen}
+                            isSelected={selectedActivities.includes(activity.id || '')}
+                            onSelect={toggleActivitySelection}
+                            batchMode={batchMode}
+                          />
+                        </Grid>
+                      ))}
+                    </Grid>
+                  </Box>
+                );
+              })}
+            </Box>
           )}
         </>
       )}

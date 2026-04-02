@@ -36,6 +36,10 @@ const Messages: React.FC = () => {
     const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
 
     useEffect(() => {
+        setSelectedId(null);
+        setConversations([]);
+        setMobileView('list');
+
         if (!user) return;
 
         const loadConversations = async () => {

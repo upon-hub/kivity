@@ -97,6 +97,11 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     const [error, setError] = useState<string | null>(null);
     const bottomRef = useRef<HTMLDivElement | null>(null);
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+    // Keep onNewMessage in a ref so it never triggers subscription re-creation
+    const onNewMessageRef = useRef(onNewMessage);
+    useEffect(() => {
+        onNewMessageRef.current = onNewMessage;
+    }, [onNewMessage]);
 
     useEffect(() => {
         if (!conversationId) return;
@@ -126,7 +131,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     if (withoutOptimistic.some((m) => m.id === msg.id)) return withoutOptimistic;
                     return [...withoutOptimistic, msg];
                 });
-                onNewMessage?.(conversationId, msg);
+                onNewMessageRef.current?.(conversationId, msg);
             },
             (msg: Message) => {
                 setMessages((prev) => prev.map((m) => m.id === msg.id ? msg : m));
@@ -140,13 +145,13 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         return () => {
             unsubscribe();
         };
-    }, [conversationId, currentUserId, onNewMessage]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [conversationId, currentUserId]);
 
     useEffect(() => {
-        scrollContainerRef.current?.scrollTo({
-            top: scrollContainerRef.current.scrollHeight,
-            behavior: 'smooth',
-        });
+        if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+        }
     }, [messages]);
 
     const handleSend = async () => {

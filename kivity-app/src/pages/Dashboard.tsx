@@ -11,7 +11,6 @@ import {
   AlertTitle,
   IconButton,
   useTheme,
-  useMediaQuery,
   GlobalStyles,
   Stack,
   Skeleton,
@@ -21,12 +20,8 @@ import {
 import { alpha } from '@mui/material/styles';
 import {
   Add as AddIcon,
-  Today as TodayIcon,
-  Assignment as AssignmentIcon,
-  TaskAlt as TaskAltIcon,
   Chat as ChatIcon,
   ArrowForward as ArrowForwardIcon,
-  Dashboard as DashboardIcon,
 } from '@mui/icons-material';
 import Badge from '@mui/material/Badge';
 import Snackbar from '@mui/material/Snackbar';
@@ -40,7 +35,9 @@ import {
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useDashboardAlerts } from '../hooks/useDashboardAlerts';
 import { useActivityFilters } from '../hooks/useActivityFilters';
-import PageHeader from '../components/common/PageHeader';
+import DashboardHero from '../components/Dashboard/DashboardHero';
+import { WeekStrip } from '../components/Dashboard/WeekStrip';
+import { ChildQuickStatusRow } from '../components/Dashboard/ChildQuickStatusRow';
 import { TodayActivities } from '../components/Dashboard/TodayActivities';
 import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
 import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
@@ -66,7 +63,6 @@ const Dashboard: React.FC = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const isDarkMode = theme.palette.mode === 'dark';
 
   // Onboarding state
@@ -224,7 +220,11 @@ const Dashboard: React.FC = () => {
   // Derived stats — use getTodayActivities so recurring activities are counted correctly
   const activitiesToday = getTodayActivities(uiActivities).length;
   const tasksPending = tasks.filter(t => !t.isCompleted).length;
-  const choresPending = chores.filter(c => !c.isCompleted).length;
+
+  const coParentStatus: 'synced' | 'pending' | 'none' =
+    hasCoParents === false || hasCoParents === null ? 'none'
+    : coParentPreviews.length > 0 ? 'synced'
+    : 'pending';
 
   const getRelativeTime = (dateStr: string): string => {
     const diff = Date.now() - new Date(dateStr).getTime();
@@ -268,10 +268,13 @@ const Dashboard: React.FC = () => {
           minHeight: 'calc(100vh - 120px)'
         }}
       >
-        {/* Header */}
-        <PageHeader
-          title={t('dashboard.welcome')}
-          icon={<DashboardIcon />}
+        {/* Hero Banner */}
+        <DashboardHero
+          displayName={userProfile?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || ''}
+          activitiesToday={activitiesToday}
+          tasksPending={tasksPending}
+          coParentStatus={coParentStatus}
+          loading={loading}
         />
 
         {/* Alerts Widget */}
@@ -288,176 +291,21 @@ const Dashboard: React.FC = () => {
           children={children}
         />
 
-        {/* Stats Strip */}
-        <Grid container spacing={2} sx={{ mb: 2 }}>
-          {/* Activities Today */}
-          <Grid item xs={12} sm={4}>
-            <Paper
-              elevation={0}
-              onClick={() => navigate('/activities')}
-              sx={{
-                p: 2,
-                borderRadius: '12px',
-                borderLeft: `4px solid ${theme.palette.primary.main}`,
-                background: isDarkMode
-                  ? `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`
-                  : `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha(theme.palette.primary.main, 0.02)} 100%)`,
-                border: `1px solid ${isDarkMode ? alpha(theme.palette.primary.main, 0.2) : alpha(theme.palette.primary.main, 0.15)}`,
-                borderLeftWidth: '4px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2,
-                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                '@media (hover: hover) and (pointer: fine)': {
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.2)}`
-                  }
-                }
-              }}
-            >
-              <Box
-                sx={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '8px',
-                  bgcolor: alpha(theme.palette.primary.main, 0.15),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}
-              >
-                <TodayIcon sx={{ color: theme.palette.primary.main, fontSize: 24 }} />
-              </Box>
-              <Stack direction="column" spacing={0.5} sx={{ lineHeight: 1 }}>
-                {loading ? (
-                  <Skeleton variant="rectangular" height={36} width={40} sx={{ borderRadius: '4px' }} />
-                ) : (
-                  <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.primary.main }}>
-                    {activitiesToday}
-                  </Typography>
-                )}
-                <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  {t('dashboard.activitiesToday')}
-                </Typography>
-              </Stack>
-            </Paper>
-          </Grid>
+        {/* Week Strip */}
+        <WeekStrip
+          activities={firestoreActivities}
+          children={children}
+          onDayClick={(d) => navigate(`/calendar?date=${d}`)}
+        />
 
-          {/* Tasks Pending */}
-          <Grid item xs={12} sm={4}>
-            <Paper
-              elevation={0}
-              onClick={() => navigate('/tasks')}
-              sx={{
-                p: 2,
-                borderRadius: '12px',
-                borderLeft: `4px solid ${theme.palette.warning.main}`,
-                background: isDarkMode
-                  ? `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.15)} 0%, ${alpha(theme.palette.warning.main, 0.05)} 100%)`
-                  : `linear-gradient(135deg, ${alpha(theme.palette.warning.main, 0.08)} 0%, ${alpha(theme.palette.warning.main, 0.02)} 100%)`,
-                border: `1px solid ${isDarkMode ? alpha(theme.palette.warning.main, 0.2) : alpha(theme.palette.warning.main, 0.15)}`,
-                borderLeftWidth: '4px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2,
-                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                '@media (hover: hover) and (pointer: fine)': {
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    boxShadow: `0 4px 20px ${alpha(theme.palette.warning.main, 0.2)}`
-                  }
-                }
-              }}
-            >
-              <Box
-                sx={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '8px',
-                  bgcolor: alpha(theme.palette.warning.main, 0.15),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}
-              >
-                <AssignmentIcon sx={{ color: theme.palette.warning.main, fontSize: 24 }} />
-              </Box>
-              <Stack direction="column" spacing={0.5} sx={{ lineHeight: 1 }}>
-                {loading ? (
-                  <Skeleton variant="rectangular" height={36} width={40} sx={{ borderRadius: '4px' }} />
-                ) : (
-                  <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.warning.main }}>
-                    {tasksPending}
-                  </Typography>
-                )}
-                <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  {t('dashboard.tasksPending')}
-                </Typography>
-              </Stack>
-            </Paper>
-          </Grid>
-
-          {/* Chores Pending */}
-          <Grid item xs={12} sm={4}>
-            <Paper
-              elevation={0}
-              onClick={() => navigate('/chores')}
-              sx={{
-                p: 2,
-                borderRadius: '12px',
-                borderLeft: `4px solid ${theme.palette.success.main}`,
-                background: isDarkMode
-                  ? `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.15)} 0%, ${alpha(theme.palette.success.main, 0.05)} 100%)`
-                  : `linear-gradient(135deg, ${alpha(theme.palette.success.main, 0.08)} 0%, ${alpha(theme.palette.success.main, 0.02)} 100%)`,
-                border: `1px solid ${isDarkMode ? alpha(theme.palette.success.main, 0.2) : alpha(theme.palette.success.main, 0.15)}`,
-                borderLeftWidth: '4px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 2,
-                transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                '@media (hover: hover) and (pointer: fine)': {
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    boxShadow: `0 4px 20px ${alpha(theme.palette.success.main, 0.2)}`
-                  }
-                }
-              }}
-            >
-              <Box
-                sx={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '8px',
-                  bgcolor: alpha(theme.palette.success.main, 0.15),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
-                }}
-              >
-                <TaskAltIcon sx={{ color: theme.palette.success.main, fontSize: 24 }} />
-              </Box>
-              <Stack direction="column" spacing={0.5} sx={{ lineHeight: 1 }}>
-                {loading ? (
-                  <Skeleton variant="rectangular" height={36} width={40} sx={{ borderRadius: '4px' }} />
-                ) : (
-                  <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1, color: theme.palette.success.main }}>
-                    {choresPending}
-                  </Typography>
-                )}
-                <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                  {t('dashboard.choresPending')}
-                </Typography>
-              </Stack>
-            </Paper>
-          </Grid>
-        </Grid>
+        {/* Children Quick Status */}
+        <Box sx={{ mb: 2 }}>
+          <ChildQuickStatusRow
+            children={children}
+            activities={firestoreActivities}
+            loading={loading}
+          />
+        </Box>
 
         {/* Quick Actions Bar — hidden on xs */}
         <Stack
@@ -537,12 +385,10 @@ const Dashboard: React.FC = () => {
                 height: '100%',
                 background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                 border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                borderLeft: '4px solid #06B6D4',
                 backdropFilter: 'blur(20px)',
                 boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                position: 'relative',
-                overflow: 'hidden'
               }}>
-                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
                 <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>{t('dashboard.schedules').toUpperCase()}</Typography>
                 {loading ? (
                   <Stack spacing={1}>
@@ -581,7 +427,7 @@ const Dashboard: React.FC = () => {
             </ErrorBoundary>
           </Grid>
 
-          {/* Quadrant 3: HOUSEHOLD DIRECTORY (Children) */}
+          {/* Quadrant 3: HOUSEHOLD (Children Quick Status) */}
           <Grid item xs={12} md={6}>
             <ErrorBoundary>
               <Paper sx={{
@@ -590,40 +436,21 @@ const Dashboard: React.FC = () => {
                 height: '100%',
                 background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                 border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                borderLeft: '4px solid #8B5CF6',
                 backdropFilter: 'blur(20px)',
                 boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                position: 'relative',
-                overflow: 'hidden'
               }}>
-                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>{t('dashboard.householdDirectory').toUpperCase()}</Typography>
-                  <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
-                    <AddIcon fontSize="small" sx={{ color: '#06B6D4' }} />
+                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#8B5CF6' }}>{t('dashboard.householdDirectory').toUpperCase()}</Typography>
+                  <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha('#8B5CF6', 0.1) }}>
+                    <AddIcon fontSize="small" sx={{ color: '#8B5CF6' }} />
                   </IconButton>
                 </Box>
-                {loading ? (
-                  <Stack spacing={1}>
-                    <Skeleton variant="rectangular" height={56} sx={{ borderRadius: '12px' }} />
-                    <Skeleton variant="rectangular" height={56} sx={{ borderRadius: '12px' }} />
-                  </Stack>
-                ) : children.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 2 }}>{t('dashboard.noChildren')}</Typography>
-                ) : (
-                  <Grid container spacing={2}>
-                    {children.map(child => (
-                      <Grid item xs={12} key={child.id}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '8px', bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)', '&:hover': { bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)', cursor: 'pointer' } }} onClick={() => navigate('/children')}>
-                          <Avatar sx={{ bgcolor: child.colorCode || '#06B6D4', width: 40, height: 40 }}>{child.name.charAt(0)}</Avatar>
-                          <Box>
-                            <Typography variant="subtitle2" fontWeight="bold">{child.name}</Typography>
-                            <Typography variant="caption" color="text.secondary">{child.age ? `${child.age} ${t('dashboard.yrs')}` : t('dashboard.familyMember')}</Typography>
-                          </Box>
-                        </Box>
-                      </Grid>
-                    ))}
-                  </Grid>
-                )}
+                <ChildQuickStatusRow
+                  children={children}
+                  activities={firestoreActivities}
+                  loading={loading}
+                />
               </Paper>
             </ErrorBoundary>
           </Grid>
@@ -637,12 +464,10 @@ const Dashboard: React.FC = () => {
                 height: '100%',
                 background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
                 border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+                borderLeft: '4px solid #0EA5E9',
                 backdropFilter: 'blur(20px)',
                 boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-                position: 'relative',
-                overflow: 'hidden'
               }}>
-                <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(236,72,153,0.2) 0%, transparent 70%)', borderRadius: '50%' }} />
                 <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>{t('dashboard.upNext').toUpperCase()}</Typography>
                 {loading ? (
                   <Stack spacing={1}>
@@ -685,13 +510,11 @@ const Dashboard: React.FC = () => {
               borderRadius: '12px',
               background: isDarkMode ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)' : 'rgba(255,255,255,0.7)',
               border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+              borderLeft: '4px solid #06B6D4',
               backdropFilter: 'blur(20px)',
               boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
-              position: 'relative',
-              overflow: 'hidden'
             }}
           >
-            <Box sx={{ position: 'absolute', top: -50, right: -50, width: 150, height: 150, background: 'radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%)', borderRadius: '50%' }} />
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Box>
