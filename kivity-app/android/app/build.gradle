@@ -1,45 +1,52 @@
 apply plugin: 'com.android.application'
 
+// Load signing properties from android/signing.properties (gitignored)
+def signingPropsFile = rootProject.file("signing.properties")
+def signingProps = new Properties()
+if (signingPropsFile.exists()) {
+    signingPropsFile.withInputStream { signingProps.load(it) }
+}
+
 android {
     namespace "app.kivity.mobile"
     compileSdk rootProject.ext.compileSdkVersion
-    
+
     buildFeatures {
         buildConfig = true
     }
-    
+
     signingConfigs {
         release {
-            storeFile file('kivity-release-key.keystore')
-            storePassword 'KivityApp2024!'
-            keyAlias 'kivity-key'
-            keyPassword 'KivityApp2024!'
+            storeFile file(signingProps.getProperty('KIVITY_STORE_FILE', 'kivity-upload-key.keystore'))
+            storePassword signingProps.getProperty('KIVITY_STORE_PASSWORD', '')
+            keyAlias signingProps.getProperty('KIVITY_KEY_ALIAS', 'kivity-upload-key')
+            keyPassword signingProps.getProperty('KIVITY_KEY_PASSWORD', '')
         }
     }
-    
+
     defaultConfig {
         applicationId "app.kivity.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
-        versionName "1.10.9"
+        versionCode 13
+        versionName "1.11.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        
+
         // Google Play requirements
         multiDexEnabled true
-        
+
         // ProGuard configuration
         proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        
+
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
-        
+
         // Build config fields for Google Play
-        buildConfigField "String", "PRIVACY_POLICY_URL", "\"https://kivity-anz.web.app/privacy\""
-        buildConfigField "String", "TERMS_OF_SERVICE_URL", "\"https://kivity-anz.web.app/terms\""
+        buildConfigField "String", "PRIVACY_POLICY_URL", "\"https://kivity.app/privacy\""
+        buildConfigField "String", "TERMS_OF_SERVICE_URL", "\"https://kivity.app/terms\""
         buildConfigField "String", "SUPPORT_EMAIL", "\"support@kivity.app\""
     }
     buildTypes {
