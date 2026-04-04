@@ -1086,6 +1086,7 @@ const Children: React.FC = () => {
                   sx={{
                     position: 'relative',
                     borderRadius: '16px',
+                    overflow: 'hidden',
                     background: isDarkMode
                       ? 'linear-gradient(to bottom, #121212, #121212)'
                       : 'linear-gradient(to bottom, #ffffff, #f8f9fa)',
@@ -1110,7 +1111,6 @@ const Children: React.FC = () => {
                     <Box sx={{
                       height: 6,
                       background: `linear-gradient(90deg, ${child.colorCode || '#06B6D4'}, ${alpha(child.colorCode || '#06B6D4', 0.4)})`,
-                      borderRadius: '12px 12px 0 0',
                       mx: -2,
                       mt: -2,
                       mb: 1.5,
