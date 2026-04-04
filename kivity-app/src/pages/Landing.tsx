@@ -482,19 +482,11 @@ const LandingPage: React.FC = () => {
                 size="small"
                 sx={{
                   display: { xs: 'none', sm: 'inline-flex' },
-                  borderColor: scrolled
-                    ? isDarkMode ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)'
-                    : 'rgba(255,255,255,0.75)',
-                  color: scrolled
-                    ? isDarkMode ? '#fff' : '#1e293b'
-                    : '#fff',
+                  borderColor: '#F59E0B',
+                  color: '#F59E0B',
                   '&:hover': {
-                    borderColor: scrolled
-                      ? isDarkMode ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.7)'
-                      : 'rgba(255,255,255,0.95)',
-                    background: scrolled
-                      ? isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'
-                      : 'rgba(255,255,255,0.1)',
+                    borderColor: '#FBBF24',
+                    background: 'rgba(245,158,11,0.08)',
                   },
                 }}
               >
@@ -564,7 +556,7 @@ const LandingPage: React.FC = () => {
                 sx={{
                   color: '#ffffff',
                   fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' },
-                  fontWeight: 800,
+                  fontWeight: 700,
                   lineHeight: 1.15,
                   mb: 2.5,
                 }}
@@ -616,9 +608,9 @@ const LandingPage: React.FC = () => {
                     px: { xs: 2, sm: 3 },
                     py: 1.5,
                     fontSize: { xs: '0.875rem', sm: '1rem' },
-                    borderColor: 'rgba(255,255,255,0.65)',
-                    color: '#fff',
-                    '&:hover': { borderColor: 'rgba(255,255,255,0.95)', background: 'rgba(255,255,255,0.08)' },
+                    borderColor: '#F59E0B',
+                    color: '#F59E0B',
+                    '&:hover': { borderColor: '#FBBF24', background: 'rgba(245,158,11,0.08)' },
                   }}
                 >
                   {language === 'zh' ? '了解功能' : 'See How It Works'}
@@ -1057,7 +1049,7 @@ const LandingPage: React.FC = () => {
                       <Typography
                         sx={{
                           fontSize: '2.25rem',
-                          fontWeight: 800,
+                          fontWeight: 700,
                           color: tier.highlight ? theme.palette.primary.main : isDarkMode ? '#fff' : '#0f172a',
                         }}
                       >
@@ -1138,7 +1130,7 @@ const LandingPage: React.FC = () => {
         <Container maxWidth="md">
           <Typography
             variant="h2"
-            sx={{ color: '#fff', fontWeight: 800, mb: 2, fontSize: { xs: '1.75rem', md: '2.5rem' } }}
+            sx={{ color: '#fff', fontWeight: 700, mb: 2, fontSize: { xs: '1.75rem', md: '2.5rem' } }}
           >
             {language === 'zh' ? '准备好终结日程混乱了吗？' : 'Ready to end the scheduling chaos?'}
           </Typography>

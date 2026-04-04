@@ -125,7 +125,7 @@ const About: React.FC = () => {
             variant="h3"
             component="h1"
             sx={{
-              fontWeight: 800,
+              fontWeight: 700,
               mb: 2,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
@@ -207,7 +207,7 @@ const About: React.FC = () => {
               variant="h4"
               gutterBottom
               sx={{
-                fontWeight: 800,
+                fontWeight: 700,
                 fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                 letterSpacing: '-0.01em',
               }}
@@ -249,7 +249,7 @@ const About: React.FC = () => {
             sx={{
               textAlign: 'center',
               mb: 4,
-              fontWeight: 800,
+              fontWeight: 700,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
             }}
@@ -304,7 +304,7 @@ const About: React.FC = () => {
             sx={{
               textAlign: 'center',
               mb: 4,
-              fontWeight: 800,
+              fontWeight: 700,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
             }}
@@ -383,7 +383,7 @@ const About: React.FC = () => {
             sx={{
               textAlign: 'center',
               mb: 4,
-              fontWeight: 800,
+              fontWeight: 700,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
               color: isDarkMode ? '#F9FAFB !important' : 'inherit'
@@ -419,7 +419,7 @@ const About: React.FC = () => {
             sx={{
               textAlign: 'center',
               mb: 4,
-              fontWeight: 800,
+              fontWeight: 700,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               letterSpacing: '-0.01em',
             }}
@@ -435,7 +435,7 @@ const About: React.FC = () => {
                   variant="h5"
                   gutterBottom
                   sx={{
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                     color: 'primary.main',
                     letterSpacing: '-0.01em',
@@ -492,7 +492,7 @@ const About: React.FC = () => {
                   variant="h5"
                   gutterBottom
                   sx={{
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
                     color: 'primary.main',
                     letterSpacing: '-0.01em',

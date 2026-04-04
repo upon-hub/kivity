@@ -200,7 +200,7 @@ export const ActivityStatsCard: React.FC<ActivityStatsCardProps> = ({ stats, t }
               <Typography
                 variant="h4"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 700,
                   color: isDarkMode ? 'white' : '#1E293B',
                   letterSpacing: '-0.02em',
                   mb: 0.5

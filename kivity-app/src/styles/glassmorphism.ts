@@ -17,8 +17,8 @@ export const glassmorphismStyles = {
       : 'rgba(255, 255, 255, 0.15)'}`,
     borderRadius: '16px',  // Reduced from 20px
     boxShadow: theme.palette.mode === 'light'
-      ? '0 4px 16px 0 rgba(0, 0, 0, 0.1)'  // Simplified shadow
-      : '0 4px 16px 0 rgba(0, 0, 0, 0.3)',
+      ? '0 4px 16px 0 rgba(0, 0, 0, 0.08)'
+      : '0 4px 16px 0 rgba(0, 0, 0, 0.22)',
     transition: 'all 0.2s ease-out',  // Faster, simpler transition
   }),
 
@@ -99,8 +99,8 @@ export const glassmorphismStyles = {
       : 'rgba(255, 255, 255, 0.2)'}`,
     borderRadius: '20px',
     boxShadow: theme.palette.mode === 'light'
-      ? '0 8px 24px 0 rgba(0, 0, 0, 0.08)'
-      : '0 8px 24px 0 rgba(0, 0, 0, 0.3)',
+      ? '0 4px 16px 0 rgba(0, 0, 0, 0.07)'
+      : '0 4px 16px 0 rgba(0, 0, 0, 0.22)',
     transition: 'all 0.3s ease-out',
   }),
 

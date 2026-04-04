@@ -90,13 +90,30 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { Child } from '../types/child';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 import { CHILD_COLORS } from '../constants/childColors';
-import dayjs from 'dayjs';
 import { format, parse } from 'date-fns';
+import {
+  formatDateForInput,
+  formatDateForDisplay,
+  formatTimeForDisplay,
+  createMapLink,
+  activityColors,
+  weekdays,
+  emptyActivity,
+  getActivityEmoji,
+  getCurrentDate,
+  getCurrentTime,
+  getFutureDate
+} from '../components/Activities/ActivityUtils';
 import { v4 as uuidv4 } from 'uuid';
 import ActivityFormDialog from '../components/ActivityFormDialog';
 import ActivityCard from '../components/Cards/ActivityCard';
 import { ActivityCardSkeleton } from '../components/Cards/CardSkeleton';
 import PageHeader from '../components/common/PageHeader';
+import { useActivitiesFilters } from '../components/Activities/useActivitiesFilters';
+import { useBatchOperations } from '../components/Activities/useBatchOperations';
+import ActivityDeleteDialog from '../components/Activities/ActivityDeleteDialog';
+import ActivityBatchDeleteDialog from '../components/Activities/ActivityBatchDeleteDialog';
+import ActivityBatchRescheduleDialog from '../components/Activities/ActivityBatchRescheduleDialog';
 
 interface ActivityState extends Activity {
   recurring?: boolean;
@@ -104,181 +121,6 @@ interface ActivityState extends Activity {
   recurrenceDays?: string[];
 }
 
-// Utility functions with improved validation
-const formatDateForInput = (dateStr: string) => {
-  if (!dateStr || typeof dateStr !== 'string') {
-    return getCurrentDate();
-  }
-
-  const cleanDateStr = dateStr.trim();
-  if (!cleanDateStr) {
-    return getCurrentDate();
-  }
-
-  // If date is already in YYYY-MM-DD format and valid, return as is
-  if (cleanDateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
-    const [year, month, day] = cleanDateStr.split('-').map(p => parseInt(p, 10));
-    if (year > 1900 && year < 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-      return cleanDateStr;
-    }
-  }
-
-  try {
-    // Handle various formats
-    if (cleanDateStr.includes('/')) {
-      const parts = cleanDateStr.split('/');
-      if (parts.length === 3) {
-        // Try DD/MM/YYYY first, then MM/DD/YYYY
-        const [part1, part2, part3] = parts.map(p => parseInt(p.trim(), 10));
-        let year, month, day;
-
-        // Determine format based on values
-        if (part3 > 31) {
-          // Third part is year
-          year = part3;
-          if (part1 > 12) {
-            // DD/MM/YYYY
-            day = part1;
-            month = part2;
-          } else {
-            // MM/DD/YYYY
-            month = part1;
-            day = part2;
-          }
-        } else {
-          throw new Error('Ambiguous date format');
-        }
-
-        if (year > 1900 && year < 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-          return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        }
-      }
-    }
-
-    // Fallback: try to parse as Date
-    const date = new Date(cleanDateStr);
-    if (!isNaN(date.getTime())) {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
-    }
-
-    throw new Error('Unable to parse date');
-  } catch (e) {
-    console.error('Error formatting date for input:', e);
-    return getCurrentDate();
-  }
-};
-
-// Get current date in YYYY-MM-DD format
-const getCurrentDate = () => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-// Get current time in HH:MM format
-const getCurrentTime = () => {
-  const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-};
-
-// Get future date (3 months ahead) in YYYY-MM-DD format
-const getFutureDate = (): string => {
-  const now = new Date();
-  now.setMonth(now.getMonth() + 3);
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-// Format date for display (DD/MM/YYYY)
-const formatDateForDisplay = (dateString: string): string => {
-  if (!dateString) return '';
-  const [year, month, day] = dateString.split('-');
-  return `${day}/${month}/${year}`;
-};
-
-// Format time for display (h:mm AM/PM)
-const formatTimeForDisplay = (timeString: string): string => {
-  if (!timeString) return '';
-  const [hours, minutes] = timeString.split(':');
-  const hour = parseInt(hours);
-  const suffix = hour >= 12 ? 'PM' : 'AM';
-  const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
-  return `${displayHour}:${minutes} ${suffix}`;
-};
-
-// Create map link — Apple Maps on Apple devices, Google Maps elsewhere
-const createMapLink = (location?: string): string => {
-  if (!location) return '';
-  const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
-  return isApple
-    ? `https://maps.apple.com/?q=${encodeURIComponent(location)}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
-};
-
-const activityColors = CHILD_COLORS;
-
-const weekdays = [
-  { name: 'Monday', value: 'monday' },
-  { name: 'Tuesday', value: 'tuesday' },
-  { name: 'Wednesday', value: 'wednesday' },
-  { name: 'Thursday', value: 'thursday' },
-  { name: 'Friday', value: 'friday' },
-  { name: 'Saturday', value: 'saturday' },
-  { name: 'Sunday', value: 'sunday' }
-];
-
-const emptyActivity: CreateActivityData = {
-  title: '',
-  description: '',
-  parentId: '',
-  childId: '',
-  children: [],
-  startTime: getCurrentTime(),
-  endTime: getCurrentTime(),
-  date: getCurrentDate(),
-  status: 'pending',
-  color: '#2196f3',
-  isRecurring: false,
-  recurrence: null,
-  isCompleted: false,
-  notes: '',
-  location: ''
-};
-
-// Function to get an emoji based on activity title
-const getActivityEmoji = (title: string): string => {
-  // Convert title to lowercase for case-insensitive matching
-  const lowerTitle = title.toLowerCase();
-
-  // Map common activities to emojis
-  if (lowerTitle.includes('soccer') || lowerTitle.includes('football')) return '⚽';
-  if (lowerTitle.includes('basketball')) return '🏀';
-  if (lowerTitle.includes('baseball')) return '⚾';
-  if (lowerTitle.includes('tennis')) return '🎾';
-  if (lowerTitle.includes('volleyball')) return '🏐';
-  if (lowerTitle.includes('rugby')) return '🏉';
-  if (lowerTitle.includes('swim')) return '🏊';
-  if (lowerTitle.includes('dance') || lowerTitle.includes('ballet')) return '💃';
-  if (lowerTitle.includes('music') || lowerTitle.includes('piano') || lowerTitle.includes('guitar')) return '🎵';
-  if (lowerTitle.includes('art') || lowerTitle.includes('paint') || lowerTitle.includes('draw')) return '🎨';
-  if (lowerTitle.includes('math') || lowerTitle.includes('science')) return '🔬';
-  if (lowerTitle.includes('read') || lowerTitle.includes('book')) return '📚';
-  if (lowerTitle.includes('code') || lowerTitle.includes('program')) return '💻';
-  if (lowerTitle.includes('doctor') || lowerTitle.includes('dentist') || lowerTitle.includes('appointment')) return '🩺';
-  if (lowerTitle.includes('birthday') || lowerTitle.includes('party')) return '🎉';
-
-  // Default emoji for other activities
-  return '📅';
-};
 
 const Activities: React.FC = () => {
   const { user } = useAuth();
@@ -904,199 +746,6 @@ const Activities: React.FC = () => {
     setSnackbar({ ...snackbar, open: false });
   };
 
-  // Batch operations handlers
-  const toggleBatchMode = () => {
-    setBatchMode(!batchMode);
-    setSelectedActivities([]);
-  };
-
-  const toggleActivitySelection = (activityId: string) => {
-    setSelectedActivities(prev =>
-      prev.includes(activityId)
-        ? prev.filter(id => id !== activityId)
-        : [...prev, activityId]
-    );
-  };
-
-  const selectAllActivities = () => {
-    if (selectedActivities.length === filteredActivities.length) {
-      setSelectedActivities([]);
-    } else {
-      setSelectedActivities(filteredActivities.map(a => a.id));
-    }
-  };
-
-  const handleBatchDelete = () => {
-    if (selectedActivities.length === 0) return;
-    setBatchDeleteDialogOpen(true);
-  };
-
-  const executeBatchDelete = async () => {
-    setBatchDeleteDialogOpen(false);
-    try {
-      setLoading(true);
-      for (const activityId of selectedActivities) {
-        await deleteActivity(activityId);
-      }
-      setActivities(prev => prev.filter(a => !selectedActivities.includes(a.id)));
-      setSnackbar({
-        open: true,
-        message: `Successfully deleted ${selectedActivities.length} activities.`,
-        severity: 'success'
-      });
-      setSelectedActivities([]);
-      setBatchMode(false);
-    } catch (error) {
-      console.error('Batch delete error:', error);
-      setSnackbar({
-        open: true,
-        message: t('activities.batchDeleteError'),
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleBatchReschedule = async () => {
-    if (selectedActivities.length === 0 || !batchRescheduleDate) return;
-
-    try {
-      setLoading(true);
-      const updatedActivities = [...activities];
-
-      for (const activityId of selectedActivities) {
-        const activityIndex = updatedActivities.findIndex(a => a.id === activityId);
-        if (activityIndex !== -1) {
-          const activity = updatedActivities[activityIndex];
-          await updateActivity(activityId, { date: batchRescheduleDate });
-          updatedActivities[activityIndex] = { ...activity, date: batchRescheduleDate };
-        }
-      }
-
-      setActivities(updatedActivities);
-      setSnackbar({
-        open: true,
-        message: `Successfully rescheduled ${selectedActivities.length} activities to ${formatDateForDisplay(batchRescheduleDate)}.`,
-        severity: 'success'
-      });
-      setSelectedActivities([]);
-      setBatchMode(false);
-      setBatchRescheduleDialogOpen(false);
-    } catch (error) {
-      console.error('Batch reschedule error:', error);
-      setSnackbar({
-        open: true,
-        message: t('activities.batchRescheduleError'),
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleBatchCopy = async () => {
-    if (selectedActivities.length === 0) return;
-
-    try {
-      setLoading(true);
-      const newActivities: Activity[] = [];
-
-      for (const activityId of selectedActivities) {
-        const activity = activities.find(a => a.id === activityId);
-        if (activity) {
-          const newActivityData: CreateActivityData = {
-            title: `${activity.title} (Copy)`,
-            description: activity.description || '',
-            parentId: user?.uid || '',
-            childId: activity.childId || '',
-            children: activity.children || [],
-            startTime: activity.startTime,
-            endTime: activity.endTime,
-            date: activity.date,
-            status: 'pending',
-            color: activity.color || '#2196f3',
-            isRecurring: false,
-            recurrence: null,
-            isCompleted: false,
-            notes: activity.notes || '',
-            location: activity.location || ''
-          };
-          const newActivity = await createActivity(newActivityData, user?.uid || '');
-          newActivities.push(newActivity);
-        }
-      }
-
-      setActivities(prev => [...newActivities, ...prev]);
-      setSnackbar({
-        open: true,
-        message: `Successfully copied ${selectedActivities.length} activities.`,
-        severity: 'success'
-      });
-      setSelectedActivities([]);
-      setBatchMode(false);
-    } catch (error) {
-      console.error('Batch copy error:', error);
-      setSnackbar({
-        open: true,
-        message: t('activities.batchCopyError'),
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Clean up orphaned activities
-  const handleCleanupOrphanedActivities = async () => {
-    if (!user) return;
-
-    try {
-      setLoading(true);
-
-      // Find all orphaned activities
-      const orphanedActivities = activities.filter(activity =>
-        !activity.childId && (!activity.children || activity.children.length === 0)
-      );
-
-      if (orphanedActivities.length === 0) {
-        setSnackbar({
-          open: true,
-          message: t('activities.noOrphanedFound'),
-          severity: 'info'
-        });
-        return;
-      }
-
-      // Delete all orphaned activities
-      for (const activity of orphanedActivities) {
-        if (activity.id) {
-          await deleteActivity(activity.id);
-        }
-      }
-
-      // Update local state
-      setActivities(prev => prev.filter(activity =>
-        activity.childId || (activity.children && activity.children.length > 0)
-      ));
-
-      setSnackbar({
-        open: true,
-        message: `Successfully cleaned up ${orphanedActivities.length} orphaned ${orphanedActivities.length === 1 ? 'activity' : 'activities'}.`,
-        severity: 'success'
-      });
-    } catch (error) {
-      console.error('Error cleaning up orphaned activities:', error);
-      setSnackbar({
-        open: true,
-        message: t('activities.cleanupError'),
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   // Format recurrence for display
   const formatRecurrence = (activity: Activity) => {
     if (!activity.isRecurring || !activity.recurrence) return '';
@@ -1158,122 +807,46 @@ const Activities: React.FC = () => {
     return matchedChildren;
   };
 
-  // Optimized activity filtering with search support
-  const filteredActivities = useMemo(() => {
-    // Ensure activities is always an array
-    const safeActivities = Array.isArray(activities) ? activities : [];
+  const { filteredActivities, groupedActivities, clearAllFilters, orphanedActivitiesCount } = useActivitiesFilters({
+    activities,
+    children,
+    selectedFilter,
+    searchText,
+    dateFilter,
+    searchParams,
+    setSearchParams,
+    setSearchText,
+    setSelectedFilter,
+    setDateFilter
+  });
 
-    // First apply child filter
-    let filtered = safeActivities;
-
-    if (selectedFilter !== 'all') {
-      // Special case: if selectedFilter is 'no-child', show activities without children
-      if (selectedFilter === 'no-child') {
-        filtered = safeActivities.filter(activity =>
-          !activity.childId && (!activity.children || activity.children.length === 0)
-        );
-      } else {
-        filtered = safeActivities.filter(activity => {
-          // Check if the activity's single childId matches
-          if (activity.childId === selectedFilter) {
-            return true;
-          }
-          // Check if the selected child is in the activity's children array
-          return activity.children?.includes(selectedFilter) || false;
-        });
-      }
-    }
-
-    // Apply search text filter
-    if (searchText.trim()) {
-      const searchLower = searchText.toLowerCase().trim();
-
-      filtered = filtered.filter(activity => {
-        // Search in title
-        if (activity.title?.toLowerCase().includes(searchLower)) return true;
-
-        // Search in description
-        if (activity.description?.toLowerCase().includes(searchLower)) return true;
-
-        // Search in location
-        if (activity.location?.toLowerCase().includes(searchLower)) return true;
-
-        // Search in notes
-        if (activity.notes?.toLowerCase().includes(searchLower)) return true;
-
-        // Search in date (formatted)
-        const dateStr = formatDateForDisplay(activity.date);
-        if (dateStr.includes(searchText)) return true;
-
-        // Search in child names
-        const activityChildIds = activity.children?.length
-          ? activity.children
-          : activity.childId ? [activity.childId] : [];
-
-        const childNames = activityChildIds
-          .map(childId => children.find(c => c.id === childId)?.name || '')
-          .join(' ').toLowerCase();
-
-        if (childNames.includes(searchLower)) return true;
-
-        return false;
-      });
-    }
-
-    // Apply date / status filter
-    if (dateFilter !== 'all') {
-      const now = new Date();
-      const todayStr = format(now, 'yyyy-MM-dd');
-      if (dateFilter === 'this-week') {
-        const weekStart = new Date(now);
-        weekStart.setDate(now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1)); // Mon
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
-        const weekStartStr = format(weekStart, 'yyyy-MM-dd');
-        const weekEndStr = format(weekEnd, 'yyyy-MM-dd');
-        filtered = filtered.filter(a => a.date >= weekStartStr && a.date <= weekEndStr);
-      } else if (dateFilter === 'this-month') {
-        const monthStart = format(new Date(now.getFullYear(), now.getMonth(), 1), 'yyyy-MM-dd');
-        const monthEnd = format(new Date(now.getFullYear(), now.getMonth() + 1, 0), 'yyyy-MM-dd');
-        filtered = filtered.filter(a => a.date >= monthStart && a.date <= monthEnd);
-      } else if (dateFilter === 'upcoming') {
-        filtered = filtered.filter(a => a.date >= todayStr);
-      } else if (dateFilter === 'past') {
-        filtered = filtered.filter(a => a.date < todayStr);
-      }
-    }
-
-    return filtered;
-  }, [activities, selectedFilter, searchText, children, dateFilter]);
-
-  const clearAllFilters = useCallback(() => {
-    setSearchText('');
-    setSelectedFilter('all');
-    setDateFilter('all');
-    searchParams.delete('search');
-    setSearchParams(searchParams, { replace: true });
-  }, [searchParams, setSearchParams]);
-
-  // Count activities without children assigned
-  const orphanedActivitiesCount = useMemo(() => {
-    const safeActivities = Array.isArray(activities) ? activities : [];
-    return safeActivities.filter(activity =>
-      !activity.childId && (!activity.children || activity.children.length === 0)
-    ).length;
-  }, [activities]);
-
-  // Activities grouped by date for grouped view
-  const groupedActivities = useMemo(() =>
-    Array.from(
-      filteredActivities.reduce((map, a) => {
-        map.set(a.date, [...(map.get(a.date) ?? []), a]);
-        return map;
-      }, new Map<string, typeof filteredActivities>())
-    )
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, acts]) => ({ date, activities: acts })),
-    [filteredActivities]
-  );
+  // Batch operations handlers
+  const {
+    toggleBatchMode,
+    toggleActivitySelection,
+    selectAllActivities,
+    handleBatchDelete,
+    executeBatchDelete,
+    handleBatchReschedule,
+    handleBatchCopy,
+    handleCleanupOrphanedActivities
+  } = useBatchOperations({
+    batchMode,
+    selectedActivities,
+    activities,
+    batchRescheduleDate,
+    filteredActivities,
+    user,
+    setBatchMode,
+    setSelectedActivities,
+    setBatchDeleteDialogOpen,
+    setBatchRescheduleDialogOpen,
+    setActivities,
+    setLoading,
+    setSnackbar,
+    formatDateForDisplay,
+    t
+  });
 
   // Filter day handler with type
   const handleToggleDay = (dayToToggle: string) => {
@@ -2010,390 +1583,6 @@ const Activities: React.FC = () => {
             </Grid>
           )}
 
-          {/* Legacy Grid View - Keeping for reference but replaced above */}
-          {false && (viewMode as any) === 'grid-legacy' && (
-            <Grid container spacing={isMobile ? 2 : 3}>
-              {filteredActivities.map((activity) => (
-                <Grid item xs={12} sm={6} lg={4} key={activity.id}>
-                  <Card sx={{
-                    position: 'relative',
-                    borderRadius: '16px',
-                    background: isDarkMode
-                      ? 'linear-gradient(to bottom, #121212, #121212)'
-                      : 'linear-gradient(to bottom, #ffffff, #f8f9fa)',
-                    boxShadow: isDarkMode
-                      ? `0 8px 20px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 3px ${alpha(activity.color || '#06B6D4', 0.25)}`
-                      : `0 8px 20px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.05), 0 0 0 3px ${alpha(activity.color || '#06B6D4', 0.15)}`,
-                    backdropFilter: 'blur(10px)',
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    overflow: 'visible',
-                    transition: 'all 0.3s ease',
-                    '&:hover': {
-                      transform: 'translateY(-4px)',
-                      boxShadow: isDarkMode
-                        ? `0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.07), 0 0 0 4px ${alpha(activity.color || '#06B6D4', 0.3)}`
-                        : `0 12px 28px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.07), 0 0 0 4px ${alpha(activity.color || '#06B6D4', 0.2)}`,
-                    }
-                  }}>
-                    <CardContent sx={{ flexGrow: 1, pb: 1 }}>
-                      {/* Batch Mode Checkbox */}
-                      {batchMode && (
-                        <Box sx={{ position: 'absolute', top: 8, left: 8, zIndex: 10 }}>
-                          <IconButton
-                            size="small"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleActivitySelection(activity.id);
-                            }}
-                            sx={{
-                              backgroundColor: selectedActivities.includes(activity.id)
-                                ? alpha('#FF5722', 0.9)
-                                : alpha(isDarkMode ? '#ffffff' : '#000000', 0.1),
-                              color: selectedActivities.includes(activity.id) ? '#fff' : theme.palette.text.secondary,
-                              '&:hover': {
-                                backgroundColor: selectedActivities.includes(activity.id)
-                                  ? '#FF5722'
-                                  : alpha(isDarkMode ? '#ffffff' : '#000000', 0.2)
-                              }
-                            }}
-                          >
-                            {selectedActivities.includes(activity.id) ? (
-                              <CheckBoxIcon fontSize="small" />
-                            ) : (
-                              <CheckBoxOutlineBlankIcon fontSize="small" />
-                            )}
-                          </IconButton>
-                        </Box>
-                      )}
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                        <Typography
-                          variant="h6"
-                          component="h2"
-                          sx={{
-                            fontWeight: 'bold',
-                            fontSize: { xs: '1.1rem', sm: '1.25rem' },
-                            color: isDarkMode ? '#FFFFFF' : '#333333',
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            ml: batchMode ? 4 : 0
-                          }}
-                        >
-                          {activity.title}
-                        </Typography>
-                        {activity.isShared && activity.sharedBy && (
-                          <Tooltip title={`Shared by ${activity.sharedBy}`} arrow>
-                            <Chip
-                              size="small"
-                              label="Shared"
-                              sx={{
-                                background: 'linear-gradient(45deg, #A78BFA 30%, #6366F1 90%)',
-                                color: '#FFFFFF',
-                                fontWeight: 500,
-                                borderRadius: '8px',
-                              }}
-                            />
-                          </Tooltip>
-                        )}
-                      </Box>
-
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 2 }}>
-                        {/* Show all children assigned to the activity */}
-                        {Array.isArray(activity.children) && activity.children.length > 0 ? (
-                          activity.children
-                            .map(childId => {
-                              const child = children.find(c => c.id === childId);
-                              // If only one child is assigned, always display its name, even if it's 'Child'
-                              // Otherwise, only display if child exists and has a valid name (not 'Child' if there are multiple)
-                              if (activity.children && activity.children.length === 1 && child && child.name) {
-                                return {
-                                  id: childId,
-                                  name: child.name,
-                                  colorCode: child.colorCode || activity.color || '#06B6D4'
-                                };
-                              }
-                              return child && child.name && child.name !== 'Child' ? {
-                                id: childId,
-                                name: child.name,
-                                colorCode: child.colorCode || activity.color || '#06B6D4'
-                              } : null;
-                            })
-                            .filter(child => child !== null) // Filter out null entries
-                            .map(child => (
-                              <Chip
-                                key={child!.id}
-                                label={child!.name}
-                                size={isMobile ? "small" : "medium"}
-                                avatar={<Avatar sx={{ bgcolor: alpha(child!.colorCode, 0.8) }}>{child!.name.charAt(0).toUpperCase()}</Avatar>}
-                                sx={{
-                                  bgcolor: isDarkMode
-                                    ? alpha(child!.colorCode, 0.2)
-                                    : alpha(child!.colorCode, 0.1),
-                                  border: `1px solid ${isDarkMode
-                                    ? alpha(child!.colorCode, 0.5)
-                                    : alpha(child!.colorCode, 0.3)}`,
-                                  color: isDarkMode ? '#FFFFFF' : '#333333',
-                                  fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                                  fontWeight: 500,
-                                  borderRadius: '8px',
-                                  backdropFilter: 'blur(4px)',
-                                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                                }}
-                              />
-                            ))
-                        ) : (
-                          // Fallback to childId if children array is not available
-                          activity.childId ? (
-                            (() => {
-                              const child = children.find(c => c.id === activity.childId);
-                              // Display child name if it exists
-                              return child && child.name ? (
-                                <Chip
-                                  label={child.name}
-                                  avatar={<Avatar sx={{ bgcolor: alpha(child.colorCode || activity.color || '#06B6D4', 0.8) }}>{child.name.charAt(0).toUpperCase()}</Avatar>}
-                                  size={isMobile ? "small" : "medium"}
-                                  sx={{
-                                    bgcolor: isDarkMode
-                                      ? alpha(child.colorCode || activity.color || '#06B6D4', 0.2)
-                                      : alpha(child.colorCode || activity.color || '#06B6D4', 0.1),
-                                    border: `1px solid ${isDarkMode
-                                      ? alpha(child.colorCode || activity.color || '#06B6D4', 0.5)
-                                      : alpha(child.colorCode || activity.color || '#06B6D4', 0.3)}`,
-                                    color: isDarkMode ? '#FFFFFF' : '#333333',
-                                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                                    fontWeight: 500,
-                                    borderRadius: '8px',
-                                    backdropFilter: 'blur(4px)',
-                                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                                  }}
-                                />
-                              ) : null;
-                            })()
-                          ) : null
-                        )}
-                      </Box>
-
-                      <Divider sx={{ my: 1.5, backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-
-                      <Box sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 1.5
-                      }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                          <Box sx={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 36,
-                            height: 36,
-                            borderRadius: '10px',
-                            backgroundColor: isDarkMode
-                              ? alpha(activity.color || '#06B6D4', 0.15)
-                              : alpha(activity.color || '#06B6D4', 0.1),
-                            border: `1px solid ${isDarkMode
-                              ? alpha(activity.color || '#06B6D4', 0.3)
-                              : alpha(activity.color || '#06B6D4', 0.2)}`,
-                          }}>
-                            {/* Activity icon based on activity title */}
-                            <Typography sx={{ fontSize: '1.2rem' }}>
-                              {getActivityEmoji(activity.title)}
-                            </Typography>
-                          </Box>
-                          <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                            <Typography
-                              variant="body2"
-                              sx={{
-                                color: isDarkMode ? '#FFFFFF' : '#333333',
-                                fontWeight: 500,
-                                fontSize: { xs: '0.9rem', sm: '1rem' },
-                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                              }}
-                            >
-                              {activity.title}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                color: isDarkMode ? '#9CA3AF' : '#666666',
-                                fontSize: { xs: '0.75rem', sm: '0.8rem' },
-                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                              }}
-                            >
-                              {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
-                            </Typography>
-                          </Box>
-                          <Chip
-                            label={activity.status === 'completed' ? "Completed" : "Planned"}
-                            size="small"
-                            sx={{
-                              ml: 'auto',
-                              bgcolor: activity.status === 'completed'
-                                ? isDarkMode ? alpha('#10B981', 0.2) : alpha('#10B981', 0.1)
-                                : isDarkMode ? alpha('#F59E0B', 0.2) : alpha('#F59E0B', 0.1),
-                              color: activity.status === 'completed' ? '#10B981' : '#F59E0B',
-                              border: `1px solid ${activity.status === 'completed'
-                                ? isDarkMode ? alpha('#10B981', 0.4) : alpha('#10B981', 0.2)
-                                : isDarkMode ? alpha('#F59E0B', 0.4) : alpha('#F59E0B', 0.2)}`,
-                              fontWeight: 500,
-                              borderRadius: '6px',
-                              fontSize: '0.65rem',
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          />
-                        </Box>
-
-                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                          <CalendarIcon sx={{
-                            color: '#06B6D4',
-                            mr: 1,
-                            fontSize: { xs: '1.2rem', sm: '1.4rem' }
-                          }} />
-                          <Typography
-                            variant="body2"
-                            color={isDarkMode ? "#9CA3AF" : "#666666"}
-                            sx={{
-                              fontSize: { xs: '0.9rem', sm: '1rem' },
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          >
-                            {formatDateForDisplay(activity.date)}
-                            {activity.isRecurring && (
-                              <>
-                                {' • '}
-                                <span style={{ color: '#F472B6' }}>{formatRecurrence(activity)}</span>
-                              </>
-                            )}
-                          </Typography>
-                        </Box>
-
-                        <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-                          <LocationIcon sx={{
-                            color: '#06B6D4',
-                            mr: 1,
-                            mt: 0.2,
-                            fontSize: { xs: '1.2rem', sm: '1.4rem' }
-                          }} />
-                          <Typography
-                            variant="body2"
-                            color={isDarkMode ? "#9CA3AF" : "#666666"}
-                            sx={{
-                              fontSize: { xs: '0.9rem', sm: '1rem' },
-                              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            }}
-                          >
-                            {activity.location ? (
-                              <a
-                                href={createMapLink(activity.location)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  color: '#3B82F6',
-                                  textDecoration: 'none',
-                                  fontWeight: 500,
-                                }}
-                              >
-                                {activity.location}
-                              </a>
-                            ) : 'No location set'}
-                          </Typography>
-                        </Box>
-
-                        {activity.notes && (
-                          <Box sx={{ display: 'flex', alignItems: 'flex-start' }}>
-                            <NotesIcon sx={{
-                              color: '#06B6D4',
-                              mr: 1,
-                              mt: 0.2,
-                              fontSize: { xs: '1.2rem', sm: '1.4rem' }
-                            }} />
-                            <Typography
-                              variant="body2"
-                              color={isDarkMode ? "#9CA3AF" : "#666666"}
-                              sx={{
-                                fontStyle: 'italic',
-                                fontSize: { xs: '0.9rem', sm: '1rem' },
-                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                              }}
-                            >
-                              {activity.notes}
-                            </Typography>
-                          </Box>
-                        )}
-                      </Box>
-                    </CardContent>
-
-                    <CardActions sx={{
-                      display: 'flex',
-                      justifyContent: 'flex-end',
-                      p: 1.5,
-                      pt: 0
-                    }}>
-                      <Tooltip title="Copy Activity" arrow>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleCopyActivity(activity)}
-                          sx={{
-                            color: '#10B981',
-                            fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                            backgroundColor: isDarkMode ? alpha('#10B981', 0.1) : alpha('#10B981', 0.05),
-                            borderRadius: '10px',
-                            padding: '8px',
-                            '&:hover': {
-                              backgroundColor: isDarkMode ? alpha('#10B981', 0.2) : alpha('#10B981', 0.1),
-                            },
-                            transition: 'all 0.2s ease',
-                          }}
-                        >
-                          <CopyIcon />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Edit Activity" arrow>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleEditDialogOpen(activity)}
-                          sx={{
-                            color: '#3B82F6',
-                            fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                            backgroundColor: isDarkMode ? alpha('#3B82F6', 0.1) : alpha('#3B82F6', 0.05),
-                            borderRadius: '10px',
-                            marginLeft: '8px',
-                            padding: '8px',
-                            '&:hover': {
-                              backgroundColor: isDarkMode ? alpha('#3B82F6', 0.2) : alpha('#3B82F6', 0.1),
-                            },
-                            transition: 'all 0.2s ease',
-                          }}
-                        >
-                          <EditIcon />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Delete Activity" arrow>
-                        <IconButton
-                          size="small"
-                          onClick={() => openDeleteDialog(activity.id)}
-                          sx={{
-                            color: '#F472B6',
-                            fontSize: { xs: '1.1rem', sm: '1.2rem' },
-                            backgroundColor: isDarkMode ? alpha('#F472B6', 0.1) : alpha('#F472B6', 0.05),
-                            borderRadius: '10px',
-                            marginLeft: '8px',
-                            padding: '8px',
-                            '&:hover': {
-                              backgroundColor: isDarkMode ? alpha('#F472B6', 0.2) : alpha('#F472B6', 0.1),
-                            },
-                            transition: 'all 0.2s ease',
-                          }}
-                        >
-                          <DeleteIcon />
-                        </IconButton>
-                      </Tooltip>
-                    </CardActions>
-                  </Card>
-                </Grid>
-              ))}
-            </Grid>
-          )}
 
           {/* Compact View - Using optimized ActivityCard component */}
           {viewMode === 'compact' && (
@@ -2420,142 +1609,6 @@ const Activities: React.FC = () => {
                   </Grid>
                 ))
               )}
-            </Grid>
-          )}
-
-          {/* Legacy Compact View - Keeping for reference */}
-          {false && (viewMode as any) === 'compact-legacy' && (
-            <Grid container spacing={2}>
-              {filteredActivities.map((activity) => {
-                const activityChildren = getActivityChildren(activity);
-                return (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={activity.id}>
-                    <Card sx={{
-                      position: 'relative',
-                      borderRadius: '12px',
-                      background: isDarkMode ? '#121212' : '#ffffff',
-                      boxShadow: isDarkMode
-                        ? `0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.2)}`
-                        : `0 4px 12px rgba(0, 0, 0, 0.04), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.1)}`,
-                      height: '100%',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      transition: 'all 0.2s ease',
-                      '&:hover': {
-                        transform: 'translateY(-2px)',
-                        boxShadow: isDarkMode
-                          ? `0 6px 16px rgba(0, 0, 0, 0.3), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.3)}`
-                          : `0 6px 16px rgba(0, 0, 0, 0.08), 0 0 0 2px ${alpha(activity.color || '#06B6D4', 0.15)}`,
-                      }
-                    }}>
-                      <CardContent sx={{ p: 1.5, pb: 0.5, flexGrow: 1 }}>
-                        {/* Title and Status */}
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
-                          <Typography variant="subtitle2" sx={{
-                            fontWeight: 600,
-                            fontSize: '0.95rem',
-                            color: isDarkMode ? '#FFFFFF' : '#333333',
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            lineHeight: 1.3
-                          }}>
-                            {activity.title}
-                          </Typography>
-                        </Box>
-
-                        {/* Children chips - compact */}
-                        {activityChildren.length > 0 && (
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 0.75 }}>
-                            {activityChildren.map(child => (
-                              <Chip
-                                key={child.id}
-                                label={child.name}
-                                size="small"
-                                sx={{
-                                  height: '20px',
-                                  fontSize: '0.7rem',
-                                  bgcolor: alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.2 : 0.1),
-                                  border: `1px solid ${alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.4 : 0.2)}`,
-                                  color: isDarkMode ? '#FFFFFF' : '#333333',
-                                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                                }}
-                              />
-                            ))}
-                          </Box>
-                        )}
-
-                        {/* Date and Time - compact */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
-                          <CalendarIcon sx={{ fontSize: '0.9rem', color: '#06B6D4' }} />
-                          <Typography variant="caption" sx={{
-                            color: isDarkMode ? '#9CA3AF' : '#666666',
-                            fontSize: '0.75rem',
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          }}>
-                            {formatDateForDisplay(activity.date)}
-                          </Typography>
-                        </Box>
-
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <ScheduleIcon sx={{ fontSize: '0.9rem', color: '#06B6D4' }} />
-                          <Typography variant="caption" sx={{
-                            color: isDarkMode ? '#9CA3AF' : '#666666',
-                            fontSize: '0.75rem',
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          }}>
-                            {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
-                          </Typography>
-                        </Box>
-                      </CardContent>
-
-                      {/* Compact action buttons */}
-                      <CardActions sx={{ p: 0.75, pt: 0, justifyContent: 'flex-end', gap: 0.5 }}>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleCopyActivity(activity)}
-                          sx={{
-                            color: '#10B981',
-                            fontSize: '0.9rem',
-                            padding: '4px',
-                            backgroundColor: alpha('#10B981', isDarkMode ? 0.1 : 0.05),
-                            borderRadius: '6px',
-                            '&:hover': { backgroundColor: alpha('#10B981', isDarkMode ? 0.2 : 0.1) },
-                          }}
-                        >
-                          <CopyIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleEditDialogOpen(activity)}
-                          sx={{
-                            color: '#3B82F6',
-                            fontSize: '0.9rem',
-                            padding: '4px',
-                            backgroundColor: alpha('#3B82F6', isDarkMode ? 0.1 : 0.05),
-                            borderRadius: '6px',
-                            '&:hover': { backgroundColor: alpha('#3B82F6', isDarkMode ? 0.2 : 0.1) },
-                          }}
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          onClick={() => openDeleteDialog(activity.id)}
-                          sx={{
-                            color: '#F472B6',
-                            fontSize: '0.9rem',
-                            padding: '4px',
-                            backgroundColor: alpha('#F472B6', isDarkMode ? 0.1 : 0.05),
-                            borderRadius: '6px',
-                            '&:hover': { backgroundColor: alpha('#F472B6', isDarkMode ? 0.2 : 0.1) },
-                          }}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </CardActions>
-                    </Card>
-                  </Grid>
-                );
-              })}
             </Grid>
           )}
 
@@ -2726,7 +1779,7 @@ const Activities: React.FC = () => {
                 return (
                   <Box key={date} sx={{ mb: 3 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-                      <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.2, color: diffDays === 0 ? theme.palette.primary.main : theme.palette.text.secondary }}>
+                      <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.2, color: diffDays === 0 ? theme.palette.primary.main : theme.palette.text.secondary }}>
                         {dateLabel}
                       </Typography>
                       <Box sx={{ flex: 1, height: 1, bgcolor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }} />
@@ -2821,176 +1874,28 @@ const Activities: React.FC = () => {
         </Alert>
       </Snackbar>
 
-      {/* Delete Activity Dialog */}
-      <Dialog
+      <ActivityDeleteDialog
         open={deleteDialogOpen}
         onClose={() => setDeleteDialogOpen(false)}
-        PaperProps={{
-          style: {
-            backgroundColor: '#121212',
-            borderRadius: '16px',
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-          }
-        }}
-      >
-        <DialogTitle sx={{
-          color: '#FFFFFF',
-          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-          fontWeight: 600,
-        }}>
-          Confirm Activity Deletion
-        </DialogTitle>
-        <DialogContent>
-          <Typography sx={{
-            color: '#9CA3AF',
-            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-          }}>
-            Are you sure you want to delete this activity? This action cannot be undone.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => setDeleteDialogOpen(false)}
-            sx={{
-              color: '#9CA3AF',
-              textTransform: 'none',
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              '&:hover': {
-                backgroundColor: alpha('#FFFFFF', 0.05),
-              }
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleDeleteActivity}
-            autoFocus
-            sx={{
-              background: 'linear-gradient(45deg, #F472B6 30%, #FBBF24 90%)',
-              color: '#FFFFFF',
-              fontWeight: 500,
-              textTransform: 'none',
-              borderRadius: '10px',
-              padding: '6px 16px',
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              '&:hover': {
-                boxShadow: '0 2px 8px rgba(244, 114, 182, 0.5)',
-              }
-            }}
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onConfirm={handleDeleteActivity}
+      />
 
-      {/* Batch Delete Confirmation Dialog */}
-      <Dialog
+      <ActivityBatchDeleteDialog
         open={batchDeleteDialogOpen}
         onClose={() => setBatchDeleteDialogOpen(false)}
-        PaperProps={{
-          sx: {
-            borderRadius: '16px',
-            backgroundColor: isDarkMode ? '#1E1E1E' : '#ffffff',
-            backgroundImage: 'none',
-            minWidth: { xs: '90%', sm: '400px' }
-          }
-        }}
-      >
-        <DialogTitle sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
-          Delete {selectedActivities.length} {selectedActivities.length === 1 ? 'Activity' : 'Activities'}?
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary">
-            This will permanently delete {selectedActivities.length} {selectedActivities.length === 1 ? 'activity' : 'activities'}. This cannot be undone.
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1 }}>
-          <Button
-            onClick={() => setBatchDeleteDialogOpen(false)}
-            sx={{ textTransform: 'none', color: theme.palette.text.secondary }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={executeBatchDelete}
-            sx={{
-              background: 'linear-gradient(45deg, #EF4444 30%, #DC2626 90%)',
-              borderRadius: '10px',
-              textTransform: 'none',
-              fontWeight: 500
-            }}
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onConfirm={executeBatchDelete}
+        count={selectedActivities.length}
+      />
 
-      {/* Batch Reschedule Dialog */}
-      <Dialog
+      <ActivityBatchRescheduleDialog
         open={batchRescheduleDialogOpen}
         onClose={() => setBatchRescheduleDialogOpen(false)}
-        PaperProps={{
-          sx: {
-            borderRadius: '16px',
-            backgroundColor: isDarkMode ? '#1E1E1E' : '#ffffff',
-            backgroundImage: 'none',
-            minWidth: { xs: '90%', sm: '400px' }
-          }
-        }}
-      >
-        <DialogTitle sx={{
-          fontWeight: 600,
-          fontSize: '1.25rem',
-          color: theme.palette.text.primary
-        }}>
-          Reschedule {selectedActivities.length} Activities
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Select a new date for the selected activities. This will update all {selectedActivities.length} activities.
-          </Typography>
-          <TextField
-            fullWidth
-            type="date"
-            label="New Date"
-            value={batchRescheduleDate}
-            onChange={(e) => setBatchRescheduleDate(e.target.value)}
-            InputLabelProps={{ shrink: true }}
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                borderRadius: '12px',
-              }
-            }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ p: 3, gap: 1 }}>
-          <Button
-            onClick={() => setBatchRescheduleDialogOpen(false)}
-            sx={{
-              textTransform: 'none',
-              color: theme.palette.text.secondary
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={handleBatchReschedule}
-            disabled={loading}
-            startIcon={<DateRangeIcon />}
-            sx={{
-              background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
-              borderRadius: '10px',
-              textTransform: 'none',
-              fontWeight: 500
-            }}
-          >
-            {loading ? 'Rescheduling...' : 'Reschedule'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onConfirm={handleBatchReschedule}
+        loading={loading}
+        date={batchRescheduleDate}
+        onDateChange={setBatchRescheduleDate}
+        count={selectedActivities.length}
+      />
     </Box>
   );
 };

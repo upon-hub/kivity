@@ -389,7 +389,7 @@ const Dashboard: React.FC = () => {
                 backdropFilter: 'blur(20px)',
                 boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
               }}>
-                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>{t('dashboard.schedules').toUpperCase()}</Typography>
+                <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>{t('dashboard.schedules').toUpperCase()}</Typography>
                 {loading ? (
                   <Stack spacing={1}>
                     <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
@@ -441,7 +441,7 @@ const Dashboard: React.FC = () => {
                 boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
               }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#8B5CF6' }}>{t('dashboard.householdDirectory').toUpperCase()}</Typography>
+                  <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#8B5CF6' }}>{t('dashboard.householdDirectory').toUpperCase()}</Typography>
                   <IconButton component={Link} to="/children" size="small" sx={{ bgcolor: alpha('#8B5CF6', 0.1) }}>
                     <AddIcon fontSize="small" sx={{ color: '#8B5CF6' }} />
                   </IconButton>
@@ -468,7 +468,7 @@ const Dashboard: React.FC = () => {
                 backdropFilter: 'blur(20px)',
                 boxShadow: isDarkMode ? '0 8px 32px 0 rgba(0,0,0,0.3)' : '0 8px 32px 0 rgba(31,38,135,0.07)',
               }}>
-                <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>{t('dashboard.upNext').toUpperCase()}</Typography>
+                <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#0EA5E9', mb: 2, display: 'block' }}>{t('dashboard.upNext').toUpperCase()}</Typography>
                 {loading ? (
                   <Stack spacing={1}>
                     <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px', mb: 1 }} />
@@ -518,7 +518,7 @@ const Dashboard: React.FC = () => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Box>
-                  <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.5, color: '#06B6D4' }}>{t('nav.messages').toUpperCase()}</Typography>
+                  <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#06B6D4' }}>{t('nav.messages').toUpperCase()}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1, mt: -0.5 }}>
                     {(alerts.pendingInvites?.length ?? 0) > 0
                       ? `${alerts.pendingInvites.length} ${alerts.pendingInvites.length > 1 ? t('dashboard.invitationsWaitingPlural') : t('dashboard.invitationsWaiting')}`

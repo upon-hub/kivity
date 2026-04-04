@@ -199,17 +199,18 @@ const baseTheme: ThemeOptions = {
     MuiPaper: {
       styleOverrides: {
         root: ({ theme }) => ({
+          backgroundImage: 'none',
           background: theme.palette.mode === 'light'
             ? 'rgba(255, 255, 255, 0.95)'
-            : 'rgba(30, 41, 59, 0.95)',
+            : 'rgba(30, 30, 30, 0.97)',
           backdropFilter: 'blur(4px)',
           WebkitBackdropFilter: 'blur(4px)',
           border: `1px solid ${theme.palette.mode === 'light'
             ? 'rgba(0, 0, 0, 0.06)'
             : 'rgba(255, 255, 255, 0.08)'}`,
           boxShadow: theme.palette.mode === 'light'
-            ? '0 1px 3px rgba(0,0,0,0.08)'
-            : '0 1px 4px rgba(0,0,0,0.3)',
+            ? '0 1px 3px rgba(0,0,0,0.06)'
+            : '0 1px 4px rgba(0,0,0,0.2)',
           transition: 'all 0.2s ease-out',
         }),
       },
@@ -227,8 +228,8 @@ const baseTheme: ThemeOptions = {
             : 'rgba(255, 255, 255, 0.1)'}`,
           borderRadius: 16,
           boxShadow: theme.palette.mode === 'light'
-            ? '0 1px 3px rgba(0,0,0,0.08)'
-            : '0 1px 4px rgba(0,0,0,0.3)',
+            ? '0 1px 3px rgba(0,0,0,0.06)'
+            : '0 1px 4px rgba(0,0,0,0.2)',
           transition: 'all 0.2s ease-out',
           padding: theme.spacing(1.5),
 

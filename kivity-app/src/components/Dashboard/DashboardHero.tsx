@@ -61,7 +61,7 @@ const DashboardHero: React.FC<DashboardHeroProps> = ({
           <Typography
             variant="h5"
             sx={{
-              fontWeight: 800,
+              fontWeight: 700,
               lineHeight: 1.2,
               mb: 0.5,
               color: theme.palette.text.primary,

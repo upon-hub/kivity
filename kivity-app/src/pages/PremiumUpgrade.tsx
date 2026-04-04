@@ -410,7 +410,7 @@ const PremiumUpgrade: React.FC = () => {
             sx={{
               background: 'linear-gradient(135deg, #06B6D4, #8B5CF6)',
               color: '#fff',
-              fontWeight: 800,
+              fontWeight: 700,
               fontSize: '1rem',
               height: 36,
               px: 1,
@@ -455,7 +455,7 @@ const PremiumUpgrade: React.FC = () => {
             <Typography
               variant="h4"
               sx={{
-                fontWeight: 800,
+                fontWeight: 700,
                 mb: 1.5,
                 background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
                 backgroundClip: 'text',
@@ -486,7 +486,7 @@ const PremiumUpgrade: React.FC = () => {
             <CardContent sx={{ p: { xs: 3, md: 4 } }}>
               <Box sx={{ textAlign: 'center', mb: 3 }}>
                 <AutoAwesomeIcon sx={{ fontSize: 48, color: 'primary.main', mb: 1 }} />
-                <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>
+                <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
                   Family+
                 </Typography>
                 <Box>
@@ -573,7 +573,7 @@ const PremiumUpgrade: React.FC = () => {
             variant="h3"
             component="h1"
             sx={{
-              fontWeight: 800,
+              fontWeight: 700,
               mb: 1.5,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
               background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 50%, #EC4899 100%)',
@@ -867,7 +867,7 @@ const PremiumUpgrade: React.FC = () => {
 
         {/* ── 4. KIVITY vs HARDWARE CALENDAR ── */}
         <Box sx={{ mb: 5 }}>
-          <Typography variant="h5" sx={{ textAlign: 'center', fontWeight: 800, mb: 1 }}>
+          <Typography variant="h5" sx={{ textAlign: 'center', fontWeight: 700, mb: 1 }}>
             Kivity vs. a Physical Family Calendar
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 3 }}>
@@ -1001,7 +1001,7 @@ const PremiumUpgrade: React.FC = () => {
             sx={{
               textAlign: 'center',
               mb: 4,
-              fontWeight: 800,
+              fontWeight: 700,
               fontFamily: '"Inter", "SF Pro Display", "Poppins", sans-serif',
             }}
           >
@@ -1045,7 +1045,7 @@ const PremiumUpgrade: React.FC = () => {
           sx={{ p: 4, mb: 4, borderRadius: '16px', textAlign: 'center', border: '1px solid', borderColor: 'divider' }}
         >
           <SecurityIcon sx={{ fontSize: 52, color: 'primary.main', mb: 1.5 }} />
-          <Typography variant="h5" gutterBottom sx={{ fontWeight: 800 }}>
+          <Typography variant="h5" gutterBottom sx={{ fontWeight: 700 }}>
             Secure & Private
           </Typography>
           <Typography variant="body2" color="text.secondary" paragraph sx={{ maxWidth: 560, mx: 'auto' }}>
