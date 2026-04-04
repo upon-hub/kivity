@@ -33,7 +33,7 @@ export interface CalendarSyncSettings {
 
 // Microsoft Graph API configuration
 const MICROSOFT_CONFIG = {
-  clientId: process.env.REACT_APP_MICROSOFT_CLIENT_ID || '',
+  clientId: import.meta.env.VITE_MICROSOFT_CLIENT_ID || '',
   authority: 'https://login.microsoftonline.com/common',
   redirectUri: `${window.location.origin}/auth/microsoft/callback`,
   scopes: ['https://graph.microsoft.com/calendars.readwrite', 'https://graph.microsoft.com/user.read']
@@ -41,8 +41,8 @@ const MICROSOFT_CONFIG = {
 
 // Google Calendar API configuration
 const GOOGLE_CONFIG = {
-  clientId: process.env.REACT_APP_GOOGLE_CLIENT_ID || '',
-  apiKey: process.env.REACT_APP_GOOGLE_API_KEY || '',
+  clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
+  apiKey: import.meta.env.VITE_GOOGLE_API_KEY || '',
   discoveryDoc: 'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest',
   scopes: 'https://www.googleapis.com/auth/calendar'
 };

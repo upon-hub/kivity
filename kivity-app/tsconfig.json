@@ -1,15 +1,12 @@
 {
   "compilerOptions": {
-    "target": "es5",
+    "target": "ES2020",
     "lib": [
       "dom",
       "dom.iterable",
-      "es5",
-      "es6",
-      "es2015.core",
-      "es2015.collection", 
-      "es2015.promise"
+      "ES2020"
     ],
+    "types": ["vite/client", "node"],
     "allowJs": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
@@ -33,4 +30,4 @@
   "exclude": [
     "src/debug/**/*"
   ]
-} 
+}

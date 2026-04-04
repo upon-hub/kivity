@@ -111,7 +111,7 @@ const NotificationSettings: React.FC = () => {
   const [testingEmail, setTestingEmail] = useState(false);
   const [testingPush, setTestingPush] = useState(false);
   const [isPushSubscribed, setIsPushSubscribed] = useState(false);
-  const vapidConfigured = !!process.env.REACT_APP_VAPID_PUBLIC_KEY;
+  const vapidConfigured = !!import.meta.env.VITE_VAPID_PUBLIC_KEY;
   const pushManagerSupported = typeof window !== 'undefined' && 'PushManager' in window;
 
   // Load user preferences on mount

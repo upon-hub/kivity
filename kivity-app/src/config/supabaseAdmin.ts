@@ -1,17 +1,17 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.REACT_APP_SUPABASE_URL;
-const serviceKey = process.env.REACT_APP_SUPABASE_SERVICE_KEY;
-const anonKey = process.env.REACT_APP_SUPABASE_ANON_KEY;
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const serviceKey = import.meta.env.VITE_SUPABASE_SERVICE_KEY;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl) {
-    throw new Error('Missing REACT_APP_SUPABASE_URL environment variable.');
+    throw new Error('Missing VITE_SUPABASE_URL environment variable.');
 }
 
 if (!serviceKey) {
     // eslint-disable-next-line no-console
     console.warn(
-        '[supabaseAdmin] REACT_APP_SUPABASE_SERVICE_KEY is not set. ' +
+        '[supabaseAdmin] VITE_SUPABASE_SERVICE_KEY is not set. ' +
         'Admin queries will use the anon key and may fail due to RLS policies. ' +
         'Set this env var in Vercel for production admin functionality.'
     );

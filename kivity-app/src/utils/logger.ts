@@ -29,7 +29,7 @@ class Logger {
         ? new Set<LogLevel>(['warn', 'error'])
         : new Set<LogLevel>(['debug', 'info', 'warn', 'error']),
       enableRemoteLogging: this.isProduction,
-      remoteEndpoint: process.env.REACT_APP_LOG_ENDPOINT
+      remoteEndpoint: import.meta.env.VITE_LOG_ENDPOINT
     };
   }
 

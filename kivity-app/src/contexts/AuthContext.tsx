@@ -113,7 +113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return true;
     }
     if (!email) return false;
-    const adminEmails = (process.env.REACT_APP_ADMIN_EMAILS || '')
+    const adminEmails = ((import.meta.env.VITE_ADMIN_EMAILS as string) || '')
       .split(',').map(e => e.trim()).filter(Boolean);
     return adminEmails.length > 0 && adminEmails.includes(email);
   }, []);

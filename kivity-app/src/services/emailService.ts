@@ -1,7 +1,7 @@
 import { Activity } from '../types/activity';
 import { SmartReminder } from './notificationService';
 
-const API_URL = process.env.REACT_APP_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL || '';
 
 async function postEmail(to: string, subject: string, html: string): Promise<void> {
   if (!API_URL) {

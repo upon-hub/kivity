@@ -74,8 +74,8 @@ export const createUserProfile = async (userId: string, userData: UserProfile): 
   }
 
   // Send welcome email if API is configured (fire-and-forget, non-blocking)
-  if (process.env.REACT_APP_API_URL) {
-    fetch(`${process.env.REACT_APP_API_URL}/api/users/welcome`, {
+  if (import.meta.env.VITE_API_URL) {
+    fetch(`${import.meta.env.VITE_API_URL}/api/users/welcome`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: userData.email, name: userData.firstName }),

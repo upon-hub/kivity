@@ -61,9 +61,9 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 export const subscribeToPush = async (userId: string): Promise<boolean> => {
-  const vapidPublicKey = process.env.REACT_APP_VAPID_PUBLIC_KEY || '';
+  const vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY || '';
   if (!vapidPublicKey) {
-    logger.warn('REACT_APP_VAPID_PUBLIC_KEY not set — Web Push disabled');
+    logger.warn('VITE_VAPID_PUBLIC_KEY not set — Web Push disabled');
     return false;
   }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {

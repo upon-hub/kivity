@@ -32,10 +32,10 @@ import {
 
 // Env vars available at build time only — read-only display.
 const env = {
-    supabaseUrl: process.env.REACT_APP_SUPABASE_URL,
-    supabaseAnon: process.env.REACT_APP_SUPABASE_ANON_KEY,
-    paypalClientId: process.env.REACT_APP_PAYPAL_CLIENT_ID,
-    adminEmails: process.env.REACT_APP_ADMIN_EMAILS,
+    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+    supabaseAnon: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    paypalClientId: import.meta.env.VITE_PAYPAL_CLIENT_ID,
+    adminEmails: import.meta.env.VITE_ADMIN_EMAILS,
 };
 
 const mask = (val: string | undefined, show = 8) =>
@@ -370,7 +370,7 @@ const SystemSettings: React.FC = () => {
                 <Divider />
                 <Table size="small">
                     <TableBody>
-                        <ConfigRow label="REACT_APP_ADMIN_EMAILS (nav link)" value={env.adminEmails} />
+                        <ConfigRow label="VITE_ADMIN_EMAILS (nav link)" value={env.adminEmails} />
                         <TableRow>
                             <TableCell sx={{ fontWeight: 500 }}>Route guard</TableCell>
                             <TableCell>

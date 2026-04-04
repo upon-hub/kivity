@@ -21,7 +21,7 @@ import { useNavigate } from 'react-router-dom';
 import { getDashboardStats, DashboardStats } from '../../services/adminService';
 import errorTracker from '../../services/errorTrackingService';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || '';
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || '';
 
 interface PerformanceMetrics {
     uptime: number;
@@ -213,7 +213,7 @@ const AdminDashboard: React.FC = () => {
                             <Divider sx={{ my: 1 }} />
                             {!BACKEND_URL ? (
                                 <Typography variant="body2" color="text.secondary">
-                                    Set REACT_APP_BACKEND_URL to enable backend metrics.
+                                    Set VITE_BACKEND_URL to enable backend metrics.
                                 </Typography>
                             ) : perfMetrics ? (
                                 <Box>
