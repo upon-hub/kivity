@@ -90,7 +90,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { Child } from '../types/child';
 import { Activity, CreateActivityData, UpdateActivityData } from '../types/activity';
 import { CHILD_COLORS } from '../constants/childColors';
-import { format, parse } from 'date-fns';
+import { format, parse, parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import {
   formatDateForInput,
   formatDateForDisplay,
@@ -1130,19 +1130,22 @@ const Activities: React.FC = () => {
           }
         />
 
-        {/* Stats summary bar */}
-        {!loading && filteredActivities.length > 0 && (() => {
+        {/* Stats summary bar — computed from ALL activities (not filtered) for accurate week summary */}
+        {!loading && activities.length > 0 && (() => {
           const now = new Date();
-          const dayOfWeekNow = now.getDay();
-          const diffToMondayNow = dayOfWeekNow === 0 ? -6 : 1 - dayOfWeekNow;
-          const weekStartDate = new Date(now);
-          weekStartDate.setDate(now.getDate() + diffToMondayNow);
-          weekStartDate.setHours(0, 0, 0, 0);
-          const weekEndDate = new Date(weekStartDate);
-          weekEndDate.setDate(weekStartDate.getDate() + 6);
-          const weekStart = format(weekStartDate, 'yyyy-MM-dd');
-          const weekEnd = format(weekEndDate, 'yyyy-MM-dd');
-          const weekActs = filteredActivities.filter(a => a.date >= weekStart && a.date <= weekEnd);
+          const dayOfWeek = now.getDay();
+          const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+          const weekStart = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday));
+          const weekEnd = endOfDay(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6));
+          const weekActs = activities.filter(a => {
+            try {
+              const d = parseISO(a.date);
+              return isWithinInterval(d, { start: weekStart, end: weekEnd });
+            } catch {
+              return false;
+            }
+          });
+          if (weekActs.length === 0) return null;
           const weekHrs = weekActs.reduce((s, a) => {
             if (!a.startTime || !a.endTime) return s;
             const [sh, sm] = a.startTime.split(':').map(Number);

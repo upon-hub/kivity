@@ -68,7 +68,7 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
           borderColor: color
         },
         position: 'relative',
-        overflow: 'visible'
+        overflow: 'hidden'
       }}
     >
       {/* Color indicator bar */}
@@ -80,7 +80,6 @@ const ChildCard: React.FC<ChildCardProps> = memo(({
           right: 0,
           height: 4,
           backgroundColor: color,
-          borderRadius: '6px 6px 0 0'
         }}
       />
 
