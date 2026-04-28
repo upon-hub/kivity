@@ -386,6 +386,7 @@ const Calendar: React.FC = (): React.ReactElement => {
 
         // Set current activity and open dialog
         setCurrentActivity(activityCopy);
+        setIsEditMode(true);
         setDialogOpen(true);
       } else {
         console.warn('Activity not found with ID:', eventId);
