@@ -54,6 +54,8 @@ import { createActivity, updateActivity } from '../services/activityService';
 import { Activity, UpdateActivityData, CreateActivityData } from '../types/activity';
 import { Child } from '../types/child';
 import { format } from 'date-fns';
+import { formatDateForInput, getCurrentDate } from '../utils/dateUtils';
+import { createSmartReminders, scheduleActivityReminder } from '../services/notificationService';
 import ActivityFormDialog from '../components/ActivityFormDialog';
 import {
   CalendarActivity,
@@ -514,9 +516,19 @@ const Calendar: React.FC = (): React.ReactElement => {
     });
   };
 
-  // Handler to open activity details when clicking
+  // Handler to open activity details when clicking (daily/weekly views)
   const handleActivityClick = (activity: Activity) => {
-    setCurrentActivity(activity);
+    // Deep copy to avoid reference mutations (matches handleEventClick pattern)
+    const activityCopy = JSON.parse(JSON.stringify(activity));
+
+    // Ensure recurrence data is properly formatted
+    if (activityCopy.isRecurring && activityCopy.recurrence) {
+      if (!('endDate' in activityCopy.recurrence)) {
+        activityCopy.recurrence.endDate = '';
+      }
+    }
+
+    setCurrentActivity(activityCopy);
     setIsEditMode(true);
     setDialogOpen(true);
   };
@@ -560,63 +572,76 @@ const Calendar: React.FC = (): React.ReactElement => {
         return;
       }
 
-      // Existing activity (edit path)
-      let activityToUpdate: any = { ...currentActivity };
+      // Existing activity (edit path) — construct clean UpdateActivityData
 
-      // Convert recurrence from string to object if needed
-      if (typeof activityToUpdate.recurrence === 'string') {
-        try {
-          activityToUpdate.recurrence = JSON.parse(activityToUpdate.recurrence);
-        } catch (e) {
-          console.error('Error parsing recurrence JSON:', e);
-          activityToUpdate.recurrence = {
-            pattern: 'weekly',
-            days: ['monday'],
-            interval: 1,
-            endDate: ''
-          };
+      // 1. Ensure proper date format
+      const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
+
+      // 2. Build clean recurrence object if recurring
+      let recurrenceData: { pattern: 'daily' | 'weekly' | 'monthly'; days: string[]; interval: number; endDate: string } | null = null;
+      if (currentActivity.isRecurring) {
+        let recurrenceSource = currentActivity.recurrence;
+        if (typeof recurrenceSource === 'string') {
+          try {
+            recurrenceSource = JSON.parse(recurrenceSource);
+          } catch (e) {
+            console.error('Error parsing recurrence JSON:', e);
+            recurrenceSource = null;
+          }
         }
-      }
 
-      // Make sure recurrence is properly initialized
-      if (activityToUpdate.isRecurring && !activityToUpdate.recurrence) {
-        activityToUpdate.recurrence = {
-          pattern: 'weekly',
-          days: ['monday'],
+        recurrenceData = {
+          pattern: (recurrenceSource?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
+          days: Array.isArray(recurrenceSource?.days)
+            ? recurrenceSource!.days.map((day: string) => day.toLowerCase())
+            : [],
           interval: 1,
-          endDate: ''
+          endDate: recurrenceSource?.endDate || ''
         };
       }
 
-      // Ensure endDate is explicitly set in the recurrence object
-      if (activityToUpdate.isRecurring && activityToUpdate.recurrence) {
-        if (!('endDate' in activityToUpdate.recurrence)) {
-          activityToUpdate.recurrence.endDate = '';
-        } else if (activityToUpdate.recurrence.endDate === null || activityToUpdate.recurrence.endDate === undefined) {
-          activityToUpdate.recurrence.endDate = '';
-        }
+      // 3. Sync childId with children[0]
+      const activityChildrenUpdated = Array.isArray(currentActivity.children) ? currentActivity.children : [];
+      const derivedChildIdUpdated = activityChildrenUpdated.length > 0 ? activityChildrenUpdated[0] : '';
+
+      // 4. Construct clean UpdateActivityData — only DB-relevant fields
+      const activityData: UpdateActivityData = {
+        title: currentActivity.title,
+        location: currentActivity.location || '',
+        date: formattedDate,
+        startTime: currentActivity.startTime,
+        endTime: currentActivity.endTime,
+        notes: currentActivity.notes || '',
+        childId: derivedChildIdUpdated,
+        children: activityChildrenUpdated,
+        color: currentActivity.color || '#2196f3',
+        isRecurring: Boolean(currentActivity.isRecurring),
+        recurrence: recurrenceData
+      };
+
+      await updateActivity(currentActivity.id, activityData);
+
+      // 5. Create smart reminders after update
+      try {
+        const childName = activityChildrenUpdated.length > 0
+          ? children.find((child: Child) => child.id === activityChildrenUpdated[0])?.name || 'Unknown Child'
+          : 'Unknown Child';
+
+        await createSmartReminders(user!.uid);
+        scheduleActivityReminder({ ...currentActivity, ...activityData }, childName);
+      } catch (notificationError) {
+        console.error('Error creating notifications for activity:', notificationError);
       }
-
-      // Convert isRecurring to boolean if it's a string (can happen from form input)
-      if (typeof activityToUpdate.isRecurring === 'string') {
-        activityToUpdate.isRecurring = activityToUpdate.isRecurring === 'true';
-      }
-
-      await updateActivity(activityToUpdate.id, activityToUpdate);
-
-      // Update local state
-      setActivities(activities.map(a =>
-        a.id === activityToUpdate.id ? activityToUpdate : a
-      ));
 
       // Close dialog and show success message
       setDialogOpen(false);
       setCurrentActivity(null);
+      setIsEditMode(false);
       setSnackbarMessage('Activity updated successfully!');
       setSnackbarSeverity('success');
       setSnackbarOpen(true);
 
-      // Refresh data
+      // Refresh data from server
       fetchData();
     } catch (error) {
       console.error('Error saving activity:', error);
@@ -2018,6 +2043,7 @@ const Calendar: React.FC = (): React.ReactElement => {
             onClose={() => {
               setDialogOpen(false);
               setCurrentActivity(null);
+              setIsEditMode(false);
             }}
             activity={currentActivity}
             onSubmit={handleEditActivity}
