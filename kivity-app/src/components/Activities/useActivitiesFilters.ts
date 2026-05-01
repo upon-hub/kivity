@@ -127,7 +127,7 @@ export function useActivitiesFilters({
   const clearAllFilters = useCallback(() => {
     setSearchText('');
     setSelectedFilter('all');
-    setDateFilter('all');
+    setDateFilter('upcoming');
     searchParams.delete('search');
     setSearchParams(searchParams, { replace: true });
   }, [searchParams, setSearchParams, setSearchText, setSelectedFilter, setDateFilter]);

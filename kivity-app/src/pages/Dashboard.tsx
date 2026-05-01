@@ -4,53 +4,45 @@ import {
   Box,
   Paper,
   Typography,
-  Avatar,
-  Button,
   Alert,
   AlertTitle,
+  Button,
   IconButton,
   useTheme,
   GlobalStyles,
   Stack,
   Skeleton,
-  Tooltip,
-  Chip,
   useMediaQuery,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import {
-  Add as AddIcon,
-  Chat as ChatIcon,
-  ArrowForward as ArrowForwardIcon,
-} from '@mui/icons-material';
-import Badge from '@mui/material/Badge';
+import { Add as AddIcon } from '@mui/icons-material';
 import Snackbar from '@mui/material/Snackbar';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import {
   isOnline,
   setupOfflineListeners,
-  syncPendingChanges
+  syncPendingChanges,
 } from '../services/offlineService';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useDashboardAlerts } from '../hooks/useDashboardAlerts';
 import { useActivityFilters } from '../hooks/useActivityFilters';
-import DashboardHero from '../components/Dashboard/DashboardHero';
+import DashboardHeader from '../components/Dashboard/DashboardHeader';
 import { WeekStrip } from '../components/Dashboard/WeekStrip';
 import { ChildQuickStatusRow } from '../components/Dashboard/ChildQuickStatusRow';
-import { TodayActivities } from '../components/Dashboard/TodayActivities';
-import { UpcomingActivities } from '../components/Dashboard/UpcomingActivities';
-import { NextActivityCountdown } from '../components/Dashboard/NextActivityCountdown';
+import { ActivityTimeline } from '../components/Dashboard/ActivityTimeline';
 import { DashboardAlerts } from '../components/Dashboard/DashboardAlerts';
-import { ChoresWidget } from '../components/Dashboard/ChoresWidget';
-import { TasksWidget } from '../components/Dashboard/TasksWidget';
+import { TodoSummaryWidget } from '../components/Dashboard/TodoSummaryWidget';
 import WeekInsightsWidget from '../components/Dashboard/WeekInsightsWidget';
+import { MessagesPreviewWidget } from '../components/Dashboard/MessagesPreviewWidget';
+import { DashboardQuickFab } from '../components/Dashboard/DashboardQuickFab';
 import InvitationQuickModal from '../components/CoParent/InvitationQuickModal';
 import OnboardingWizard from '../components/OnboardingWizard';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { updateUserProfile } from '../services/userService';
 import { getCoParents } from '../services/coParentService';
 import { getMessages } from '../services/messageService';
+import { glassCardStyle } from '../styles/glassmorphism';
 import { CoParent } from '../types/coParent';
 import { Message } from '../types/message';
 
@@ -58,23 +50,6 @@ interface CoParentPreview {
   coParent: CoParent;
   lastMessage: Message | null;
 }
-
-/* ------------------------------------------------------------------ */
-/*  Shared glass card style — used by every bento cell                */
-/* ------------------------------------------------------------------ */
-const glassCard = (isDark: boolean) => ({
-  p: { xs: 2, sm: 3 },
-  borderRadius: '16px',
-  height: '100%',
-  background: isDark
-    ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)'
-    : 'rgba(255,255,255,0.7)',
-  border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
-  backdropFilter: 'blur(20px)',
-  boxShadow: isDark
-    ? '0 8px 32px 0 rgba(0,0,0,0.3)'
-    : '0 8px 32px 0 rgba(31,38,135,0.07)',
-});
 
 const Dashboard: React.FC = () => {
   const { user, userProfile } = useAuth();
@@ -103,17 +78,18 @@ const Dashboard: React.FC = () => {
     isInitialized: false,
     safariFixApplied: false,
     renderError: null as string | null,
-    notificationPermission: typeof window !== 'undefined' && window.Notification ?
-      window.Notification.permission : 'default' as NotificationPermission
+    notificationPermission: typeof window !== 'undefined' && window.Notification
+      ? window.Notification.permission
+      : 'default' as NotificationPermission,
   });
 
   const { children, activities: firestoreActivities, chores, tasks, loading, error } = useDashboardData(user, uiState.isOffline);
   const alerts = useDashboardAlerts(user);
 
-  // Profile nudge state — show if onboarding was skipped
+  // Profile nudge state
   const [showProfileNudge, setShowProfileNudge] = useState(false);
 
-  // Check if user needs onboarding (no children and first time)
+  // Check if user needs onboarding
   useEffect(() => {
     if (!loading && user) {
       const dbCompleted = userProfile?.onboardingCompleted === true;
@@ -124,7 +100,6 @@ const Dashboard: React.FC = () => {
         return () => clearTimeout(timer);
       }
 
-      // Show nudge if skipped (localStorage set but DB not complete)
       if (!dbCompleted && localCompleted) {
         setShowProfileNudge(true);
       } else {
@@ -139,7 +114,7 @@ const Dashboard: React.FC = () => {
       try {
         await updateUserProfile(user.uid, { onboardingCompleted: true });
       } catch {
-        // Non-critical — localStorage is the fast path
+        // Non-critical
       }
     }
     setShowOnboarding(false);
@@ -153,9 +128,10 @@ const Dashboard: React.FC = () => {
     setShowOnboarding(false);
   };
 
-  // Use activity filters hook
+  // Activity filters
   const { uiActivities, getTodayActivities, getUpcomingActivities } = useActivityFilters(firestoreActivities, children);
 
+  // Safari fix
   useEffect(() => {
     const isMobileOrSafari = /iPad|iPhone|iPod|Safari/i.test(navigator.userAgent) &&
       !/Chrome|Android/i.test(navigator.userAgent);
@@ -174,12 +150,12 @@ const Dashboard: React.FC = () => {
     setUiState(prev => ({ ...prev, isInitialized: true }));
   }, []);
 
-  // Setup offline listeners
+  // Offline listeners
   useEffect(() => {
     const cleanup = setupOfflineListeners(
       () => {
         setUiState(prev => ({ ...prev, isOffline: false }));
-        syncPendingChanges(async () => { }).catch(() => { });
+        syncPendingChanges(async () => {}).catch(() => {});
       },
       () => {
         setUiState(prev => ({ ...prev, isOffline: true }));
@@ -220,7 +196,7 @@ const Dashboard: React.FC = () => {
               const messages = await getMessages(conversationId, 1);
               return {
                 coParent: cp,
-                lastMessage: messages.length > 0 ? messages[messages.length - 1] : null
+                lastMessage: messages.length > 0 ? messages[messages.length - 1] : null,
               };
             } catch {
               return { coParent: cp, lastMessage: null };
@@ -241,10 +217,7 @@ const Dashboard: React.FC = () => {
     };
 
     fetchPreviews();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [user?.uid]);
 
   // Derived stats
@@ -252,9 +225,11 @@ const Dashboard: React.FC = () => {
   const tasksPending = tasks.filter(t => !t.isCompleted).length;
 
   const coParentStatus: 'synced' | 'pending' | 'none' =
-    hasCoParents === false || hasCoParents === null ? 'none'
-    : coParentPreviews.length > 0 ? 'synced'
-    : 'pending';
+    hasCoParents === false || hasCoParents === null
+      ? 'none'
+      : coParentPreviews.length > 0
+        ? 'synced'
+        : 'pending';
 
   const getRelativeTime = (dateStr: string): string => {
     const diff = Date.now() - new Date(dateStr).getTime();
@@ -266,6 +241,8 @@ const Dashboard: React.FC = () => {
     const days = Math.floor(hours / 24);
     return `${days}${t('common.dayAgoSuffix')}`;
   };
+
+  const glassCardSx = glassCardStyle(theme) as Record<string, unknown>;
 
   if (error && !uiActivities.length && !children.length) {
     return (
@@ -280,11 +257,11 @@ const Dashboard: React.FC = () => {
 
   return (
     <>
-      {/* ---- Bento stagger keyframes ---- */}
+      {/* Bento stagger keyframes */}
       <GlobalStyles
         styles={{
           '@keyframes bentoFadeUp': {
-            '0%': { opacity: 0, transform: 'translateY(16px)' },
+            '0%': { opacity: 0, transform: 'translateY(12px)' },
             '100%': { opacity: 1, transform: 'translateY(0)' },
           },
           '@keyframes pulse': {
@@ -303,85 +280,51 @@ const Dashboard: React.FC = () => {
           minHeight: 'calc(100vh - 120px)',
         }}
       >
-        {/* ============================================================ */}
-        {/*  BENTO GRID — CSS Grid with named areas                      */}
-        {/* ============================================================ */}
+        {/* BENTO GRID — CSS Grid with named areas */}
         <Box
           sx={{
             display: 'grid',
             gap: { xs: 1.5, sm: 2 },
-            gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' },
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
             gridTemplateAreas: isMobile
               ? `
-                "hero"
+                "header"
                 "alerts"
                 "insights"
                 "weekstrip"
                 "children"
-                "actions"
-                "today"
-                "upcoming"
-                "countdown"
-                "chores"
-                "tasks"
+                "timeline"
+                "todo"
                 "messages"
               `
               : `
-                "hero       countdown"
+                "header     header"
                 "alerts     alerts"
                 "insights   insights"
                 "weekstrip  weekstrip"
-                "children   actions"
-                "today      upcoming"
-                "chores     tasks"
+                "children   children"
+                "timeline   todo"
                 "messages   messages"
               `,
           }}
         >
-          {/* ---- HERO (large, spans 2 cols on mobile via single col) ---- */}
-          <Box
-            sx={{
-              gridArea: 'hero',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0s',
-            }}
-          >
-            <DashboardHero
-              displayName={userProfile?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || ''}
-              activitiesToday={activitiesToday}
-              tasksPending={tasksPending}
-              coParentStatus={coParentStatus}
-              loading={loading}
-            />
-          </Box>
-
-          {/* ---- COUNTDOWN (right column on desktop) ---- */}
-          <Box
-            sx={{
-              gridArea: 'countdown',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.06s',
-            }}
-          >
+          {/* HEADER (full-width merged hero+countdown) */}
+          <Box sx={{ gridArea: 'header', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0s' }}>
             <ErrorBoundary>
-              {loading ? (
-                <Paper sx={glassCard(isDarkMode)}>
-                  <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px' }} />
-                </Paper>
-              ) : (
-                <NextActivityCountdown activities={uiActivities} children={children} />
-              )}
+              <DashboardHeader
+                displayName={userProfile?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || ''}
+                activitiesToday={activitiesToday}
+                tasksPending={tasksPending}
+                coParentStatus={coParentStatus}
+                loading={loading}
+                activities={firestoreActivities}
+                children={children}
+              />
             </ErrorBoundary>
           </Box>
 
-          {/* ---- ALERTS ---- */}
-          <Box
-            sx={{
-              gridArea: 'alerts',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.08s',
-            }}
-          >
+          {/* ALERTS */}
+          <Box sx={{ gridArea: 'alerts', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.03s' }}>
             {!loading && (
               <ErrorBoundary>
                 <DashboardAlerts alerts={alerts} userProfile={userProfile} />
@@ -396,10 +339,7 @@ const Dashboard: React.FC = () => {
                   <Button
                     color="inherit"
                     size="small"
-                    onClick={() => {
-                      setShowProfileNudge(false);
-                      setShowOnboarding(true);
-                    }}
+                    onClick={() => { setShowProfileNudge(false); setShowOnboarding(true); }}
                     sx={{ textTransform: 'none', fontWeight: 600 }}
                   >
                     Complete Setup
@@ -411,14 +351,8 @@ const Dashboard: React.FC = () => {
             )}
           </Box>
 
-          {/* ---- WEEK INSIGHTS ---- */}
-          <Box
-            sx={{
-              gridArea: 'insights',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.1s',
-            }}
-          >
+          {/* WEEK INSIGHTS */}
+          <Box sx={{ gridArea: 'insights', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.05s' }}>
             <WeekInsightsWidget
               activities={firestoreActivities}
               conflicts={alerts.conflicts}
@@ -426,14 +360,8 @@ const Dashboard: React.FC = () => {
             />
           </Box>
 
-          {/* ---- WEEK STRIP ---- */}
-          <Box
-            sx={{
-              gridArea: 'weekstrip',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.12s',
-            }}
-          >
+          {/* WEEK STRIP */}
+          <Box sx={{ gridArea: 'weekstrip', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.07s' }}>
             <WeekStrip
               activities={firestoreActivities}
               children={children}
@@ -441,19 +369,10 @@ const Dashboard: React.FC = () => {
             />
           </Box>
 
-          {/* ---- CHILDREN QUICK STATUS ---- */}
-          <Box
-            sx={{
-              gridArea: 'children',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.14s',
-            }}
-          >
+          {/* CHILDREN QUICK STATUS */}
+          <Box sx={{ gridArea: 'children', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.09s' }}>
             <ErrorBoundary>
-              <Paper sx={{
-                ...glassCard(isDarkMode),
-                borderLeft: '4px solid #8B5CF6',
-              }}>
+              <Paper sx={{ ...glassCardSx, borderLeft: '4px solid #8B5CF6' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                   <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#8B5CF6' }}>
                     {t('dashboard.householdDirectory').toUpperCase()}
@@ -471,79 +390,21 @@ const Dashboard: React.FC = () => {
             </ErrorBoundary>
           </Box>
 
-          {/* ---- QUICK ACTIONS (desktop right column, hidden xs) ---- */}
-          <Box
-            sx={{
-              gridArea: 'actions',
-              display: { xs: 'none', sm: 'block' },
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.16s',
-            }}
-          >
-            <Paper sx={{ ...glassCard(isDarkMode) }}>
-              <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: theme.palette.text.secondary, mb: 1.5, display: 'block' }}>
-                {t('dashboard.quickActions') || 'QUICK ACTIONS'}
-              </Typography>
-              <Stack spacing={1}>
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  startIcon={<AddIcon />}
-                  onClick={() => navigate('/activities?action=add')}
-                  sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, justifyContent: 'flex-start' }}
-                >
-                  {t('dashboard.quickAddActivity')}
-                </Button>
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  startIcon={<AddIcon />}
-                  onClick={() => navigate('/tasks?action=add')}
-                  sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, justifyContent: 'flex-start' }}
-                >
-                  {t('dashboard.quickAddTask')}
-                </Button>
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  startIcon={<AddIcon />}
-                  onClick={() => navigate('/chores?action=add')}
-                  sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, justifyContent: 'flex-start' }}
-                >
-                  {t('dashboard.quickAddChore')}
-                </Button>
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  startIcon={<ChatIcon />}
-                  onClick={() => navigate('/messages?action=add')}
-                  sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, justifyContent: 'flex-start' }}
-                >
-                  {t('dashboard.quickAddMessage')}
-                </Button>
-              </Stack>
-            </Paper>
-          </Box>
-
-          {/* ---- TODAY'S ACTIVITIES ---- */}
-          <Box
-            sx={{
-              gridArea: 'today',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.18s',
-            }}
-          >
+          {/* ACTIVITY TIMELINE (merged today+upcoming) */}
+          <Box sx={{ gridArea: 'timeline', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.11s' }}>
             <ErrorBoundary>
               {loading ? (
-                <Paper sx={glassCard(isDarkMode)}>
+                <Paper sx={glassCardSx}>
                   <Stack spacing={1}>
+                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
                     <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
                     <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
                   </Stack>
                 </Paper>
               ) : (
-                <TodayActivities
-                  activities={getTodayActivities(uiActivities)}
+                <ActivityTimeline
+                  todayActivities={getTodayActivities(uiActivities)}
+                  upcomingActivities={getUpcomingActivities(uiActivities)}
                   loading={loading}
                   t={t}
                 />
@@ -551,259 +412,56 @@ const Dashboard: React.FC = () => {
             </ErrorBoundary>
           </Box>
 
-          {/* ---- UPCOMING ACTIVITIES ---- */}
-          <Box
-            sx={{
-              gridArea: 'upcoming',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.2s',
-            }}
-          >
+          {/* TODO SUMMARY (merged tasks+chores) */}
+          <Box sx={{ gridArea: 'todo', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.13s' }}>
             <ErrorBoundary>
               {loading ? (
-                <Paper sx={glassCard(isDarkMode)}>
-                  <Stack spacing={1}>
-                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
-                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
-                    <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
-                  </Stack>
-                </Paper>
-              ) : (
-                <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
-              )}
-            </ErrorBoundary>
-          </Box>
-
-          {/* ---- CHORES ---- */}
-          <Box
-            sx={{
-              gridArea: 'chores',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.22s',
-            }}
-          >
-            <ErrorBoundary>
-              {loading ? (
-                <Paper sx={glassCard(isDarkMode)}>
+                <Paper sx={glassCardSx}>
                   <Stack spacing={1}>
                     <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px' }} />
                     <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px' }} />
                   </Stack>
                 </Paper>
               ) : (
-                <ChoresWidget chores={chores} childrenList={children} t={t} />
+                <TodoSummaryWidget
+                  tasks={tasks}
+                  chores={chores}
+                  childrenList={children}
+                  t={t}
+                />
               )}
             </ErrorBoundary>
           </Box>
 
-          {/* ---- TASKS ---- */}
-          <Box
-            sx={{
-              gridArea: 'tasks',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.24s',
-            }}
-          >
+          {/* MESSAGES PREVIEW */}
+          <Box sx={{ gridArea: 'messages', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.15s' }}>
             <ErrorBoundary>
-              {loading ? (
-                <Skeleton variant="rectangular" height={220} sx={{ borderRadius: '16px' }} />
-              ) : (
-                <TasksWidget tasks={tasks} t={t} />
-              )}
+              <MessagesPreviewWidget
+                coParentPreviews={coParentPreviews}
+                messagesLoading={messagesLoading}
+                hasCoParents={hasCoParents}
+                pendingInvites={alerts.pendingInvites}
+                userDisplayName={user?.displayName || ''}
+                userEmail={user?.email || ''}
+                onOpenInviteModal={() => setInviteModalOpen(true)}
+                getRelativeTime={getRelativeTime}
+                t={t}
+                glassCardSx={glassCardSx}
+              />
             </ErrorBoundary>
-          </Box>
-
-          {/* ---- MESSAGES PREVIEW ---- */}
-          <Box
-            sx={{
-              gridArea: 'messages',
-              animation: 'bentoFadeUp 0.5s ease-out both',
-              animationDelay: '0.26s',
-            }}
-          >
-            <Badge
-              badgeContent={alerts.pendingInvites?.length ?? 0}
-              color="error"
-              invisible={(alerts.pendingInvites?.length ?? 0) === 0}
-              sx={{
-                width: '100%',
-                display: 'block',
-                '& .MuiBadge-badge': { fontSize: '0.7rem', fontWeight: 700, right: 8, top: 8 }
-              }}
-            >
-              <Paper sx={{
-                ...glassCard(isDarkMode),
-                borderLeft: '4px solid #06B6D4',
-              }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                    <Box>
-                      <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#06B6D4' }}>
-                        {t('nav.messages').toUpperCase()}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1, mt: -0.5 }}>
-                        {(alerts.pendingInvites?.length ?? 0) > 0
-                          ? `${alerts.pendingInvites.length} ${alerts.pendingInvites.length > 1 ? t('dashboard.invitationsWaitingPlural') : t('dashboard.invitationsWaiting')}`
-                          : coParentPreviews.length > 0
-                            ? `${coParentPreviews.length} ${coParentPreviews.length > 1 ? t('dashboard.activeCoParentPlural') : t('dashboard.activeCoParent')}`
-                            : t('dashboard.coParentMessaging')}
-                      </Typography>
-                    </Box>
-                    {alerts.pendingInvites.length > 0 && (
-                      <Badge badgeContent={alerts.pendingInvites.length} color="error">
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          color="error"
-                          onClick={() => setInviteModalOpen(true)}
-                          sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600, fontSize: '0.72rem', py: 0.25, px: 1 }}
-                        >
-                          {t('dashboard.invites')}
-                        </Button>
-                      </Badge>
-                    )}
-                  </Box>
-                  {hasCoParents && (
-                    <Button
-                      component={Link}
-                      to="/messages"
-                      endIcon={<ArrowForwardIcon />}
-                      size="small"
-                      sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4' }}
-                    >
-                      {t('dashboard.viewAll')}
-                    </Button>
-                  )}
-                </Box>
-
-                {messagesLoading ? (
-                  <Stack spacing={2}>
-                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
-                    <Skeleton variant="rounded" height={56} sx={{ borderRadius: '8px' }} />
-                  </Stack>
-                ) : hasCoParents === false ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 2, gap: 1.5 }}>
-                    <ChatIcon sx={{ fontSize: 40, color: alpha(theme.palette.text.secondary, 0.4) }} />
-                    <Typography variant="body2" color="text.secondary" textAlign="center">
-                      {t('dashboard.noCoParentConnected')}
-                    </Typography>
-                    <Button
-                      variant="outlined"
-                      component={Link}
-                      to="/co-parent"
-                      endIcon={<ArrowForwardIcon />}
-                      sx={{ borderRadius: '6px', textTransform: 'none', fontWeight: 600 }}
-                    >
-                      {t('dashboard.connectCoParent')}
-                    </Button>
-                  </Box>
-                ) : coParentPreviews.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-                    {t('dashboard.noMessagesStart')}
-                  </Typography>
-                ) : (
-                  <Stack spacing={1.5}>
-                    {/* CoParent sync visual */}
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5 }}>
-                      <Avatar
-                        sx={{
-                          width: 32, height: 32, fontSize: '0.8rem',
-                          bgcolor: theme.palette.primary.main, fontWeight: 700,
-                        }}
-                      >
-                        {(user?.displayName?.charAt(0) || user?.email?.charAt(0) || 'A').toUpperCase()}
-                      </Avatar>
-                      <Box sx={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <Box sx={{ width: '100%', height: 2, background: 'linear-gradient(90deg, #06B6D4, #10B981)', borderRadius: 1 }} />
-                        <Chip
-                          label="Synced"
-                          size="small"
-                          sx={{
-                            position: 'absolute', left: '50%', transform: 'translateX(-50%)',
-                            bgcolor: '#10B981', color: '#fff', fontWeight: 700,
-                            fontSize: '0.65rem', height: 20,
-                            '& .MuiChip-label': { px: 1 },
-                          }}
-                        />
-                      </Box>
-                      <Avatar
-                        sx={{
-                          width: 32, height: 32, fontSize: '0.8rem',
-                          bgcolor: '#10B981', fontWeight: 700,
-                        }}
-                      >
-                        {coParentPreviews[0].coParent.name.charAt(0).toUpperCase()}
-                      </Avatar>
-                    </Box>
-                    {coParentPreviews[0].lastMessage && (
-                      <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: 'block', mt: -0.5 }}>
-                        Synced {getRelativeTime(coParentPreviews[0].lastMessage.createdAt)} ago
-                      </Typography>
-                    )}
-                    {coParentPreviews.map(({ coParent, lastMessage }) => {
-                      const fullPreviewText = lastMessage ? lastMessage.content : t('dashboard.noMessages');
-                      return (
-                        <Box
-                          key={coParent.userId}
-                          onClick={() => navigate('/messages')}
-                          sx={{
-                            display: 'flex', alignItems: 'center', gap: 2,
-                            p: 1.5, borderRadius: '8px',
-                            bgcolor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)',
-                            cursor: 'pointer',
-                            transition: 'background-color 0.15s ease',
-                            '&:hover': {
-                              bgcolor: isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'
-                            }
-                          }}
-                        >
-                          <Avatar sx={{ bgcolor: '#06B6D4', width: 40, height: 40, flexShrink: 0 }}>
-                            {coParent.name.charAt(0).toUpperCase()}
-                          </Avatar>
-                          <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <Typography variant="subtitle2" fontWeight={700} noWrap>
-                              {coParent.name}
-                            </Typography>
-                            <Tooltip title={fullPreviewText}>
-                              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                                {fullPreviewText}
-                              </Typography>
-                            </Tooltip>
-                          </Box>
-                          {lastMessage && (
-                            <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, ml: 1 }}>
-                              {getRelativeTime(lastMessage.createdAt)}
-                            </Typography>
-                          )}
-                        </Box>
-                      );
-                    })}
-                    <Box sx={{ pt: 0.5 }}>
-                      <Button
-                        component={Link}
-                        to="/messages"
-                        endIcon={<ArrowForwardIcon />}
-                        size="small"
-                        sx={{ textTransform: 'none', fontWeight: 600, color: '#06B6D4', p: 0 }}
-                      >
-                        {t('dashboard.viewAllMessages')}
-                      </Button>
-                    </Box>
-                  </Stack>
-                )}
-              </Paper>
-            </Badge>
           </Box>
         </Box>
       </Box>
 
-      {/* Onboarding Wizard for new users */}
+      {/* SpeedDial FAB replacing Quick Actions column */}
+      <DashboardQuickFab />
+
+      {/* Onboarding Wizard */}
       <OnboardingWizard
         open={showOnboarding}
         onClose={handleOnboardingClose}
         onComplete={handleOnboardingComplete}
         onRefreshProfile={() => {
-          // Trigger a data refetch by re-mounting dashboard data
           if (user) {
             localStorage.setItem(`kivity_onboarding_${user.uid}`, 'true');
           }

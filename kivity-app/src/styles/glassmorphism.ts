@@ -199,6 +199,24 @@ export const backgroundPatterns = {
   }),
 };
 
+// Glass card style — shared by dashboard bento grid cells
+export const glassCardStyle = (theme: Theme): SxProps<Theme> => {
+  const isDark = theme.palette.mode === 'dark';
+  return {
+    p: { xs: 2, sm: 3 },
+    borderRadius: '16px',
+    height: '100%',
+    background: isDark
+      ? 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)'
+      : 'rgba(255,255,255,0.7)',
+    border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'}`,
+    backdropFilter: 'blur(20px)',
+    boxShadow: isDark
+      ? '0 8px 32px 0 rgba(0,0,0,0.3)'
+      : '0 8px 32px 0 rgba(31,38,135,0.07)',
+  };
+};
+
 // Simplified animations - better performance
 export const animations = {
   // Subtle floating animation

@@ -43,7 +43,10 @@ import {
   Switch,
   Badge,
   Tooltip,
-  InputAdornment
+  InputAdornment,
+  Collapse,
+  ToggleButtonGroup,
+  ToggleButton
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -62,8 +65,6 @@ import {
   DarkMode as DarkModeIcon,
   ContentCopy as CopyIcon,
   ViewModule as ViewModuleIcon,
-  ViewList as ViewListIcon,
-  ViewComfy as ViewComfyIcon,
   Search as SearchIcon,
   Clear as ClearIcon,
   CheckBox as CheckBoxIcon,
@@ -170,8 +171,14 @@ const Activities: React.FC = () => {
   const [loading, setLoading] = useState(false); // Set to false initially to avoid premature loading screens
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityToDelete, setActivityToDelete] = useState<string | null>(null);
-  const [filterAnchorEl, setFilterAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [viewMode, setViewMode] = useState<'grid' | 'compact' | 'list' | 'grouped'>('grid');
+  const [filterAnchorEl, setFilterAnchorEl] = React.useState<null | HTMLElement>(null); // kept for potential child filter menu
+  const [viewMode, setViewMode] = useState<'grid' | 'compact' | 'list' | 'grouped'>(() => {
+    const saved = localStorage.getItem('kivity_activities_viewMode');
+    return (saved === 'grid' || saved === 'grouped') ? saved : 'grid';
+  });
+
+  // Filter bar collapsed by default
+  const [filterExpanded, setFilterExpanded] = useState(false);
 
   // Batch operations state
   const [batchMode, setBatchMode] = useState(false);
@@ -179,7 +186,10 @@ const Activities: React.FC = () => {
   const [batchRescheduleDialogOpen, setBatchRescheduleDialogOpen] = useState(false);
   const [batchRescheduleDate, setBatchRescheduleDate] = useState(getCurrentDate());
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false);
-  const [dateFilter, setDateFilter] = useState<'all' | 'this-week' | 'this-month' | 'upcoming' | 'past'>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'this-week' | 'this-month' | 'upcoming' | 'past'>(() => {
+    const saved = localStorage.getItem('kivity_activities_dateFilter');
+    return (saved === 'upcoming' || saved === 'this-week' || saved === 'past') ? saved : 'upcoming';
+  });
 
   // New activity state matching updated Activity interface
   const [newActivity, setNewActivity] = useState<CreateActivityData>({
@@ -273,10 +283,14 @@ const Activities: React.FC = () => {
     }
   }, [searchParams, loading]);
 
-  // Children state tracking (optimized)
+  // Persist view preferences to localStorage
   useEffect(() => {
-    // Children state updated - no logging needed in production
-  }, [children]);
+    localStorage.setItem('kivity_activities_viewMode', viewMode);
+  }, [viewMode]);
+
+  useEffect(() => {
+    localStorage.setItem('kivity_activities_dateFilter', dateFilter);
+  }, [dateFilter]);
 
   const handleFilterClick = (event: React.MouseEvent<HTMLElement>) => {
     setFilterAnchorEl(event.currentTarget);
@@ -937,7 +951,7 @@ const Activities: React.FC = () => {
                   variant="contained"
                   startIcon={<AddIcon />}
                   onClick={handleAddDialogOpen}
-                  size={isMobile ? "small" : "medium"}
+                  size="medium"
                   sx={{
                     background: 'linear-gradient(45deg, #06B6D4 30%, #3B82F6 90%)',
                     borderRadius: '12px',
@@ -954,105 +968,6 @@ const Activities: React.FC = () => {
                 </Button>
               )}
 
-              {/* View Mode Toggle */}
-              {!isMobile && (
-                <Box sx={{
-                  display: 'flex',
-                  gap: 0.5,
-                  backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.08 : 0.05),
-                  borderRadius: '10px',
-                  padding: '4px'
-                }}>
-                  <Tooltip title={t('activities.gridView')} arrow>
-                    <IconButton
-                      size="small"
-                      onClick={() => setViewMode('grid')}
-                      sx={{
-                        color: viewMode === 'grid' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
-                        backgroundColor: viewMode === 'grid' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
-                        borderRadius: '8px',
-                        '&:hover': {
-                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
-                        }
-                      }}
-                    >
-                      <ViewModuleIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title={t('activities.compactView')} arrow>
-                    <IconButton
-                      size="small"
-                      onClick={() => setViewMode('compact')}
-                      sx={{
-                        color: viewMode === 'compact' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
-                        backgroundColor: viewMode === 'compact' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
-                        borderRadius: '8px',
-                        '&:hover': {
-                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
-                        }
-                      }}
-                    >
-                      <ViewComfyIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title={t('activities.listView')} arrow>
-                    <IconButton
-                      size="small"
-                      onClick={() => setViewMode('list')}
-                      sx={{
-                        color: viewMode === 'list' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
-                        backgroundColor: viewMode === 'list' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
-                        borderRadius: '8px',
-                        '&:hover': {
-                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
-                        }
-                      }}
-                    >
-                      <ViewListIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Grouped by date" arrow>
-                    <IconButton
-                      size="small"
-                      onClick={() => setViewMode('grouped')}
-                      sx={{
-                        color: viewMode === 'grouped' ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
-                        backgroundColor: viewMode === 'grouped' ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15) : 'transparent',
-                        borderRadius: '8px',
-                        '&:hover': {
-                          backgroundColor: alpha(theme.palette.primary.main, isDarkMode ? 0.15 : 0.1),
-                        }
-                      }}
-                    >
-                      <DateRangeIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
-              )}
-
-              {/* Batch Mode Toggle */}
-              <Tooltip title={batchMode ? t('activities.exitBatchMode') : t('activities.batchOperations')} arrow>
-                <IconButton
-                  onClick={toggleBatchMode}
-                  size={isMobile ? "small" : "medium"}
-                  sx={{
-                    color: batchMode ? '#FF5722' : (isDarkMode ? '#9CA3AF' : '#666666'),
-                    backgroundColor: batchMode
-                      ? alpha('#FF5722', isDarkMode ? 0.2 : 0.15)
-                      : alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
-                    borderRadius: '10px',
-                    padding: '8px',
-                    '&:hover': {
-                      backgroundColor: batchMode
-                        ? alpha('#FF5722', isDarkMode ? 0.25 : 0.2)
-                        : alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-                    }
-                  }}
-                >
-                  <SelectAllIcon />
-                </IconButton>
-              </Tooltip>
-
               {/* Search Input Field */}
               <TextField
                 size="small"
@@ -1060,7 +975,6 @@ const Activities: React.FC = () => {
                 value={searchText}
                 onChange={(e) => {
                   setSearchText(e.target.value);
-                  // Update URL if search text changes
                   if (e.target.value) {
                     searchParams.set('search', e.target.value);
                   } else {
@@ -1068,6 +982,7 @@ const Activities: React.FC = () => {
                   }
                   setSearchParams(searchParams, { replace: true });
                 }}
+                aria-label="Search activities"
                 sx={{
                   flex: { xs: 1, sm: 'unset' },
                   width: { sm: 200, md: 250 },
@@ -1114,160 +1029,132 @@ const Activities: React.FC = () => {
                 }}
               />
 
-              <IconButton
-                onClick={handleFilterClick}
-                size={isMobile ? "small" : "medium"}
-                sx={{
-                  color: isDarkMode ? '#9CA3AF' : '#666666',
-                  backgroundColor: alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
-                  borderRadius: '10px',
-                  padding: '8px',
-                  '&:hover': {
-                    backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-                  }
-                }}
-              >
-                <FilterIcon />
-              </IconButton>
+              {/* Filter toggle with badge showing active non-default filter count */}
+              <Tooltip title={filterExpanded ? 'Hide filters' : 'Show filters'} arrow>
+                <IconButton
+                  onClick={() => setFilterExpanded(prev => !prev)}
+                  aria-expanded={filterExpanded}
+                  aria-controls="activities-filter-bar"
+                  size={isMobile ? "small" : "medium"}
+                  sx={{
+                    color: filterExpanded ? theme.palette.primary.main : (isDarkMode ? '#9CA3AF' : '#666666'),
+                    backgroundColor: filterExpanded
+                      ? alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.15)
+                      : alpha('#06B6D4', isDarkMode ? 0.08 : 0.05),
+                    borderRadius: '10px',
+                    padding: '8px',
+                    '&:hover': {
+                      backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                    }
+                  }}
+                >
+                  <Badge
+                    badgeContent={
+                      (dateFilter !== 'upcoming' ? 1 : 0) +
+                      (viewMode !== 'grid' ? 1 : 0) +
+                      (batchMode ? 1 : 0)
+                    }
+                    color="primary"
+                    variant="dot"
+                    invisible={dateFilter === 'upcoming' && viewMode === 'grid' && !batchMode}
+                  >
+                    <FilterIcon />
+                  </Badge>
+                </IconButton>
+              </Tooltip>
             </Stack>
           }
         />
 
-        {/* Stats summary bar — computed from ALL activities (not filtered) for accurate week summary */}
-        {!loading && activities.length > 0 && (() => {
-          const now = new Date();
-          const dayOfWeek = now.getDay();
-          const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-          const weekStart = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday));
-          const weekEnd = endOfDay(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6));
-          const weekActs = activities.filter(a => {
-            try {
-              const d = parseISO(a.date);
-              return isWithinInterval(d, { start: weekStart, end: weekEnd });
-            } catch {
-              return false;
-            }
-          });
-          if (weekActs.length === 0) return null;
-          const weekHrs = weekActs.reduce((s, a) => {
-            if (!a.startTime || !a.endTime) return s;
-            const [sh, sm] = a.startTime.split(':').map(Number);
-            const [eh, em] = a.endTime.split(':').map(Number);
-            return s + Math.max(0, (eh + em / 60) - (sh + sm / 60));
-          }, 0);
-          const childIds = new Set(weekActs.flatMap(a => a.children?.length ? a.children : a.childId ? [a.childId] : []));
-          return (
-            <Stack direction="row" spacing={1} sx={{ mt: 1.5, mb: 0.5, flexWrap: 'wrap', gap: 1 }}>
-              <Chip size="small" label={`${weekActs.length} this week`} variant="outlined" sx={{ borderRadius: '8px' }} />
-              <Chip size="small" label={`${Math.round(weekHrs * 10) / 10}h`} variant="outlined" sx={{ borderRadius: '8px' }} />
-              <Chip size="small" label={`${childIds.size} ${childIds.size === 1 ? 'child' : 'children'}`} variant="outlined" sx={{ borderRadius: '8px' }} />
-            </Stack>
-          );
-        })()}
-
-        {/* Date & Status Filter Chips */}
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
-          {(['all', 'this-week', 'this-month', 'upcoming', 'past'] as const).map(f => {
-            const labels: Record<string, string> = {
-              'all': t('activities.filterAll'),
-              'this-week': t('activities.filterThisWeek'),
-              'this-month': t('activities.filterThisMonth'),
-              'upcoming': t('activities.filterUpcoming'),
-              'past': t('activities.filterPast'),
-            };
-            return (
-              <Chip
-                key={f}
-                label={labels[f]}
-                size="small"
-                onClick={() => setDateFilter(f)}
-                color={dateFilter === f ? 'primary' : 'default'}
-                variant={dateFilter === f ? 'filled' : 'outlined'}
-                sx={{ borderRadius: '8px', fontWeight: dateFilter === f ? 600 : 400 }}
-              />
-            );
-          })}
-        </Stack>
-
-        <Menu
-          anchorEl={filterAnchorEl}
-          open={Boolean(filterAnchorEl)}
-          onClose={handleFilterClose}
-          PaperProps={{
-            sx: {
-              width: '200px',
-              backgroundColor: theme.palette.background.paper,
-              borderRadius: '12px',
-              boxShadow: isDarkMode
-                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-                : '0 4px 20px rgba(0, 0, 0, 0.1)',
-              border: isDarkMode
-                ? '1px solid rgba(255, 255, 255, 0.1)'
-                : '1px solid rgba(0, 0, 0, 0.05)',
-            },
-          }}
-        >
-          <MenuItem
-            selected={selectedFilter === 'all'}
-            onClick={() => handleFilterSelect('all')}
+        {/* Collapsible Filter Bar */}
+        <Collapse in={filterExpanded} id="activities-filter-bar">
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
             sx={{
-              fontSize: '1rem',
-              color: isDarkMode ? '#EAEAEA' : '#333333',
-              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              '&.Mui-selected': {
-                backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-              },
-              '&:hover': {
-                backgroundColor: alpha('#06B6D4', isDarkMode ? 0.1 : 0.05),
-              }
+              mt: 1.5, mb: 0.5, flexWrap: 'wrap', gap: 1,
+              p: 1.5, borderRadius: '12px',
+              bgcolor: isDarkMode ? alpha('#ffffff', 0.03) : alpha('#000000', 0.02),
+              border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'}`,
             }}
           >
-            {t('activities.allChildren')}
-          </MenuItem>
-          <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-          {children.map(child => (
-            <MenuItem
-              key={child.id || ''}
-              onClick={() => child.id && handleFilterSelect(child.id)}
-              selected={selectedFilter === child.id}
-              sx={{
-                fontSize: '1rem',
-                color: isDarkMode ? '#EAEAEA' : '#333333',
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                '&.Mui-selected': {
-                  backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
-                },
-                '&:hover': {
-                  backgroundColor: alpha('#06B6D4', isDarkMode ? 0.1 : 0.05),
-                }
-              }}
-            >
-              {child.name}
-            </MenuItem>
-          ))}
-          {orphanedActivitiesCount > 0 && (
-            <>
-              <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }} />
-              <MenuItem
-                onClick={() => handleFilterSelect('no-child')}
-                selected={selectedFilter === 'no-child'}
+            {/* Date Filter Chips: Upcoming, This Week, Past */}
+            {(['upcoming', 'this-week', 'past'] as const).map(f => {
+              const labels: Record<string, string> = {
+                'upcoming': t('activities.filterUpcoming'),
+                'this-week': t('activities.filterThisWeek'),
+                'past': t('activities.filterPast'),
+              };
+              return (
+                <Chip
+                  key={f}
+                  label={labels[f]}
+                  size="small"
+                  onClick={() => setDateFilter(f)}
+                  color={dateFilter === f ? 'primary' : 'default'}
+                  variant={dateFilter === f ? 'filled' : 'outlined'}
+                  sx={{ borderRadius: '8px', fontWeight: dateFilter === f ? 600 : 400 }}
+                />
+              );
+            })}
+
+            <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+
+            {/* View Mode Toggle: Cards | List (grouped) */}
+            {!isMobile && (
+              <ToggleButtonGroup
+                value={viewMode}
+                exclusive
+                onChange={(_, v) => { if (v) setViewMode(v); }}
+                size="small"
+                aria-label="View mode"
                 sx={{
-                  fontSize: '1rem',
-                  color: isDarkMode ? '#EAEAEA' : '#333333',
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  '&.Mui-selected': {
-                    backgroundColor: alpha('#06B6D4', isDarkMode ? 0.15 : 0.1),
+                  '& .MuiToggleButton-root': {
+                    textTransform: 'none', fontWeight: 600, fontSize: '0.8rem',
+                    px: 1.5, py: 0.5, borderRadius: '8px !important', border: 'none',
+                    color: theme.palette.text.secondary,
+                    '&.Mui-selected': {
+                      bgcolor: alpha(theme.palette.primary.main, isDarkMode ? 0.2 : 0.1),
+                      color: theme.palette.primary.main,
+                    },
                   },
+                }}
+              >
+                <ToggleButton value="grid">
+                  <ViewModuleIcon sx={{ fontSize: 18, mr: 0.5 }} /> Cards
+                </ToggleButton>
+                <ToggleButton value="grouped">
+                  <DateRangeIcon sx={{ fontSize: 18, mr: 0.5 }} /> List
+                </ToggleButton>
+              </ToggleButtonGroup>
+            )}
+
+            <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+
+            {/* Batch Mode Toggle */}
+            <Tooltip title={batchMode ? t('activities.exitBatchMode') : t('activities.batchOperations')} arrow>
+              <IconButton
+                onClick={toggleBatchMode}
+                size="small"
+                sx={{
+                  color: batchMode ? '#FF5722' : (isDarkMode ? '#9CA3AF' : '#666666'),
+                  backgroundColor: batchMode
+                    ? alpha('#FF5722', isDarkMode ? 0.2 : 0.15)
+                    : 'transparent',
+                  borderRadius: '8px',
                   '&:hover': {
-                    backgroundColor: alpha('#06B6D4', isDarkMode ? 0.1 : 0.05),
+                    backgroundColor: batchMode
+                      ? alpha('#FF5722', isDarkMode ? 0.25 : 0.2)
+                      : alpha('#06B6D4', isDarkMode ? 0.1 : 0.05),
                   }
                 }}
               >
-                Unassigned Activities ({orphanedActivitiesCount})
-              </MenuItem>
-            </>
-          )}
-        </Menu>
+                <SelectAllIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+        </Collapse>
       </Box>
 
       {/* Batch Action Toolbar */}
@@ -1376,7 +1263,7 @@ const Activities: React.FC = () => {
             ? '0 4px 20px rgba(0, 0, 0, 0.25)'
             : '0 4px 20px rgba(0, 0, 0, 0.05)'
         }}>
-          {(searchText || selectedFilter !== 'all' || dateFilter !== 'all') ? (
+          {(searchText || selectedFilter !== 'all' || dateFilter !== 'upcoming') ? (
             <>
               <FilterIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
               <Typography variant="h6" color="text.secondary" gutterBottom>
@@ -1501,68 +1388,7 @@ const Activities: React.FC = () => {
             </Paper>
           )}
 
-          {/* Cleanup button for orphaned activities */}
-          {selectedFilter === 'no-child' && orphanedActivitiesCount > 0 && (
-            <Paper sx={{
-              p: 2,
-              mb: 3,
-              backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-              borderRadius: '14px',
-              boxShadow: isDarkMode
-                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-                : '0 4px 20px rgba(0, 0, 0, 0.05)',
-              border: `1px solid ${isDarkMode ? 'rgba(255, 193, 7, 0.2)' : 'rgba(255, 193, 7, 0.3)'}`,
-              background: isDarkMode
-                ? 'linear-gradient(45deg, rgba(255, 193, 7, 0.05) 0%, rgba(255, 152, 0, 0.05) 100%)'
-                : 'linear-gradient(45deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 152, 0, 0.1) 100%)'
-            }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
-                <Box>
-                  <Typography variant="h6" sx={{
-                    color: isDarkMode ? '#FFFFFF' : '#333333',
-                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                    fontWeight: 600,
-                    mb: 0.5
-                  }}>
-                    {t('activities.cleanupTitle')}
-                  </Typography>
-                  <Typography variant="body2" sx={{
-                    color: isDarkMode ? '#9CA3AF' : '#666666',
-                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif'
-                  }}>
-                    {t('activities.cleanupDesc')}
-                  </Typography>
-                </Box>
-                <Button
-                  variant="contained"
-                  color="warning"
-                  onClick={handleCleanupOrphanedActivities}
-                  disabled={loading}
-                  startIcon={loading ? <CircularProgress size={20} /> : <DeleteIcon />}
-                  sx={{
-                    background: 'linear-gradient(45deg, #FF9800 30%, #F57C00 90%)',
-                    color: '#FFFFFF',
-                    fontWeight: 500,
-                    textTransform: 'none',
-                    borderRadius: '12px',
-                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                    boxShadow: '0 4px 12px rgba(255, 152, 0, 0.3)',
-                    '&:hover': {
-                      boxShadow: '0 6px 16px rgba(255, 152, 0, 0.45)',
-                    },
-                    '&:disabled': {
-                      background: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
-                      color: isDarkMode ? 'rgba(255, 255, 255, 0.3)' : 'rgba(0, 0, 0, 0.3)',
-                    }
-                  }}
-                >
-                  Clean Up All ({orphanedActivitiesCount})
-                </Button>
-              </Box>
-            </Paper>
-          )}
-
-          {/* Grid View - Using optimized ActivityCard component */}
+          {/* Grid/Cards View */}
           {viewMode === 'grid' && (
             <Grid container spacing={isMobile ? 2 : 3}>
               {loading && filteredActivities.length === 0 ? (
@@ -1589,189 +1415,6 @@ const Activities: React.FC = () => {
             </Grid>
           )}
 
-
-          {/* Compact View - Using optimized ActivityCard component */}
-          {viewMode === 'compact' && (
-            <Grid container spacing={2}>
-              {loading && filteredActivities.length === 0 ? (
-                <Grid item xs={12}>
-                  <ActivityCardSkeleton count={8} compact />
-                </Grid>
-              ) : (
-                filteredActivities.map((activity) => (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={activity.id}>
-                    <ActivityCard
-                      activity={activity}
-                      children={children}
-                      onEdit={handleEditDialogOpen}
-                      onDelete={openDeleteDialog}
-                      onCopy={handleCopyActivity}
-                      onClick={handleEditDialogOpen}
-                      isSelected={selectedActivities.includes(activity.id || '')}
-                      onSelect={toggleActivitySelection}
-                      batchMode={batchMode}
-                      compact
-                    />
-                  </Grid>
-                ))
-              )}
-            </Grid>
-          )}
-
-          {/* List View - Ultra-compact single-line items */}
-          {viewMode === 'list' && (
-            <Paper sx={{
-              borderRadius: '14px',
-              backgroundColor: isDarkMode ? '#121212' : '#ffffff',
-              boxShadow: isDarkMode
-                ? '0 4px 20px rgba(0, 0, 0, 0.25)'
-                : '0 4px 20px rgba(0, 0, 0, 0.05)',
-              overflow: 'hidden'
-            }}>
-              {filteredActivities.map((activity, index) => {
-                const activityChildren = getActivityChildren(activity);
-                return (
-                  <Box key={activity.id}>
-                    <Box sx={{
-                      p: 1.5,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 2,
-                      transition: 'background 0.2s ease',
-                      borderLeft: `3px solid ${activity.color || '#06B6D4'}`,
-                      '&:hover': {
-                        backgroundColor: alpha(activity.color || '#06B6D4', isDarkMode ? 0.08 : 0.04),
-                      }
-                    }}>
-                      {/* Activity Emoji */}
-                      <Typography sx={{ fontSize: '1.5rem', minWidth: '32px', textAlign: 'center' }}>
-                        {getActivityEmoji(activity.title)}
-                      </Typography>
-
-                      {/* Activity Title and Children */}
-                      <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                        <Typography variant="body2" sx={{
-                          fontWeight: 600,
-                          fontSize: '0.95rem',
-                          color: isDarkMode ? '#FFFFFF' : '#333333',
-                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          mb: activityChildren.length > 0 ? 0.3 : 0,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          {activity.title}
-                        </Typography>
-                        {activityChildren.length > 0 && (
-                          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                            {activityChildren.map(child => (
-                              <Chip
-                                key={child.id}
-                                label={child.name}
-                                size="small"
-                                sx={{
-                                  height: '18px',
-                                  fontSize: '0.65rem',
-                                  bgcolor: alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.2 : 0.1),
-                                  border: `1px solid ${alpha(child.colorCode || activity.color || '#06B6D4', isDarkMode ? 0.4 : 0.2)}`,
-                                  color: isDarkMode ? '#FFFFFF' : '#333333',
-                                }}
-                              />
-                            ))}
-                          </Box>
-                        )}
-                      </Box>
-
-                      {/* Date */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: '110px' }}>
-                        <CalendarIcon sx={{ fontSize: '1rem', color: '#06B6D4' }} />
-                        <Typography variant="caption" sx={{
-                          color: isDarkMode ? '#9CA3AF' : '#666666',
-                          fontSize: '0.8rem',
-                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                        }}>
-                          {formatDateForDisplay(activity.date)}
-                        </Typography>
-                      </Box>
-
-                      {/* Time */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: '140px' }}>
-                        <ScheduleIcon sx={{ fontSize: '1rem', color: '#06B6D4' }} />
-                        <Typography variant="caption" sx={{
-                          color: isDarkMode ? '#9CA3AF' : '#666666',
-                          fontSize: '0.8rem',
-                          fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                        }}>
-                          {formatTimeForDisplay(activity.startTime)} - {formatTimeForDisplay(activity.endTime)}
-                        </Typography>
-                      </Box>
-
-                      {/* Status Badge */}
-                      <Chip
-                        label={activity.status === 'completed' ? "Done" : "Pending"}
-                        size="small"
-                        sx={{
-                          height: '22px',
-                          fontSize: '0.7rem',
-                          minWidth: '70px',
-                          bgcolor: activity.status === 'completed'
-                            ? alpha('#10B981', isDarkMode ? 0.2 : 0.1)
-                            : alpha('#F59E0B', isDarkMode ? 0.2 : 0.1),
-                          color: activity.status === 'completed' ? '#10B981' : '#F59E0B',
-                          border: `1px solid ${activity.status === 'completed'
-                            ? alpha('#10B981', isDarkMode ? 0.4 : 0.2)
-                            : alpha('#F59E0B', isDarkMode ? 0.4 : 0.2)}`,
-                          fontWeight: 500,
-                        }}
-                      />
-
-                      {/* Action Buttons */}
-                      <Box sx={{ display: 'flex', gap: 0.5 }}>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleCopyActivity(activity)}
-                          sx={{
-                            color: '#10B981',
-                            padding: '6px',
-                            '&:hover': { backgroundColor: alpha('#10B981', isDarkMode ? 0.1 : 0.05) },
-                          }}
-                        >
-                          <CopyIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleEditDialogOpen(activity)}
-                          sx={{
-                            color: '#3B82F6',
-                            padding: '6px',
-                            '&:hover': { backgroundColor: alpha('#3B82F6', isDarkMode ? 0.1 : 0.05) },
-                          }}
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          onClick={() => openDeleteDialog(activity.id)}
-                          sx={{
-                            color: '#F472B6',
-                            padding: '6px',
-                            '&:hover': { backgroundColor: alpha('#F472B6', isDarkMode ? 0.1 : 0.05) },
-                          }}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Box>
-                    </Box>
-
-                    {/* Divider between items */}
-                    {index < filteredActivities.length - 1 && (
-                      <Divider sx={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)' }} />
-                    )}
-                  </Box>
-                );
-              })}
-            </Paper>
-          )}
 
           {/* Grouped by Date View */}
           {viewMode === 'grouped' && (
