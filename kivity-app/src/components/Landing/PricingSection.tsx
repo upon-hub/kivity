@@ -10,11 +10,11 @@ import {
   Stack,
   Typography,
   useTheme,
-  alpha,
 } from '@mui/material';
 import { CheckCircle as CheckCircleIcon } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import { landingPalette } from './landingPalette';
+import { MotionSection, motion, staggerContainer, fadeUp } from '../../utils/motion';
 
 interface PricingSectionProps {
   isDarkMode: boolean;
@@ -71,148 +71,154 @@ const PricingSection: React.FC<PricingSectionProps> = ({ isDarkMode, language })
       sx={{ backgroundColor: isDarkMode ? landingPalette.sectionA.dark : landingPalette.sectionA.light, py: { xs: 8, md: 10 } }}
     >
       <Container maxWidth="lg">
-        <Typography
-          variant="h2"
-          sx={{ textAlign: 'center', fontWeight: 700, mb: 1, color: textColor }}
-        >
-          {language === 'zh' ? '简单透明的定价' : 'Simple, transparent pricing'}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{ textAlign: 'center', color: subColor, mb: 4 }}
-        >
-          {language === 'zh' ? '从免费开始，按需升级。' : 'Start free. Upgrade when you need more.'}
-        </Typography>
+        <MotionSection>
+          <Typography
+            variant="h2"
+            sx={{ textAlign: 'center', fontWeight: 700, mb: 1, color: textColor }}
+          >
+            {language === 'zh' ? '简单透明的定价' : 'Simple, transparent pricing'}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{ textAlign: 'center', color: subColor, mb: 4 }}
+          >
+            {language === 'zh' ? '从免费开始，按需升级。' : 'Start free. Upgrade when you need more.'}
+          </Typography>
+        </MotionSection>
 
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-            gap: 3,
-            alignItems: 'stretch',
-          }}
-        >
-          {pricingTiers.map((tier, i) => (
-            <Box
-              key={i}
-              sx={{
-                position: 'relative',
-                transform: tier.highlight ? { md: 'scale(1.02)' } : 'none',
-              }}
-            >
-              {tier.chipLabel && (
-                <Chip
-                  label={tier.chipLabel}
-                  size="small"
+        <MotionSection variants={staggerContainer(0.1)}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: 3,
+              alignItems: 'stretch',
+            }}
+          >
+            {pricingTiers.map((tier, i) => (
+              <motion.div key={i} variants={fadeUp}>
+                <Box
                   sx={{
-                    position: 'absolute',
-                    top: -12,
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    zIndex: 1,
-                    backgroundColor: tier.highlight ? landingPalette.coral : theme.palette.primary.main,
-                    color: '#fff',
-                    fontWeight: 700,
-                    fontSize: '0.65rem',
-                    letterSpacing: '0.05em',
+                    position: 'relative',
+                    transform: tier.highlight ? { md: 'scale(1.02)' } : 'none',
+                    height: '100%',
                   }}
-                />
-              )}
-              <Card
-                sx={{
-                  height: '100%',
-                  border: tier.highlight
-                    ? `2px solid ${landingPalette.coral}`
-                    : undefined,
-                  boxShadow: tier.highlight
-                    ? `0 8px 32px rgba(232,99,74,0.2)`
-                    : undefined,
-                }}
-              >
-                <CardContent sx={{ p: '24px !important' }}>
-                  <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: textColor }}>
-                    {tier.name}
-                  </Typography>
-
-                  <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5, mb: 0.5 }}>
-                    <Typography
+                >
+                  {tier.chipLabel && (
+                    <Chip
+                      label={tier.chipLabel}
+                      size="small"
                       sx={{
-                        fontSize: '2.25rem',
+                        position: 'absolute',
+                        top: -12,
+                        left: '50%',
+                        transform: 'translateX(-50%)',
+                        zIndex: 1,
+                        backgroundColor: tier.highlight ? landingPalette.coral : theme.palette.primary.main,
+                        color: '#fff',
                         fontWeight: 700,
-                        color: tier.highlight ? landingPalette.coral : textColor,
+                        fontSize: '0.65rem',
+                        letterSpacing: '0.05em',
                       }}
-                    >
-                      {tier.price}
-                    </Typography>
-                    {tier.period && (
-                      <Typography variant="caption" sx={{ color: subColor }}>
-                        {tier.period}
-                      </Typography>
-                    )}
-                  </Box>
-
-                  {/* Anchor pricing for Family+ */}
-                  {tier.highlight && (
-                    <Box sx={{ mb: 1 }}>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: isDarkMode ? 'rgba(255,255,255,0.4)' : '#94a3b8',
-                          textDecoration: 'line-through',
-                          display: 'block',
-                          fontSize: '0.75rem',
-                        }}
-                      >
-                        {language === 'zh' ? '同类应用：$9.99/月' : 'Comparable apps: $9.99/mo'}
-                      </Typography>
-                      <Typography
-                        variant="caption"
-                        sx={{
-                          color: landingPalette.coral,
-                          fontWeight: 600,
-                          fontSize: '0.75rem',
-                        }}
-                      >
-                        {language === 'zh' ? 'Kivity：$19.99 一次付清，终身使用' : 'Kivity: $19.99 once, forever'}
-                      </Typography>
-                    </Box>
+                    />
                   )}
-
-                  <Divider sx={{ my: 2 }} />
-
-                  <Stack spacing={1.25} sx={{ mb: 3 }}>
-                    {tier.features.map((f, fi) => (
-                      <Box key={fi} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <CheckCircleIcon sx={{ color: theme.palette.success.main, fontSize: 18, flexShrink: 0 }} />
-                        <Typography variant="body2" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.8)' : '#374151' }}>
-                          {f}
-                        </Typography>
-                      </Box>
-                    ))}
-                  </Stack>
-
-                  <Button
-                    variant={tier.highlight ? 'contained' : 'outlined'}
-                    fullWidth
-                    component={RouterLink}
-                    to={tier.path}
+                  <Card
                     sx={{
-                      fontWeight: 600,
-                      ...(tier.highlight
-                        ? {
-                            background: landingPalette.coral,
-                            '&:hover': { background: landingPalette.coralHover },
-                          }
-                        : {}),
+                      height: '100%',
+                      border: tier.highlight
+                        ? `2px solid ${landingPalette.coral}`
+                        : undefined,
+                      boxShadow: tier.highlight
+                        ? `0 8px 32px rgba(232,99,74,0.2)`
+                        : undefined,
                     }}
                   >
-                    {tier.cta}
-                  </Button>
-                </CardContent>
-              </Card>
-            </Box>
-          ))}
-        </Box>
+                    <CardContent sx={{ p: '24px !important' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: textColor }}>
+                        {tier.name}
+                      </Typography>
+
+                      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5, mb: 0.5 }}>
+                        <Typography
+                          sx={{
+                            fontSize: '2.25rem',
+                            fontWeight: 700,
+                            color: tier.highlight ? landingPalette.coral : textColor,
+                          }}
+                        >
+                          {tier.price}
+                        </Typography>
+                        {tier.period && (
+                          <Typography variant="caption" sx={{ color: subColor }}>
+                            {tier.period}
+                          </Typography>
+                        )}
+                      </Box>
+
+                      {/* Anchor pricing for Family+ */}
+                      {tier.highlight && (
+                        <Box sx={{ mb: 1 }}>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: isDarkMode ? 'rgba(255,255,255,0.4)' : '#94a3b8',
+                              textDecoration: 'line-through',
+                              display: 'block',
+                              fontSize: '0.75rem',
+                            }}
+                          >
+                            {language === 'zh' ? '同类应用：$9.99/月' : 'Comparable apps: $9.99/mo'}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              color: landingPalette.coral,
+                              fontWeight: 600,
+                              fontSize: '0.75rem',
+                            }}
+                          >
+                            {language === 'zh' ? 'Kivity：$19.99 一次付清，终身使用' : 'Kivity: $19.99 once, forever'}
+                          </Typography>
+                        </Box>
+                      )}
+
+                      <Divider sx={{ my: 2 }} />
+
+                      <Stack spacing={1.25} sx={{ mb: 3 }}>
+                        {tier.features.map((f, fi) => (
+                          <Box key={fi} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <CheckCircleIcon sx={{ color: theme.palette.success.main, fontSize: 18, flexShrink: 0 }} />
+                            <Typography variant="body2" sx={{ color: isDarkMode ? 'rgba(255,255,255,0.8)' : '#374151' }}>
+                              {f}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Stack>
+
+                      <Button
+                        variant={tier.highlight ? 'contained' : 'outlined'}
+                        fullWidth
+                        component={RouterLink}
+                        to={tier.path}
+                        sx={{
+                          fontWeight: 600,
+                          ...(tier.highlight
+                            ? {
+                                background: landingPalette.coral,
+                                '&:hover': { background: landingPalette.coralHover },
+                              }
+                            : {}),
+                        }}
+                      >
+                        {tier.cta}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </Box>
+              </motion.div>
+            ))}
+          </Box>
+        </MotionSection>
       </Container>
     </Box>
   );

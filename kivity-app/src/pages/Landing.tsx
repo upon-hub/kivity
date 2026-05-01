@@ -26,7 +26,6 @@ const LandingPage: React.FC = () => {
   const isDarkMode = theme.palette.mode === 'dark';
   const { language } = useLanguage();
 
-  const [heroVisible, setHeroVisible] = useState(false);
   const [scrolled, setScrolled] = useState(() => window.scrollY > 50);
 
   // Supabase sends OAuth server-side errors to the Site URL (landing page) instead of
@@ -59,7 +58,6 @@ const LandingPage: React.FC = () => {
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', handleScroll);
-    setHeroVisible(true);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
@@ -74,7 +72,7 @@ const LandingPage: React.FC = () => {
   return (
     <Box sx={{ minHeight: '100vh', backgroundColor: isDarkMode ? landingPalette.sectionA.dark : landingPalette.sectionB.light }}>
       <LandingNav scrolled={scrolled} isDarkMode={isDarkMode} language={language} scrollToPricing={scrollToPricing} />
-      <LandingHero heroVisible={heroVisible} isDarkMode={isDarkMode} language={language} navigate={navigate} scrollToFeatures={scrollToFeatures} />
+      <LandingHero isDarkMode={isDarkMode} language={language} navigate={navigate} scrollToFeatures={scrollToFeatures} />
       <SocialProofStrip isDarkMode={isDarkMode} language={language} />
       <HowItWorks isDarkMode={isDarkMode} language={language} />
       <BeforeAfter isDarkMode={isDarkMode} language={language} />

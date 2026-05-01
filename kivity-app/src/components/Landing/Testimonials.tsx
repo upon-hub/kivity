@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Card, CardContent, Container, Typography, Avatar } from '@mui/material';
 import { Star as StarIcon } from '@mui/icons-material';
 import { landingPalette } from './landingPalette';
+import { MotionSection, motion, staggerContainer, fadeUp } from '../../utils/motion';
 
 interface TestimonialsProps {
   isDarkMode: boolean;
@@ -48,67 +49,73 @@ const Testimonials: React.FC<TestimonialsProps> = ({ isDarkMode, language }) => 
   return (
     <Box sx={{ backgroundColor: isDarkMode ? landingPalette.sectionA.dark : landingPalette.sectionA.light, py: { xs: 8, md: 10 } }}>
       <Container maxWidth="lg">
-        <Typography
-          variant="h2"
-          sx={{ textAlign: 'center', fontWeight: 700, mb: 1, color: textColor }}
-        >
-          {language === 'zh' ? '家长们怎么说' : 'What parents are saying'}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{ textAlign: 'center', color: subColor, mb: 5 }}
-        >
-          {language === 'zh' ? '来自真实家庭的真实反馈。' : 'Real feedback from real families.'}
-        </Typography>
+        <MotionSection>
+          <Typography
+            variant="h2"
+            sx={{ textAlign: 'center', fontWeight: 700, mb: 1, color: textColor }}
+          >
+            {language === 'zh' ? '家长们怎么说' : 'What parents are saying'}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{ textAlign: 'center', color: subColor, mb: 5 }}
+          >
+            {language === 'zh' ? '来自真实家庭的真实反馈。' : 'Real feedback from real families.'}
+          </Typography>
+        </MotionSection>
 
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-            gap: 3,
-          }}
-        >
-          {testimonials.map((testimonial, i) => (
-            <Card key={i} sx={{ p: 0, height: '100%' }}>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-                <Box sx={{ display: 'flex', mb: 1.5 }}>
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <StarIcon key={s} sx={{ color: '#FBBF24', fontSize: 16 }} />
-                  ))}
-                </Box>
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: isDarkMode ? 'rgba(255,255,255,0.85)' : '#374151',
-                    fontStyle: 'italic',
-                    lineHeight: 1.6,
-                    mb: 2,
-                    flex: 1,
-                  }}
-                >
-                  {testimonial.quote}
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Avatar
-                    src={testimonial.avatarSrc}
-                    sx={{ width: 48, height: 48 }}
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                  >
-                    {testimonial.avatarInitial}
-                  </Avatar>
-                  <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: isDarkMode ? '#fff' : landingPalette.charcoal, lineHeight: 1.3 }}>
-                      {testimonial.author}
+        <MotionSection variants={staggerContainer(0.1)}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: 3,
+            }}
+          >
+            {testimonials.map((testimonial, i) => (
+              <motion.div key={i} variants={fadeUp}>
+                <Card sx={{ p: 0, height: '100%' }}>
+                  <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                    <Box sx={{ display: 'flex', mb: 1.5 }}>
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <StarIcon key={s} sx={{ color: '#FBBF24', fontSize: 16 }} />
+                      ))}
+                    </Box>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: isDarkMode ? 'rgba(255,255,255,0.85)' : '#374151',
+                        fontStyle: 'italic',
+                        lineHeight: 1.6,
+                        mb: 2,
+                        flex: 1,
+                      }}
+                    >
+                      {testimonial.quote}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: subColor, lineHeight: 1.3, display: 'block' }}>
-                      {testimonial.role} · {testimonial.location}
-                    </Typography>
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          ))}
-        </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Avatar
+                        src={testimonial.avatarSrc}
+                        sx={{ width: 48, height: 48 }}
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                      >
+                        {testimonial.avatarInitial}
+                      </Avatar>
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: isDarkMode ? '#fff' : landingPalette.charcoal, lineHeight: 1.3 }}>
+                          {testimonial.author}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: subColor, lineHeight: 1.3, display: 'block' }}>
+                          {testimonial.role} · {testimonial.location}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </Box>
+        </MotionSection>
       </Container>
     </Box>
   );

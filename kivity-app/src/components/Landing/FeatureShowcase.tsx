@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Box, Chip, Container, Stack, Typography, alpha, useTheme } from '@mui/material';
 import { CheckCircle as CheckCircleIcon } from '@mui/icons-material';
 import { landingPalette } from './landingPalette';
+import { motion, useInView, useReducedMotion, staggerContainer, fadeUp, slideInLeft, slideInRight, Variants } from '../../utils/motion';
+import type { Theme } from '@mui/material';
 
 // ─── Mock Panel Components ──────────────────────────────────────────────────
 
@@ -146,6 +148,7 @@ const FeatureShowcase: React.FC<FeatureShowcaseProps> = ({ isDarkMode, language 
   const theme = useTheme();
   const textColor = isDarkMode ? '#fff' : landingPalette.charcoal;
   const bulletColor = isDarkMode ? 'rgba(255,255,255,0.8)' : '#374151';
+  const prefersReducedMotion = useReducedMotion();
 
   const featureSections = [
     {
@@ -182,69 +185,136 @@ const FeatureShowcase: React.FC<FeatureShowcaseProps> = ({ isDarkMode, language 
 
   return (
     <Box id="features">
-      {featureSections.map((section, idx) => (
-        <Box key={idx} sx={{ backgroundColor: section.bg, py: { xs: 8, md: 10 } }}>
-          <Container maxWidth="lg">
-            <Box
+      {featureSections.map((section, idx) => {
+        const textVariants = section.reverse ? slideInRight : slideInLeft;
+        const panelVariants = section.reverse ? slideInLeft : slideInRight;
+
+        return (
+          <FeatureSectionRow
+            key={idx}
+            section={section}
+            textVariants={textVariants}
+            panelVariants={panelVariants}
+            textColor={textColor}
+            bulletColor={bulletColor}
+            theme={theme}
+            prefersReducedMotion={prefersReducedMotion}
+          />
+        );
+      })}
+    </Box>
+  );
+};
+
+// Extracted to use hooks (useRef/useInView) per section
+interface FeatureSectionRowProps {
+  section: {
+    eyebrow: string;
+    heading: string;
+    bullets: string[];
+    panel: React.ReactNode;
+    reverse: boolean;
+    bg: string;
+  };
+  textVariants: Variants;
+  panelVariants: Variants;
+  textColor: string;
+  bulletColor: string;
+  theme: Theme;
+  prefersReducedMotion: boolean | null;
+}
+
+const FeatureSectionRow: React.FC<FeatureSectionRowProps> = ({
+  section,
+  textVariants,
+  panelVariants,
+  textColor,
+  bulletColor,
+  theme,
+  prefersReducedMotion,
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { once: true, amount: 0.2 });
+
+  return (
+    <Box ref={ref} sx={{ backgroundColor: section.bg, py: { xs: 8, md: 10 } }}>
+      <Container maxWidth="lg">
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', md: section.reverse ? 'row-reverse' : 'row' },
+            alignItems: 'center',
+            gap: { xs: 5, md: 8 },
+          }}
+        >
+          {/* Text block */}
+          <motion.div
+            variants={textVariants}
+            initial={prefersReducedMotion ? 'visible' : 'hidden'}
+            animate={isInView ? 'visible' : 'hidden'}
+            style={{ flex: 1 }}
+          >
+            <Typography
+              variant="overline"
               sx={{
-                display: 'flex',
-                flexDirection: { xs: 'column', md: section.reverse ? 'row-reverse' : 'row' },
-                alignItems: 'center',
-                gap: { xs: 5, md: 8 },
+                color: theme.palette.primary.main,
+                fontWeight: 700,
+                letterSpacing: '0.1em',
+                fontSize: '0.7rem',
+                display: 'block',
+                mb: 1.5,
               }}
             >
-              {/* Text block */}
-              <Box sx={{ flex: 1 }}>
-                <Typography
-                  variant="overline"
-                  sx={{
-                    color: theme.palette.primary.main,
-                    fontWeight: 700,
-                    letterSpacing: '0.1em',
-                    fontSize: '0.7rem',
-                    display: 'block',
-                    mb: 1.5,
-                  }}
-                >
-                  {section.eyebrow}
-                </Typography>
+              {section.eyebrow}
+            </Typography>
 
-                <Typography
-                  variant="h3"
-                  sx={{
-                    fontWeight: 700,
-                    mb: 3,
-                    color: textColor,
-                    fontSize: { xs: '1.6rem', md: '2rem' },
-                  }}
-                >
-                  {section.heading}
-                </Typography>
+            <Typography
+              variant="h3"
+              sx={{
+                fontWeight: 700,
+                mb: 3,
+                color: textColor,
+                fontSize: { xs: '1.6rem', md: '2rem' },
+              }}
+            >
+              {section.heading}
+            </Typography>
 
-                <Stack spacing={1.5}>
-                  {section.bullets.map((bullet, bi) => (
-                    <Box key={bi} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+            <motion.div
+              variants={staggerContainer(0.08)}
+              initial={prefersReducedMotion ? 'visible' : 'hidden'}
+              animate={isInView ? 'visible' : 'hidden'}
+            >
+              <Stack spacing={1.5}>
+                {section.bullets.map((bullet, bi) => (
+                  <motion.div key={bi} variants={fadeUp}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                       <CheckCircleIcon sx={{ color: theme.palette.primary.main, fontSize: 20, mt: 0.15, flexShrink: 0 }} />
                       <Typography variant="body1" sx={{ color: bulletColor }}>
                         {bullet}
                       </Typography>
                     </Box>
-                  ))}
-                </Stack>
-              </Box>
+                  </motion.div>
+                ))}
+              </Stack>
+            </motion.div>
+          </motion.div>
 
-              {/* Panel block */}
-              <Box sx={{ flex: 1, maxWidth: { xs: '100%', md: 460 }, width: '100%' }}>
-                <Box sx={{ position: 'relative', overflow: 'hidden', borderRadius: '20px' }}>
-                  <Box sx={{ position: 'relative', zIndex: 1 }}>
-                    {section.panel}
-                  </Box>
-                </Box>
+          {/* Panel block */}
+          <motion.div
+            variants={panelVariants}
+            initial={prefersReducedMotion ? 'visible' : 'hidden'}
+            animate={isInView ? 'visible' : 'hidden'}
+            style={{ flex: 1, maxWidth: 460, width: '100%' }}
+          >
+            <Box sx={{ position: 'relative', overflow: 'hidden', borderRadius: '20px' }}>
+              <Box sx={{ position: 'relative', zIndex: 1 }}>
+                {section.panel}
               </Box>
             </Box>
-          </Container>
+          </motion.div>
         </Box>
-      ))}
+      </Container>
     </Box>
   );
 };

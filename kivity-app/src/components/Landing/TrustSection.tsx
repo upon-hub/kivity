@@ -6,6 +6,7 @@ import {
   Devices as DevicesIcon,
 } from '@mui/icons-material';
 import { landingPalette } from './landingPalette';
+import { MotionSection, motion, staggerContainer, fadeUp } from '../../utils/motion';
 
 interface TrustSectionProps {
   isDarkMode: boolean;
@@ -46,27 +47,31 @@ const TrustSection: React.FC<TrustSectionProps> = ({ isDarkMode, language }) => 
   return (
     <Box sx={{ backgroundColor: isDarkMode ? landingPalette.sectionB.dark : landingPalette.sectionB.light, py: { xs: 6, md: 6 } }}>
       <Container maxWidth="lg">
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-            gap: 4,
-          }}
-        >
-          {trustSignals.map((signal, i) => (
-            <Box key={i} sx={{ textAlign: 'center' }}>
-              <Box sx={{ color: signal.color, mb: 1.5 }}>
-                {signal.icon}
-              </Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: textColor }}>
-                {signal.title}
-              </Typography>
-              <Typography variant="body2" sx={{ color: subColor, lineHeight: 1.6 }}>
-                {signal.desc}
-              </Typography>
-            </Box>
-          ))}
-        </Box>
+        <MotionSection variants={staggerContainer(0.1)}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: 4,
+            }}
+          >
+            {trustSignals.map((signal, i) => (
+              <motion.div key={i} variants={fadeUp}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Box sx={{ color: signal.color, mb: 1.5 }}>
+                    {signal.icon}
+                  </Box>
+                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: textColor }}>
+                    {signal.title}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: subColor, lineHeight: 1.6 }}>
+                    {signal.desc}
+                  </Typography>
+                </Box>
+              </motion.div>
+            ))}
+          </Box>
+        </MotionSection>
       </Container>
     </Box>
   );

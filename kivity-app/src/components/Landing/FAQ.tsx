@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
 import { landingPalette } from './landingPalette';
+import { MotionSection, motion, staggerContainer, fadeUp } from '../../utils/motion';
 
 interface FAQItem {
   question: { en: string; zh: string };
@@ -90,53 +91,58 @@ const FAQ: React.FC<FAQProps> = ({ isDarkMode, language }) => {
   return (
     <Box sx={{ backgroundColor: isDarkMode ? landingPalette.sectionB.dark : landingPalette.sectionB.light, py: { xs: 8, md: 10 } }}>
       <Container maxWidth="md">
-        <Typography
-          variant="h2"
-          sx={{ textAlign: 'center', fontWeight: 700, mb: 1, color: textColor }}
-        >
-          {language === 'zh' ? '常见问题' : 'Questions? We\'ve got answers.'}
-        </Typography>
-        <Typography
-          variant="body1"
-          sx={{ textAlign: 'center', color: subColor, mb: 5 }}
-        >
-          {language === 'zh' ? '以下是家长们最常问的问题。' : 'Here\'s what parents ask most.'}
-        </Typography>
+        <MotionSection>
+          <Typography
+            variant="h2"
+            sx={{ textAlign: 'center', fontWeight: 700, mb: 1, color: textColor }}
+          >
+            {language === 'zh' ? '常见问题' : 'Questions? We\'ve got answers.'}
+          </Typography>
+          <Typography
+            variant="body1"
+            sx={{ textAlign: 'center', color: subColor, mb: 5 }}
+          >
+            {language === 'zh' ? '以下是家长们最常问的问题。' : 'Here\'s what parents ask most.'}
+          </Typography>
+        </MotionSection>
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          {faqItems.map((item, i) => (
-            <Accordion
-              key={i}
-              disableGutters
-              elevation={0}
-              sx={{
-                border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`,
-                borderRadius: '12px !important',
-                '&:before': { display: 'none' },
-                overflow: 'hidden',
-                backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.01)',
-              }}
-            >
-              <AccordionSummary
-                expandIcon={<ExpandMoreIcon sx={{ color: isDarkMode ? 'rgba(255,255,255,0.5)' : '#64748b' }} />}
-                sx={{
-                  px: 3,
-                  py: 0.5,
-                  '& .MuiAccordionSummary-content': { my: 1.5 },
-                }}
-              >
-                <Typography variant="body1" sx={{ fontWeight: 600, color: textColor }}>
-                  {language === 'zh' ? item.question.zh : item.question.en}
-                </Typography>
-              </AccordionSummary>
-              <AccordionDetails sx={{ px: 3, pb: 2.5, pt: 0 }}>
-                <Typography variant="body2" sx={{ color: subColor, lineHeight: 1.7 }}>
-                  {language === 'zh' ? item.answer.zh : item.answer.en}
-                </Typography>
-              </AccordionDetails>
-            </Accordion>
-          ))}
-        </Box>
+        <MotionSection variants={staggerContainer(0.06)}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            {faqItems.map((item, i) => (
+              <motion.div key={i} variants={fadeUp}>
+                <Accordion
+                  disableGutters
+                  elevation={0}
+                  sx={{
+                    border: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`,
+                    borderRadius: '12px !important',
+                    '&:before': { display: 'none' },
+                    overflow: 'hidden',
+                    backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.01)',
+                  }}
+                >
+                  <AccordionSummary
+                    expandIcon={<ExpandMoreIcon sx={{ color: isDarkMode ? 'rgba(255,255,255,0.5)' : '#64748b' }} />}
+                    sx={{
+                      px: 3,
+                      py: 0.5,
+                      '& .MuiAccordionSummary-content': { my: 1.5 },
+                    }}
+                  >
+                    <Typography variant="body1" sx={{ fontWeight: 600, color: textColor }}>
+                      {language === 'zh' ? item.question.zh : item.question.en}
+                    </Typography>
+                  </AccordionSummary>
+                  <AccordionDetails sx={{ px: 3, pb: 2.5, pt: 0 }}>
+                    <Typography variant="body2" sx={{ color: subColor, lineHeight: 1.7 }}>
+                      {language === 'zh' ? item.answer.zh : item.answer.en}
+                    </Typography>
+                  </AccordionDetails>
+                </Accordion>
+              </motion.div>
+            ))}
+          </Box>
+        </MotionSection>
       </Container>
     </Box>
   );

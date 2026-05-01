@@ -3,6 +3,7 @@ import { Box, Container, Typography, Chip } from '@mui/material';
 import { CheckCircle as CheckCircleIcon } from '@mui/icons-material';
 import { landingPalette } from './landingPalette';
 import DeviceMockup from './DeviceMockup';
+import { MotionSection, motion, fadeUp, fadeIn, slideInLeft, slideInRight } from '../../utils/motion';
 
 // ─── Mini CalendarPanel for the "After" side ────────────────────────────────
 
@@ -122,39 +123,41 @@ const BeforeAfter: React.FC<BeforeAfterProps> = ({ isDarkMode, language }) => {
   return (
     <Box sx={{ backgroundColor: isDarkMode ? landingPalette.sectionA.dark : landingPalette.sectionA.light, py: { xs: 8, md: 10 } }}>
       <Container maxWidth="lg">
-        {/* Section heading — identity framing */}
-        <Typography
-          variant="h3"
-          sx={{
-            textAlign: 'center',
-            fontWeight: 700,
-            mb: 1.5,
-            color: textColor,
-            fontSize: { xs: '1.5rem', md: '2rem' },
-          }}
-        >
-          {language === 'zh'
-            ? '给那些宁愿陪伴孩子、而非忙于安排的父母'
-            : 'For parents who\'d rather be present than logistical.'}
-        </Typography>
+        {/* Section heading */}
+        <MotionSection>
+          <Typography
+            variant="h3"
+            sx={{
+              textAlign: 'center',
+              fontWeight: 700,
+              mb: 1.5,
+              color: textColor,
+              fontSize: { xs: '1.5rem', md: '2rem' },
+            }}
+          >
+            {language === 'zh'
+              ? '给那些宁愿陪伴孩子、而非忙于安排的父母'
+              : 'For parents who\'d rather be present than logistical.'}
+          </Typography>
 
-        {/* Loss aversion stat */}
-        <Typography
-          variant="body1"
-          sx={{
-            textAlign: 'center',
-            color: subColor,
-            mb: { xs: 5, md: 6 },
-            maxWidth: 600,
-            mx: 'auto',
-          }}
-        >
-          {language === 'zh'
-            ? '共同家长平均每周发送47条行程协调短信。Kivity一次全替你搞定。'
-            : 'The average co-parent sends 47 logistics texts per week. Kivity replaces them all.'}
-        </Typography>
+          {/* Loss aversion stat */}
+          <Typography
+            variant="body1"
+            sx={{
+              textAlign: 'center',
+              color: subColor,
+              mb: { xs: 5, md: 6 },
+              maxWidth: 600,
+              mx: 'auto',
+            }}
+          >
+            {language === 'zh'
+              ? '共同家长平均每周发送47条行程协调短信。Kivity一次全替你搞定。'
+              : 'The average co-parent sends 47 logistics texts per week. Kivity replaces them all.'}
+          </Typography>
+        </MotionSection>
 
-        {/* Two columns */}
+        {/* Two columns — slide in from opposite sides */}
         <Box
           sx={{
             display: 'flex',
@@ -164,71 +167,77 @@ const BeforeAfter: React.FC<BeforeAfterProps> = ({ isDarkMode, language }) => {
             justifyContent: 'center',
           }}
         >
-          {/* Before */}
-          <Box sx={{ flex: 1, maxWidth: { xs: '100%', md: 400 }, width: '100%' }}>
-            <Typography
-              sx={{
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#EF4444',
-                mb: 1.5,
-                textAlign: 'center',
-              }}
-            >
-              {language === 'zh' ? '之前' : 'Before'}
-            </Typography>
-            <ChaoticChat isDarkMode={isDarkMode} />
-          </Box>
+          {/* Before — slide in from left */}
+          <MotionSection variants={slideInLeft}>
+            <Box sx={{ maxWidth: { xs: '100%', md: 400 }, width: '100%' }}>
+              <Typography
+                sx={{
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#EF4444',
+                  mb: 1.5,
+                  textAlign: 'center',
+                }}
+              >
+                {language === 'zh' ? '之前' : 'Before'}
+              </Typography>
+              <ChaoticChat isDarkMode={isDarkMode} />
+            </Box>
+          </MotionSection>
 
           {/* Arrow / divider */}
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '2rem',
-              color: isDarkMode ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.15)',
-              transform: { xs: 'rotate(90deg)', md: 'none' },
-            }}
-          >
-            &rarr;
-          </Box>
-
-          {/* After */}
-          <Box sx={{ flex: 1, maxWidth: { xs: '100%', md: 400 }, width: '100%' }}>
-            <Typography
+          <MotionSection variants={fadeIn}>
+            <Box
               sx={{
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#10B981',
-                mb: 1.5,
-                textAlign: 'center',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '2rem',
+                color: isDarkMode ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.15)',
+                transform: { xs: 'rotate(90deg)', md: 'none' },
               }}
             >
-              {language === 'zh' ? '之后' : 'After'}
-            </Typography>
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-              <DeviceMockup device="phone" isDarkMode>
-                <MiniCalendar />
-              </DeviceMockup>
-              <Chip
-                icon={<CheckCircleIcon sx={{ fontSize: 14, color: '#10B981 !important' }} />}
-                label={language === 'zh' ? '全部同步' : 'All synced'}
-                size="small"
-                sx={{
-                  background: 'rgba(16,185,129,0.12)',
-                  color: '#10B981',
-                  fontWeight: 700,
-                  fontSize: '0.7rem',
-                  border: '1px solid rgba(16,185,129,0.25)',
-                }}
-              />
+              &rarr;
             </Box>
-          </Box>
+          </MotionSection>
+
+          {/* After — slide in from right */}
+          <MotionSection variants={slideInRight}>
+            <Box sx={{ maxWidth: { xs: '100%', md: 400 }, width: '100%' }}>
+              <Typography
+                sx={{
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#10B981',
+                  mb: 1.5,
+                  textAlign: 'center',
+                }}
+              >
+                {language === 'zh' ? '之后' : 'After'}
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                <DeviceMockup device="phone" isDarkMode>
+                  <MiniCalendar />
+                </DeviceMockup>
+                <Chip
+                  icon={<CheckCircleIcon sx={{ fontSize: 14, color: '#10B981 !important' }} />}
+                  label={language === 'zh' ? '全部同步' : 'All synced'}
+                  size="small"
+                  sx={{
+                    background: 'rgba(16,185,129,0.12)',
+                    color: '#10B981',
+                    fontWeight: 700,
+                    fontSize: '0.7rem',
+                    border: '1px solid rgba(16,185,129,0.25)',
+                  }}
+                />
+              </Box>
+            </Box>
+          </MotionSection>
         </Box>
       </Container>
     </Box>
