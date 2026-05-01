@@ -23,13 +23,14 @@ import {
   SelectChangeEvent,
   Typography,
   Alert,
-  Divider,
+  Collapse,
   alpha,
   useTheme,
   useMediaQuery,
   ToggleButtonGroup,
   ToggleButton,
 } from '@mui/material';
+import { Theme } from '@mui/material/styles';
 import {
   LocationOn as LocationIcon,
   Wifi as WifiIcon,
@@ -42,6 +43,7 @@ import {
   Palette as ArtIcon,
   DirectionsRun as FitnessIcon,
   Church as ReligiousIcon,
+  ExpandMore as ExpandMoreIcon,
 } from '@mui/icons-material';
 import { Child } from '../types/child';
 import { Activity } from '../types/activity';
@@ -119,27 +121,6 @@ const formatDateForInput = (dateStr: string): string => {
   } catch (error) {
     console.error('Date formatting error:', error);
     return getCurrentDate();
-  }
-};
-
-const formatDateForDisplay = (dateStr: string): string => {
-  if (!dateStr) return '';
-
-  try {
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) {
-      return dateStr;
-    }
-
-    return date.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  } catch (error) {
-    console.error('Date display formatting error:', error);
-    return dateStr;
   }
 };
 
@@ -355,6 +336,24 @@ interface ActivityFormDialogProps {
   isAdd?: boolean;
 }
 
+// Shared text field styling
+const textFieldSx = (theme: Theme) => ({
+  '& .MuiOutlinedInput-root': {
+    '& fieldset': { borderColor: theme.palette.divider },
+    '&:hover fieldset': { borderColor: theme.palette.text.primary },
+    '&.Mui-focused fieldset': { borderColor: theme.palette.primary.main },
+    color: theme.palette.text.primary,
+    borderRadius: '12px',
+  },
+  '& .MuiInputLabel-root': {
+    color: theme.palette.text.secondary,
+    '&.Mui-focused': { color: theme.palette.primary.main },
+  },
+  '& .MuiInputBase-input': {
+    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+  },
+});
+
 const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   open,
   onClose,
@@ -376,7 +375,26 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
 
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string>('');
-  const [showTemplates, setShowTemplates] = useState(isAdd); // Show templates by default for new activities
+  const [showTemplates, setShowTemplates] = useState(isAdd);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Auto-expand advanced section when editing an activity that has advanced data
+  useEffect(() => {
+    if (open) {
+      if (!isAdd) {
+        const hasAdvancedData = Boolean(
+          activity.endTime ||
+          activity.location ||
+          activity.notes ||
+          activity.isRecurring ||
+          activity.isOnline
+        );
+        setShowAdvanced(hasAdvancedData);
+      } else {
+        setShowAdvanced(false);
+      }
+    }
+  }, [open, isAdd]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Apply template to activity
   const applyTemplate = (template: ActivityTemplate) => {
@@ -401,7 +419,9 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
     const endTime = `${String(endHours).padStart(2, '0')}:${String(endMins).padStart(2, '0')}`;
     handleInputChange('endTime', endTime);
 
-    setShowTemplates(false); // Hide templates after selection
+    setShowTemplates(false);
+    // Auto-expand advanced since template fills location/notes/endTime
+    setShowAdvanced(true);
   };
 
   useEffect(() => {
@@ -431,7 +451,6 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   // Sanitize day selection
   const handleDayToggle = (day: string) => {
     if (!day || typeof day !== 'string') {
-      console.error('Invalid day for toggle:', day);
       return;
     }
 
@@ -439,7 +458,6 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
     const validDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
     if (!validDays.includes(sanitizedDay)) {
-      console.error('Invalid day name:', day);
       return;
     }
 
@@ -456,7 +474,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
 
       const updatedRecurrence = {
         ...currentRecurrence,
-        days: newSelectedDays.filter(d => validDays.includes(d)) // Additional sanitization
+        days: newSelectedDays.filter(d => validDays.includes(d))
       };
 
       handleInputChange('recurrence', JSON.stringify(updatedRecurrence));
@@ -469,7 +487,6 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   // Sanitize recurrence pattern change
   const handleRecurrencePatternChange = (pattern: string) => {
     if (!pattern || typeof pattern !== 'string') {
-      console.error('Invalid pattern:', pattern);
       return;
     }
 
@@ -477,7 +494,6 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
     const sanitizedPattern = pattern.toLowerCase().trim();
 
     if (!validPatterns.includes(sanitizedPattern)) {
-      console.error('Invalid recurrence pattern:', pattern);
       return;
     }
 
@@ -489,7 +505,6 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
       const updatedRecurrence = {
         ...currentRecurrence,
         pattern: sanitizedPattern as 'daily' | 'weekly' | 'monthly',
-        // Reset days for daily/monthly patterns
         days: sanitizedPattern === 'weekly' ? (currentRecurrence.days || []) : []
       };
 
@@ -503,13 +518,11 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   // Sanitize child selection
   const handleSelectChild = (childId: string) => {
     if (!childId || typeof childId !== 'string') {
-      console.error('Invalid child ID:', childId);
       return;
     }
 
     const sanitizedChildId = childId.trim();
     if (!sanitizedChildId) {
-      console.error('Empty child ID after sanitization');
       return;
     }
 
@@ -518,11 +531,12 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
       ? currentChildren.filter(id => id !== sanitizedChildId)
       : [...currentChildren, sanitizedChildId];
 
-    // Ensure we don't have duplicates and all are valid strings
     const sanitizedChildren = [...new Set(newChildren.filter(id => id && typeof id === 'string' && id.trim() !== ''))];
 
     handleSelectChange('children', sanitizedChildren);
   };
+
+  const fieldSx = textFieldSx(theme);
 
   return (
     <Dialog
@@ -641,112 +655,50 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
         )}
 
         <Box component="form" sx={{ mt: 2 }}>
+          {/* ─── ESSENTIAL FIELDS (always visible) ─── */}
+
+          {/* Title */}
           <TextField
             required
             fullWidth
             label={t('form.activityName')}
             value={activity.title || ''}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('title', e.target.value)}
-            sx={{
-              mb: 2,
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': {
-                  borderColor: theme.palette.divider,
-                },
-                '&:hover fieldset': {
-                  borderColor: theme.palette.text.primary,
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: theme.palette.primary.main,
-                },
-                color: theme.palette.text.primary,
-                borderRadius: '12px',
-              },
-              '& .MuiInputLabel-root': {
-                color: theme.palette.text.secondary,
-                '&.Mui-focused': {
-                  color: theme.palette.primary.main,
-                },
-              },
-              '& .MuiInputBase-input': {
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              }
-            }}
+            sx={{ mb: 2, ...fieldSx }}
           />
 
-          {/* In-Person / Online toggle */}
-          <Box sx={{ mb: 2 }}>
-            <Typography
-              variant="subtitle2"
-              sx={{
-                color: theme.palette.text.secondary,
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 600,
-                mb: 1,
-              }}
-            >
-              {t('form.activityType')}
-            </Typography>
-            <ToggleButtonGroup
-              exclusive
-              value={activity.isOnline ? 'online' : 'inperson'}
-              onChange={(_e, val) => {
-                if (val !== null) {
-                  handleSelectChange('isOnline', val === 'online');
-                  if (val === 'online') {
-                    handleInputChange('location', '');
-                  }
-                }
-              }}
-              size="small"
-              sx={{
-                gap: 1,
-                '& .MuiToggleButton-root': {
-                  borderRadius: '8px',
-                  textTransform: 'none',
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  fontWeight: 500,
-                  px: 2,
-                  color: theme.palette.text.secondary,
-                  borderColor: theme.palette.divider,
-                  '&.Mui-selected': {
-                    color: theme.palette.primary.main,
-                    backgroundColor: alpha(theme.palette.primary.main, 0.1),
-                    borderColor: theme.palette.primary.main,
-                  },
-                  '&.Mui-selected:hover': {
-                    backgroundColor: alpha(theme.palette.primary.main, 0.15),
-                  },
-                },
-                '& .MuiToggleButtonGroup-grouped:not(:first-of-type)': {
-                  marginLeft: 0,
-                  borderLeft: `1px solid ${theme.palette.divider}`,
-                  borderRadius: '8px',
-                },
-                '& .MuiToggleButtonGroup-grouped:not(:last-of-type)': {
-                  borderRadius: '8px',
-                },
-              }}
-            >
-              <ToggleButton value="inperson">
-                <LocationIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                {t('form.inPerson')}
-              </ToggleButton>
-              <ToggleButton value="online">
-                <WifiIcon sx={{ fontSize: 16, mr: 0.5 }} />
-                {t('form.online')}
-              </ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
+          {/* Date + Start Time (2-column) */}
+          <Grid container spacing={2} sx={{ mb: 2 }}>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                required
+                fullWidth
+                type="date"
+                label={t('form.startDate')}
+                value={formatDateForInput(activity.date || '')}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                  const normalizedDate = normalizeDate(e.target.value);
+                  handleInputChange('date', normalizedDate);
+                }}
+                InputLabelProps={{ shrink: true }}
+                sx={fieldSx}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                required
+                fullWidth
+                type="time"
+                label={t('form.startTime')}
+                value={activity.startTime || ''}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('startTime', e.target.value)}
+                InputLabelProps={{ shrink: true }}
+                sx={fieldSx}
+              />
+            </Grid>
+          </Grid>
 
-          {/* Location address — only for in-person activities */}
-          {!activity.isOnline && (
-            <AddressAutocomplete
-              value={activity.location || ''}
-              onChange={(addr) => handleInputChange('location', addr)}
-            />
-          )}
-
+          {/* Assign Children */}
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel
               id="assign-children-label"
@@ -755,7 +707,6 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 '&.Mui-focused': {
                   color: theme.palette.primary.main,
                 },
-                // Ensure label doesn't overlap with content
                 '&.MuiInputLabel-shrink': {
                   transform: 'translate(14px, -9px) scale(0.75)',
                   backgroundColor: theme.palette.background.paper,
@@ -776,7 +727,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                   display: 'flex',
                   flexWrap: 'wrap',
                   gap: 0.5,
-                  minHeight: '1.4375em', // Ensure minimum height to prevent layout shift
+                  minHeight: '1.4375em',
                   alignItems: 'center'
                 }}>
                   {(selected as string[]).map((childId: string) => {
@@ -793,7 +744,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                           fontWeight: 500,
                           borderRadius: '8px',
                           fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                          height: '24px', // Fixed height to prevent overflow
+                          height: '24px',
                         }}
                       />
                     );
@@ -862,224 +813,38 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
             </Select>
           </FormControl>
 
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={activity.isRecurring || false}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                  const isChecked = e.target.checked;
-                  handleInputChange('isRecurring', isChecked.toString());
-
-                  if (isChecked) {
-                    const recurrence = {
-                      pattern: 'weekly',
-                      days: ['monday'],
-                      interval: 1,
-                      endDate: ''
-                    };
-                    handleInputChange('recurrence', JSON.stringify(recurrence));
-                    setSelectedDays(['monday']);
-                  } else {
-                    handleInputChange('recurrence', '');
-                    setSelectedDays([]);
-                  }
-                }}
+          {/* ─── MORE OPTIONS TOGGLE ─── */}
+          <Button
+            size="small"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            sx={{
+              textTransform: 'none',
+              color: theme.palette.text.secondary,
+              fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+              fontWeight: 500,
+              mb: 1,
+              px: 1,
+              '&:hover': {
+                backgroundColor: alpha(theme.palette.primary.main, 0.04),
+                color: theme.palette.primary.main,
+              },
+            }}
+            endIcon={
+              <ExpandMoreIcon
                 sx={{
-                  color: theme.palette.text.secondary,
-                  '&.Mui-checked': {
-                    color: theme.palette.primary.main,
-                  }
+                  transition: 'transform 0.3s',
+                  transform: showAdvanced ? 'rotate(180deg)' : 'rotate(0deg)',
                 }}
               />
             }
-            label={
-              <Typography sx={{
-                color: theme.palette.text.primary,
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                fontWeight: 500
-              }}>
-                {t('form.recurringActivity')}
-              </Typography>
-            }
-            sx={{ mb: 2 }}
-          />
+          >
+            {showAdvanced ? t('form.lessOptions') || 'Less options' : t('form.moreOptions') || 'More options'}
+          </Button>
 
-          {activity.isRecurring && (
-            <Box sx={{
-              mb: 2,
-              p: 2,
-              border: `1px solid ${theme.palette.divider}`,
-              borderRadius: '12px',
-              backgroundColor: alpha(theme.palette.primary.main, 0.02)
-            }}>
-              <FormControl component="fieldset" sx={{ mb: 2 }}>
-                <FormLabel component="legend" sx={{
-                  color: theme.palette.text.primary,
-                  fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  fontWeight: 500,
-                  mb: 1
-                }}>
-                  {t('form.recurrencePattern')}
-                </FormLabel>
-                <RadioGroup
-                  row
-                  value={(() => {
-                    try {
-                      const recurrence = activity.recurrence
-                        ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
-                        : null;
-                      return recurrence?.pattern || 'weekly';
-                    } catch {
-                      return 'weekly';
-                    }
-                  })()}
-                  onChange={(e) => handleRecurrencePatternChange(e.target.value)}
-                >
-                  <FormControlLabel
-                    value="daily"
-                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
-                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.daily')}</Typography>}
-                  />
-                  <FormControlLabel
-                    value="weekly"
-                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
-                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.weekly')}</Typography>}
-                  />
-                  <FormControlLabel
-                    value="monthly"
-                    control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
-                    label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.monthly')}</Typography>}
-                  />
-                </RadioGroup>
-              </FormControl>
-
-              {(() => {
-                try {
-                  const recurrence = activity.recurrence
-                    ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
-                    : null;
-                  return recurrence?.pattern === 'weekly';
-                } catch {
-                  return true;
-                }
-              })() && (
-                <FormControl component="fieldset">
-                  <FormLabel component="legend" sx={{
-                    color: theme.palette.text.primary,
-                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                    fontWeight: 500,
-                    mb: 1
-                  }}>
-                    {t('form.selectDays')}
-                  </FormLabel>
-                  <FormGroup row>
-                    {weekdays.map((day) => (
-                      <FormControlLabel
-                        key={day.value}
-                        control={
-                          <Checkbox
-                            checked={selectedDays.includes(day.value)}
-                            onChange={() => handleDayToggle(day.value)}
-                            sx={{
-                              color: theme.palette.text.secondary,
-                              '&.Mui-checked': {
-                                color: theme.palette.primary.main,
-                              }
-                            }}
-                          />
-                        }
-                        label={
-                          <Typography sx={{
-                            color: theme.palette.text.primary,
-                            fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                            fontSize: '0.875rem'
-                          }}>
-                            {day.name}
-                          </Typography>
-                        }
-                      />
-                    ))}
-                  </FormGroup>
-                </FormControl>
-              )}
-            </Box>
-          )}
-
-          <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid item xs={12} sm={4}>
-                              <TextField
-                  required
-                  fullWidth
-                  type="date"
-                  label={t('form.startDate')}
-                  value={formatDateForInput(activity.date || '')}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    const normalizedDate = normalizeDate(e.target.value);
-                    handleInputChange('date', normalizedDate);
-                  }}
-                InputLabelProps={{ shrink: true }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': {
-                      borderColor: theme.palette.divider,
-                    },
-                    '&:hover fieldset': {
-                      borderColor: theme.palette.text.primary,
-                    },
-                    '&.Mui-focused fieldset': {
-                      borderColor: theme.palette.primary.main,
-                    },
-                    color: theme.palette.text.primary,
-                    borderRadius: '12px',
-                  },
-                  '& .MuiInputLabel-root': {
-                    color: theme.palette.text.secondary,
-                    '&.Mui-focused': {
-                      color: theme.palette.primary.main,
-                    },
-                  },
-                  '& .MuiInputBase-input': {
-                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  }
-                }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField
-                required
-                fullWidth
-                type="time"
-                label={t('form.startTime')}
-                value={activity.startTime || ''}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('startTime', e.target.value)}
-                InputLabelProps={{ shrink: true }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': {
-                      borderColor: theme.palette.divider,
-                    },
-                    '&:hover fieldset': {
-                      borderColor: theme.palette.text.primary,
-                    },
-                    '&.Mui-focused fieldset': {
-                      borderColor: theme.palette.primary.main,
-                    },
-                    color: theme.palette.text.primary,
-                    borderRadius: '12px',
-                  },
-                  '& .MuiInputLabel-root': {
-                    color: theme.palette.text.secondary,
-                    '&.Mui-focused': {
-                      color: theme.palette.primary.main,
-                    },
-                  },
-                  '& .MuiInputBase-input': {
-                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  }
-                }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={4}>
+          {/* ─── ADVANCED FIELDS (collapsible) ─── */}
+          <Collapse in={showAdvanced} timeout={300}>
+            <Box sx={{ pt: 1 }}>
+              {/* End Time */}
               <TextField
                 fullWidth
                 type="time"
@@ -1087,66 +852,239 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 value={activity.endTime || ''}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('endTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': {
-                      borderColor: theme.palette.divider,
-                    },
-                    '&:hover fieldset': {
-                      borderColor: theme.palette.text.primary,
-                    },
-                    '&.Mui-focused fieldset': {
-                      borderColor: theme.palette.primary.main,
-                    },
-                    color: theme.palette.text.primary,
-                    borderRadius: '12px',
-                  },
-                  '& .MuiInputLabel-root': {
-                    color: theme.palette.text.secondary,
-                    '&.Mui-focused': {
-                      color: theme.palette.primary.main,
-                    },
-                  },
-                  '& .MuiInputBase-input': {
-                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-                  }
-                }}
+                sx={{ mb: 2, ...fieldSx }}
               />
-            </Grid>
-          </Grid>
 
-          <TextField
-            fullWidth
-            multiline
-            rows={3}
-            label={t('form.notes')}
-            value={activity.notes || ''}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('notes', e.target.value)}
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                '& fieldset': {
-                  borderColor: theme.palette.divider,
-                },
-                '&:hover fieldset': {
-                  borderColor: theme.palette.text.primary,
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: theme.palette.primary.main,
-                },
-                color: theme.palette.text.primary,
-                borderRadius: '12px',
-              },
-              '& .MuiInputLabel-root': {
-                color: theme.palette.text.secondary,
-                '&.Mui-focused': {
-                  color: theme.palette.primary.main,
-                },
-              },
-              '& .MuiInputBase-input': {
-                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
-              }
-            }}
-          />
+              {/* In-Person / Online toggle */}
+              <Box sx={{ mb: 2 }}>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    color: theme.palette.text.secondary,
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    fontWeight: 600,
+                    mb: 1,
+                  }}
+                >
+                  {t('form.activityType')}
+                </Typography>
+                <ToggleButtonGroup
+                  exclusive
+                  value={activity.isOnline ? 'online' : 'inperson'}
+                  onChange={(_e, val) => {
+                    if (val !== null) {
+                      handleSelectChange('isOnline', val === 'online');
+                      if (val === 'online') {
+                        handleInputChange('location', '');
+                      }
+                    }
+                  }}
+                  size="small"
+                  sx={{
+                    gap: 1,
+                    '& .MuiToggleButton-root': {
+                      borderRadius: '8px',
+                      textTransform: 'none',
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      fontWeight: 500,
+                      px: 2,
+                      color: theme.palette.text.secondary,
+                      borderColor: theme.palette.divider,
+                      '&.Mui-selected': {
+                        color: theme.palette.primary.main,
+                        backgroundColor: alpha(theme.palette.primary.main, 0.1),
+                        borderColor: theme.palette.primary.main,
+                      },
+                      '&.Mui-selected:hover': {
+                        backgroundColor: alpha(theme.palette.primary.main, 0.15),
+                      },
+                    },
+                    '& .MuiToggleButtonGroup-grouped:not(:first-of-type)': {
+                      marginLeft: 0,
+                      borderLeft: `1px solid ${theme.palette.divider}`,
+                      borderRadius: '8px',
+                    },
+                    '& .MuiToggleButtonGroup-grouped:not(:last-of-type)': {
+                      borderRadius: '8px',
+                    },
+                  }}
+                >
+                  <ToggleButton value="inperson">
+                    <LocationIcon sx={{ fontSize: 16, mr: 0.5 }} />
+                    {t('form.inPerson')}
+                  </ToggleButton>
+                  <ToggleButton value="online">
+                    <WifiIcon sx={{ fontSize: 16, mr: 0.5 }} />
+                    {t('form.online')}
+                  </ToggleButton>
+                </ToggleButtonGroup>
+              </Box>
+
+              {/* Location address — only for in-person activities */}
+              {!activity.isOnline && (
+                <AddressAutocomplete
+                  value={activity.location || ''}
+                  onChange={(addr) => handleInputChange('location', addr)}
+                />
+              )}
+
+              {/* Recurring toggle */}
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={activity.isRecurring || false}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                      const isChecked = e.target.checked;
+                      handleInputChange('isRecurring', isChecked.toString());
+
+                      if (isChecked) {
+                        const recurrence = {
+                          pattern: 'weekly',
+                          days: ['monday'],
+                          interval: 1,
+                          endDate: ''
+                        };
+                        handleInputChange('recurrence', JSON.stringify(recurrence));
+                        setSelectedDays(['monday']);
+                      } else {
+                        handleInputChange('recurrence', '');
+                        setSelectedDays([]);
+                      }
+                    }}
+                    sx={{
+                      color: theme.palette.text.secondary,
+                      '&.Mui-checked': {
+                        color: theme.palette.primary.main,
+                      }
+                    }}
+                  />
+                }
+                label={
+                  <Typography sx={{
+                    color: theme.palette.text.primary,
+                    fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                    fontWeight: 500
+                  }}>
+                    {t('form.recurringActivity')}
+                  </Typography>
+                }
+                sx={{ mb: 2 }}
+              />
+
+              {/* Recurrence sub-fields */}
+              {activity.isRecurring && (
+                <Box sx={{
+                  mb: 2,
+                  p: 2,
+                  border: `1px solid ${theme.palette.divider}`,
+                  borderRadius: '12px',
+                  backgroundColor: alpha(theme.palette.primary.main, 0.02)
+                }}>
+                  <FormControl component="fieldset" sx={{ mb: 2 }}>
+                    <FormLabel component="legend" sx={{
+                      color: theme.palette.text.primary,
+                      fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                      fontWeight: 500,
+                      mb: 1
+                    }}>
+                      {t('form.recurrencePattern')}
+                    </FormLabel>
+                    <RadioGroup
+                      row
+                      value={(() => {
+                        try {
+                          const recurrence = activity.recurrence
+                            ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
+                            : null;
+                          return recurrence?.pattern || 'weekly';
+                        } catch {
+                          return 'weekly';
+                        }
+                      })()}
+                      onChange={(e) => handleRecurrencePatternChange(e.target.value)}
+                    >
+                      <FormControlLabel
+                        value="daily"
+                        control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
+                        label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.daily')}</Typography>}
+                      />
+                      <FormControlLabel
+                        value="weekly"
+                        control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
+                        label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.weekly')}</Typography>}
+                      />
+                      <FormControlLabel
+                        value="monthly"
+                        control={<Radio sx={{ color: theme.palette.text.secondary, '&.Mui-checked': { color: theme.palette.primary.main } }} />}
+                        label={<Typography sx={{ color: theme.palette.text.primary, fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif' }}>{t('form.monthly')}</Typography>}
+                      />
+                    </RadioGroup>
+                  </FormControl>
+
+                  {(() => {
+                    try {
+                      const recurrence = activity.recurrence
+                        ? (typeof activity.recurrence === 'string' ? JSON.parse(activity.recurrence) : activity.recurrence)
+                        : null;
+                      return recurrence?.pattern === 'weekly';
+                    } catch {
+                      return true;
+                    }
+                  })() && (
+                    <FormControl component="fieldset">
+                      <FormLabel component="legend" sx={{
+                        color: theme.palette.text.primary,
+                        fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                        fontWeight: 500,
+                        mb: 1
+                      }}>
+                        {t('form.selectDays')}
+                      </FormLabel>
+                      <FormGroup row>
+                        {weekdays.map((day) => (
+                          <FormControlLabel
+                            key={day.value}
+                            control={
+                              <Checkbox
+                                checked={selectedDays.includes(day.value)}
+                                onChange={() => handleDayToggle(day.value)}
+                                sx={{
+                                  color: theme.palette.text.secondary,
+                                  '&.Mui-checked': {
+                                    color: theme.palette.primary.main,
+                                  }
+                                }}
+                              />
+                            }
+                            label={
+                              <Typography sx={{
+                                color: theme.palette.text.primary,
+                                fontFamily: '"Inter", "SF Pro", "Poppins", sans-serif',
+                                fontSize: '0.875rem'
+                              }}>
+                                {day.name}
+                              </Typography>
+                            }
+                          />
+                        ))}
+                      </FormGroup>
+                    </FormControl>
+                  )}
+                </Box>
+              )}
+
+              {/* Notes */}
+              <TextField
+                fullWidth
+                multiline
+                rows={3}
+                label={t('form.notes')}
+                value={activity.notes || ''}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('notes', e.target.value)}
+                sx={fieldSx}
+              />
+            </Box>
+          </Collapse>
         </Box>
       </DialogContent>
       <DialogActions sx={{ p: 3, gap: 2 }}>

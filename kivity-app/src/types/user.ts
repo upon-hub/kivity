@@ -34,6 +34,7 @@ export interface UserProfile {
   lastLogin?: string;
   bio?: string;
   timezone?: string;
+  onboardingCompleted?: boolean;
 }
 
 export type CreateUserProfileData = Omit<UserProfile, 'id' | 'createdAt' | 'lastLoginAt'>;

@@ -39,6 +39,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CHILD_COLORS } from '../constants/childColors';
 import { addChild, updateChild, deleteChild, getAllAccessibleChildProfiles, checkChildHasActivities } from '../services/childProfileService';
+import { useOptimisticMutation } from '../hooks/useOptimisticMutation';
 import { hasFamilyAccess } from '../utils/tierUtils';
 import { removeCoParentChildAccess } from '../services/coParentService';
 import { getAllAccessibleActivities } from '../services/activityService';
@@ -241,6 +242,17 @@ const Children: React.FC = () => {
     open: false,
     message: '',
     severity: 'success'
+  });
+
+  const childFeedback = React.useCallback((message: string, severity: 'success' | 'error') => {
+    setSnackbar({ open: true, message, severity });
+  }, []);
+
+  const { optimisticCreate: optimisticCreateChild, optimisticUpdate: optimisticUpdateChild, optimisticDelete: optimisticDeleteChild } = useOptimisticMutation<Child>({
+    items: children,
+    setItems: setChildren,
+    getId: (c) => c.id || '',
+    onFeedback: childFeedback,
   });
 
   const fetchChildren = async () => {
@@ -733,107 +745,79 @@ const Children: React.FC = () => {
       return;
     }
 
-    try {
-      setLoading(true);
-      const interests = interestsInput
-        .split(',')
-        .map(item => item.trim())
-        .filter(item => item !== '');
+    const interests = interestsInput
+      .split(',')
+      .map(item => item.trim())
+      .filter(item => item !== '');
 
-      const childData: Omit<Child, 'id'> = {
-        name: currentChild.name,
-        age: currentChild.age,
-        gender: currentChild.gender || 'other',
-        school: currentChild.school || '',
-        grade: currentChild.grade || '',
-        interests: interests.length > 0 ? interests : [],
-        notes: currentChild.notes || '',
-        colorCode: currentChild.colorCode || CHILD_COLORS[0].value,
-        color: currentChild.colorCode || CHILD_COLORS[0].value,
-        parentId: user.uid,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
+    const childData: Omit<Child, 'id'> = {
+      name: currentChild.name,
+      age: currentChild.age,
+      gender: currentChild.gender || 'other',
+      school: currentChild.school || '',
+      grade: currentChild.grade || '',
+      interests: interests.length > 0 ? interests : [],
+      notes: currentChild.notes || '',
+      colorCode: currentChild.colorCode || CHILD_COLORS[0].value,
+      color: currentChild.colorCode || CHILD_COLORS[0].value,
+      parentId: user.uid,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
 
-      const newChild = await addChild(childData, user.uid);
-      setChildren(prev => [...prev, newChild]);
-      handleDialogClose();
-      setSnackbar({
-        open: true,
-        message: t('children.childAdded'),
-        severity: 'success'
-      });
-    } catch (error) {
-      console.error('Error adding child:', error);
-      // PostgrestError from Supabase is not an Error instance — extract .message from either
-      const errorMessage = error instanceof Error
-        ? error.message
-        : (error && typeof (error as any).message === 'string')
-          ? (error as any).message
-          : JSON.stringify(error);
-      const errorCode = (error as any)?.code || '';
-      const errorDetails = (error as any)?.details || '';
-      console.error('Error details:', { message: errorMessage, code: errorCode, details: errorDetails });
-      const isPermissionError = errorCode === '42501' ||
-        errorMessage.includes('row-level security') ||
-        errorMessage.includes('permission') ||
-        errorMessage.includes('unauthorized');
-      setSnackbar({
-        open: true,
-        message: t('children.errorCreating') + ': ' + (isPermissionError
-          ? 'Permission denied — check Supabase RLS policies for ChildProfile INSERT.'
-          : errorMessage),
-        severity: 'error'
-      });
-    } finally {
-      setLoading(false);
-    }
+    const tempId = `temp_${crypto.randomUUID()}`;
+    const tempChild: Child = {
+      id: tempId,
+      ...childData,
+    };
+
+    handleDialogClose();
+
+    await optimisticCreateChild(
+      tempChild,
+      () => addChild(childData, user.uid),
+      t('children.childAdded')
+    );
   };
 
   const handleUpdateChild = async () => {
     if (!user || !currentChild.id) return;
 
-    try {
-      const interestsArray = interestsInput
-        .split(',')
-        .map(item => item.trim())
-        .filter(item => item !== '');
+    const interestsArray = interestsInput
+      .split(',')
+      .map(item => item.trim())
+      .filter(item => item !== '');
 
-      // Construct updateData with only the editable fields
-      // from currentChild (which holds the form state)
-      const updateData: Partial<Child> = {
-        name: currentChild.name,
-        age: currentChild.age, // Ensure age is a number if type expects it
-        gender: currentChild.gender,
-        school: currentChild.school,
-        grade: currentChild.grade,
-        interests: interestsArray.length > 0 ? interestsArray : [], // Firestore expects an array, even if empty for interests
-        notes: currentChild.notes,
-        colorCode: currentChild.colorCode,
-        // `updatedAt` will be set by the service function `updateChildProfile`
-      };
+    const updateData: Partial<Child> = {
+      name: currentChild.name,
+      age: currentChild.age,
+      gender: currentChild.gender,
+      school: currentChild.school,
+      grade: currentChild.grade,
+      interests: interestsArray.length > 0 ? interestsArray : [],
+      notes: currentChild.notes,
+      colorCode: currentChild.colorCode,
+    };
 
-      // Remove undefined fields to avoid issues with Firestore
-      Object.keys(updateData).forEach(key =>
-        updateData[key as keyof Partial<Child>] === undefined && delete updateData[key as keyof Partial<Child>]
-      );
+    // Remove undefined fields
+    Object.keys(updateData).forEach(key =>
+      updateData[key as keyof Partial<Child>] === undefined && delete updateData[key as keyof Partial<Child>]
+    );
 
-      await updateChild(currentChild.id, updateData);
-      fetchChildren();
-      handleDialogClose();
-      setSnackbar({
-        open: true,
-        message: t('children.childUpdated'),
-        severity: 'success'
-      });
-    } catch (error) {
-      console.error('Error updating child:', error);
-      setSnackbar({
-        open: true,
-        message: t('children.errorUpdating'),
-        severity: 'error'
-      });
-    }
+    const childId = currentChild.id;
+    handleDialogClose();
+
+    await optimisticUpdateChild(
+      childId,
+      updateData,
+      async () => {
+        await updateChild(childId, updateData);
+        // Return the merged child for state consistency
+        const existing = children.find(c => c.id === childId);
+        return { ...existing, ...updateData, updatedAt: new Date().toISOString() } as Child;
+      },
+      t('children.childUpdated')
+    );
   };
 
   const openDeleteDialog = async (id: string) => {
@@ -880,43 +864,25 @@ const Children: React.FC = () => {
   const handleDeleteChild = async () => {
     if (!deleteId || !user) return;
 
-    try {
-      // Determine if this is a shared child (co-parent's child, not owned by current user).
-      // Shared children should be unlinked (remove co-parent access) rather than deleted —
-      // the original parent's child record must not be affected.
-      const childToDelete = children.find(c => c.id === deleteId);
-      const isSharedChild = childToDelete && childToDelete.parentId !== user.uid;
+    const idToDelete = deleteId;
+    const childToDelete = children.find(c => c.id === idToDelete);
+    const isSharedChild = childToDelete && childToDelete.parentId !== user.uid;
 
-      if (isSharedChild) {
-        const userEmail = user.email || userProfile?.email || '';
-        await removeCoParentChildAccess(deleteId, userEmail);
-      } else {
-        await deleteChild(deleteId, user.uid);
-      }
+    setDeleteDialogOpen(false);
+    setDeleteId('');
 
-      setChildren(prev => prev.filter(child => child.id !== deleteId));
-      setDeleteDialogOpen(false);
-      setDeleteId('');
-      setSnackbar({
-        open: true,
-        message: t('children.childDeleted'),
-        severity: 'success'
-      });
-    } catch (error) {
-      console.error('[DELETE UI] Error deleting child:', error);
-      if (error instanceof Error) {
-        console.error('[DELETE UI] Error details:', {
-          message: error.message,
-          name: error.name,
-          stack: error.stack
-        });
-      }
-      setSnackbar({
-        open: true,
-        message: error instanceof Error ? error.message : t('children.errorDeleteFailed'),
-        severity: 'error'
-      });
-    }
+    await optimisticDeleteChild(
+      idToDelete,
+      async () => {
+        if (isSharedChild) {
+          const userEmail = user.email || userProfile?.email || '';
+          await removeCoParentChildAccess(idToDelete, userEmail);
+        } else {
+          await deleteChild(idToDelete, user.uid);
+        }
+      },
+      t('children.childDeleted')
+    );
   };
 
   const handleCloseSnackbar = () => {

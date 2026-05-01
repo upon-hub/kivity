@@ -51,6 +51,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { createActivity, updateActivity } from '../services/activityService';
+import { useOptimisticMutation } from '../hooks/useOptimisticMutation';
 import { Activity, UpdateActivityData, CreateActivityData } from '../types/activity';
 import { Child } from '../types/child';
 import { format } from 'date-fns';
@@ -141,6 +142,19 @@ const Calendar: React.FC = (): React.ReactElement => {
     adjustedActivities,
     childFilteredActivities,
   } = useCalendarData({ user, t, activeTab, currentWeekOffset, selectedChildFilter });
+
+  const calendarFeedback = React.useCallback((message: string, severity: 'success' | 'error') => {
+    setSnackbarMessage(message);
+    setSnackbarSeverity(severity);
+    setSnackbarOpen(true);
+  }, []);
+
+  const { optimisticCreate, optimisticUpdate } = useOptimisticMutation<Activity>({
+    items: activities,
+    setItems: setActivities,
+    getId: (a) => a.id,
+    onFeedback: calendarFeedback,
+  });
 
   // Feature 1: Conflict detection — split into same-child (true conflict) vs cross-child (travel warning)
   const { conflictIds, travelWarningIds, travelWarningTooltips } = useConflictDetection({
@@ -560,24 +574,42 @@ const Calendar: React.FC = (): React.ReactElement => {
           location: currentActivity.location || '',
         };
 
-        await createActivity(createData, user.uid);
+        const tempId = `temp_${crypto.randomUUID()}`;
+        const tempActivity: Activity = {
+          id: tempId,
+          title: createData.title,
+          description: createData.description || '',
+          parentId: createData.parentId,
+          childId: createData.childId || '',
+          children: createData.children,
+          date: createData.date,
+          startTime: createData.startTime,
+          endTime: createData.endTime || '',
+          location: createData.location || '',
+          notes: createData.notes || '',
+          color: createData.color || '#1976d2',
+          colorCode: createData.color || '#1976d2',
+          status: createData.status || 'pending',
+          isRecurring: createData.isRecurring,
+          recurrence: createData.recurrence || null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
 
         setDialogOpen(false);
         setCurrentActivity(null);
-        setSnackbarMessage('Activity created successfully!');
-        setSnackbarSeverity('success');
-        setSnackbarOpen(true);
 
-        fetchData();
+        await optimisticCreate(
+          tempActivity,
+          () => createActivity(createData, user.uid),
+          'Activity created successfully!'
+        );
         return;
       }
 
       // Existing activity (edit path) — construct clean UpdateActivityData
-
-      // 1. Ensure proper date format
       const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
 
-      // 2. Build clean recurrence object if recurring
       let recurrenceData: { pattern: 'daily' | 'weekly' | 'monthly'; days: string[]; interval: number; endDate: string } | null = null;
       if (currentActivity.isRecurring) {
         let recurrenceSource = currentActivity.recurrence;
@@ -585,7 +617,6 @@ const Calendar: React.FC = (): React.ReactElement => {
           try {
             recurrenceSource = JSON.parse(recurrenceSource);
           } catch (e) {
-            console.error('Error parsing recurrence JSON:', e);
             recurrenceSource = null;
           }
         }
@@ -600,11 +631,9 @@ const Calendar: React.FC = (): React.ReactElement => {
         };
       }
 
-      // 3. Sync childId with children[0]
       const activityChildrenUpdated = Array.isArray(currentActivity.children) ? currentActivity.children : [];
       const derivedChildIdUpdated = activityChildrenUpdated.length > 0 ? activityChildrenUpdated[0] : '';
 
-      // 4. Construct clean UpdateActivityData — only DB-relevant fields
       const activityData: UpdateActivityData = {
         title: currentActivity.title,
         location: currentActivity.location || '',
@@ -619,32 +648,30 @@ const Calendar: React.FC = (): React.ReactElement => {
         recurrence: recurrenceData
       };
 
-      await updateActivity(currentActivity.id, activityData);
-
-      // 5. Create smart reminders after update
-      try {
-        const childName = activityChildrenUpdated.length > 0
-          ? children.find((child: Child) => child.id === activityChildrenUpdated[0])?.name || 'Unknown Child'
-          : 'Unknown Child';
-
-        await createSmartReminders(user!.uid);
-        scheduleActivityReminder({ ...currentActivity, ...activityData }, childName);
-      } catch (notificationError) {
-        console.error('Error creating notifications for activity:', notificationError);
-      }
-
-      // Close dialog and show success message
       setDialogOpen(false);
       setCurrentActivity(null);
       setIsEditMode(false);
-      setSnackbarMessage('Activity updated successfully!');
-      setSnackbarSeverity('success');
-      setSnackbarOpen(true);
 
-      // Refresh data from server
-      fetchData();
+      const serverActivity = await optimisticUpdate(
+        currentActivity.id,
+        activityData as unknown as Partial<Activity>,
+        () => updateActivity(currentActivity.id, activityData),
+        'Activity updated successfully!'
+      );
+
+      // Schedule notifications after successful server update
+      if (serverActivity) {
+        try {
+          const childName = activityChildrenUpdated.length > 0
+            ? children.find((child: Child) => child.id === activityChildrenUpdated[0])?.name || 'Unknown Child'
+            : 'Unknown Child';
+          await createSmartReminders(user!.uid);
+          scheduleActivityReminder({ ...currentActivity, ...activityData }, childName);
+        } catch (notificationError) {
+          // Don't fail the activity update if notifications fail
+        }
+      }
     } catch (error) {
-      console.error('Error saving activity:', error);
       setSnackbarMessage(t('calendar.errorUpdating'));
       setSnackbarSeverity('error');
       setSnackbarOpen(true);

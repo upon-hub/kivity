@@ -35,6 +35,29 @@ Based on research of top family management SaaS apps (OurFamilyWizard, Cozi, Fam
 - [x] Cleaned up unused imports (InputBase, Fade, CloseIcon)
 - [x] `tsc --noEmit` — 0 errors
 
+## Phase 4: Activity Creation Progressive Disclosure ✓
+
+- [x] Split ActivityFormDialog fields into essential (always visible) and advanced (collapsed)
+- [x] Essential: Title, Start Date, Start Time, Assign Children (+ Templates on add)
+- [x] Advanced (in MUI Collapse): End Time, Activity Type, Location, Recurring, Notes
+- [x] "More options" / "Less options" toggle button with animated chevron
+- [x] Auto-expand advanced section when editing activity with advanced data
+- [x] Auto-expand after template application (sets location/notes/endTime)
+- [x] Extracted shared `textFieldSx` helper for consistent field styling
+- [x] No changes to props or parent components — fully internal
+- [x] `tsc --noEmit` — 0 errors
+
+## Phase 5: Optimistic UI Updates ✓
+
+- [x] Created `src/hooks/useOptimisticMutation.ts` — generic hook for optimistic CRUD
+- [x] Hook API: `optimisticCreate`, `optimisticUpdate`, `optimisticDelete` with rollback
+- [x] Snapshot-based rollback: saves `[...items]` before mutation, restores on error
+- [x] Integrated into `Activities.tsx` — create/update/delete no longer refetch all data
+- [x] Integrated into `Calendar.tsx` — create/update paths use optimistic mutations
+- [x] Integrated into `Children.tsx` — add/update/delete use optimistic mutations
+- [x] Notification scheduling preserved after successful API calls
+- [x] `tsc --noEmit` — 0 errors
+
 ## Phase 7: Empty State Redesign ✓
 
 - [x] Enhanced `src/components/common/EmptyState.tsx`
@@ -52,26 +75,55 @@ Based on research of top family management SaaS apps (OurFamilyWizard, Cozi, Fam
 - [x] Updated `src/components/Layout/ThemeToggle.tsx` — 3 icons (sun/moon/auto)
 - [x] `tsc --noEmit` — 0 errors
 
+## Phase 10: Onboarding Progressive Profiling ✓
+
+- [x] Added `onboardingCompleted?: boolean` to `UserProfile` type
+- [x] Expanded OnboardingWizard from 3 to 5 steps:
+  - Step 0: Welcome / Your Name (firstName, lastName, auto-detected timezone)
+  - Step 1: Add Your First Child (name, age, gender, colorCode)
+  - Step 2: Preferences (timezone selector, email/push notification toggles)
+  - Step 3: First Activity (title, date, times, location, templates)
+  - Step 4: Celebration (confetti, premium upsell)
+- [x] Profile data saved via `updateUserProfile` at each step
+- [x] DB-backed completion flag (`onboardingCompleted: true`) set on final step
+- [x] Skip/dismiss sets localStorage only — allows "Complete Setup" nudge
+- [x] Dashboard nudge: dismissible Alert with "Complete Setup" button when skipped
+- [x] Dashboard trigger logic checks both DB flag and localStorage
+- [x] `onRefreshProfile` prop wired from Dashboard to wizard
+- [x] `tsc --noEmit` — 0 errors
+
 ---
 
 ## Remaining Phases (not yet started)
 
-- [ ] Phase 4: Activity Creation Progressive Disclosure (HIGH EFFORT)
-- [ ] Phase 5: Optimistic UI Updates
 - [ ] Phase 6: Micro-Animations & Transitions (requires framer-motion)
 - [ ] Phase 9: Landing Page Conversion Optimization
-- [ ] Phase 10: Onboarding Progressive Profiling (HIGH EFFORT)
 
 ---
 
 ## Files Changed
 
-- `src/pages/Dashboard.tsx` — bento grid rewrite
+- `src/pages/Dashboard.tsx` — bento grid, onboarding trigger + nudge
+- `src/pages/Activities.tsx` — optimistic UI integration
+- `src/pages/Calendar.tsx` — optimistic UI integration
+- `src/pages/Children.tsx` — optimistic UI integration
 - `src/components/common/CommandPalette.tsx` — NEW
 - `src/components/common/BottomSheet.tsx` — NEW
 - `src/components/common/EmptyState.tsx` — enhanced
 - `src/components/Layout/AppLayout.tsx` — CommandPalette integration, cleanup
 - `src/components/Layout/ThemeToggle.tsx` — 3-state toggle
+- `src/components/ActivityFormDialog.tsx` — progressive disclosure
+- `src/components/OnboardingWizard.tsx` — 5-step rewrite
+- `src/hooks/useOptimisticMutation.ts` — NEW
 - `src/contexts/ThemeContext.tsx` — system theme support
+- `src/types/user.ts` — onboardingCompleted field
 
 ## TypeScript: `tsc --noEmit` — 0 errors ✓
+
+## DB Migration Required (Phase 10)
+
+```sql
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "onboardingCompleted" BOOLEAN DEFAULT FALSE;
+```
+
+Run this on Supabase BEFORE pushing code to production.

@@ -26,9 +26,13 @@ import {
   Fade,
   Tooltip,
   Alert,
+  Switch,
+  FormControlLabel,
 } from '@mui/material';
 import {
+  Person as PersonIcon,
   ChildCare as ChildIcon,
+  Settings as SettingsIcon,
   Event as EventIcon,
   Celebration as CelebrationIcon,
   ArrowForward as NextIcon,
@@ -40,6 +44,7 @@ import Confetti from 'react-confetti';
 import { useAuth } from '../contexts/AuthContext';
 import { createChildProfile } from '../services/childProfileService';
 import { createActivity } from '../services/activityService';
+import { updateUserProfile } from '../services/userService';
 import { Child } from '../types/child';
 import { CHILD_COLORS, CHILD_COLOR_VALUES } from '../constants/childColors';
 
@@ -47,12 +52,34 @@ interface OnboardingWizardProps {
   open: boolean;
   onClose: () => void;
   onComplete: () => void;
+  onRefreshProfile?: () => void;
 }
+
+const COMMON_TIMEZONES = [
+  'Pacific/Auckland',
+  'Australia/Sydney',
+  'Australia/Melbourne',
+  'Australia/Perth',
+  'Asia/Tokyo',
+  'Asia/Shanghai',
+  'Asia/Singapore',
+  'Asia/Kolkata',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Berlin',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Toronto',
+  'America/Vancouver',
+];
 
 const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   open,
   onClose,
   onComplete,
+  onRefreshProfile,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -61,7 +88,13 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [showConfetti, setShowConfetti] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Child form state
+  // Step 0: Profile form state
+  const [profileData, setProfileData] = useState({
+    firstName: '',
+    lastName: '',
+  });
+
+  // Step 1: Child form state
   const [childData, setChildData] = useState({
     name: '',
     age: '',
@@ -69,7 +102,19 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     colorCode: CHILD_COLOR_VALUES[0],
   });
 
-  // Activity form state
+  // Step 2: Preferences state
+  const [detectedTimezone] = useState(() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      return 'Pacific/Auckland';
+    }
+  });
+  const [timezone, setTimezone] = useState(detectedTimezone);
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [pushNotifications, setPushNotifications] = useState(false);
+
+  // Step 3: Activity form state
   const [activityData, setActivityData] = useState({
     title: '',
     date: new Date().toISOString().split('T')[0],
@@ -81,48 +126,87 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   // Created child reference
   const [createdChild, setCreatedChild] = useState<Child | null>(null);
 
-  // Error state shown inline to the user
+  // Error state
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
 
   const steps = [
     {
-      label: 'Stop the Chaos',
+      label: 'Your Name',
+      icon: <PersonIcon />,
+      description: 'Tell us who you are',
+    },
+    {
+      label: 'Add Child',
       icon: <ChildIcon />,
       description: 'Build your family roster',
     },
     {
-      label: 'Build the System',
-      icon: <EventIcon />,
-      description: 'Organize your first activity',
+      label: 'Preferences',
+      icon: <SettingsIcon />,
+      description: 'Set your defaults',
     },
     {
-      label: 'Claim Your Peace',
+      label: 'First Activity',
+      icon: <EventIcon />,
+      description: 'Organize your schedule',
+    },
+    {
+      label: 'All Set',
       icon: <CelebrationIcon />,
-      description: 'Unlock family harmony',
+      description: 'Welcome to Kivity',
     },
   ];
 
   const handleNext = async () => {
+    setErrorMessage(null);
     if (activeStep === 0) {
-      // Save child
-      await handleSaveChild();
+      await handleSaveProfile();
     } else if (activeStep === 1) {
-      // Save activity
+      await handleSaveChild();
+    } else if (activeStep === 2) {
+      await handleSavePreferences();
+    } else if (activeStep === 3) {
       await handleSaveActivity();
     } else {
-      // Complete onboarding
-      onComplete();
+      await handleComplete();
     }
   };
 
   const handleBack = () => {
     setActiveStep((prev) => prev - 1);
+    setErrorMessage(null);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!user) {
+      setErrorMessage('You must be signed in. Please refresh and try again.');
+      return;
+    }
+
+    if (!profileData.firstName.trim()) {
+      setNameError('First name is required');
+      return;
+    }
+    setNameError(null);
+
+    setLoading(true);
+    try {
+      await updateUserProfile(user.uid, {
+        firstName: profileData.firstName.trim(),
+        lastName: profileData.lastName.trim(),
+        timezone,
+      });
+      setActiveStep(1);
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Could not save profile';
+      setErrorMessage(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSaveChild = async () => {
-    // Reset previous errors
-    setErrorMessage(null);
     setNameError(null);
 
     if (!user) {
@@ -150,14 +234,42 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
       const createdChildResult = await createChildProfile(newChildData, user.uid);
       setCreatedChild(createdChildResult);
-      setActiveStep(1);
-    } catch (error: any) {
-      console.error('Error creating child:', error);
-      setErrorMessage(
-        error?.message
-          ? `Could not save child: ${error.message}`
-          : 'Could not save child — please check your connection and try again.'
-      );
+      setActiveStep(2);
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Could not save child';
+      setErrorMessage(`Could not save child: ${msg}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSavePreferences = async () => {
+    if (!user) return;
+
+    setLoading(true);
+    try {
+      await updateUserProfile(user.uid, {
+        timezone,
+        preferences: {
+          emailNotifications,
+          pushNotifications,
+          theme: 'system',
+        },
+      });
+
+      // Request push notification permission if enabled
+      if (pushNotifications && 'Notification' in window && Notification.permission === 'default') {
+        try {
+          await Notification.requestPermission();
+        } catch {
+          // Permission request failed — non-critical
+        }
+      }
+
+      setActiveStep(3);
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Could not save preferences';
+      setErrorMessage(msg);
     } finally {
       setLoading(false);
     }
@@ -181,41 +293,97 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         isRecurring: false,
         recurrence: null,
         isCompleted: false,
-        status: 'pending' as const, // 'confirmed' is not a valid ActivityStatus
+        status: 'pending' as const,
         color: createdChild.colorCode,
         notes: '',
       };
 
       await createActivity(newActivity, user.uid);
-      setActiveStep(2);
+      setActiveStep(4);
       setShowConfetti(true);
       setTimeout(() => setShowConfetti(false), 5000);
-    } catch (error: any) {
-      console.error('Error creating activity:', error);
-      setErrorMessage(
-        error?.message
-          ? `Could not save activity: ${error.message}`
-          : 'Could not save activity — please try again.'
-      );
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Could not save activity';
+      setErrorMessage(`Could not save activity: ${msg}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSkip = () => {
+  const handleComplete = async () => {
+    if (user) {
+      try {
+        await updateUserProfile(user.uid, { onboardingCompleted: true });
+      } catch {
+        // Non-critical — localStorage is the fast path
+      }
+    }
     onComplete();
+    if (onRefreshProfile) onRefreshProfile();
+  };
+
+  const handleSkip = () => {
+    // Skip sets localStorage (handled by parent) but NOT the DB flag
+    onClose();
   };
 
   const isNextDisabled = () => {
     if (loading) return true;
-    if (activeStep === 0) return !childData.name.trim();
-    if (activeStep === 1) return !activityData.title.trim();
+    if (activeStep === 0) return !profileData.firstName.trim();
+    if (activeStep === 1) return !childData.name.trim();
+    if (activeStep === 3) return !activityData.title.trim();
     return false;
   };
 
   const renderStepContent = () => {
     switch (activeStep) {
       case 0:
+        return (
+          <Fade in timeout={500}>
+            <Box>
+              <Typography variant="h5" sx={{ mb: 1, fontWeight: 700, textAlign: 'center' }}>
+                Welcome to Kivity
+              </Typography>
+              <Typography color="text.secondary" sx={{ mb: 4, textAlign: 'center' }}>
+                Your family scheduling starts here. <br />
+                <strong>First, tell us your name.</strong>
+              </Typography>
+
+              <Stack spacing={3}>
+                {errorMessage && (
+                  <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                    {errorMessage}
+                  </Alert>
+                )}
+
+                <TextField
+                  fullWidth
+                  label="First Name"
+                  value={profileData.firstName}
+                  onChange={(e) => {
+                    setProfileData({ ...profileData, firstName: e.target.value });
+                    if (nameError) setNameError(null);
+                  }}
+                  placeholder="Your first name"
+                  autoFocus
+                  required
+                  error={!!nameError}
+                  helperText={nameError}
+                />
+
+                <TextField
+                  fullWidth
+                  label="Last Name (optional)"
+                  value={profileData.lastName}
+                  onChange={(e) => setProfileData({ ...profileData, lastName: e.target.value })}
+                  placeholder="Your last name"
+                />
+              </Stack>
+            </Box>
+          </Fade>
+        );
+
+      case 1:
         return (
           <Fade in timeout={500}>
             <Box>
@@ -319,7 +487,94 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </Fade>
         );
 
-      case 1:
+      case 2:
+        return (
+          <Fade in timeout={500}>
+            <Box>
+              <Typography variant="h5" sx={{ mb: 1, fontWeight: 700, textAlign: 'center' }}>
+                Your Preferences
+              </Typography>
+              <Typography color="text.secondary" sx={{ mb: 4, textAlign: 'center' }}>
+                We'll use these to keep you informed at the right time.
+              </Typography>
+
+              <Stack spacing={3}>
+                {errorMessage && (
+                  <Alert severity="error" onClose={() => setErrorMessage(null)}>
+                    {errorMessage}
+                  </Alert>
+                )}
+
+                <FormControl fullWidth>
+                  <InputLabel>Timezone</InputLabel>
+                  <Select
+                    value={timezone}
+                    label="Timezone"
+                    onChange={(e) => setTimezone(e.target.value)}
+                  >
+                    {/* Show detected timezone first if not in common list */}
+                    {!COMMON_TIMEZONES.includes(detectedTimezone) && (
+                      <MenuItem value={detectedTimezone}>
+                        {detectedTimezone} (detected)
+                      </MenuItem>
+                    )}
+                    {COMMON_TIMEZONES.map((tz) => (
+                      <MenuItem key={tz} value={tz}>
+                        {tz}{tz === detectedTimezone ? ' (detected)' : ''}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <Paper
+                  elevation={0}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2,
+                    bgcolor: alpha(theme.palette.primary.main, 0.04),
+                    border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
+                  }}
+                >
+                  <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 600 }}>
+                    Notifications
+                  </Typography>
+
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={emailNotifications}
+                        onChange={(e) => setEmailNotifications(e.target.checked)}
+                        color="primary"
+                      />
+                    }
+                    label="Email reminders"
+                    sx={{ display: 'flex', mb: 1 }}
+                  />
+
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={pushNotifications}
+                        onChange={(e) => setPushNotifications(e.target.checked)}
+                        color="primary"
+                      />
+                    }
+                    label="Push notifications"
+                    sx={{ display: 'flex' }}
+                  />
+
+                  {pushNotifications && 'Notification' in window && Notification.permission === 'denied' && (
+                    <Alert severity="info" sx={{ mt: 1 }}>
+                      Push notifications are blocked by your browser. You can enable them in your browser settings.
+                    </Alert>
+                  )}
+                </Paper>
+              </Stack>
+            </Box>
+          </Fade>
+        );
+
+      case 3:
         return (
           <Fade in timeout={500}>
             <Box>
@@ -423,7 +678,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           </Fade>
         );
 
-      case 2:
+      case 4:
         return (
           <Fade in timeout={500}>
             <Box sx={{ textAlign: 'center' }}>
@@ -493,7 +748,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   fullWidth
                   variant="outlined"
                   sx={{ mt: 2, borderColor: '#8B5CF6', color: '#8B5CF6' }}
-                  onClick={onComplete} // In reality, this might route to upgrade page
+                  onClick={() => handleComplete()}
                 >
                   View Premium Plans
                 </Button>
@@ -616,7 +871,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         }}
       >
         <Box>
-          {activeStep > 0 && activeStep < 2 && (
+          {activeStep > 0 && activeStep < 4 && (
             <Button
               onClick={handleBack}
               startIcon={<BackIcon />}
@@ -628,7 +883,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         </Box>
 
         <Stack direction="row" spacing={1}>
-          {activeStep < 2 && (
+          {activeStep < 4 && (
             <Button
               variant="text"
               onClick={handleSkip}
@@ -642,7 +897,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             variant="contained"
             onClick={handleNext}
             disabled={isNextDisabled()}
-            endIcon={activeStep < 2 ? <NextIcon /> : null}
+            endIcon={activeStep < 4 ? <NextIcon /> : null}
             sx={{
               background: 'linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%)',
               px: 3,
@@ -650,7 +905,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           >
             {loading
               ? 'Saving...'
-              : activeStep === 2
+              : activeStep === 4
                 ? 'Go to Dashboard'
                 : 'Continue'}
           </Button>

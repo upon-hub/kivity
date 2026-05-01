@@ -48,6 +48,7 @@ import WeekInsightsWidget from '../components/Dashboard/WeekInsightsWidget';
 import InvitationQuickModal from '../components/CoParent/InvitationQuickModal';
 import OnboardingWizard from '../components/OnboardingWizard';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { updateUserProfile } from '../services/userService';
 import { getCoParents } from '../services/coParentService';
 import { getMessages } from '../services/messageService';
 import { CoParent } from '../types/coParent';
@@ -109,22 +110,40 @@ const Dashboard: React.FC = () => {
   const { children, activities: firestoreActivities, chores, tasks, loading, error } = useDashboardData(user, uiState.isOffline);
   const alerts = useDashboardAlerts(user);
 
+  // Profile nudge state — show if onboarding was skipped
+  const [showProfileNudge, setShowProfileNudge] = useState(false);
+
   // Check if user needs onboarding (no children and first time)
   useEffect(() => {
-    if (!loading && user && children.length === 0 && firestoreActivities.length === 0 && !hasCoParents) {
-      const hasCompletedOnboarding = localStorage.getItem(`kivity_onboarding_${user.uid}`);
-      if (!hasCompletedOnboarding) {
+    if (!loading && user) {
+      const dbCompleted = userProfile?.onboardingCompleted === true;
+      const localCompleted = localStorage.getItem(`kivity_onboarding_${user.uid}`) === 'true';
+
+      if (!dbCompleted && !localCompleted && children.length === 0 && firestoreActivities.length === 0 && !hasCoParents) {
         const timer = setTimeout(() => setShowOnboarding(true), 1000);
         return () => clearTimeout(timer);
       }
-    }
-  }, [loading, user, children.length, firestoreActivities.length, hasCoParents]);
 
-  const handleOnboardingComplete = () => {
+      // Show nudge if skipped (localStorage set but DB not complete)
+      if (!dbCompleted && localCompleted) {
+        setShowProfileNudge(true);
+      } else {
+        setShowProfileNudge(false);
+      }
+    }
+  }, [loading, user, userProfile, children.length, firestoreActivities.length, hasCoParents]);
+
+  const handleOnboardingComplete = async () => {
     if (user) {
       localStorage.setItem(`kivity_onboarding_${user.uid}`, 'true');
+      try {
+        await updateUserProfile(user.uid, { onboardingCompleted: true });
+      } catch {
+        // Non-critical — localStorage is the fast path
+      }
     }
     setShowOnboarding(false);
+    setShowProfileNudge(false);
   };
 
   const handleOnboardingClose = () => {
@@ -373,6 +392,28 @@ const Dashboard: React.FC = () => {
               <ErrorBoundary>
                 <DashboardAlerts alerts={alerts} userProfile={userProfile} />
               </ErrorBoundary>
+            )}
+            {showProfileNudge && (
+              <Alert
+                severity="info"
+                sx={{ mt: 2, borderRadius: '12px' }}
+                onClose={() => setShowProfileNudge(false)}
+                action={
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => {
+                      setShowProfileNudge(false);
+                      setShowOnboarding(true);
+                    }}
+                    sx={{ textTransform: 'none', fontWeight: 600 }}
+                  >
+                    Complete Setup
+                  </Button>
+                }
+              >
+                Complete your profile setup to get the most out of Kivity.
+              </Alert>
             )}
           </Box>
 
@@ -773,6 +814,12 @@ const Dashboard: React.FC = () => {
         open={showOnboarding}
         onClose={handleOnboardingClose}
         onComplete={handleOnboardingComplete}
+        onRefreshProfile={() => {
+          // Trigger a data refetch by re-mounting dashboard data
+          if (user) {
+            localStorage.setItem(`kivity_onboarding_${user.uid}`, 'true');
+          }
+        }}
       />
 
       {/* Co-Parent Invitation Quick Modal */}

@@ -105,6 +105,7 @@ import {
   getFutureDate
 } from '../components/Activities/ActivityUtils';
 import { v4 as uuidv4 } from 'uuid';
+import { useOptimisticMutation } from '../hooks/useOptimisticMutation';
 import ActivityFormDialog from '../components/ActivityFormDialog';
 import ActivityCard from '../components/Cards/ActivityCard';
 import { ActivityCardSkeleton } from '../components/Cards/CardSkeleton';
@@ -197,6 +198,17 @@ const Activities: React.FC = () => {
     isCompleted: false,
     notes: '',
     location: ''
+  });
+
+  const handleFeedback = useCallback((message: string, severity: 'success' | 'error') => {
+    setSnackbar({ open: true, message, severity });
+  }, []);
+
+  const { optimisticCreate, optimisticUpdate, optimisticDelete } = useOptimisticMutation<Activity>({
+    items: activities,
+    setItems: setActivities,
+    getId: (a) => a.id,
+    onFeedback: handleFeedback,
   });
 
   const fetchData = async () => {
@@ -562,38 +574,49 @@ const Activities: React.FC = () => {
         isCompleted: false
       };
 
-      console.log('Activities: Submitting activity data:', JSON.stringify(activityData));
-
       handleDialogClose();
 
-      const addedActivity = await createActivity(activityData, user.uid);
-      console.log('Activities: Activity added successfully with ID:', addedActivity.id);
+      const tempId = `temp_${uuidv4()}`;
+      const tempActivity: Activity = {
+        id: tempId,
+        title: activityData.title,
+        description: activityData.description || '',
+        parentId: activityData.parentId,
+        childId: activityData.childId || '',
+        children: activityData.children,
+        date: activityData.date,
+        startTime: activityData.startTime,
+        endTime: activityData.endTime || '',
+        location: activityData.location || '',
+        notes: activityData.notes || '',
+        color: activityData.color || '#2196f3',
+        colorCode: activityData.color || '#2196f3',
+        status: activityData.status || 'pending',
+        isRecurring: activityData.isRecurring,
+        recurrence: activityData.recurrence || null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
 
-      // Create smart reminders and schedule browser notifications
-      try {
-        // Find the child name for the activity
-        const childName = activityChildren.length > 0
-          ? children.find(child => child.id === activityChildren[0])?.name || 'Unknown Child'
-          : 'Unknown Child';
+      const serverActivity = await optimisticCreate(
+        tempActivity,
+        () => createActivity(activityData, user.uid),
+        t('activities.activityAdded')
+      );
 
-        // Create smart reminders in the database
-        await createSmartReminders(user.uid);
-
-        // Schedule browser notification for upcoming activities
-        scheduleActivityReminder(addedActivity, childName);
-
-        console.log('Smart reminders and notifications created for activity:', addedActivity.title);
-      } catch (notificationError) {
-        console.error('Error creating notifications for activity:', notificationError);
-        // Don't fail the activity creation if notifications fail
+      // Schedule notifications after successful server create
+      if (serverActivity) {
+        try {
+          const childName = activityChildren.length > 0
+            ? children.find(child => child.id === activityChildren[0])?.name || 'Unknown Child'
+            : 'Unknown Child';
+          await createSmartReminders(user.uid);
+          scheduleActivityReminder(serverActivity, childName);
+        } catch (notificationError) {
+          // Don't fail the activity creation if notifications fail
+        }
       }
-
-      const updatedActivities = await getAllAccessibleActivities(user.uid);
-      setActivities(updatedActivities || []);
-
-      setSnackbar({ open: true, message: t('activities.activityAdded'), severity: 'success' });
     } catch (error) {
-      console.error('Activities: Error adding activity:', error);
       setSnackbar({
         open: true,
         message: `Failed to add activity: ${error instanceof Error ? error.message : 'Unknown error'}`,
@@ -612,27 +635,19 @@ const Activities: React.FC = () => {
 
     try {
       setLoading(true);
-      console.log('Updating activity with original data:', JSON.stringify(currentActivity));
 
-      // Ensure proper date format
       const formattedDate = formatDateForInput(currentActivity.date || getCurrentDate());
-      console.log('Formatted date:', formattedDate);
 
-      // Create a properly formatted recurrence object if activity is recurring
       let recurrenceData = null;
       if (currentActivity.isRecurring) {
-        // Log the current end date for debugging
-        console.log('Current end date before updating recurrence object:', currentActivity.recurrence?.endDate);
-
         recurrenceData = {
           pattern: (currentActivity.recurrence?.pattern || 'weekly') as 'daily' | 'weekly' | 'monthly',
           days: Array.isArray(currentActivity.recurrence?.days)
             ? currentActivity.recurrence?.days?.map(day => day.toLowerCase()) || []
             : [],
           interval: 1,
-          endDate: currentActivity.recurrence?.endDate || '' // Added endDate property
+          endDate: currentActivity.recurrence?.endDate || ''
         };
-        console.log('Recurrence data with endDate:', JSON.stringify(recurrenceData));
       }
 
       const activityChildrenUpdated = Array.isArray(currentActivity.children) ? currentActivity.children : [];
@@ -645,43 +660,35 @@ const Activities: React.FC = () => {
         startTime: currentActivity.startTime,
         endTime: currentActivity.endTime,
         notes: currentActivity.notes || '',
-        childId: derivedChildIdUpdated, // Use the consistently derived childId
-        children: activityChildrenUpdated, // Use the processed children array
+        childId: derivedChildIdUpdated,
+        children: activityChildrenUpdated,
         color: currentActivity.color || '#2196f3',
         isRecurring: Boolean(currentActivity.isRecurring),
         recurrence: recurrenceData
       };
 
-      console.log('Updating activity with data:', JSON.stringify(activityData));
-
       handleDialogClose();
 
-      const updatedActivity = await updateActivity(currentActivity.id, activityData);
+      const serverActivity = await optimisticUpdate(
+        currentActivity.id,
+        activityData as unknown as Partial<Activity>,
+        () => updateActivity(currentActivity.id, activityData),
+        t('activities.activityUpdated')
+      );
 
-      // Create smart reminders for updated activity
-      try {
-        const childName = activityChildrenUpdated.length > 0
-          ? children.find(child => child.id === activityChildrenUpdated[0])?.name || 'Unknown Child'
-          : 'Unknown Child';
-
-        // Create smart reminders in the database
-        await createSmartReminders(user.uid);
-
-        // Schedule browser notification for upcoming activities
-        scheduleActivityReminder({ ...currentActivity, ...activityData }, childName);
-
-        console.log('Smart reminders updated for activity:', currentActivity.title);
-      } catch (notificationError) {
-        console.error('Error updating notifications for activity:', notificationError);
-        // Don't fail the activity update if notifications fail
+      // Schedule notifications after successful server update
+      if (serverActivity) {
+        try {
+          const childName = activityChildrenUpdated.length > 0
+            ? children.find(child => child.id === activityChildrenUpdated[0])?.name || 'Unknown Child'
+            : 'Unknown Child';
+          await createSmartReminders(user.uid);
+          scheduleActivityReminder({ ...currentActivity, ...activityData }, childName);
+        } catch (notificationError) {
+          // Don't fail the activity update if notifications fail
+        }
       }
-
-      const updatedActivities = await getAllAccessibleActivities(user.uid);
-      setActivities(updatedActivities || []);
-
-      setSnackbar({ open: true, message: t('activities.activityUpdated'), severity: 'success' });
     } catch (error) {
-      console.error('Error updating activity:', error);
       setSnackbar({
         open: true,
         message: `Failed to update activity: ${error instanceof Error ? error.message : 'Unknown error'}`,
@@ -700,19 +707,15 @@ const Activities: React.FC = () => {
   const handleDeleteActivity = async () => {
     if (!activityToDelete) return;
 
-    try {
-      setLoading(true);
-      await deleteActivity(activityToDelete);
-      setActivities(activities.filter(activity => activity.id !== activityToDelete));
-      setSnackbar({ open: true, message: t('activities.activityDeleted'), severity: 'success' });
-    } catch (error) {
-      console.error('Error deleting activity:', error);
-      setSnackbar({ open: true, message: t('activities.errorDeleting'), severity: 'error' });
-    } finally {
-      setLoading(false);
-      setDeleteDialogOpen(false);
-      setActivityToDelete(null);
-    }
+    setDeleteDialogOpen(false);
+    const idToDelete = activityToDelete;
+    setActivityToDelete(null);
+
+    await optimisticDelete(
+      idToDelete,
+      () => deleteActivity(idToDelete),
+      t('activities.activityDeleted')
+    );
   };
 
   const handleCopyActivity = (activity: Activity) => {
