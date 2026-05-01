@@ -23,9 +23,7 @@ import {
   BottomNavigationAction,
   Paper,
   Fab,
-  InputBase,
   alpha,
-  Fade,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -38,7 +36,6 @@ import {
   Logout as LogoutIcon,
   Add as AddIcon,
   Search as SearchIcon,
-  Close as CloseIcon,
   Assignment as AssignmentIcon,
   CheckCircle as CheckCircleIcon,
   ShoppingCart as ShoppingCartIcon,
@@ -46,6 +43,8 @@ import {
   Chat as ChatIcon,
   WorkspacePremium as WorkspacePremiumIcon,
   CardGiftcard as CardGiftcardIcon,
+  Check as CheckIcon,
+  Language as LanguageIcon,
 } from '@mui/icons-material';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Keyboard } from '@capacitor/keyboard';
@@ -56,6 +55,7 @@ import LanguageToggle from './LanguageToggle';
 import Footer from './Footer';
 import Logo from '../Logo';
 import OfflineIndicator from '../OfflineIndicator';
+import CommandPalette from '../common/CommandPalette';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { hasFamilyPlusAccess, hasFamilyAccess } from '../../utils/tierUtils';
 
@@ -65,7 +65,7 @@ interface AppLayoutProps {
 
 const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { logout, isAdmin, user, userProfile } = useAuth();
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
@@ -76,7 +76,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const [desktopMoreAnchor, setDesktopMoreAnchor] = useState<null | HTMLElement>(null);
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   const [bottomNavValue, setBottomNavValue] = useState('/dashboard');
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
@@ -159,16 +158,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   const handleSearchClose = useCallback(() => {
     setSearchOpen(false);
-    setSearchQuery('');
   }, []);
-
-  const handleSearchSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/activities?search=${encodeURIComponent(searchQuery.trim())}`);
-      handleSearchClose();
-    }
-  }, [searchQuery, navigate, handleSearchClose]);
 
   // Quick add handler
   const handleQuickAdd = useCallback(() => {
@@ -189,8 +179,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         setSearchOpen(true);
       }
       if (e.key === 'Escape' && searchOpen) {
-        setSearchOpen(false);
-        setSearchQuery('');
+        handleSearchClose();
       }
       if ((e.ctrlKey || e.metaKey) && e.key === 'n' && !searchOpen) {
         const activeElement = document.activeElement;
@@ -286,11 +275,11 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           WebkitBackdropFilter: 'blur(20px)',
         }}
       >
-        <Toolbar>
-          {/* Logo */}
-          <Box sx={{ display: 'flex', alignItems: 'center', mr: 2, flexShrink: 0 }}>
+        <Toolbar sx={{ px: { xs: 1, sm: 2 } }}>
+          {/* Logo — smaller on mobile to prevent right-side overflow */}
+          <Box sx={{ display: 'flex', alignItems: 'center', mr: { xs: 1, sm: 2 }, flexShrink: 0 }}>
             <RouterLink to="/" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center' }}>
-              <Logo variant="large" showText={true} />
+              <Logo variant={isSmallScreen ? 'small' : 'large'} showText={true} />
             </RouterLink>
           </Box>
 
@@ -358,8 +347,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           {/* Mobile spacer — pushes right controls to the edge on small screens */}
           <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }} />
 
-          {/* Right controls */}
-          <Box sx={{ display: 'flex', alignItems: 'center', ml: 2 }}>
+          {/* Right controls — LanguageToggle hidden on xs to prevent overflow; available in user menu */}
+          <Box sx={{ display: 'flex', alignItems: 'center', ml: { xs: 0.5, sm: 2 } }}>
             <Tooltip title={t('layout.searchTooltip')}>
               <IconButton
                 onClick={handleSearchOpen}
@@ -379,7 +368,9 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               <ThemeToggle />
             </Tooltip>
 
-            <LanguageToggle />
+            <Box sx={{ display: { xs: 'none', sm: 'flex' } }}>
+              <LanguageToggle />
+            </Box>
 
             <Tooltip title={t('layout.accountSettings')}>
               <IconButton onClick={handleOpenUserMenu} sx={{ p: 0, ml: 1 }}>
@@ -478,6 +469,28 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               </ListItemIcon>
               <Typography textAlign="center">Refer a Friend</Typography>
             </MenuItem>
+
+            {/* Language switcher — only visible on xs where header LanguageToggle is hidden */}
+            <Divider sx={{ display: { xs: 'block', sm: 'none' } }} />
+            <MenuItem
+              sx={{ display: { xs: 'flex', sm: 'none' } }}
+              onClick={() => { setLanguage('en'); handleCloseUserMenu(); }}
+            >
+              <ListItemIcon>
+                {language === 'en' ? <CheckIcon fontSize="small" color="primary" /> : <LanguageIcon fontSize="small" />}
+              </ListItemIcon>
+              <Typography textAlign="center">English</Typography>
+            </MenuItem>
+            <MenuItem
+              sx={{ display: { xs: 'flex', sm: 'none' } }}
+              onClick={() => { setLanguage('zh'); handleCloseUserMenu(); }}
+            >
+              <ListItemIcon>
+                {language === 'zh' ? <CheckIcon fontSize="small" color="primary" /> : <LanguageIcon fontSize="small" />}
+              </ListItemIcon>
+              <Typography textAlign="center">中文</Typography>
+            </MenuItem>
+
             <Divider />
             <MenuItem onClick={handleLogoutClick}>
               <ListItemIcon>
@@ -568,86 +581,8 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       {/* Footer — hidden on small screens where bottom nav is shown */}
       {!isSmallScreen && <Footer />}
 
-      {/* Global Search Overlay */}
-      <Fade in={searchOpen}>
-        <Box
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: alpha(theme.palette.background.default, 0.95),
-            zIndex: theme.zIndex.modal + 1,
-            display: searchOpen ? 'flex' : 'none',
-            flexDirection: 'column',
-            alignItems: 'center',
-            pt: { xs: 8, sm: 10 },
-          }}
-          onClick={handleSearchClose}
-        >
-          <Paper
-            component="form"
-            onSubmit={handleSearchSubmit}
-            onClick={(e) => e.stopPropagation()}
-            sx={{
-              p: '4px 8px',
-              display: 'flex',
-              alignItems: 'center',
-              width: { xs: '90%', sm: '600px', md: '700px' },
-              borderRadius: '16px',
-              boxShadow: theme.shadows[8],
-              backgroundColor: theme.palette.background.paper,
-            }}
-          >
-            <SearchIcon sx={{ color: theme.palette.text.secondary, ml: 1 }} />
-            <InputBase
-              sx={{
-                ml: 2,
-                flex: 1,
-                fontSize: { xs: '1rem', sm: '1.2rem' },
-                '& input': {
-                  padding: '12px 0',
-                }
-              }}
-              placeholder={t('layout.searchPlaceholder')}
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <Typography
-              variant="caption"
-              sx={{
-                px: 1,
-                py: 0.5,
-                borderRadius: 1,
-                backgroundColor: alpha(theme.palette.text.secondary, 0.1),
-                color: theme.palette.text.secondary,
-                display: { xs: 'none', sm: 'block' },
-                mr: 1,
-              }}
-            >
-              {t('layout.searchHint')}
-            </Typography>
-            <IconButton onClick={handleSearchClose} size="small">
-              <CloseIcon />
-            </IconButton>
-          </Paper>
-          <Typography
-            variant="body2"
-            sx={{
-              mt: 2,
-              color: theme.palette.text.secondary,
-              textAlign: 'center',
-              width: '100%',
-              display: 'grid',
-              placeItems: 'center'
-            }}
-          >
-            {t('layout.searchHelp')}
-          </Typography>
-        </Box>
-      </Fade>
+      {/* Command Palette (replaces old search overlay) */}
+      <CommandPalette open={searchOpen} onClose={handleSearchClose} navigate={navigate} />
 
       {/* Mobile Bottom Navigation Bar - Hide when keyboard is open */}
       {isSmallScreen && !isKeyboardOpen && (

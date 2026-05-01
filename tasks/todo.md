@@ -1,60 +1,77 @@
-# Multi-Feature Enhancement Plan — Implementation Complete
+# Kivity GUI Enhancement — 2026 Modern SaaS Alignment
 
-## Status: IMPLEMENTED — pending commit + push
+## Status: IN PROGRESS
 
----
-
-## Epic 1 (CRITICAL BUG): Co-Parent Children Visibility ✓
-
-- [x] `backend/scripts/fix-childshare-rls.sql` — SQL migration (manual Supabase run required)
-- [x] `coParentService.ts` — `acceptInvitation`: fetch childId first, then upsert ChildShare
-- [x] `coParentService.ts` — `removeCoParent`: collect childIds, delete ChildShare entries
-- [x] `coParentService.ts` — `removeCoParentChildAccess`: fetch recipientId, delete ChildShare before revoking
-
-## Epic 3a: SMTP Configuration ✓
-
-- [x] `emailController.ts` — Prisma + TTL cache, reads `smtp.apiKey` + `smtp.fromEmail` from SystemSetting
-- [x] `adminService.ts` — `getSystemSetting()`, `setSystemSetting()`
-- [x] `SystemSettings.tsx` — "Email Configuration (Resend)" form section
-
-## Epic 3c: Feature Flags ✓
-
-- [x] `adminService.ts` — `getFeatureFlags()` (sessionStorage TTL cache), `setFeatureFlag()`
-- [x] `SystemSettings.tsx` — "Feature Flags" section with MUI Switch per flag
-
-## Epic 4: Performance Monitoring ✓
-
-- [x] `app.ts` — request counter middleware (`export let requestCount`)
-- [x] `adminController.ts` — `getPerformanceMetrics()` handler
-- [x] `adminRoutes.ts` — `GET /api/admin/performance`
-- [x] `AdminDashboard.tsx` — System Health card (uptime, memory, request count, Export Error Log)
-
-## Epic 5: Security Hardening ✓
-
-- [x] `backend/package.json` — added `express-rate-limit`, `zod`
-- [x] `kivity-app/package.json` — added `dompurify`, `@types/dompurify`
-- [x] `app.ts` — rate limiters (global 100/15min, auth 10/15min, email 5/hr), explicit Helmet CSP
-- [x] `emailController.ts` — Zod EmailSchema validation (400 on failure)
-- [x] `paymentController.ts` — Zod CreateOrderSchema + CaptureOrderSchema
-- [x] `Profile.tsx` — DOMPurify.sanitize() on dangerouslySetInnerHTML
+Based on research of top family management SaaS apps (OurFamilyWizard, Cozi, FamCal, 2Houses, AppClose, TalkingParents) and design leaders (Linear, Notion, Calendly).
 
 ---
 
-## Manual Steps Required (not automated)
+## Phase 1: Dashboard Bento Grid Layout ✓
 
-1. **Supabase SQL Editor**: run `backend/scripts/fix-childshare-rls.sql`
-   - Check existing ChildProfile SELECT policy name first (Auth → Policies → ChildProfile)
-   - Script drops common policy names — verify before running
-2. **Verify**: Supabase → Authentication → Policies → ChildProfile → confirm `childprofile_owner_or_shared_select` visible
-3. **Vercel**: add `REACT_APP_BACKEND_URL` env var pointing to the Express backend if performance metrics are needed
+- [x] Refactored `src/pages/Dashboard.tsx` from MUI `<Grid>` stacked rows to CSS Grid bento layout
+- [x] `gridTemplateAreas` with responsive mobile (single column) and desktop (2-column bento) layouts
+- [x] Hero + Countdown side-by-side on desktop, stacked on mobile
+- [x] Today/Upcoming, Chores/Tasks paired in 2-column grid on desktop
+- [x] Staggered `bentoFadeUp` CSS animation on all cards (50-260ms delays)
+- [x] Quick Actions card (desktop only) with vertical button stack
+- [x] Shared `glassCard()` helper for consistent card styling
+- [x] `tsc --noEmit` — 0 errors
+
+## Phase 2: Mobile Bottom Sheet Component ✓
+
+- [x] Created `src/components/common/BottomSheet.tsx`
+- [x] SwipeableDrawer on mobile, Dialog on desktop (adaptive)
+- [x] Drag handle, title bar, safe-area-inset-bottom padding
+- [x] Ready for integration into ActivityFormDialog and Calendar detail views
+- [x] `tsc --noEmit` — 0 errors
+
+## Phase 3: Enhanced Command Palette ✓
+
+- [x] Created `src/components/common/CommandPalette.tsx`
+- [x] Grouped results: Actions (5), Navigation (10), Recent searches
+- [x] Full keyboard navigation (arrow keys, Enter, Esc)
+- [x] Recent searches persisted to localStorage (max 5)
+- [x] Replaced old search overlay in `AppLayout.tsx`
+- [x] Cleaned up unused imports (InputBase, Fade, CloseIcon)
+- [x] `tsc --noEmit` — 0 errors
+
+## Phase 7: Empty State Redesign ✓
+
+- [x] Enhanced `src/components/common/EmptyState.tsx`
+- [x] Icon rendered in tinted circle (80px) with primary color alpha
+- [x] Contained CTA button (was outlined), rounded 10px
+- [x] Responsive padding, max-width subtitle constraint
+- [x] `tsc --noEmit` — 0 errors
+
+## Phase 8: Dark Mode 3-State Toggle ✓
+
+- [x] Refactored `src/contexts/ThemeContext.tsx` — `themeMode: 'light' | 'dark' | 'system'`
+- [x] System preference detection via `prefers-color-scheme` media query listener
+- [x] Backward-compatible: legacy `darkMode` localStorage key migrated, still synced
+- [x] Toggle cycles: light → dark → system → light
+- [x] Updated `src/components/Layout/ThemeToggle.tsx` — 3 icons (sun/moon/auto)
+- [x] `tsc --noEmit` — 0 errors
 
 ---
 
-## Verification Checklist
+## Remaining Phases (not yet started)
 
-- [ ] Co-parent children: log in as co-parent → Children page → shared children appear
-- [ ] SMTP: Admin → System Settings → save SMTP API key → test email button verifies delivery
-- [ ] Feature flags: Admin → System Settings → toggle coParentMessages
-- [ ] Security: `curl -X POST /api/email` with invalid payload → 400; spam → 429
-- [ ] Performance: Admin dashboard → System Health card shows uptime + memory (requires REACT_APP_BACKEND_URL)
-- [ ] TypeScript: `npx tsc --noEmit` passes in both `backend/` and `kivity-app/` — CONFIRMED ✓
+- [ ] Phase 4: Activity Creation Progressive Disclosure (HIGH EFFORT)
+- [ ] Phase 5: Optimistic UI Updates
+- [ ] Phase 6: Micro-Animations & Transitions (requires framer-motion)
+- [ ] Phase 9: Landing Page Conversion Optimization
+- [ ] Phase 10: Onboarding Progressive Profiling (HIGH EFFORT)
+
+---
+
+## Files Changed
+
+- `src/pages/Dashboard.tsx` — bento grid rewrite
+- `src/components/common/CommandPalette.tsx` — NEW
+- `src/components/common/BottomSheet.tsx` — NEW
+- `src/components/common/EmptyState.tsx` — enhanced
+- `src/components/Layout/AppLayout.tsx` — CommandPalette integration, cleanup
+- `src/components/Layout/ThemeToggle.tsx` — 3-state toggle
+- `src/contexts/ThemeContext.tsx` — system theme support
+
+## TypeScript: `tsc --noEmit` — 0 errors ✓
