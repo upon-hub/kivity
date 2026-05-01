@@ -41,8 +41,8 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
     <Paper
       elevation={0}
       sx={{
-        p: 3,
-        borderRadius: '24px',
+        p: { xs: 2, sm: 3 },
+        borderRadius: '16px',
         background: isDarkMode
           ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
           : 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
@@ -94,6 +94,7 @@ export const TodayActivities: React.FC<TodayActivitiesProps> = ({
             ml: 1,
             flex: 1,
             overflow: 'auto',
+            maxHeight: { xs: 200, sm: 260 },
           }}
         >
           <List disablePadding>

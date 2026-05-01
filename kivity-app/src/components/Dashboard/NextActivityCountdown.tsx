@@ -114,7 +114,7 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        minWidth: { xs: 50, sm: 60 }
+        minWidth: { xs: 44, sm: 52 }
       }}
     >
       <Typography
@@ -122,7 +122,7 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
         sx={{
           fontWeight: 700,
           color: isStartingSoon ? '#FF5722' : theme.palette.primary.main,
-          fontSize: { xs: '1.5rem', sm: '2rem' },
+          fontSize: { xs: '1.25rem', sm: '1.5rem' },
           fontFamily: 'monospace'
         }}
       >
@@ -156,8 +156,9 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
     return (
       <Paper
         sx={{
-          p: 3,
+          p: { xs: 2, sm: 3 },
           borderRadius: '16px',
+          height: '100%',
           background: isDarkMode
             ? alpha('#121212', 0.8)
             : 'linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%)',
@@ -183,8 +184,9 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
   return (
     <Paper
       sx={{
-        p: 3,
+        p: { xs: 2, sm: 3 },
         borderRadius: '16px',
+        height: '100%',
         background: isDarkMode
           ? alpha('#121212', 0.9)
           : 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)',
@@ -224,7 +226,7 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          mb: 2
+          mb: 1.5
         }}
       >
         <Typography
@@ -298,7 +300,7 @@ export const NextActivityCountdown: React.FC<NextActivityCountdownProps> = ({
           justifyContent: 'center',
           alignItems: 'center',
           gap: { xs: 1, sm: 2 },
-          my: 3,
+          my: 2,
           p: 2,
           backgroundColor: alpha(
             isStartingSoon ? '#FF5722' : theme.palette.primary.main,

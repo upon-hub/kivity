@@ -42,8 +42,8 @@ export const ChoresWidget: React.FC<ChoresWidgetProps> = ({ chores, childrenList
         <Paper
             elevation={0}
             sx={{
-                p: 3,
-                borderRadius: '24px',
+                p: { xs: 2, sm: 3 },
+                borderRadius: '16px',
                 background: isDarkMode
                     ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
                     : 'linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 245, 245, 0.8) 100%)',
@@ -80,7 +80,7 @@ export const ChoresWidget: React.FC<ChoresWidgetProps> = ({ chores, childrenList
                     <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
                         {totalPending} {totalPending === 1 ? t('choresWidget.taskPending') : t('choresWidget.tasksPending')}
                     </Typography>
-                    <Box sx={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box sx={{ flex: 1, overflow: 'auto', maxHeight: { xs: 220, sm: 300 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
                         {pendingChores.map(chore => {
                             const assignedChild = getChildForChore(chore);
                             const color = chore.colorCode || assignedChild?.colorCode || '#06B6D4';

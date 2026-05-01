@@ -40,8 +40,9 @@ export const UpcomingActivities: React.FC<UpcomingActivitiesProps> = ({
     <Paper
       elevation={0}
       sx={{
-        p: 3,
-        borderRadius: '24px', // Consistent 24px radius
+        p: { xs: 2, sm: 3 },
+        borderRadius: '16px',
+        borderLeft: '4px solid #06B6D4',
         background: isDarkMode
           ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
           : 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
@@ -89,7 +90,7 @@ export const UpcomingActivities: React.FC<UpcomingActivitiesProps> = ({
           <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
             {t('upcoming.next14days')} ({activities.length} {activities.length === 1 ? t('upcoming.activity') : t('upcoming.activities')})
           </Typography>
-          <List sx={{ flex: 1, overflow: 'auto' }}>
+          <List sx={{ flex: 1, overflow: 'auto', maxHeight: { xs: 220, sm: 300 } }}>
             {activities.slice(0, 5).map((activity) => (
               <ActivityCard
                 key={activity.id}

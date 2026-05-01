@@ -59,8 +59,9 @@ export const TasksWidget: React.FC<TasksWidgetProps> = ({ tasks, t }) => {
         <Paper
             elevation={0}
             sx={{
-                p: 3,
-                borderRadius: '24px',
+                p: { xs: 2, sm: 3 },
+                borderRadius: '16px',
+                height: '100%',
                 background: isDarkMode
                     ? 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)'
                     : 'linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 245, 245, 0.8) 100%)',
@@ -108,7 +109,7 @@ export const TasksWidget: React.FC<TasksWidgetProps> = ({ tasks, t }) => {
 
             {displayTasks.length > 0 ? (
                 <>
-                    <Box sx={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                    <Box sx={{ flex: 1, overflow: 'auto', maxHeight: { xs: 220, sm: 300 }, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                         {displayTasks.map(task => {
                             const priorityColor = PRIORITY_COLORS[task.priority] || '#6366F1';
                             const dueDateLabel = getDueDateLabel(task.dueDate);

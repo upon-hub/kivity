@@ -364,19 +364,13 @@ const Dashboard: React.FC = () => {
             }}
           >
             <ErrorBoundary>
-              <Paper sx={{
-                ...glassCard(isDarkMode),
-                borderLeft: '4px solid #0EA5E9',
-              }}>
-                <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#0EA5E9', mb: 1, display: 'block' }}>
-                  {t('dashboard.upNext').toUpperCase()}
-                </Typography>
-                {loading ? (
+              {loading ? (
+                <Paper sx={glassCard(isDarkMode)}>
                   <Skeleton variant="rectangular" height={80} sx={{ borderRadius: '12px' }} />
-                ) : (
-                  <NextActivityCountdown activities={uiActivities} children={children} />
-                )}
-              </Paper>
+                </Paper>
+              ) : (
+                <NextActivityCountdown activities={uiActivities} children={children} />
+              )}
             </ErrorBoundary>
           </Box>
 
@@ -566,23 +560,17 @@ const Dashboard: React.FC = () => {
             }}
           >
             <ErrorBoundary>
-              <Paper sx={{
-                ...glassCard(isDarkMode),
-                borderLeft: '4px solid #06B6D4',
-              }}>
-                <Typography variant="overline" sx={{ fontWeight: 700, letterSpacing: 1.5, color: '#06B6D4', mb: 2, display: 'block' }}>
-                  {t('dashboard.schedules').toUpperCase()}
-                </Typography>
-                {loading ? (
+              {loading ? (
+                <Paper sx={glassCard(isDarkMode)}>
                   <Stack spacing={1}>
                     <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
                     <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
                     <Skeleton variant="rectangular" height={72} sx={{ borderRadius: '12px' }} />
                   </Stack>
-                ) : (
-                  <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
-                )}
-              </Paper>
+                </Paper>
+              ) : (
+                <UpcomingActivities activities={getUpcomingActivities(uiActivities)} loading={loading} t={t} />
+              )}
             </ErrorBoundary>
           </Box>
 
