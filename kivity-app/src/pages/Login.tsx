@@ -19,6 +19,7 @@ import Logo from '../components/Logo';
 import { useTheme } from '@mui/material/styles';
 import { isValidEmail } from '../services/securityService';
 import { useLanguage } from '../contexts/LanguageContext';
+import { Capacitor } from '@capacitor/core';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -77,15 +78,14 @@ const Login = () => {
       setError('');
       setGoogleLoading(true);
       await signInWithGoogle();
-      // Browser will redirect to Google OAuth — no navigate needed here.
-      // On return, /auth/callback handles the redirect to /dashboard.
+      // Web: browser navigates away to Google OAuth — finally never runs.
+      // Native: Browser.open() returns immediately; finally clears the spinner.
     } catch (err: unknown) {
       console.error('Google sign in error:', err);
       setError(t('auth.error.signInFailedGoogle'));
+    } finally {
       setGoogleLoading(false);
     }
-    // Note: setGoogleLoading(false) intentionally omitted from finally —
-    // the browser navigates away, so the loading state is irrelevant.
   };
 
   return (
@@ -99,16 +99,18 @@ const Login = () => {
           alignItems: 'center',
         }}
       >
-        <Box sx={{ alignSelf: 'flex-start', mb: 2 }}>
-          <IconButton
-            component={RouterLink}
-            to="/"
-            color="primary"
-            aria-label="back to home"
-          >
-            <ArrowBackIcon />
-          </IconButton>
-        </Box>
+        {!Capacitor.isNativePlatform() && (
+          <Box sx={{ alignSelf: 'flex-start', mb: 2 }}>
+            <IconButton
+              component={RouterLink}
+              to="/"
+              color="primary"
+              aria-label="back to home"
+            >
+              <ArrowBackIcon />
+            </IconButton>
+          </Box>
+        )}
 
         <Paper
           elevation={3}

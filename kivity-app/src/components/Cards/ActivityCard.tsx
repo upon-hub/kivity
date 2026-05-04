@@ -91,9 +91,19 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
   const isDark = theme.palette.mode === 'dark';
 
   // Format date and time
-  const formattedDate = activity.date
-    ? format(new Date(activity.date), isMobile ? 'MMM d' : 'MMM d, yyyy')
-    : t('activityCard.noDate');
+  let formattedDate: string;
+  if (!activity.date) {
+    formattedDate = t('activityCard.noDate');
+  } else {
+    try {
+      const parsed = new Date(activity.date + 'T00:00:00');
+      formattedDate = isNaN(parsed.getTime())
+        ? activity.date
+        : format(parsed, isMobile ? 'MMM d' : 'MMM d, yyyy');
+    } catch {
+      formattedDate = activity.date;
+    }
+  }
 
   const timeRange = activity.startTime && activity.endTime
     ? `${activity.startTime} - ${activity.endTime}`

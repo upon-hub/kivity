@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import AppLayout from '../components/Layout/AppLayout';
 import RequireAuth from '../components/RequireAuth';
 import AdminRoute from '../components/AdminRoute';
+import { Capacitor } from '@capacitor/core';
 
 // Lazy load components
 const Landing = React.lazy(() => import('../pages/Landing'));
@@ -141,9 +142,13 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ debugComponent: DebugComponent })
         <Route
           path="/"
           element={
-            <PublicRoute>
-              <Landing />
-            </PublicRoute>
+            Capacitor.isNativePlatform()
+              ? <Navigate to="/login" replace />
+              : (
+                <PublicRoute>
+                  <Landing />
+                </PublicRoute>
+              )
           }
         />
         <Route

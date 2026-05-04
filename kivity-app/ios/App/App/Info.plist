@@ -63,9 +63,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSPrivacyPolicyURL</key>
-	<string>https://kivity-anz.web.app/privacy</string>
+	<string>https://kivity.app/privacy</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Kivity does not track users across apps or websites. This app uses Firebase for authentication and data storage only.</string>
+	<string>Kivity does not track users across apps or websites. This app uses Supabase for authentication and data storage only.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Camera access is optional and may be used in future updates for adding photos to activities or child profiles.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

@@ -1,0 +1,34 @@
+{
+  "project_info": {
+    "project_number": "757038939292",
+    "project_id": "kivity-anz",
+    "storage_bucket": "kivity-anz.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:757038939292:android:62596d07093830c4fd4159",
+        "android_client_info": {
+          "package_name": "app.kivity.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCF32FmVyWFo4_WTC90R-GhwiL-u5vmV9k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "757038939292-4femeq7cl3r2m36ssv7dg49gk2lbla6i.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

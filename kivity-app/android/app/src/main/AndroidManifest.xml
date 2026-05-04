@@ -28,6 +28,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="app.kivity.mobile" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -58,8 +65,8 @@
     <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="" />
     
     <!-- Privacy policy URL (required for Google Play) -->
-    <meta-data android:name="privacy_policy_url" android:value="https://kivity-anz.web.app/privacy" />
-    
+    <meta-data android:name="privacy_policy_url" android:value="https://kivity.app/privacy" />
+
     <!-- Terms of service URL -->
-    <meta-data android:name="terms_of_service_url" android:value="https://kivity-anz.web.app/terms" />
+    <meta-data android:name="terms_of_service_url" android:value="https://kivity.app/terms" />
 </manifest>

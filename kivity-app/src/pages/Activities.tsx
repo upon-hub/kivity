@@ -177,8 +177,8 @@ const Activities: React.FC = () => {
     return (saved === 'grid' || saved === 'grouped') ? saved : 'grid';
   });
 
-  // Filter bar collapsed by default
-  const [filterExpanded, setFilterExpanded] = useState(false);
+  // Filter bar visible by default
+  const [filterExpanded, setFilterExpanded] = useState(true);
 
   // Batch operations state
   const [batchMode, setBatchMode] = useState(false);
@@ -188,7 +188,7 @@ const Activities: React.FC = () => {
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false);
   const [dateFilter, setDateFilter] = useState<'all' | 'this-week' | 'this-month' | 'upcoming' | 'past'>(() => {
     const saved = localStorage.getItem('kivity_activities_dateFilter');
-    return (saved === 'upcoming' || saved === 'this-week' || saved === 'past') ? saved : 'upcoming';
+    return (saved === 'all' || saved === 'this-week' || saved === 'past') ? saved : 'all';
   });
 
   // New activity state matching updated Activity interface
@@ -1050,13 +1050,13 @@ const Activities: React.FC = () => {
                 >
                   <Badge
                     badgeContent={
-                      (dateFilter !== 'upcoming' ? 1 : 0) +
+                      (dateFilter !== 'all' ? 1 : 0) +
                       (viewMode !== 'grid' ? 1 : 0) +
                       (batchMode ? 1 : 0)
                     }
                     color="primary"
                     variant="dot"
-                    invisible={dateFilter === 'upcoming' && viewMode === 'grid' && !batchMode}
+                    invisible={dateFilter === 'all' && viewMode === 'grid' && !batchMode}
                   >
                     <FilterIcon />
                   </Badge>
@@ -1080,8 +1080,9 @@ const Activities: React.FC = () => {
             }}
           >
             {/* Date Filter Chips: Upcoming, This Week, Past */}
-            {(['upcoming', 'this-week', 'past'] as const).map(f => {
+            {(['all', 'upcoming', 'this-week', 'past'] as const).map(f => {
               const labels: Record<string, string> = {
+                'all': t('activities.filterAll'),
                 'upcoming': t('activities.filterUpcoming'),
                 'this-week': t('activities.filterThisWeek'),
                 'past': t('activities.filterPast'),
@@ -1263,7 +1264,7 @@ const Activities: React.FC = () => {
             ? '0 4px 20px rgba(0, 0, 0, 0.25)'
             : '0 4px 20px rgba(0, 0, 0, 0.05)'
         }}>
-          {(searchText || selectedFilter !== 'all' || dateFilter !== 'upcoming') ? (
+          {(searchText || selectedFilter !== 'all' || dateFilter !== 'all') ? (
             <>
               <FilterIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
               <Typography variant="h6" color="text.secondary" gutterBottom>

@@ -33,6 +33,11 @@ const config: CapacitorConfig = {
       resize: 'body',
       style: 'dark',
       resizeOnFullScreen: true
+    },
+    GoogleAuth: {
+      scopes: ['profile', 'email'],
+      serverClientId: '757038939292-4femeq7cl3r2m36ssv7dg49gk2lbla6i.apps.googleusercontent.com',
+      forceCodeForRefreshToken: true,
     }
   }
 };

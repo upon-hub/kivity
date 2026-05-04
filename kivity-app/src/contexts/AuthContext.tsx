@@ -4,6 +4,8 @@ import { User, Session } from '@supabase/supabase-js';
 import { createUserProfile, updateLastLogin, getUserProfile, updateUserProfile as updateUserData } from '../services/userService';
 import { checkAndGrantReferralPremium } from '../services/referralService';
 import { UserProfile } from '../types/user';
+import { Capacitor } from '@capacitor/core';
+import { GoogleAuth } from '@southdevs/capacitor-google-auth';
 
 import {
   checkRateLimit,
@@ -248,6 +250,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => { cancelled = true; };
   }, [authState.user?.uid, loadUserProfile, checkIfAdmin]);
 
+  // Safety timeout — if onAuthStateChange never fires (network failure, Supabase offline),
+  // unblock the app after 8 seconds so the user sees the login screen instead of hanging forever.
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setAuthState(prev =>
+        prev.authInitialized
+          ? prev
+          : { ...prev, authInitialized: true, loading: false }
+      );
+    }, 8000);
+    return () => clearTimeout(timeout);
+  }, []);
+
   const login = async (email: string, password: string): Promise<any> => {
     if (!isValidEmail(email)) throw new Error('Invalid email format');
 
@@ -331,7 +346,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   //   https://kivity.app/auth/callback
   //   https://www.kivity.app/auth/callback
   //   http://localhost:3000/auth/callback
+  //   app.kivity.mobile://auth-callback  (Android/iOS native deep link)
   const getCallbackUrl = (): string => {
+    if (Capacitor.isNativePlatform()) {
+      return 'app.kivity.mobile://auth-callback';
+    }
     return window.location.origin + '/auth/callback';
   };
 
@@ -341,20 +360,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!ipRateLimit.allowed) throw new Error(ipRateLimit.reason || 'Too many sign-in attempts.');
 
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: getCallbackUrl(),
-          // No prompt: 'select_account' — forcing the picker every attempt causes
-          // infinite loops when auth fails. Let Google handle session reuse naturally.
-        }
-      });
+      if (Capacitor.isNativePlatform()) {
+        // On native (Android/iOS), use the native Google Sign-In SDK via
+        // @capacitor-community/google-auth. This shows the system account picker
+        // directly — no browser, no redirect, no PKCE deep link needed.
+        // Returns an idToken which is exchanged for a Supabase session.
+        const googleUser = await GoogleAuth.signIn({ scopes: ['profile', 'email'] });
+        const idToken = googleUser.authentication.idToken;
+        if (!idToken) throw new Error('No ID token returned from Google Sign-In');
 
-      if (error) throw error;
-      recordSuccess(clientIP, 'ip', 'login');
+        const { data, error } = await supabase.auth.signInWithIdToken({
+          provider: 'google',
+          token: idToken,
+        });
 
-      // Note: This redirects the browser. Profile creation is handled in Effect B.
-      return { user: null };
+        if (error) throw error;
+        recordSuccess(clientIP, 'ip', 'login');
+        return { user: formatUser(data.user) };
+      } else {
+        // Web: standard redirect flow. Browser navigates away to Google OAuth.
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: getCallbackUrl(),
+            // No prompt: 'select_account' — forcing the picker every attempt causes
+            // infinite loops when auth fails. Let Google handle session reuse naturally.
+          }
+        });
+
+        if (error) throw error;
+        recordSuccess(clientIP, 'ip', 'login');
+
+        // Note: This redirects the browser. Profile creation is handled in Effect B.
+        return { user: null };
+      }
     } catch (error: any) {
       console.error('Google sign-in error:', error.message);
       recordFailedAttempt(clientIP, 'ip', 'login');
