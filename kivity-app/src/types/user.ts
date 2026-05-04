@@ -2,6 +2,8 @@ export interface UserPreferences {
   emailNotifications?: boolean;
   pushNotifications?: boolean;
   theme?: 'light' | 'dark' | 'system';
+  timezone?: string;
+  onboardingCompleted?: boolean;
 }
 
 export interface UserProfile {
@@ -33,8 +35,6 @@ export interface UserProfile {
   updatedAt?: string;
   lastLogin?: string;
   bio?: string;
-  timezone?: string;
-  onboardingCompleted?: boolean;
 }
 
 export type CreateUserProfileData = Omit<UserProfile, 'id' | 'createdAt' | 'lastLoginAt'>;

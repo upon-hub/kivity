@@ -195,7 +195,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       await updateUserProfile(user.uid, {
         firstName: profileData.firstName.trim(),
         lastName: profileData.lastName.trim(),
-        timezone,
+        preferences: { timezone },
       });
       setActiveStep(1);
     } catch (error: unknown) {
@@ -249,8 +249,8 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     setLoading(true);
     try {
       await updateUserProfile(user.uid, {
-        timezone,
         preferences: {
+          timezone,
           emailNotifications,
           pushNotifications,
           theme: 'system',
@@ -313,7 +313,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const handleComplete = async () => {
     if (user) {
       try {
-        await updateUserProfile(user.uid, { onboardingCompleted: true });
+        await updateUserProfile(user.uid, { preferences: { onboardingCompleted: true } });
       } catch {
         // Non-critical — localStorage is the fast path
       }

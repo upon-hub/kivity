@@ -106,11 +106,29 @@ export const getUserProfile = async (userId: string): Promise<UserProfile | null
 
 /**
  * Updates a user profile in Supabase.
+ * When `preferences` is included in the update, merges with existing preferences
+ * so partial updates don't clobber previously-saved preference fields.
  */
 export const updateUserProfile = async (userId: string, updates: Partial<UserProfile>): Promise<void> => {
+  let payload: Record<string, unknown> = { ...updates, updatedAt: new Date().toISOString() };
+
+  if (updates.preferences) {
+    const { data: existing } = await supabase
+      .from(TABLE_NAME)
+      .select('preferences')
+      .eq('id', userId)
+      .single();
+
+    const existingPrefs = (existing?.preferences as Record<string, unknown>) || {};
+    payload = {
+      ...payload,
+      preferences: { ...existingPrefs, ...updates.preferences },
+    };
+  }
+
   const { error } = await supabase
     .from(TABLE_NAME)
-    .update({ ...updates, updatedAt: new Date().toISOString() })
+    .update(payload)
     .eq('id', userId);
 
   if (error) {

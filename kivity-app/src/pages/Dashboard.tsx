@@ -92,7 +92,7 @@ const Dashboard: React.FC = () => {
   // Check if user needs onboarding
   useEffect(() => {
     if (!loading && user) {
-      const dbCompleted = userProfile?.onboardingCompleted === true;
+      const dbCompleted = userProfile?.preferences?.onboardingCompleted === true;
       const localCompleted = localStorage.getItem(`kivity_onboarding_${user.uid}`) === 'true';
 
       if (!dbCompleted && !localCompleted && children.length === 0 && firestoreActivities.length === 0 && !hasCoParents) {
@@ -112,7 +112,7 @@ const Dashboard: React.FC = () => {
     if (user) {
       localStorage.setItem(`kivity_onboarding_${user.uid}`, 'true');
       try {
-        await updateUserProfile(user.uid, { onboardingCompleted: true });
+        await updateUserProfile(user.uid, { preferences: { onboardingCompleted: true } });
       } catch {
         // Non-critical
       }
