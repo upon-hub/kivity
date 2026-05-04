@@ -1985,7 +1985,11 @@ const Calendar: React.FC = (): React.ReactElement => {
                         activitiesForPDF = childFilteredActivities;
                       }
 
-                      await handlePDFDownload(activitiesForPDF, activeTab === 0 ? 'daily' : activeTab === 1 ? 'weekly' : 'monthly');
+                      const pdfViewType = activeTab === 0 ? 'daily' : activeTab === 1 ? 'weekly' : 'monthly';
+                      const pdfTitle = selectedChildFilter === 'all'
+                        ? 'Family Calendar'
+                        : (children.find(c => c.id === selectedChildFilter)?.name + "'s Calendar") || 'Family Calendar';
+                      await handlePDFDownload(activitiesForPDF, pdfViewType, pdfTitle, pdfOrientation, pdfLayout);
                       setSnackbarMessage(t('calendar.pdfDownloadSuccess'));
                       setSnackbarSeverity('success');
                       setSnackbarOpen(true);

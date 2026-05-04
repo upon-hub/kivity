@@ -1421,9 +1421,11 @@ const Activities: React.FC = () => {
           {viewMode === 'grouped' && (
             <Box>
               {groupedActivities.map(({ date, activities: dayActs }) => {
-                const dateObj = new Date(date + 'T12:00:00');
+                const datePart = date.includes('T') ? date.split('T')[0] : date;
+                const dateObj = new Date(datePart + 'T12:00:00');
                 const todayStr = format(new Date(), 'yyyy-MM-dd');
                 const diffDays = Math.round((dateObj.getTime() - new Date(todayStr + 'T12:00:00').getTime()) / 86400000);
+
                 const dateLabel = diffDays === 0 ? 'Today' : diffDays === 1 ? 'Tomorrow' : diffDays === -1 ? 'Yesterday'
                   : dateObj.toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' });
                 return (
@@ -1435,9 +1437,9 @@ const Activities: React.FC = () => {
                       <Box sx={{ flex: 1, height: 1, bgcolor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }} />
                       <Typography variant="caption" color="text.disabled">{dayActs.length} {dayActs.length === 1 ? 'activity' : 'activities'}</Typography>
                     </Box>
-                    <Grid container spacing={isMobile ? 2 : 3}>
+                    <Grid container spacing={isMobile ? 1 : 1.5}>
                       {dayActs.map(activity => (
-                        <Grid item xs={12} sm={6} lg={4} key={activity.id}>
+                        <Grid item xs={12} sm={6} md={4} lg={3} key={activity.id}>
                           <ActivityCard
                             activity={activity}
                             children={children}
@@ -1448,6 +1450,7 @@ const Activities: React.FC = () => {
                             isSelected={selectedActivities.includes(activity.id || '')}
                             onSelect={toggleActivitySelection}
                             batchMode={batchMode}
+                            compact={true}
                           />
                         </Grid>
                       ))}

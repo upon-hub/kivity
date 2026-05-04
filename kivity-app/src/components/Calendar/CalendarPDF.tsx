@@ -94,7 +94,7 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
   page: {
     flexDirection: 'column',
     backgroundColor: '#ffffff',
-    padding: orientation === 'landscape' ? 20 : 20,
+    padding: orientation === 'landscape' ? 25 : 20,
     fontFamily: 'Helvetica',
   },
   header: {
@@ -123,7 +123,7 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'nowrap',
-    gap: 3,
+    gap: orientation === 'landscape' ? 5 : 3,
     height: '90%', // Fill remaining space
   },
   gridDayColumn: {
@@ -141,13 +141,13 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
     borderTopRightRadius: 3,
   },
   gridDayTitle: {
-    fontSize: 7,
+    fontSize: orientation === 'landscape' ? 10 : 8,
     fontWeight: 'bold',
     color: '#ffffff',
     textAlign: 'center',
   },
   gridActivityList: {
-    padding: 4,
+    padding: orientation === 'landscape' ? 6 : 4,
     flexDirection: 'column',
     gap: 4,
   },
@@ -175,7 +175,7 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
   // COMMON ACTIVITY ITEMS
   activityItem: {
     backgroundColor: '#ffffff',
-    padding: 3,
+    padding: orientation === 'landscape' ? 5 : 3,
     borderRadius: 3,
     borderLeftWidth: 3,
     borderLeftColor: '#3b82f6', // Default blue
@@ -184,17 +184,17 @@ const createStyles = (orientation: 'portrait' | 'landscape', layout: 'list' | 'g
     marginBottom: 2,
   },
   activityTime: {
-    fontSize: 6,
+    fontSize: orientation === 'landscape' ? 8 : 7,
     fontWeight: 'bold',
     color: '#475569',
     marginBottom: 2,
   },
   activityTitle: {
-    fontSize: 7,
+    fontSize: orientation === 'landscape' ? 9 : 8,
     color: '#1e293b',
   },
   childBadge: {
-    fontSize: 5,
+    fontSize: orientation === 'landscape' ? 7 : 6,
     color: '#ffffff',
     backgroundColor: '#64748b',
     paddingHorizontal: 3,

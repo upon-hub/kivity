@@ -27,6 +27,7 @@ import { Activity } from '../../types/activity';
 import { Child } from '../../types/child';
 import { format } from 'date-fns';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { formatTime } from '../../utils/activityStatusUtils';
 
 interface ActivityCardProps {
   activity: Activity;
@@ -90,15 +91,36 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
   const activityColor = activity.color || activity.colorCode || '#1976d2';
   const isDark = theme.palette.mode === 'dark';
 
+  // Format recurrence pattern for display
+  const recurrenceLabel = React.useMemo(() => {
+    if (!activity.isRecurring || !activity.recurrence) return t('activityCard.recurring');
+    const { pattern, days } = activity.recurrence;
+    if (!pattern) return t('activityCard.recurring');
+    if (pattern === 'daily') return 'Daily';
+    if (pattern === 'weekly' && Array.isArray(days)) {
+      const validDays = days.filter(d => typeof d === 'string' && d !== 'recurrenceDays');
+      const SHORT: Record<string, string> = {
+        sunday: 'Sun', monday: 'Mon', tuesday: 'Tue',
+        wednesday: 'Wed', thursday: 'Thu', friday: 'Fri', saturday: 'Sat',
+      };
+      return validDays.length > 0
+        ? `Weekly (${validDays.map(d => SHORT[d.toLowerCase()] ?? d.slice(0, 3)).join(', ')})`
+        : 'Weekly';
+    }
+    if (pattern === 'monthly') return 'Monthly';
+    return t('activityCard.recurring');
+  }, [activity.isRecurring, activity.recurrence, t]);
+
   // Format date and time
   let formattedDate: string;
   if (!activity.date) {
     formattedDate = t('activityCard.noDate');
   } else {
     try {
-      const parsed = new Date(activity.date + 'T00:00:00');
+      const datePart = activity.date.includes('T') ? activity.date.split('T')[0] : activity.date;
+      const parsed = new Date(datePart + 'T00:00:00');
       formattedDate = isNaN(parsed.getTime())
-        ? activity.date
+        ? datePart
         : format(parsed, isMobile ? 'MMM d' : 'MMM d, yyyy');
     } catch {
       formattedDate = activity.date;
@@ -106,8 +128,8 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
   }
 
   const timeRange = activity.startTime && activity.endTime
-    ? `${activity.startTime} - ${activity.endTime}`
-    : activity.startTime || t('activityCard.noTime');
+    ? `${formatTime(activity.startTime)} - ${formatTime(activity.endTime)}`
+    : activity.startTime ? formatTime(activity.startTime) : t('activityCard.noTime');
 
   const handleCardClick = () => {
     if (batchMode && onSelect) {
@@ -274,7 +296,7 @@ const ActivityCard: React.FC<ActivityCardProps> = memo(({
         {/* Recurring indicator */}
         {activity.isRecurring && (
           <Chip
-            label={t('activityCard.recurring')}
+            label={recurrenceLabel}
             size="small"
             sx={{
               height: 20,
