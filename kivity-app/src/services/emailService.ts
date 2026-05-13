@@ -1,14 +1,8 @@
 import { Activity } from '../types/activity';
 import { SmartReminder } from './notificationService';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
-
 async function postEmail(to: string, subject: string, html: string): Promise<void> {
-  if (!API_URL) {
-    // No backend configured — silently skip (dev/preview environments)
-    return;
-  }
-  const response = await fetch(`${API_URL}/api/email/send`, {
+  const response = await fetch('/api/email/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ to, subject, html }),

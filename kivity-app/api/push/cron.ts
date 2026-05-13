@@ -1,23 +1,32 @@
 /**
- * Vercel Cron Function — Web Push Reminder Delivery
+ * Vercel Cron Function — Push + Email Reminder Delivery
  *
- * Schedule: every 5 minutes (configured in vercel.json)
- * Secured via CRON_SECRET env var (Vercel sets Authorization header automatically).
+ * Schedule: configured in vercel.json
+ * - Vercel Hobby: once daily (0 22 * * * = 10 AM NZST / 11 AM NZDST)
+ * - Vercel Pro: every 5 minutes (*/5 * * * *)
+ * - External cron (recommended for Hobby): set up cron-job.org to call this endpoint
+ *   every 5–30 minutes: POST https://kivity.app/api/push/cron
+ *   with header: Authorization: Bearer <CRON_SECRET>
  *
  * Logic:
  * 1. Query all non-cancelled activities for today with a startTime set
  * 2. For each activity, compute minutesUntilStart
  * 3. Look up the activity owner's notification preferences (reminderTiming, quietHours)
- * 4. If minutesUntilStart falls within ±3 minutes of their reminderTiming, send a push
- * 5. Clean up expired push subscriptions (410/404 responses)
+ * 4. If minutesUntilStart falls within ±CRON_TOLERANCE_MINUTES of their reminderTiming, send reminder
+ * 5. Deliver via push notification (if subscribed) and/or email (if opted in)
+ * 6. Clean up expired push subscriptions (410/404 responses)
+ *
+ * CRON_TOLERANCE_MINUTES is set to 15 to support cron intervals up to 30 minutes.
+ * For 5-minute cron intervals (Vercel Pro), you can reduce this to 3-5.
  */
 
 import webpush from 'web-push';
 import { createClient } from '@supabase/supabase-js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { sendEmail } from '../_lib/email';
 
 const DEFAULT_REMINDER_TIMING = 30; // minutes before activity
-const CRON_TOLERANCE_MINUTES = 3;   // ±3 min window — ensures one fire per cron cycle
+const CRON_TOLERANCE_MINUTES = 15;  // ±15 min window — supports cron intervals up to 30 min
 
 interface PushSubscription {
   endpoint: string;
@@ -27,6 +36,7 @@ interface PushSubscription {
 
 interface NotificationPreferences {
   pushNotifications?: boolean;
+  emailNotifications?: boolean;
   reminderTiming?: number;
   quietHours?: {
     enabled?: boolean;
@@ -47,7 +57,6 @@ function isInQuietHours(prefs: NotificationPreferences): boolean {
   const endMinutes = endH * 60 + endM;
 
   if (startMinutes <= endMinutes) {
-    // Same-day quiet window e.g. 14:00–16:00
     return nowMinutes >= startMinutes && nowMinutes < endMinutes;
   } else {
     // Overnight quiet window e.g. 22:00–08:00
@@ -65,6 +74,21 @@ function getMinutesUntilStart(activityDate: string, startTime: string): number |
   } catch {
     return null;
   }
+}
+
+function buildReminderEmailHtml(activityTitle: string, minutesUntil: number): string {
+  const when = minutesUntil <= 60
+    ? `${Math.round(minutesUntil)} minutes`
+    : `${Math.round(minutesUntil / 60)} hour${minutesUntil >= 120 ? 's' : ''}`;
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #06B6D4;">Activity Reminder</h2>
+      <p><strong>${activityTitle}</strong> starts in <strong>${when}</strong>.</p>
+      <p><a href="https://kivity.app/activities" style="color: #06B6D4;">View in Kivity</a></p>
+      <hr style="border: none; border-top: 1px solid #eee;" />
+      <p style="color: #888; font-size: 12px;">Sent by Kivity — your family activity manager.</p>
+    </div>
+  `;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -85,16 +109,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     VAPID_EMAIL,
   } = process.env;
 
-  if (!REACT_APP_SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-    // Not configured yet — silently succeed so cron doesn't alert on every run before setup
-    return res.status(200).json({ sent: 0, skipped: 0, message: 'Push not configured' });
+  if (!REACT_APP_SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    return res.status(200).json({ sent: 0, skipped: 0, message: 'Supabase not configured' });
   }
 
-  webpush.setVapidDetails(
-    `mailto:${VAPID_EMAIL || 'admin@kivity.app'}`,
-    VAPID_PUBLIC_KEY,
-    VAPID_PRIVATE_KEY
-  );
+  const pushConfigured = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+  if (pushConfigured) {
+    webpush.setVapidDetails(
+      `mailto:${VAPID_EMAIL || 'admin@kivity.app'}`,
+      VAPID_PUBLIC_KEY!,
+      VAPID_PRIVATE_KEY!
+    );
+  }
 
   const supabaseAdmin = createClient(REACT_APP_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const today = new Date().toISOString().slice(0, 10);
@@ -102,7 +128,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     // 1. Get today's non-cancelled activities with a startTime
     const { data: activities, error: activitiesError } = await supabaseAdmin
-      .from('activities')
+      .from('Activity')
       .select('id, title, date, startTime, parentId')
       .eq('date', today)
       .neq('status', 'cancelled')
@@ -110,14 +136,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (activitiesError) throw activitiesError;
     if (!activities || activities.length === 0) {
-      return res.status(200).json({ sent: 0, skipped: 0, message: 'No activities today' });
+      return res.status(200).json({ pushSent: 0, emailSent: 0, skipped: 0, message: 'No activities today' });
     }
 
-    let totalSent = 0;
+    let totalPushSent = 0;
+    let totalEmailSent = 0;
     let totalSkipped = 0;
     const expiredEndpoints: string[] = [];
 
-    // 2. For each activity, check if it falls in this cron cycle's reminder window
     for (const activity of activities) {
       const minutesUntil = getMinutesUntilStart(activity.date, activity.startTime);
       if (minutesUntil === null) continue;
@@ -125,74 +151,83 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const userId: string = activity.parentId;
       if (!userId) continue;
 
-      // 3. Load user preferences
+      // 2. Load user preferences and email
       const { data: userRow } = await supabaseAdmin
         .from('User')
-        .select('preferences')
+        .select('email, preferences')
         .eq('id', userId)
         .single();
 
       const prefs: NotificationPreferences = (userRow?.preferences as NotificationPreferences) ?? {};
-      const pushEnabled = prefs.pushNotifications !== false; // default true if not set
       const reminderTiming = prefs.reminderTiming ?? DEFAULT_REMINDER_TIMING;
 
-      if (!pushEnabled) {
-        totalSkipped++;
-        continue;
-      }
-
-      // 4. Check if this activity falls in the ±CRON_TOLERANCE_MINUTES window
+      // 3. Check if this activity falls in the ±CRON_TOLERANCE_MINUTES window
       const delta = minutesUntil - reminderTiming;
       if (delta < -CRON_TOLERANCE_MINUTES || delta > CRON_TOLERANCE_MINUTES) {
         continue;
       }
 
-      // 5. Respect quiet hours
+      // 4. Respect quiet hours
       if (isInQuietHours(prefs)) {
         totalSkipped++;
         continue;
       }
 
-      // 6. Get push subscriptions for this user
-      const { data: subscriptions } = await supabaseAdmin
-        .from('push_subscriptions')
-        .select('endpoint, p256dh, auth')
-        .eq('user_id', userId);
+      // 5. Send push notification
+      if (pushConfigured && prefs.pushNotifications !== false) {
+        const { data: subscriptions } = await supabaseAdmin
+          .from('push_subscriptions')
+          .select('endpoint, p256dh, auth')
+          .eq('user_id', userId);
 
-      if (!subscriptions || subscriptions.length === 0) {
-        totalSkipped++;
-        continue;
+        if (subscriptions && subscriptions.length > 0) {
+          const payload = JSON.stringify({
+            title: `Reminder: ${activity.title}`,
+            body: `Starting in ${Math.round(minutesUntil)} minutes`,
+            url: '/activities',
+          });
+
+          const results = await Promise.allSettled(
+            subscriptions.map((sub: PushSubscription) =>
+              webpush.sendNotification(
+                { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+                payload
+              )
+            )
+          );
+
+          results.forEach((result, idx) => {
+            if (result.status === 'fulfilled') {
+              totalPushSent++;
+            } else {
+              const err = result.reason as { statusCode?: number };
+              if (err?.statusCode === 410 || err?.statusCode === 404) {
+                expiredEndpoints.push(subscriptions[idx].endpoint);
+              }
+            }
+          });
+        } else {
+          totalSkipped++;
+        }
       }
 
-      const payload = JSON.stringify({
-        title: `Reminder: ${activity.title}`,
-        body: `Starting in ${Math.round(minutesUntil)} minutes`,
-        url: '/activities',
-      });
-
-      // 7. Send to all subscriptions for this user
-      const results = await Promise.allSettled(
-        subscriptions.map((sub: PushSubscription) =>
-          webpush.sendNotification(
-            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-            payload
-          )
-        )
-      );
-
-      results.forEach((result, idx) => {
-        if (result.status === 'fulfilled') {
-          totalSent++;
-        } else {
-          const err = result.reason as { statusCode?: number };
-          if (err?.statusCode === 410 || err?.statusCode === 404) {
-            expiredEndpoints.push(subscriptions[idx].endpoint);
-          }
+      // 6. Send email reminder
+      if (prefs.emailNotifications !== false && userRow?.email) {
+        try {
+          await sendEmail(
+            userRow.email,
+            `Reminder: ${activity.title}`,
+            buildReminderEmailHtml(activity.title, minutesUntil)
+          );
+          totalEmailSent++;
+        } catch (emailErr: unknown) {
+          const msg = emailErr instanceof Error ? emailErr.message : 'Unknown error';
+          console.error(`[push/cron] Email reminder failed for activity ${activity.id}: ${msg}`);
         }
-      });
+      }
     }
 
-    // 8. Clean up expired subscriptions
+    // 7. Clean up expired push subscriptions
     if (expiredEndpoints.length > 0) {
       await supabaseAdmin
         .from('push_subscriptions')
@@ -201,7 +236,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     return res.status(200).json({
-      sent: totalSent,
+      pushSent: totalPushSent,
+      emailSent: totalEmailSent,
       skipped: totalSkipped,
       expired: expiredEndpoints.length,
     });

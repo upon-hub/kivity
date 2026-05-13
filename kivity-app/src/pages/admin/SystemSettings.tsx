@@ -17,6 +17,12 @@ import {
     Switch,
     FormControlLabel,
     CircularProgress,
+    ToggleButton,
+    ToggleButtonGroup,
+    MenuItem,
+    Select,
+    FormControl,
+    InputLabel,
 } from '@mui/material';
 import {
     CheckCircle as OkIcon,
@@ -68,16 +74,31 @@ const FEATURE_FLAG_LABELS: Record<string, string> = {
     coParentMessages: 'Co-Parent Messages (live vs Coming Soon)',
 };
 
+type SmtpProvider = 'resend' | 'smtp';
+type SmtpEncryption = 'tls' | 'ssl' | 'none';
+
 const SystemSettings: React.FC = () => {
     // Email test
     const [smtpTestEmail, setSmtpTestEmail] = useState('');
     const [testResult, setTestResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
     const [testing, setTesting] = useState(false);
 
-    // SMTP config
+    // Email config — provider toggle
+    const [smtpProvider, setSmtpProvider] = useState<SmtpProvider>('resend');
+
+    // Resend fields
     const [smtpFromEmail, setSmtpFromEmail] = useState('');
     const [smtpApiKey, setSmtpApiKey] = useState('');
     const [smtpApiKeyMasked, setSmtpApiKeyMasked] = useState(false);
+
+    // SMTP server fields
+    const [smtpHost, setSmtpHost] = useState('');
+    const [smtpPort, setSmtpPort] = useState('587');
+    const [smtpUsername, setSmtpUsername] = useState('');
+    const [smtpPassword, setSmtpPassword] = useState('');
+    const [smtpPasswordMasked, setSmtpPasswordMasked] = useState(false);
+    const [smtpEncryption, setSmtpEncryption] = useState<SmtpEncryption>('tls');
+
     const [smtpSaving, setSmtpSaving] = useState(false);
     const [smtpSaveResult, setSmtpSaveResult] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
     const [smtpLoading, setSmtpLoading] = useState(true);
@@ -90,15 +111,28 @@ const SystemSettings: React.FC = () => {
     useEffect(() => {
         const loadSmtp = async () => {
             try {
-                const [fromEmail, apiKey] = await Promise.all([
+                const [
+                    provider, fromEmail, apiKey,
+                    host, port, username, password, encryption,
+                ] = await Promise.all([
+                    getSystemSetting('smtp.provider'),
                     getSystemSetting('smtp.fromEmail'),
                     getSystemSetting('smtp.apiKey'),
+                    getSystemSetting('smtp.host'),
+                    getSystemSetting('smtp.port'),
+                    getSystemSetting('smtp.username'),
+                    getSystemSetting('smtp.password'),
+                    getSystemSetting('smtp.encryption'),
                 ]);
+
+                if (provider === 'smtp') setSmtpProvider('smtp');
                 if (fromEmail) setSmtpFromEmail(fromEmail);
-                if (apiKey) {
-                    setSmtpApiKey(apiKey);
-                    setSmtpApiKeyMasked(true);
-                }
+                if (apiKey) { setSmtpApiKey(apiKey); setSmtpApiKeyMasked(true); }
+                if (host) setSmtpHost(host);
+                if (port) setSmtpPort(port);
+                if (username) setSmtpUsername(username);
+                if (password) { setSmtpPassword(password); setSmtpPasswordMasked(true); }
+                if (encryption) setSmtpEncryption(encryption as SmtpEncryption);
             } catch {
                 // Not critical — fields start empty
             } finally {
@@ -144,18 +178,35 @@ const SystemSettings: React.FC = () => {
         setSmtpSaveResult(null);
         try {
             const saves: Promise<void>[] = [];
+
+            saves.push(setSystemSetting('smtp.provider', smtpProvider, 'Email provider: resend or smtp'));
+
             if (smtpFromEmail) {
-                saves.push(setSystemSetting('smtp.fromEmail', smtpFromEmail, 'Resend from address'));
+                saves.push(setSystemSetting('smtp.fromEmail', smtpFromEmail, 'From address for outgoing emails'));
             }
-            // Only save API key if the user has entered a new value (not viewing the masked placeholder)
-            if (smtpApiKey && !smtpApiKeyMasked) {
-                saves.push(setSystemSetting('smtp.apiKey', smtpApiKey, 'Resend API key'));
+
+            if (smtpProvider === 'resend') {
+                // Only save API key if the user entered a new value (not the masked placeholder)
+                if (smtpApiKey && !smtpApiKeyMasked) {
+                    saves.push(setSystemSetting('smtp.apiKey', smtpApiKey, 'Resend API key'));
+                }
+            } else {
+                // SMTP server fields
+                if (smtpHost) saves.push(setSystemSetting('smtp.host', smtpHost, 'SMTP server hostname'));
+                if (smtpPort) saves.push(setSystemSetting('smtp.port', smtpPort, 'SMTP server port'));
+                if (smtpUsername) saves.push(setSystemSetting('smtp.username', smtpUsername, 'SMTP username'));
+                if (smtpPassword && !smtpPasswordMasked) {
+                    saves.push(setSystemSetting('smtp.password', smtpPassword, 'SMTP password'));
+                }
+                saves.push(setSystemSetting('smtp.encryption', smtpEncryption, 'SMTP encryption: tls, ssl, or none'));
             }
+
             await Promise.all(saves);
             setSmtpApiKeyMasked(true);
-            setSmtpSaveResult({ type: 'success', text: 'SMTP configuration saved. Next outgoing email will use these settings.' });
+            setSmtpPasswordMasked(true);
+            setSmtpSaveResult({ type: 'success', text: 'Email configuration saved. Changes take effect within 5 minutes.' });
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : 'Failed to save SMTP settings.';
+            const msg = err instanceof Error ? err.message : 'Failed to save email settings.';
             setSmtpSaveResult({ type: 'error', text: msg });
         } finally {
             setSmtpSaving(false);
@@ -168,12 +219,15 @@ const SystemSettings: React.FC = () => {
             await setFeatureFlag(flagKey, enabled);
             setFeatureFlags(prev => ({ ...prev, [flagKey]: enabled }));
         } catch {
-            // Revert on failure
             setFeatureFlags(prev => ({ ...prev, [flagKey]: !enabled }));
         } finally {
             setFlagsSaving(prev => ({ ...prev, [flagKey]: false }));
         }
     };
+
+    const cronUrl = typeof window !== 'undefined'
+        ? `${window.location.origin}/api/push/cron`
+        : 'https://kivity.app/api/push/cron';
 
     return (
         <Box sx={{ maxWidth: 900 }}>
@@ -182,7 +236,7 @@ const SystemSettings: React.FC = () => {
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
                 Read-only view of active environment variables. To change any value, update the
-                corresponding environment variable in Vercel → Project Settings → Environment Variables,
+                corresponding environment variable in Vercel &rarr; Project Settings &rarr; Environment Variables,
                 then redeploy.
             </Typography>
 
@@ -191,7 +245,7 @@ const SystemSettings: React.FC = () => {
                 <Box sx={{ px: 3, pt: 2, pb: 1 }}>
                     <Typography variant="h6">Supabase (Database &amp; Auth)</Typography>
                     <Typography variant="caption" color="text.secondary">
-                        Configure SMTP for auth emails: Supabase dashboard → Project Settings → Auth → SMTP Settings
+                        Configure SMTP for auth emails: Supabase dashboard &rarr; Project Settings &rarr; Auth &rarr; SMTP Settings
                     </Typography>
                 </Box>
                 <Divider />
@@ -203,13 +257,13 @@ const SystemSettings: React.FC = () => {
                 </Table>
             </Paper>
 
-            {/* Email / SMTP test */}
+            {/* Email / SMTP test (Supabase auth) */}
             <Paper sx={{ mb: 3 }}>
                 <Box sx={{ px: 3, pt: 2, pb: 1 }}>
-                    <Typography variant="h6">Email / SMTP</Typography>
+                    <Typography variant="h6">Auth Email Test (Supabase)</Typography>
                     <Typography variant="caption" color="text.secondary">
-                        SMTP is configured in Supabase Auth settings, not here. Use the test below to
-                        verify auth email delivery is working.
+                        SMTP for auth emails (password reset, magic links) is configured in Supabase Auth settings, not here.
+                        Use the test below to verify Supabase auth email delivery.
                     </Typography>
                 </Box>
                 <Divider />
@@ -245,13 +299,14 @@ const SystemSettings: React.FC = () => {
                 </Box>
             </Paper>
 
-            {/* Email Configuration (Resend) */}
+            {/* Outgoing Email Configuration */}
             <Paper sx={{ mb: 3 }}>
                 <Box sx={{ px: 3, pt: 2, pb: 1 }}>
-                    <Typography variant="h6">Email Configuration (Resend)</Typography>
+                    <Typography variant="h6">Outgoing Email Configuration</Typography>
                     <Typography variant="caption" color="text.secondary">
-                        Override the Resend API key and from-address used by the backend email service.
-                        Changes take effect within 5 minutes (TTL cache). Leave blank to use server environment variables.
+                        Used for activity reminders, conflict alerts, and weekly digests.
+                        Choose Resend (API-based, recommended) or a traditional SMTP relay.
+                        Changes take effect within 5 minutes (TTL cache).
                     </Typography>
                 </Box>
                 <Divider />
@@ -265,45 +320,196 @@ const SystemSettings: React.FC = () => {
                                     {smtpSaveResult.text}
                                 </Alert>
                             )}
-                            <Grid container spacing={2}>
-                                <Grid item xs={12} sm={6}>
-                                    <TextField
-                                        fullWidth
-                                        size="small"
-                                        label="From Email"
-                                        type="email"
-                                        value={smtpFromEmail}
-                                        onChange={e => setSmtpFromEmail(e.target.value)}
-                                        placeholder="noreply@kivity.app"
-                                    />
+
+                            {/* Provider toggle */}
+                            <Box sx={{ mb: 3 }}>
+                                <Typography variant="body2" fontWeight={500} sx={{ mb: 1 }}>
+                                    Email Provider
+                                </Typography>
+                                <ToggleButtonGroup
+                                    value={smtpProvider}
+                                    exclusive
+                                    onChange={(_, v) => { if (v) setSmtpProvider(v as SmtpProvider); }}
+                                    size="small"
+                                >
+                                    <ToggleButton value="resend">Resend (Recommended)</ToggleButton>
+                                    <ToggleButton value="smtp">SMTP Server</ToggleButton>
+                                </ToggleButtonGroup>
+                            </Box>
+
+                            {smtpProvider === 'resend' ? (
+                                /* Resend fields */
+                                <Grid container spacing={2}>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            label="From Email"
+                                            type="email"
+                                            value={smtpFromEmail}
+                                            onChange={e => setSmtpFromEmail(e.target.value)}
+                                            placeholder="noreply@kivity.app"
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            label="Resend API Key"
+                                            type={smtpApiKeyMasked ? 'password' : 'text'}
+                                            value={smtpApiKey}
+                                            onChange={e => {
+                                                setSmtpApiKey(e.target.value);
+                                                setSmtpApiKeyMasked(false);
+                                            }}
+                                            placeholder="re_••••••••"
+                                            helperText={smtpApiKeyMasked ? 'Key saved — enter new value to replace' : 'Get your API key from resend.com'}
+                                        />
+                                    </Grid>
                                 </Grid>
-                                <Grid item xs={12} sm={6}>
-                                    <TextField
-                                        fullWidth
-                                        size="small"
-                                        label="Resend API Key"
-                                        type={smtpApiKeyMasked ? 'password' : 'text'}
-                                        value={smtpApiKey}
-                                        onChange={e => {
-                                            setSmtpApiKey(e.target.value);
-                                            setSmtpApiKeyMasked(false);
-                                        }}
-                                        placeholder="re_••••••••"
-                                        helperText={smtpApiKeyMasked ? 'Key saved — enter new value to replace' : ''}
-                                    />
+                            ) : (
+                                /* SMTP server fields */
+                                <Grid container spacing={2}>
+                                    <Grid item xs={12} sm={8}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            label="SMTP Host"
+                                            value={smtpHost}
+                                            onChange={e => setSmtpHost(e.target.value)}
+                                            placeholder="smtp.gmail.com"
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={4}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            label="Port"
+                                            type="number"
+                                            value={smtpPort}
+                                            onChange={e => setSmtpPort(e.target.value)}
+                                            placeholder="587"
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            label="From Email"
+                                            type="email"
+                                            value={smtpFromEmail}
+                                            onChange={e => setSmtpFromEmail(e.target.value)}
+                                            placeholder="noreply@kivity.app"
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <FormControl fullWidth size="small">
+                                            <InputLabel>Encryption</InputLabel>
+                                            <Select
+                                                value={smtpEncryption}
+                                                label="Encryption"
+                                                onChange={e => setSmtpEncryption(e.target.value as SmtpEncryption)}
+                                            >
+                                                <MenuItem value="tls">TLS (port 587)</MenuItem>
+                                                <MenuItem value="ssl">SSL (port 465)</MenuItem>
+                                                <MenuItem value="none">None (port 25)</MenuItem>
+                                            </Select>
+                                        </FormControl>
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            label="Username"
+                                            value={smtpUsername}
+                                            onChange={e => setSmtpUsername(e.target.value)}
+                                            placeholder="user@example.com"
+                                        />
+                                    </Grid>
+                                    <Grid item xs={12} sm={6}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            label="Password"
+                                            type={smtpPasswordMasked ? 'password' : 'text'}
+                                            value={smtpPassword}
+                                            onChange={e => {
+                                                setSmtpPassword(e.target.value);
+                                                setSmtpPasswordMasked(false);
+                                            }}
+                                            helperText={smtpPasswordMasked ? 'Password saved — enter new value to replace' : ''}
+                                        />
+                                    </Grid>
                                 </Grid>
-                                <Grid item xs={12}>
-                                    <Button
-                                        variant="contained"
-                                        onClick={handleSaveSmtp}
-                                        disabled={smtpSaving || (!smtpFromEmail && !smtpApiKey)}
-                                    >
-                                        {smtpSaving ? 'Saving…' : 'Save Email Configuration'}
-                                    </Button>
-                                </Grid>
-                            </Grid>
+                            )}
+
+                            <Box sx={{ mt: 2 }}>
+                                <Button
+                                    variant="contained"
+                                    onClick={handleSaveSmtp}
+                                    disabled={smtpSaving}
+                                >
+                                    {smtpSaving ? 'Saving…' : 'Save Email Configuration'}
+                                </Button>
+                            </Box>
                         </>
                     )}
+                </Box>
+            </Paper>
+
+            {/* Push Notification Cron */}
+            <Paper sx={{ mb: 3 }}>
+                <Box sx={{ px: 3, pt: 2, pb: 1 }}>
+                    <Typography variant="h6">Push Notification Cron</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                        Activity reminders are delivered via a cron job. Vercel Hobby plan supports
+                        once-daily crons only. For timely reminders (every 5–30 minutes), set up an
+                        external cron service to call the endpoint below.
+                    </Typography>
+                </Box>
+                <Divider />
+                <Box sx={{ p: 3 }}>
+                    <Alert severity="info" sx={{ mb: 2 }}>
+                        <strong>Recommended:</strong> Use{' '}
+                        <a href="https://cron-job.org" target="_blank" rel="noopener noreferrer">
+                            cron-job.org
+                        </a>{' '}
+                        (free) to call this endpoint every 5 minutes for precise reminders.
+                        Set the <code>Authorization</code> header to{' '}
+                        <code>Bearer {'<CRON_SECRET>'}</code>.
+                    </Alert>
+                    <Table size="small">
+                        <TableBody>
+                            <TableRow>
+                                <TableCell sx={{ fontWeight: 500, width: '30%' }}>Endpoint</TableCell>
+                                <TableCell>
+                                    <Typography variant="body2" sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                                        POST {cronUrl}
+                                    </Typography>
+                                </TableCell>
+                            </TableRow>
+                            <TableRow>
+                                <TableCell sx={{ fontWeight: 500 }}>Auth Header</TableCell>
+                                <TableCell>
+                                    <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
+                                        Authorization: Bearer {'<CRON_SECRET env var>'}
+                                    </Typography>
+                                </TableCell>
+                            </TableRow>
+                            <TableRow>
+                                <TableCell sx={{ fontWeight: 500 }}>Vercel built-in</TableCell>
+                                <TableCell>
+                                    <Chip label="Daily at 10 AM NZST (22:00 UTC)" size="small" />
+                                </TableCell>
+                            </TableRow>
+                            <TableRow>
+                                <TableCell sx={{ fontWeight: 500 }}>Tolerance window</TableCell>
+                                <TableCell>
+                                    <Chip label="±15 minutes (supports up to 30-min cron intervals)" size="small" />
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
                 </Box>
             </Paper>
 
