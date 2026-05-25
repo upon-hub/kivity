@@ -378,6 +378,8 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   const [showTemplates, setShowTemplates] = useState(isAdd);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  const endTimeError = Boolean(activity.endTime && activity.startTime && activity.endTime <= activity.startTime);
+
   // Auto-expand advanced section when editing an activity that has advanced data
   useEffect(() => {
     if (open) {
@@ -852,6 +854,8 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                 value={activity.endTime || ''}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('endTime', e.target.value)}
                 InputLabelProps={{ shrink: true }}
+                error={endTimeError}
+                helperText={endTimeError ? (t('form.endTimeBeforeStartError') || 'End time must be after start time') : ''}
                 sx={{ mb: 2, ...fieldSx }}
               />
 
@@ -1110,7 +1114,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
         </Button>
         <Button
           onClick={onSubmit}
-          disabled={!activity.title || !activity.date || !activity.startTime || (Array.isArray(activity.children) ? activity.children.length === 0 : true)}
+          disabled={!activity.title || !activity.date || !activity.startTime || (Array.isArray(activity.children) ? activity.children.length === 0 : true) || endTimeError}
           sx={{
             backgroundColor: theme.palette.primary.main,
             color: theme.palette.primary.contrastText,

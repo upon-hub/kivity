@@ -4,7 +4,6 @@ import {
   Typography,
   Avatar,
   CircularProgress,
-  Chip,
   Skeleton,
   useTheme,
 } from '@mui/material';
@@ -56,38 +55,6 @@ function calculateWeeklyHours(
     }, 0);
 }
 
-function calculateStreak(childId: string, activities: Activity[]): number {
-  const childActivities = activities.filter(
-    a => a.childId === childId || a.children?.includes(childId)
-  );
-  if (childActivities.length === 0) return 0;
-
-  let streak = 0;
-  const base = new Date();
-  base.setHours(0, 0, 0, 0);
-
-  for (let offset = 0; offset < 8; offset++) {
-    const weekStart = new Date(base);
-    const dayOfWeek = base.getDay();
-    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    weekStart.setDate(base.getDate() + diffToMonday - offset * 7);
-    weekStart.setHours(0, 0, 0, 0);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 6);
-    weekEnd.setHours(23, 59, 59, 999);
-
-    const ws = weekStart.toISOString().slice(0, 10);
-    const we = weekEnd.toISOString().slice(0, 10);
-    const hasActivity = childActivities.some(a => a.date >= ws && a.date <= we);
-
-    if (hasActivity) {
-      streak++;
-    } else {
-      break;
-    }
-  }
-  return streak;
-}
 
 function getNextActivity(childId: string, activities: Activity[]): Activity | null {
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -136,9 +103,8 @@ export const ChildQuickStatusRow: React.FC<ChildQuickStatusRowProps> = ({
       const id = child.id ?? '';
       const weeklyHours = calculateWeeklyHours(id, activities, weekStartStr, weekEndStr);
       const weeklyPercent = Math.min(100, Math.round((weeklyHours / weeklyTargetHours) * 100));
-      const streak = calculateStreak(id, activities);
       const nextActivity = getNextActivity(id, activities);
-      return { child, weeklyPercent, streak, nextActivity };
+      return { child, weeklyPercent, nextActivity };
     });
   }, [children, activities, weeklyTargetHours]);
 
@@ -166,7 +132,7 @@ export const ChildQuickStatusRow: React.FC<ChildQuickStatusRowProps> = ({
 
   return (
     <Box sx={{ display: 'flex', gap: 2, overflowX: 'auto', pb: 1 }}>
-      {childStats.map(({ child, weeklyPercent, streak, nextActivity }) => (
+      {childStats.map(({ child, weeklyPercent, nextActivity }) => (
         <Box
           key={child.id}
           onClick={() => navigate('/children')}
@@ -246,25 +212,6 @@ export const ChildQuickStatusRow: React.FC<ChildQuickStatusRowProps> = ({
                 {child.name.charAt(0).toUpperCase()}
               </Avatar>
             </Box>
-            {/* Streak badge */}
-            {streak > 0 && (
-              <Chip
-                label={`🔥${streak}`}
-                size="small"
-                sx={{
-                  position: 'absolute',
-                  top: -4,
-                  right: -8,
-                  height: 18,
-                  fontSize: '0.6rem',
-                  fontWeight: 700,
-                  bgcolor: alpha('#F97316', isDarkMode ? 0.25 : 0.15),
-                  color: '#F97316',
-                  border: `1px solid ${alpha('#F97316', 0.35)}`,
-                  '& .MuiChip-label': { px: 0.5 },
-                }}
-              />
-            )}
           </Box>
 
           <Typography

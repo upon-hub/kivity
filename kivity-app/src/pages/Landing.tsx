@@ -13,7 +13,6 @@ import {
   FeatureShowcase,
   Testimonials,
   FAQ,
-  PricingSection,
   TrustSection,
   FooterCTA,
   StickyMobileCTA,
@@ -79,7 +78,6 @@ const LandingPage: React.FC = () => {
       <FeatureShowcase isDarkMode={isDarkMode} language={language} />
       <Testimonials isDarkMode={isDarkMode} language={language} />
       <FAQ isDarkMode={isDarkMode} language={language} />
-      <PricingSection isDarkMode={isDarkMode} language={language} />
       <TrustSection isDarkMode={isDarkMode} language={language} />
       <FooterCTA isDarkMode={isDarkMode} language={language} navigate={navigate} />
       <Footer />

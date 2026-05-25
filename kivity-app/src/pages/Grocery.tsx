@@ -290,9 +290,6 @@ const Grocery: React.FC = () => {
         <Typography color="text.secondary" sx={{ mb: 3 }}>
           Grocery is available on the Family+ plan. Upgrade to get Grocery, Chores, Messages and all Family features.
         </Typography>
-        <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-          View Plans
-        </Button>
       </Container>
     );
   }

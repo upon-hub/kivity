@@ -56,20 +56,6 @@ const LandingNav: React.FC<LandingNavProps> = ({ scrolled, isDarkMode, language,
           <Logo variant="large" showText />
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
-            <Button
-              onClick={scrollToPricing}
-              sx={{
-                display: { xs: 'none', md: 'inline-flex' },
-                color: textColor,
-                fontWeight: 500,
-                fontSize: '0.9rem',
-                textTransform: 'none',
-                '&:hover': { background: hoverBg },
-              }}
-            >
-              {language === 'zh' ? '价格' : 'Pricing'}
-            </Button>
-
             <LanguageSwitcher
               color={scrolled ? (isDarkMode ? '#fff' : '#374151') : (isDarkMode ? '#fff' : '#374151')}
               hoverBg={hoverBg}

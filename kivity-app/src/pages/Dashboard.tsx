@@ -33,7 +33,6 @@ import { ChildQuickStatusRow } from '../components/Dashboard/ChildQuickStatusRow
 import { ActivityTimeline } from '../components/Dashboard/ActivityTimeline';
 import { DashboardAlerts } from '../components/Dashboard/DashboardAlerts';
 import { TodoSummaryWidget } from '../components/Dashboard/TodoSummaryWidget';
-import WeekInsightsWidget from '../components/Dashboard/WeekInsightsWidget';
 import { MessagesPreviewWidget } from '../components/Dashboard/MessagesPreviewWidget';
 import { DashboardQuickFab } from '../components/Dashboard/DashboardQuickFab';
 import InvitationQuickModal from '../components/CoParent/InvitationQuickModal';
@@ -94,13 +93,19 @@ const Dashboard: React.FC = () => {
     if (!loading && user) {
       const dbCompleted = userProfile?.preferences?.onboardingCompleted === true;
       const localCompleted = localStorage.getItem(`kivity_onboarding_${user.uid}`) === 'true';
+      const profileActuallyComplete = children.length > 0 && (hasCoParents || firestoreActivities.length > 0);
 
       if (!dbCompleted && !localCompleted && children.length === 0 && firestoreActivities.length === 0 && !hasCoParents) {
         const timer = setTimeout(() => setShowOnboarding(true), 1000);
         return () => clearTimeout(timer);
       }
 
-      if (!dbCompleted && localCompleted) {
+      if (profileActuallyComplete) {
+        setShowProfileNudge(false);
+        if (!dbCompleted) {
+          updateUserProfile(user.uid, { preferences: { onboardingCompleted: true } }).catch(() => {});
+        }
+      } else if (!dbCompleted && localCompleted) {
         setShowProfileNudge(true);
       } else {
         setShowProfileNudge(false);
@@ -224,13 +229,6 @@ const Dashboard: React.FC = () => {
   const activitiesToday = getTodayActivities(uiActivities).length;
   const tasksPending = tasks.filter(t => !t.isCompleted).length;
 
-  const coParentStatus: 'synced' | 'pending' | 'none' =
-    hasCoParents === false || hasCoParents === null
-      ? 'none'
-      : coParentPreviews.length > 0
-        ? 'synced'
-        : 'pending';
-
   const getRelativeTime = (dateStr: string): string => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const minutes = Math.floor(diff / 60000);
@@ -290,7 +288,6 @@ const Dashboard: React.FC = () => {
               ? `
                 "header"
                 "alerts"
-                "insights"
                 "weekstrip"
                 "children"
                 "timeline"
@@ -300,7 +297,6 @@ const Dashboard: React.FC = () => {
               : `
                 "header     header"
                 "alerts     alerts"
-                "insights   insights"
                 "weekstrip  weekstrip"
                 "children   children"
                 "timeline   todo"
@@ -315,7 +311,6 @@ const Dashboard: React.FC = () => {
                 displayName={userProfile?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || ''}
                 activitiesToday={activitiesToday}
                 tasksPending={tasksPending}
-                coParentStatus={coParentStatus}
                 loading={loading}
                 activities={firestoreActivities}
                 children={children}
@@ -349,15 +344,6 @@ const Dashboard: React.FC = () => {
                 Complete your profile setup to get the most out of Kivity.
               </Alert>
             )}
-          </Box>
-
-          {/* WEEK INSIGHTS */}
-          <Box sx={{ gridArea: 'insights', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.05s' }}>
-            <WeekInsightsWidget
-              activities={firestoreActivities}
-              conflicts={alerts.conflicts}
-              children={children}
-            />
           </Box>
 
           {/* WEEK STRIP */}

@@ -41,8 +41,6 @@ import {
   ShoppingCart as ShoppingCartIcon,
   MoreHoriz as MoreHorizIcon,
   Chat as ChatIcon,
-  WorkspacePremium as WorkspacePremiumIcon,
-  CardGiftcard as CardGiftcardIcon,
   Check as CheckIcon,
   Language as LanguageIcon,
 } from '@mui/icons-material';
@@ -237,9 +235,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     navigate('/settings');
   }, [navigate]);
 
-  const handleReferralClick = useCallback(() => {
-    navigate('/referral');
-  }, [navigate]);
 
   const handleAboutClick = useCallback(() => {
     navigate('/about');
@@ -463,12 +458,7 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               </ListItemIcon>
               <Typography textAlign="center">{t('nav.about')}</Typography>
             </MenuItem>
-            <MenuItem onClick={handleReferralClick}>
-              <ListItemIcon>
-                <CardGiftcardIcon fontSize="small" />
-              </ListItemIcon>
-              <Typography textAlign="center">Refer a Friend</Typography>
-            </MenuItem>
+
 
             {/* Language switcher — only visible on xs where header LanguageToggle is hidden */}
             <Divider sx={{ display: { xs: 'block', sm: 'none' } }} />
@@ -537,14 +527,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/grocery'); }}>
             <ListItemIcon><ShoppingCartIcon fontSize="small" /></ListItemIcon>
             <ListItemText>{t('nav.grocery') || 'Grocery'}</ListItemText>
-          </MenuItem>
-        )}
-        {!hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium) && (
-          <MenuItem onClick={() => { setDesktopMoreAnchor(null); navigate('/premium-upgrade'); }}>
-            <ListItemIcon><WorkspacePremiumIcon fontSize="small" color="secondary" /></ListItemIcon>
-            <ListItemText>
-              {hasFamilyAccess(userProfile?.tier, userProfile?.isPremium) ? 'Upgrade to Family+' : t('nav.premium')}
-            </ListItemText>
           </MenuItem>
         )}
         {isAdmin && (
@@ -689,15 +671,6 @@ const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           { text: t('nav.tasks'), icon: <CheckCircleIcon />, path: '/tasks' },
           { text: t('nav.coparents'), icon: <PersonIcon />, path: '/co-parent-management' },
           { text: t('nav.settings'), icon: <SettingsIcon />, path: '/settings' },
-          ...(!hasFamilyPlusAccess(userProfile?.tier, userProfile?.isPremium)
-            ? [{
-                text: hasFamilyAccess(userProfile?.tier, userProfile?.isPremium)
-                  ? 'Upgrade to Family+'
-                  : t('nav.premium'),
-                icon: <WorkspacePremiumIcon />,
-                path: '/premium-upgrade',
-              }]
-            : []),
         ].map((item) => {
           const isActive = location.pathname.startsWith(item.path);
           return (

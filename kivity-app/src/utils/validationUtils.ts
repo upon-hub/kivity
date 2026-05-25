@@ -353,6 +353,9 @@ export const validateActivityData = (activityData: any): ValidationResult => {
       errors.push(endTimeValidation.error!);
     } else {
       sanitizedData.endTime = endTimeValidation.sanitizedValue;
+      if (sanitizedData.startTime && sanitizedData.endTime <= sanitizedData.startTime) {
+        errors.push('End time must be after start time');
+      }
     }
   }
 

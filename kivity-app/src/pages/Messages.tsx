@@ -187,9 +187,6 @@ const Messages: React.FC = () => {
                 <Typography color="text.secondary" sx={{ mb: 3 }}>
                     Messages is available on the Family+ plan. Upgrade to get Messages, Chores, Grocery and all Family features.
                 </Typography>
-                <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-                    View Plans
-                </Button>
             </Box>
         );
     }

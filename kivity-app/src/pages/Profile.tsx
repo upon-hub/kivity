@@ -412,16 +412,10 @@ const Profile: React.FC = () => {
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                   Unlimited children and co-parent coordination included.
                 </Typography>
-                <Button variant="outlined" size="small" onClick={() => navigate('/premium-upgrade')}>
-                  Upgrade to Family+
-                </Button>
               </Box>
             ) : (
               <Box>
                 <Typography variant="body2" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t('profile.freePlan')) }} sx={{ mb: 2 }} />
-                <Button variant="contained" size="small" onClick={() => navigate('/premium-upgrade')}>
-                  View Plans
-                </Button>
               </Box>
             )}
           </Paper>

@@ -239,9 +239,6 @@ const Chores: React.FC = () => {
         <Typography color="text.secondary" sx={{ mb: 3 }}>
           Chores is available on the Family+ plan. Upgrade to get Chores, Messages, Grocery and all Family features.
         </Typography>
-        <Button variant="contained" size="large" onClick={() => navigate('/premium-upgrade')}>
-          View Plans
-        </Button>
       </Container>
     );
   }

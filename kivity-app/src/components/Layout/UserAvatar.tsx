@@ -140,12 +140,6 @@ const UserAvatar: React.FC = () => {
           </ListItemIcon>
           Profile
         </MenuItem>
-        <MenuItem onClick={() => navigateTo('/premium-upgrade')} disableRipple>
-          <ListItemIcon>
-            <StarIcon fontSize="small" color="secondary" />
-          </ListItemIcon>
-          Premium
-        </MenuItem>
         <MenuItem onClick={() => navigateTo('/settings')} disableRipple>
           <ListItemIcon>
             <SettingsIcon fontSize="small" color="primary" />

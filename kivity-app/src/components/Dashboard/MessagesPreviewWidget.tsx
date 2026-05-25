@@ -169,7 +169,7 @@ export const MessagesPreviewWidget: React.FC<MessagesPreviewWidgetProps> = ({
             </Box>
             {coParentPreviews[0].lastMessage && (
               <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', display: 'block', mt: -0.5 }}>
-                Synced {getRelativeTime(coParentPreviews[0].lastMessage.createdAt)} ago
+                Synced {getRelativeTime(coParentPreviews[0].lastMessage.createdAt)}
               </Typography>
             )}
             {coParentPreviews.map(({ coParent, lastMessage }) => {

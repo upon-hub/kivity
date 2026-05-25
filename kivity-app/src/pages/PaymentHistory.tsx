@@ -185,13 +185,6 @@ const PaymentHistory: React.FC = () => {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             You haven't made any payments yet. Upgrade to a Family plan to access advanced features!
           </Typography>
-          <Button
-            variant="contained"
-            onClick={() => navigate('/premium-upgrade')}
-            sx={{ borderRadius: '12px' }}
-          >
-            Upgrade to Family+
-          </Button>
         </Paper>
       )}
 

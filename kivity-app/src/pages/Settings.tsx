@@ -408,14 +408,6 @@ const Settings: React.FC = () => {
                 >
                   Manage Co-Parents
                 </Button>
-                <Button
-                  variant="contained"
-                  color="secondary"
-                  startIcon={<StarIcon />}
-                  onClick={() => navigate('/premium-upgrade')}
-                >
-                  Upgrade to Family+
-                </Button>
               </Box>
             </>
           ) : (
@@ -426,16 +418,6 @@ const Settings: React.FC = () => {
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 2 }}>
                 {t('settings.premiumUnlockDesc')}
               </Typography>
-              <Button
-                variant="contained"
-                color="secondary"
-                fullWidth
-                startIcon={<StarIcon />}
-                onClick={() => navigate('/premium-upgrade')}
-                sx={{ mt: 3 }}
-              >
-                View Plans
-              </Button>
             </>
           )}
         </Box>

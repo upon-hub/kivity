@@ -61,6 +61,10 @@ const sanitizeActivity = (activity: Record<string, unknown>): Activity => {
  * Create a new activity
  */
 export const createActivity = async (activityData: CreateActivityData, userId: string): Promise<Activity> => {
+  if (activityData.endTime && activityData.startTime && activityData.endTime <= activityData.startTime) {
+    throw new Error('End time must be after start time');
+  }
+
   const payload = {
     id: uuidv4(),
     ...toDbPayload(activityData),
@@ -136,6 +140,10 @@ export const getActivity = async (id: string): Promise<Activity | null> => {
  * Update an activity
  */
 export const updateActivity = async (activityId: string, activityData: UpdateActivityData): Promise<Activity> => {
+  if (activityData.endTime && activityData.startTime && activityData.endTime <= activityData.startTime) {
+    throw new Error('End time must be after start time');
+  }
+
   const payload = toDbPayload(activityData);
 
   const { data, error } = await supabase

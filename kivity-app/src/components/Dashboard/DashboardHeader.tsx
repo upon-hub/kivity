@@ -23,7 +23,6 @@ interface DashboardHeaderProps {
   displayName: string;
   activitiesToday: number;
   tasksPending: number;
-  coParentStatus: 'synced' | 'pending' | 'none';
   loading: boolean;
   activities: Activity[];
   children: Child[];
@@ -40,7 +39,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   displayName,
   activitiesToday,
   tasksPending,
-  coParentStatus,
   loading,
   activities,
   children: childrenList,
@@ -231,30 +229,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({
                 <Chip
                   size="small"
                   label={`${tasksPending} ${tasksPending === 1 ? 'task' : 'tasks'} pending`}
-                  sx={{
-                    bgcolor: alpha(theme.palette.warning.main, isDarkMode ? 0.2 : 0.1),
-                    color: theme.palette.warning.main,
-                    fontWeight: 600, borderRadius: '8px',
-                    border: `1px solid ${alpha(theme.palette.warning.main, 0.25)}`,
-                  }}
-                />
-              )}
-              {coParentStatus === 'synced' && (
-                <Chip
-                  size="small"
-                  label="Co-parent synced"
-                  sx={{
-                    bgcolor: alpha('#10B981', isDarkMode ? 0.2 : 0.1),
-                    color: '#10B981',
-                    fontWeight: 600, borderRadius: '8px',
-                    border: `1px solid ${alpha('#10B981', 0.25)}`,
-                  }}
-                />
-              )}
-              {coParentStatus === 'pending' && (
-                <Chip
-                  size="small"
-                  label="Co-parent invite pending"
                   sx={{
                     bgcolor: alpha(theme.palette.warning.main, isDarkMode ? 0.2 : 0.1),
                     color: theme.palette.warning.main,
