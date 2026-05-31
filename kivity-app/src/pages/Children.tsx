@@ -46,7 +46,7 @@ import { getAllAccessibleActivities } from '../services/activityService';
 import ChildCard from '../components/Cards/ChildCard';
 import { ChildCardSkeleton } from '../components/Cards/CardSkeleton';
 import PageHeader from '../components/common/PageHeader';
-import { Activity as FirestoreActivity } from '../types/activity';
+import { Activity as BaseActivity } from '../types/activity';
 import { Child } from '../types/child';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useTheme, useMediaQuery } from '@mui/material';
@@ -117,7 +117,7 @@ const getWeekDateRange = (date: Date): { start: Date, end: Date } => {
 
 // Helper function to check if a recurring activity occurs on a specific date
 const doesRecurringActivityOccurOnDate = (
-  activity: FirestoreActivity,
+  activity: BaseActivity,
   targetDate: Date
 ): boolean => {
   if (!activity.isRecurring || !activity.recurrence) {
@@ -172,11 +172,11 @@ const doesRecurringActivityOccurOnDate = (
 
 // Helper function to expand recurring activities within a date range
 const expandRecurringActivities = (
-  activities: FirestoreActivity[],
+  activities: BaseActivity[],
   startDate: Date,
   endDate: Date
-): FirestoreActivity[] => {
-  const expandedActivities: FirestoreActivity[] = [];
+): BaseActivity[] => {
+  const expandedActivities: BaseActivity[] = [];
 
   activities.forEach(activity => {
     const activityDate = new Date(activity.date);
@@ -222,7 +222,7 @@ const Children: React.FC = () => {
   const { t } = useLanguage();
 
   const [children, setChildren] = useState<Child[]>([]);
-  const [activities, setActivities] = useState<FirestoreActivity[]>([]);
+  const [activities, setActivities] = useState<BaseActivity[]>([]);
   const [loading, setLoading] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activityCheckDialogOpen, setActivityCheckDialogOpen] = useState(false);
@@ -326,7 +326,7 @@ const Children: React.FC = () => {
 
   // Prepare data for the stacked bar chart
   const { processedChartData, uniqueActivityConfigs } = useMemo(() => {
-    const allWeeklyActivities: (FirestoreActivity & { duration: number })[] = [];
+    const allWeeklyActivities: (BaseActivity & { duration: number })[] = [];
     childrenWithWeeklyHours.forEach(child => {
       child.weeklyActivities?.forEach(activity => {
         allWeeklyActivities.push({

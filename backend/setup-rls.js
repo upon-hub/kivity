@@ -18,8 +18,8 @@ async function setupRLS() {
 
         // 2. Create Policies
         // Note: We use auth.uid() which returns the UUID of the currently authenticated Supabase user.
-        // In our app, since we migrated from Firebase, does the auth.uid() match the Prisma User ID?
-        // YES, because we are using Supabase Auth, and the user id is stored in Prisma User id.
+        // auth.uid() matches the Prisma User id because we use Supabase Auth and store the
+        // Supabase user id as the Prisma User id.
 
         console.log('Creating policies...');
 

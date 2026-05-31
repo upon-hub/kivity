@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ExtendedUser } from '../contexts/AuthContext';
 import { getAllAccessibleChildProfiles } from '../services/childProfileService';
 import { getAllAccessibleActivities } from '../services/activityService';
-import { Activity as FirestoreActivity } from '../types/activity';
+import { Activity as BaseActivity } from '../types/activity';
 import { Child } from '../types/child';
 import { Task } from '../types/task';
 import {
@@ -19,7 +19,7 @@ import { getTasks } from '../services/taskService';
 
 interface DashboardData {
   children: Child[];
-  activities: FirestoreActivity[];
+  activities: BaseActivity[];
   chores: Chore[];
   tasks: Task[];
   loading: boolean;

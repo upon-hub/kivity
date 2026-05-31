@@ -1,6 +1,12 @@
 # Kivity System Architecture Assessment
 ## Firebase vs. Alternative Solutions
 
+> ⚠️ **HISTORICAL / SUPERSEDED.** This was a point-in-time evaluation written while Kivity
+> ran on Firebase. That decision was reversed: Kivity now runs on **Supabase (PostgreSQL) +
+> Vercel**, with no Firebase services. This document is retained only as a record of the
+> earlier analysis. For the current architecture see `CLAUDE.md`, `kivity-app/README.md`,
+> and `kivity-app/kivitystack.md`.
+
 **Date:** January 2025  
 **Version:** 1.0  
 **Status:** Comprehensive Technical Review

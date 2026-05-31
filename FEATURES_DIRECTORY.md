@@ -92,7 +92,7 @@ Kivity offers a comprehensive suite of features designed to help families manage
 
 **Technical Implementation:**
 ```typescript
-// Firebase Authentication
+// Supabase Authentication
 - Email/Password provider
 - Google OAuth provider
 - Email verification required
@@ -702,10 +702,10 @@ Soccer Practice conflicts with Piano Lesson
 
 **Admin-Only Feature**
 **Capabilities:**
-- Real-time Firebase connection testing
-- Query Firestore collections directly
-- View collection statistics
-- Test security rules
+- Real-time Supabase connection testing
+- Query Postgres tables directly
+- View table statistics
+- Test Row Level Security policies
 - Data recovery tools
 - Backup/restore data
 - Database health monitoring
@@ -771,7 +771,7 @@ Soccer Practice conflicts with Piano Lesson
 **Files:** `src/services/offlineService.ts`
 
 **Capabilities:**
-- Offline data caching (Firestore persistence)
+- Offline data caching (service worker + local cache)
 - Queue operations when offline
 - Auto-sync when connection restored
 - Visual offline indicator

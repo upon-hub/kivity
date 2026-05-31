@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
-import { Activity as FirestoreActivity } from '../types/activity';
+import { Activity as BaseActivity } from '../types/activity';
 import { Child } from '../types/child';
 
-type Activity = FirestoreActivity & {
+type Activity = BaseActivity & {
   childName: string;
   childColor: string;
 };
 
-export const useActivityFilters = (activities: FirestoreActivity[], children: Child[] = []) => {
-  // Convert Firestore activities to UI activities
+export const useActivityFilters = (activities: BaseActivity[], children: Child[] = []) => {
+  // Convert database activities to UI activities
   const uiActivities = useMemo((): Activity[] => {
     return activities.map(activity => {
       // Find child data by matching childId or children array
@@ -324,7 +324,7 @@ export const useActivityFilters = (activities: FirestoreActivity[], children: Ch
             occurrencesThisWeek = 1;
           }
         } else if (activity.isRecurring && activity.recurrence) {
-          // Parse recurrence if it's a string (Firestore might store it as JSON string)
+          // Parse recurrence if it's a string (the database might store it as JSON string)
           let recurrence = activity.recurrence;
           if (typeof recurrence === 'string') {
             try {

@@ -42,9 +42,7 @@ model User {
   addedGroceries     GroceryItem[] @relation("GroceryAddedBy")
   purchasedGroceries GroceryItem[] @relation("GroceryPurchasedBy")
   
-  // Co-parenting (Many-to-Many via implicit join table or explicit if needed metadata)
-  // For simplicity, using explicit CoParent relation if we need status, 
-  // but Firestore had a simple list. Let's make a CoParent relation for structure.
+  // Co-parenting: explicit CoParentRelation join carries status metadata.
   coParentRelations          CoParentRelation[]   @relation("UserCoParents")
   coParentOfRelations        CoParentRelation[]   @relation("CoParentOfUser")
 }
@@ -100,10 +98,7 @@ model ChildProfile {
   school      String?
   colorCode   String?
   interests   String[]
-  // In Firestore this was an array "sharedWith". Here we can do a Many-to-Many with User specific to sharing?
-  // Or just rely on CoParent logic. Let's keep it simple: access is derived from CoParent relation usually, 
-  // but let's add an explicit shared access list if needed. 
-  // For now, simple owner relationship.
+  // Per-child sharing is modelled relationally via the ChildShare junction table (sharedWith).
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -112,8 +107,7 @@ model ChildProfile {
   assignments ActivityAssignment[]
   chores      Chore[]
   
-  // Explicit sharing if needed, but often implies all co-parents see all kids?
-  // Let's stick to the Firestore model which had "sharedWith".
+  // Explicit per-child sharing with co-parents.
   sharedWith  ChildShare[]
 }
 
@@ -132,7 +126,7 @@ model ChildShare {
 model Activity {
   id          String   @id @default(uuid())
   parentId    String
-  childId     String?  // Can be null if multi-child? Firestore said "children: string[]"
+  childId     String?  // nullable; multi-child activities use the ActivityAssignment join
   title       String
   date        DateTime
   startTime   String?

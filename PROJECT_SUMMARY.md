@@ -1,5 +1,11 @@
 # Kivity Project - Comprehensive Summary & Handoff Documentation
 
+> ⚠️ **HISTORICAL DOCUMENT.** Parts of this summary predate the backend migration and
+> describe **Firebase/Firestore**, which is **no longer used**. The live stack is
+> **Supabase (PostgreSQL) + Vercel serverless functions** — see `CLAUDE.md`,
+> `kivity-app/README.md`, and `kivity-app/kivitystack.md` for the current architecture.
+> Treat any Firebase/Firestore references below as historical context only.
+
 **Project Name:** Kivity Family Activity Management Platform
 **Version:** 1.2.3
 **Status:** ✅ Production Ready

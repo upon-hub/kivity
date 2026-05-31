@@ -443,7 +443,7 @@ const Calendar: React.FC = (): React.ReactElement => {
       const day = String(newDate.getDate()).padStart(2, '0');
       const formattedDate = `${year}-${month}-${day}`;
 
-      // Update the activity in Firestore
+      // Update the activity in Supabase
       await updateActivity(eventId, { date: formattedDate });
 
       // Update local state

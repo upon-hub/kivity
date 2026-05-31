@@ -82,7 +82,7 @@ const Dashboard: React.FC = () => {
       : 'default' as NotificationPermission,
   });
 
-  const { children, activities: firestoreActivities, chores, tasks, loading, error } = useDashboardData(user, uiState.isOffline);
+  const { children, activities: dbActivities, chores, tasks, loading, error } = useDashboardData(user, uiState.isOffline);
   const alerts = useDashboardAlerts(user);
 
   // Profile nudge state
@@ -93,9 +93,9 @@ const Dashboard: React.FC = () => {
     if (!loading && user) {
       const dbCompleted = userProfile?.preferences?.onboardingCompleted === true;
       const localCompleted = localStorage.getItem(`kivity_onboarding_${user.uid}`) === 'true';
-      const profileActuallyComplete = children.length > 0 && (hasCoParents || firestoreActivities.length > 0);
+      const profileActuallyComplete = children.length > 0 && (hasCoParents || dbActivities.length > 0);
 
-      if (!dbCompleted && !localCompleted && children.length === 0 && firestoreActivities.length === 0 && !hasCoParents) {
+      if (!dbCompleted && !localCompleted && children.length === 0 && dbActivities.length === 0 && !hasCoParents) {
         const timer = setTimeout(() => setShowOnboarding(true), 1000);
         return () => clearTimeout(timer);
       }
@@ -111,7 +111,7 @@ const Dashboard: React.FC = () => {
         setShowProfileNudge(false);
       }
     }
-  }, [loading, user, userProfile, children.length, firestoreActivities.length, hasCoParents]);
+  }, [loading, user, userProfile, children.length, dbActivities.length, hasCoParents]);
 
   const handleOnboardingComplete = async () => {
     if (user) {
@@ -134,7 +134,7 @@ const Dashboard: React.FC = () => {
   };
 
   // Activity filters
-  const { uiActivities, getTodayActivities, getUpcomingActivities } = useActivityFilters(firestoreActivities, children);
+  const { uiActivities, getTodayActivities, getUpcomingActivities } = useActivityFilters(dbActivities, children);
 
   // Safari fix
   useEffect(() => {
@@ -312,7 +312,7 @@ const Dashboard: React.FC = () => {
                 activitiesToday={activitiesToday}
                 tasksPending={tasksPending}
                 loading={loading}
-                activities={firestoreActivities}
+                activities={dbActivities}
                 children={children}
               />
             </ErrorBoundary>
@@ -349,7 +349,7 @@ const Dashboard: React.FC = () => {
           {/* WEEK STRIP */}
           <Box sx={{ gridArea: 'weekstrip', animation: 'bentoFadeUp 0.3s ease-out both', animationDelay: '0.07s' }}>
             <WeekStrip
-              activities={firestoreActivities}
+              activities={dbActivities}
               children={children}
               onDayClick={(d) => navigate(`/calendar?date=${d}`)}
             />
@@ -369,7 +369,7 @@ const Dashboard: React.FC = () => {
                 </Box>
                 <ChildQuickStatusRow
                   children={children}
-                  activities={firestoreActivities}
+                  activities={dbActivities}
                   loading={loading}
                 />
               </Paper>

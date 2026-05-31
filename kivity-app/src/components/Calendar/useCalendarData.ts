@@ -87,7 +87,7 @@ export const useCalendarData = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  // Convert Firestore activities to CalendarActivity format
+  // Convert Supabase activities to CalendarActivity format
   const calendarActivities: Activity[] = useMemo(() => {
     const result = activities.map(activity => {
       // Find the child for this activity

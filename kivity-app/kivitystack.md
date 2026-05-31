@@ -1,241 +1,83 @@
-Based on my analysis of the Kivity app codebase, here's a comprehensive overview of the current tech stack and architectural decisions:
+# Kivity — Technology Stack
 
-## 🏗️ **Current Tech Stack Overview**
+> Historical note: Kivity originally ran on Firebase/Firestore. It has been fully migrated
+> to **Supabase (PostgreSQL) + Vercel**. No Firebase services remain. This document
+> describes the current stack and the rationale for it.
 
-### **Frontend Architecture**
-```typescript
-// Primary Technologies
-- React 18+ with TypeScript
-- Material-UI (MUI) v5 for component library
-- React Router for navigation
-- Context API for state management
-- Capacitor for mobile app deployment
+## Current stack
+
+```
+Frontend
+- React 18 + TypeScript
+- Material-UI v5 (Emotion)
+- Vite (build + dev server)
+- FullCalendar, Recharts, date-fns
+
+Backend / Data
+- Supabase PostgreSQL          (relational database)
+- Supabase Auth                (email/password + Google OAuth)
+- Supabase Storage             (file/photo uploads)
+- Row Level Security (RLS)     (server-side access control in Postgres)
+- Vercel serverless functions  (api/* — calendar, google, push, email, payments)
+- Prisma + Express (backend/)  (secondary API / schema source)
+
+Hosting
+- Vercel                       (static frontend + serverless functions + cron)
+
+Integrations
+- PayPal                       (payments)
+- Resend                       (transactional email)
+- Web Push (VAPID)             (browser notifications)
+- Google Calendar API          (two-way calendar sync)
+- MCP                          (AI-assistant access — mcp-server/)
+
+Mobile
+- Capacitor 7 (PWA + Android)
 ```
 
-### **Backend & Infrastructure**
-```typescript
-// Firebase Ecosystem
-- Firestore (NoSQL Database)
-- Firebase Functions (Serverless compute)
-- Firebase Authentication (User management)
-- Firebase Hosting (Static site hosting)
-- Firebase Storage (File storage)
-```
+## Why Supabase + Vercel
 
-### **Languages Used**
-- **TypeScript/JavaScript** (95% - Main application logic)
-- **Java** (Android native layer - `android/` directory)
-- **Swift** (iOS native layer - `ios/` directory)
-- **HTML/CSS** (UI markup and styling)
+### Relational data fits the domain
+Kivity is inherently relational: users ↔ children ↔ activities, plus co-parent sharing
+(`ChildShare` junction) and invitations. Postgres models this cleanly with foreign keys,
+joins, and constraints — and RLS enforces "you see your own + co-parent-shared rows"
+declaratively at the database layer, which is exactly the trust boundary the product needs.
 
-### **Key Dependencies**
-```json
-{
-  "payment": "PayPal React SDK",
-  "ui": "Material-UI, React Confetti",
-  "mobile": "Capacitor (Ionic)",
-  "calendar": "Google/Microsoft Calendar APIs",
-  "charts": "Chart.js/Recharts (likely)",
-  "notifications": "Firebase Cloud Messaging"
-}
-```
+### Row Level Security as the security model
+Access rules live in Postgres policies (see `backend/scripts/*.sql`), enforced on every
+query regardless of client. The shared, multi-party record (the product's core value) is
+protected server-side, not in app code.
 
-## 🔥 **Why Firebase? Strategic Decision Analysis**
+### Vercel for frontend + serverless + cron
+The Vite frontend and the `api/*` functions deploy together on push, with built-in cron
+(`vercel.json`) for reminders and Google sync reconciliation. No separate functions
+platform to operate.
 
-### **Primary Reasons for Firebase Adoption**
+### Open, portable, SQL-first
+Supabase is hosted Postgres — standard SQL, standard tooling, no proprietary query model.
+Service-role access powers server-side integrations (calendar feed, Google sync, MCP)
+without weakening client-side RLS.
 
-#### 1. **🚀 Rapid Development & MVP Launch**
-```typescript
-// Benefits for startup/family app
-✅ Zero server management
-✅ Built-in authentication (Google, email, etc.)
-✅ Real-time database updates
-✅ Instant scaling without DevOps
-✅ Integrated ecosystem (auth + db + hosting + functions)
-```
+## Where things live
 
-#### 2. **👨‍👩‍👧‍👦 Perfect for Family/Co-parenting Apps**
-```typescript
-// Real-time collaboration features
-- Live calendar updates between co-parents
-- Instant activity notifications
-- Shared child profile modifications
-- Real-time messaging capabilities
-```
+| Concern | Location |
+|---------|----------|
+| Supabase client | `src/config/supabase.ts` |
+| Auth + `uid` shim | `src/contexts/AuthContext.tsx` |
+| DB operations | `src/services/*` |
+| Serverless functions | `api/*` (Vercel) |
+| RLS policies / SQL | `backend/scripts/*.sql`, `supabase/*.sql` |
+| Prisma schema | `backend/prisma/schema.prisma` |
+| Cron jobs | `vercel.json` |
 
-#### 3. **📱 Cross-Platform Mobile Strategy**
-```typescript
-// Capacitor + Firebase advantages
-- Single codebase for web, iOS, Android
-- Offline-first capabilities with Firestore
-- Push notifications across all platforms
-- Native mobile features (camera, calendar sync)
-```
+## Migration summary (Firebase → Supabase)
 
-## ⚖️ **Firebase vs Netlify Comparison**
+- Firestore (NoSQL) → Supabase PostgreSQL (relational, with RLS).
+- Firebase Auth → Supabase Auth; a legacy `uid` shim maps `supabase.id → uid` for code that
+  predates the migration.
+- Firebase Functions → Vercel serverless functions (`api/*`) + Express/Prisma backend.
+- Firebase Hosting → Vercel.
+- Firebase Cloud Messaging → Web Push (VAPID) + Capacitor local notifications.
 
-| **Aspect** | **Firebase** | **Netlify** |
-|------------|--------------|-------------|
-| **🌐 Hosting Type** | Full-stack platform | JAMstack hosting |
-| **🗄️ Database** | ✅ Firestore (real-time NoSQL) | ❌ No native DB (needs external) |
-| **🔐 Authentication** | ✅ Built-in (Google, Facebook, etc.) | 🔶 Identity (limited free tier) |
-| **⚡ Functions** | ✅ Firebase Functions (Node.js) | ✅ Netlify Functions (AWS Lambda) |
-| **📊 Real-time** | ✅ Native real-time updates | ❌ Requires WebSockets/external |
-
-### **🎯 Accessibility Comparison**
-
-#### **Firebase Advantages:**
-```typescript
-// Better for Kivity's use case
-✅ Real-time family coordination
-✅ Offline-first mobile apps
-✅ Multi-user collaboration
-✅ Global CDN with edge locations
-✅ Built-in security rules
-```
-
-#### **Netlify Limitations for Kivity:**
-```typescript
-// Would require additional services
-❌ No real-time database (needs Supabase/PlanetScale)
-❌ Limited authentication options
-❌ No native mobile offline support
-❌ Complex multi-service architecture
-```
-
-## 📈 **Reliability & Scalability Analysis**
-
-### **🔒 Reliability Scores**
-
-| **Metric** | **Firebase** | **Netlify + External Services** |
-|------------|--------------|----------------------------------|
-| **Uptime SLA** | 99.95% | 99.9% (Netlify) + variable (DB provider) |
-| **Global Infrastructure** | Google Cloud (25+ regions) | AWS CloudFront + provider dependent |
-| **Automatic Backups** | ✅ Built-in | 🔶 Depends on DB provider |
-| **DDoS Protection** | ✅ Google-level | ✅ Cloudflare integration |
-
-### **🚀 Scalability Comparison**
-
-#### **Firebase Scaling:**
-```typescript
-// Automatic scaling characteristics
-- Firestore: 1M+ concurrent connections
-- Functions: Auto-scale to zero
-- Authentication: Unlimited users
-- Hosting: Global CDN
-- Cost: Pay-per-use model
-```
-
-#### **Netlify + External Services:**
-```typescript
-// Manual scaling management
-- Hosting: Excellent (JAMstack)
-- Database: Depends on provider (Supabase/PlanetScale)
-- Functions: Good (AWS Lambda based)
-- Integration complexity: High
-```
-
-## 💰 **Cost Analysis & Future Projections**
-
-### **Current Firebase Costs (Estimated)**
-```typescript
-// Small family app (1000-10000 users)
-Monthly Costs:
-- Firestore: $5-25 (reads/writes)
-- Functions: $2-10 (invocations)
-- Authentication: FREE (up to 50k MAU)
-- Hosting: $5-15 (bandwidth)
-- Storage: $1-5 (family photos/files)
-
-Total: ~$15-55/month
-```
-
-### **Alternative Netlify Stack Costs**
-```typescript
-// Netlify + Supabase + Auth0 example
-Monthly Costs:
-- Netlify Pro: $19/month
-- Supabase Pro: $25/month  
-- Auth0: $23/month (1000 MAU)
-- Additional integrations: $10-20/month
-
-Total: ~$77-87/month
-```
-
-### **📊 Future Cost Scaling**
-
-#### **Firebase Growth Path:**
-```typescript
-// 10k users -> 100k users scaling
-Year 1: $50/month
-Year 2: $200/month  
-
-
-// Benefits at scale
-✅ Single vendor relationship
-✅ Predictable pricing tiers
-✅ Enterprise support available
-```
-
-#### **Multi-Service Stack Growth:**
-```typescript
-// Complexity increases exponentially
-
-// Hidden costs
-❌ DevOps management time
-❌ Multiple vendor negotiations
-❌ Integration maintenance
-❌ Security coordination
-```
-
-## 🎯 **Firebase Choice Justification for Kivity**
-
-### **✅ Perfect Fit Reasons:**
-
-1. **👨‍👩‍👧‍👦 Family Collaboration App**
-   - Real-time updates between co-parents
-   - Shared calendars and activities
-   - Instant notifications
-
-2. **📱 Mobile-First Strategy**
-   - Offline-capable mobile apps
-   - Push notifications
-   - Camera/calendar integrations
-
-3. **🚀 Startup Speed**
-   - Rapid MVP development
-   - Single-vendor simplicity
-   - Built-in best practices
-
-4. **💰 Cost Efficiency**
-   - Pay-per-use scaling
-   - No upfront infrastructure costs
-   - Integrated security and compliance
-
-### **🔮 Future Considerations**
-
-**When to Consider Migration:**
-```typescript
-// Red flags for Firebase
-- 100k+ concurrent users
-- Complex relational data needs
-- Vendor lock-in concerns
-- Regulatory compliance requirements
-
-// Migration path options
-1. Hybrid approach (keep auth, move DB)
-2. Gradual service-by-service migration
-3. Multi-cloud strategy
-```
-
-## **🏆 Conclusion**
-
-For Kivity's current stage and requirements, **Firebase is the optimal choice** because:
-
-1. **Perfect feature match** for real-time family coordination
-2. **Faster time-to-market** than multi-service architectures
-3. **Lower total cost of ownership** including development time
-4. **Built-in mobile optimization** for the core use case
-5. **Scalable foundation** that can grow with the business
-
-The Firebase choice demonstrates strategic technical decision-making that prioritizes **user experience** and **development velocity** over theoretical flexibility, which is exactly right for a family management application in its growth phase.n
+All Firebase/Firestore code, config (`.firebaserc`, `firestore.rules`,
+`firestore.indexes.json`), and environment variables have been removed.
