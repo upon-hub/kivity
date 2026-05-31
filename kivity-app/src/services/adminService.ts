@@ -278,7 +278,7 @@ export const deleteUser = async (userId: string): Promise<void> => {
 
 /**
  * Repairs the co-parenting link between two users identified by their emails.
- * Uses direct Supabase SQL equivalent logic mapping from the original Firestore batch logic.
+ * Uses direct Supabase SQL equivalent logic mapping from the original batch logic.
  */
 export const adminRepairCoParentLinksByEmail = async (email1: string, email2: string): Promise<void> => {
     if (!email1 || !email2) {

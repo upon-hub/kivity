@@ -11,7 +11,7 @@ const ACTIVITIES_TABLE = 'Activity';
  */
 const docToChild = (data: any): Child => {
 
-  // Sanitize data from Firestore
+  // Sanitize data from Supabase
   const name = typeof data?.name === 'string' ? data.name.trim() : '';
   const parentId = typeof data?.parentId === 'string' ? data.parentId.trim() : '';
   const school = typeof data?.school === 'string' ? data.school.trim() : '';

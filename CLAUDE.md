@@ -13,12 +13,12 @@ Risk posture: Validate feasibility before execution. Cautious with irreversible 
 **Kivity** — Family Activity Management Platform
 **Version:** 1.10.9
 **Status:** Production
-**Backend:** Supabase (PostgreSQL) + Cloud Functions
+**Backend:** Supabase (PostgreSQL) + Vercel serverless functions
 **Frontend:** React 18 + TypeScript + Material-UI v5
 **Mobile:** Capacitor 7.2.0 (PWA + Android)
 **Payments:** PayPal SDK
 **URL:** https://kivity.app
-**Firebase Project:** kivity-anz
+**Hosting:** Vercel  ·  **Supabase project:** managed Postgres + Auth + Storage
 
 ### Key Directories
 
@@ -32,7 +32,7 @@ kivity/
 │   ├── hooks/          # Custom React hooks
 │   ├── types/          # TypeScript type definitions
 │   └── utils/          # Helpers, Safari polyfills
-├── kivity-app/functions/  # Cloud Functions (payments, notifications, coParent, admin)
+├── kivity-app/api/        # Vercel serverless functions (calendar, google, push, email, payments)
 ├── tasks/             # todo.md + lessons.md
 └── kivity-app/CLAUDE.md   # Detailed technical overview (source of truth for app internals)
 ```
@@ -45,9 +45,10 @@ cd kivity-app && npm start
 
 # Build
 npm run build-force        # ignores TS errors
-firebase deploy            # full deploy
-firebase deploy --only hosting
-firebase deploy --only functions
+npm run build              # type-check + Vite build (output: /build)
+
+# Deploy (Vercel) — pushing to the production branch auto-deploys.
+vercel --prod              # manual production deploy (Vercel CLI)
 
 # Mobile
 npx cap sync android
@@ -130,16 +131,16 @@ cd android && ./gradlew bundleRelease
 - 261 `any` type usages — reduce when touching related code.
 - Some components exceed 2000 lines — refactor if working in them.
 - 0% test coverage — add tests for new service-layer code.
-- API key fallback in firebase.ts — do not copy this pattern.
+- Supabase client init lives in `src/config/supabase.ts`; never hard-code keys — use env vars.
 
 ---
 
 ## Architecture Notes
 
 - State management: React Context API (Auth, Theme, Language) — no Redux.
-- All Supabase/Firebase operations are abstracted through `/services/`.
-- Co-parent real-time sync via Firestore listeners — be careful with subscription cleanup.
-- Security rules enforced server-side in `firestore.rules` — always validate there too.
+- All Supabase operations are abstracted through `/services/`.
+- Co-parent sharing via the `ChildShare` junction table + Supabase RLS — be careful with access scoping.
+- Row Level Security enforced in Postgres (policies in `backend/scripts/*.sql`) — always validate there too.
 - Safari-specific polyfills in `utils/safariPolyfills.ts` — test Safari on changes.
 
 ---

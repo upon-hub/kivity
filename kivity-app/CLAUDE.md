@@ -113,7 +113,7 @@ React 18.3.1 + TypeScript 4.9.5
 ```
 Supabase (PostgreSQL)
 ├── Authentication: Supabase Auth (Email + Google OAuth)
-│   └── Firebase UID shim in AuthContext — maps supabase.id → uid for backwards compat
+│   └── Legacy `uid` shim in AuthContext — maps supabase.id → uid for backwards compat
 ├── Database: Supabase PostgreSQL (tables: User, ChildProfile, Activity, etc.)
 ├── Client: @supabase/supabase-js ^2.97.0
 ├── Config: src/config/supabase.ts — reads REACT_APP_SUPABASE_URL + REACT_APP_SUPABASE_ANON_KEY
@@ -152,7 +152,7 @@ PayPal React SDK v8.8.3
 ### **Key Source Paths**
 ```
 src/config/supabase.ts          — Supabase client init
-src/contexts/AuthContext.tsx    — Auth state, Supabase session, Firebase UID shim
+src/contexts/AuthContext.tsx    — Auth state, Supabase session, legacy `uid` shim
 src/contexts/LanguageContext.tsx — i18n (en/zh)
 src/contexts/ThemeContext.tsx   — dark/light theme
 src/services/                   — all DB operations via supabase client
@@ -466,10 +466,9 @@ Monthly Revenue Target: $50K-250K at scale
 5. **Automated Testing**: Limited test coverage
 
 ### **Technical Debt**
-1. Stale Firebase references in `securityService.ts` (CSP header, logger method) — cosmetic only
-2. `DatabaseDebugTool.tsx` has commented-out Firebase config — safe to clean up later
-3. `.env.example` still shows Firebase vars — needs updating to Supabase vars
-4. TypeScript strictness: some implicit `any` types in large page components
+1. Firebase fully removed — backend is Supabase (Postgres) + Vercel serverless. No Firebase/Firestore code remains.
+2. TypeScript strictness: some implicit `any` types in large page components
+3. Some legacy type aliases were named after Firestore; renamed to `BaseActivity` (Supabase `Activity`).
 
 ---
 

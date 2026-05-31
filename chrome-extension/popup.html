@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+  <title>Kivity</title>
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="Kivity" />
+    <h1>Kivity</h1>
+    <span class="spacer"></span>
+    <button id="refresh" class="iconbtn" title="Refresh">↻</button>
+    <button id="settings" class="iconbtn" title="Settings">⚙</button>
+  </header>
+
+  <main>
+    <div id="setup" class="setup" hidden>
+      Connect the extension first: open <a class="link" id="openOptions">Settings</a> and paste your
+      Kivity extension token.
+    </div>
+
+    <div id="agenda">
+      <div class="section-title">Upcoming</div>
+      <div id="agendaList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <form id="addForm" hidden>
+      <div class="section-title">Quick add</div>
+      <div class="row">
+        <div style="flex: 2;">
+          <label for="f-title">Activity</label>
+          <input id="f-title" type="text" placeholder="e.g. Swimming lesson" required />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="f-date">Date</label>
+          <input id="f-date" type="date" required />
+        </div>
+        <div>
+          <label for="f-child">Child</label>
+          <select id="f-child"><option value="">(none)</option></select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="f-start">Start</label>
+          <input id="f-start" type="time" />
+        </div>
+        <div>
+          <label for="f-end">End</label>
+          <input id="f-end" type="time" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="f-location">Location</label>
+          <input id="f-location" type="text" placeholder="optional" />
+        </div>
+      </div>
+      <button id="submit" class="primary" type="submit">Add to Kivity</button>
+      <div id="toast" class="toast"></div>
+    </form>
+  </main>
+
+  <script src="kivity-client.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
