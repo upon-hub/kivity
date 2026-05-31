@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+  <title>Kivity — Settings</title>
+  <style>
+    body { width: 460px; }
+    main { max-height: none; }
+    .help { font-size: 12px; color: var(--muted); margin: 6px 0 14px; line-height: 1.5; }
+    .field { margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="Kivity" />
+    <h1>Kivity — Settings</h1>
+  </header>
+  <main>
+    <div class="field">
+      <label for="baseUrl">Kivity server URL</label>
+      <input id="baseUrl" type="text" placeholder="https://kivity.app" />
+      <div class="help">Leave as <code>https://kivity.app</code> unless you self-host.</div>
+    </div>
+    <div class="field">
+      <label for="token">Extension token</label>
+      <input id="token" type="password" placeholder="paste your 'ext' token" />
+      <div class="help">
+        Generate this in the Kivity web app, or with the documented SQL. It is a secret —
+        anyone with it can read your schedule and add activities. Revoke it any time from the app.
+      </div>
+    </div>
+    <button id="save" class="primary" type="button">Save &amp; test connection</button>
+    <div id="result" class="toast"></div>
+  </main>
+  <script src="kivity-client.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

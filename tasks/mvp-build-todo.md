@@ -23,6 +23,23 @@ Goal & value position: see `tasks/goal.md`. Deploy steps: see `MVP_DEPLOY.md`.
 - [x] `.env.example`, `README.md`, `Dockerfile`, systemd unit, token-mint SQL
 - [x] `npm run build` — 0 errors; SDK import + startup smoke verified
 
+## Feature C — Chrome extension (browser agenda + capture) — DONE (code)
+
+- [x] `resolveToken` generalised to accept multiple kinds; `ext` token mintable via `/api/calendar/link`
+- [x] `GET /api/calendar/agenda` JSON endpoint (token-auth, CORS) — `kivity-app/api/calendar/agenda.ts`
+- [x] `POST /api/calendar/quick-add` write endpoint (token-auth, CORS, validation) — `kivity-app/api/calendar/quick-add.ts`
+- [x] Shared `createActivityForUser` + `userCanUseChild` helpers in `api/_lib/kivityData.ts`
+- [x] Manifest V3 extension, vanilla JS, no build step (`chrome-extension/`)
+- [x] Popup agenda + quick add; options/token setup; right-click "Add to Kivity" capture window
+- [x] Generated PNG icons; `mint-ext-token.sql`; README
+- [x] Verified: api files `tsc` 0 errors; manifest valid JSON; all extension JS `node --check` clean
+
+## Decision still open (asked the principal)
+
+- [ ] **Two-way calendar write-back depth**: lightweight capture (extension/MCP, done) vs.
+      full bidirectional Google Calendar sync vs. full CalDAV server. CalDAV is heavy and
+      off-thesis; awaiting the principal's choice before building.
+
 ## What the principal must do (cannot be done from here)
 
 - [ ] Supabase SQL Editor: run `kivity-app/supabase/access_tokens.sql`

@@ -77,6 +77,21 @@ want a shared HTTP endpoint behind TLS — and keep `SUPABASE_SERVICE_ROLE_KEY` 
 
 ---
 
+## Feature C — install the Chrome extension (browser agenda + capture)
+
+Full detail in `chrome-extension/README.md`. Short version:
+
+1. Ensure `access_tokens` table exists (Feature A step).
+2. Mint an **ext** token — run `chrome-extension/sql/mint-ext-token.sql` in Supabase, or call
+   `POST /api/calendar/link` with body `{ "kind": "ext" }`.
+3. `chrome://extensions` → Developer mode → **Load unpacked** → select `chrome-extension/`.
+4. Open the extension → **Settings** → paste the token → **Save & test connection**.
+5. Use it: the popup shows your agenda + a quick-add form; select text on any page and
+   right-click **Add to Kivity** to capture an activity.
+
+The extension talks to two new serverless endpoints (`GET /api/calendar/agenda`,
+`POST /api/calendar/quick-add`), which ship with this branch and deploy automatically.
+
 ## Rollback
 
 - Feature A endpoints are new files; remove the `api/calendar/*` routes and the

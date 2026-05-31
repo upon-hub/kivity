@@ -62,7 +62,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const userId = userData.user.id;
 
   const body = (req.body || {}) as { kind?: string; rotate?: boolean; label?: string };
-  const kind = body.kind === 'mcp' ? 'mcp' : 'ics';
+  const kind = body.kind === 'mcp' ? 'mcp' : body.kind === 'ext' ? 'ext' : 'ics';
   const rotate = body.rotate === true;
   const label = typeof body.label === 'string' ? body.label.slice(0, 120) : null;
 

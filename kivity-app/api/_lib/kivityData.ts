@@ -45,16 +45,19 @@ export function getAdminClient(): SupabaseClient | null {
   });
 }
 
+export type TokenKind = 'ics' | 'mcp' | 'ext';
+
 /**
  * Resolve an access token to a user id. Updates last_used_at (best effort).
- * Returns null when the token is unknown, revoked, or of the wrong kind.
+ * Returns null when the token is unknown, revoked, or not one of the allowed kinds.
  */
 export async function resolveToken(
   admin: SupabaseClient,
   token: string,
-  kind: 'ics' | 'mcp'
+  allowedKinds: TokenKind | TokenKind[]
 ): Promise<string | null> {
   if (!token) return null;
+  const allowed = Array.isArray(allowedKinds) ? allowedKinds : [allowedKinds];
   const { data, error } = await admin
     .from('access_tokens')
     .select('user_id, kind, revoked')
@@ -63,7 +66,7 @@ export async function resolveToken(
 
   if (error || !data) return null;
   if (data.revoked) return null;
-  if (data.kind !== kind) return null;
+  if (!allowed.includes(data.kind as TokenKind)) return null;
 
   // Best-effort touch; ignore failures.
   await admin
@@ -122,6 +125,69 @@ export async function getVisibleActivities(
   for (const a of (shared.data || []) as ActivityRow[]) if (!byId.has(a.id)) byId.set(a.id, a);
 
   return { activities: Array.from(byId.values()), childMap };
+}
+
+export interface NewActivityInput {
+  title: string;
+  date: string;            // ISO 'YYYY-MM-DD' (or full ISO)
+  startTime?: string | null;
+  endTime?: string | null;
+  childId?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  isShared?: boolean;
+}
+
+/**
+ * Insert a new activity owned by the given user. Returns the created row.
+ * Used by the browser-extension quick-add endpoint.
+ */
+export async function createActivityForUser(
+  admin: SupabaseClient,
+  userId: string,
+  input: NewActivityInput
+): Promise<ActivityRow> {
+  const now = new Date().toISOString();
+  const row = {
+    parentId: userId,
+    childId: input.childId ?? null,
+    title: input.title,
+    date: input.date,
+    startTime: input.startTime ?? null,
+    endTime: input.endTime ?? null,
+    location: input.location ?? null,
+    notes: input.notes ?? null,
+    isShared: input.isShared ?? true,
+    status: 'pending',
+    isRecurring: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const { data, error } = await admin.from('Activity').insert(row).select().single();
+  if (error) throw new Error(error.message);
+  return data as ActivityRow;
+}
+
+/** Confirm a child belongs to (or is shared with) the user. */
+export async function userCanUseChild(
+  admin: SupabaseClient,
+  userId: string,
+  childId: string
+): Promise<boolean> {
+  const owned = await admin
+    .from('ChildProfile')
+    .select('id')
+    .eq('id', childId)
+    .eq('parentId', userId)
+    .maybeSingle();
+  if (owned.data) return true;
+  const shared = await admin
+    .from('ChildShare')
+    .select('childId')
+    .eq('childId', childId)
+    .eq('userId', userId)
+    .maybeSingle();
+  return !!shared.data;
 }
 
 /** Map a raw Activity row to a calendar IcsEvent. */
