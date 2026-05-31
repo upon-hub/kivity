@@ -92,6 +92,23 @@ Full detail in `chrome-extension/README.md`. Short version:
 The extension talks to two new serverless endpoints (`GET /api/calendar/agenda`,
 `POST /api/calendar/quick-add`), which ship with this branch and deploy automatically.
 
+## Feature D — Google Calendar two-way sync (OAuth)
+
+Full setup in `docs/GOOGLE_SYNC_SETUP.md`. Short version:
+
+1. Run `kivity-app/supabase/google_sync.sql` in Supabase.
+2. Create a Google OAuth app (Calendar API enabled; redirect URI
+   `https://kivity.app/api/google/oauth-callback`); add each parent as a test user.
+3. Set Vercel env: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_STATE_SECRET`
+   (and optionally `CRON_SECRET`, `GOOGLE_DEFAULT_TZ`).
+4. Merge → deploys the `/api/google/*` endpoints and the daily sync cron.
+5. **Settings → Notifications → "Google Calendar (two-way sync)" → Connect**.
+
+Kivity activities push into a dedicated **Kivity** Google calendar (and onto Android);
+edits there flow back. Inbound only touches activities you own; co-parent-shared events are
+read-only mirrors. **Not live-tested against Google in the sandbox** — run the first-connect
+checklist in the setup doc.
+
 ## Rollback
 
 - Feature A endpoints are new files; remove the `api/calendar/*` routes and the

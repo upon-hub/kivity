@@ -34,11 +34,20 @@ Goal & value position: see `tasks/goal.md`. Deploy steps: see `MVP_DEPLOY.md`.
 - [x] Generated PNG icons; `mint-ext-token.sql`; README
 - [x] Verified: api files `tsc` 0 errors; manifest valid JSON; all extension JS `node --check` clean
 
-## Decision still open (asked the principal)
+## Feature D — Google Calendar two-way sync (OAuth) — DONE (code, not live-tested vs Google)
 
-- [ ] **Two-way calendar write-back depth**: lightweight capture (extension/MCP, done) vs.
-      full bidirectional Google Calendar sync vs. full CalDAV server. CalDAV is heavy and
-      off-thesis; awaiting the principal's choice before building.
+- [x] `google_connections` + `google_event_links` tables (`supabase/google_sync.sql`)
+- [x] Google API client: OAuth, token refresh, calendar/event CRUD, watch channels, mapping (`api/_lib/google.ts`)
+- [x] Reconciliation engine: outbound authoritative, inbound owned-only, echo suppression (`api/_lib/googleSync.ts`)
+- [x] Endpoints: oauth-start, oauth-callback, status, settings, disconnect, notifications (webhook), sync (cron)
+- [x] Shared JWT auth helper (`api/_lib/auth.ts`); activity update/delete helpers in kivityData
+- [x] `GoogleSyncCard` (connect / two-way toggle / disconnect / callback banner) wired into NotificationSettings
+- [x] Daily `/api/google/sync` cron registered in vercel.json
+- [x] Setup guide `docs/GOOGLE_SYNC_SETUP.md` (Cloud Console + env + first-connect checklist)
+- [x] Verified: api tsc 0 errors; frontend tsc 0 errors; vercel.json valid
+- [ ] NOT done here: live OAuth round-trip against real Google creds — run the checklist on first connect
+
+Decision resolved: principal chose **Google Calendar two-way sync** (not full CalDAV).
 
 ## What the principal must do (cannot be done from here)
 

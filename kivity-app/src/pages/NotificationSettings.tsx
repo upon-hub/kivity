@@ -65,6 +65,7 @@ import { testEmailConfiguration } from '../services/emailService';
 import QuietHoursConfig from '../components/Notifications/QuietHoursConfig';
 import NotificationHistory from '../components/Notifications/NotificationHistory';
 import CalendarSyncCard from '../components/Notifications/CalendarSyncCard';
+import GoogleSyncCard from '../components/Notifications/GoogleSyncCard';
 
 const NotificationSettings: React.FC = () => {
   const theme = useTheme();
@@ -865,6 +866,9 @@ const NotificationSettings: React.FC = () => {
 
       {/* Calendar Sync Feed (ICS) — subscribe in Apple/Google/Android, no app needed */}
       <CalendarSyncCard />
+
+      {/* Google Calendar two-way sync (OAuth) */}
+      <GoogleSyncCard />
 
       {/* Mobile Calendar Integration */}
       <Paper sx={{

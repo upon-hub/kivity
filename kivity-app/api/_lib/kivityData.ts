@@ -168,6 +168,40 @@ export async function createActivityForUser(
   return data as ActivityRow;
 }
 
+/** Update an existing activity's core fields (used by inbound Google sync). */
+export async function updateActivityFields(
+  admin: SupabaseClient,
+  activityId: string,
+  fields: {
+    title?: string;
+    date?: string;
+    startTime?: string | null;
+    endTime?: string | null;
+    location?: string | null;
+    notes?: string | null;
+  }
+): Promise<void> {
+  const { error } = await admin
+    .from('Activity')
+    .update({
+      ...(fields.title !== undefined ? { title: fields.title } : {}),
+      ...(fields.date !== undefined ? { date: fields.date } : {}),
+      ...(fields.startTime !== undefined ? { startTime: fields.startTime } : {}),
+      ...(fields.endTime !== undefined ? { endTime: fields.endTime } : {}),
+      ...(fields.location !== undefined ? { location: fields.location } : {}),
+      ...(fields.notes !== undefined ? { notes: fields.notes } : {}),
+      updatedAt: new Date().toISOString(),
+    })
+    .eq('id', activityId);
+  if (error) throw new Error(error.message);
+}
+
+/** Delete an activity by id (used by inbound Google sync for owned activities). */
+export async function deleteActivityById(admin: SupabaseClient, activityId: string): Promise<void> {
+  const { error } = await admin.from('Activity').delete().eq('id', activityId);
+  if (error) throw new Error(error.message);
+}
+
 /** Confirm a child belongs to (or is shared with) the user. */
 export async function userCanUseChild(
   admin: SupabaseClient,
