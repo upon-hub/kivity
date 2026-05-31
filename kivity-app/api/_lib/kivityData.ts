@@ -1,0 +1,148 @@
+/**
+ * Shared Supabase data access for the calendar feed endpoint.
+ *
+ * Uses the service role key so it can resolve an access token to a user and then read
+ * that user's activities — including the co-parent-shared activities the RLS policies
+ * would normally expose only to the signed-in user. We replicate the RLS logic here
+ * (owner rows + shared rows via ChildShare) rather than disabling security.
+ */
+
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import type { IcsEvent, IcsRecurrence } from './ics';
+
+export interface ActivityRow {
+  id: string;
+  parentId: string;
+  childId: string | null;
+  title: string;
+  date: string;
+  startTime: string | null;
+  endTime: string | null;
+  location: string | null;
+  notes?: string | null;
+  description?: string | null;
+  isRecurring: boolean | null;
+  recurrence: IcsRecurrence | null;
+  isShared: boolean | null;
+  status: string | null;
+  updatedAt: string | null;
+}
+
+export interface ChildRow {
+  id: string;
+  name: string;
+  colorCode: string | null;
+}
+
+/** Build a service-role Supabase client from the standard Kivity serverless env vars. */
+export function getAdminClient(): SupabaseClient | null {
+  const url = process.env.REACT_APP_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const serviceKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/**
+ * Resolve an access token to a user id. Updates last_used_at (best effort).
+ * Returns null when the token is unknown, revoked, or of the wrong kind.
+ */
+export async function resolveToken(
+  admin: SupabaseClient,
+  token: string,
+  kind: 'ics' | 'mcp'
+): Promise<string | null> {
+  if (!token) return null;
+  const { data, error } = await admin
+    .from('access_tokens')
+    .select('user_id, kind, revoked')
+    .eq('token', token)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  if (data.revoked) return null;
+  if (data.kind !== kind) return null;
+
+  // Best-effort touch; ignore failures.
+  await admin
+    .from('access_tokens')
+    .update({ last_used_at: new Date().toISOString() })
+    .eq('token', token);
+
+  return data.user_id as string;
+}
+
+/**
+ * Fetch all activities visible to a user (owned + co-parent-shared) plus a map of
+ * childId -> child profile for naming and colour.
+ */
+export async function getVisibleActivities(
+  admin: SupabaseClient,
+  userId: string
+): Promise<{ activities: ActivityRow[]; childMap: Map<string, ChildRow> }> {
+  const childMap = new Map<string, ChildRow>();
+
+  // 1. Children the user owns.
+  const ownChildren = await admin
+    .from('ChildProfile')
+    .select('id, name, colorCode')
+    .eq('parentId', userId);
+  for (const c of ownChildren.data || []) childMap.set(c.id, c as ChildRow);
+
+  // 2. Children shared with the user (co-parent) via the ChildShare junction table.
+  const shares = await admin.from('ChildShare').select('childId').eq('userId', userId);
+  const sharedChildIds = (shares.data || []).map((s: { childId: string }) => s.childId);
+
+  if (sharedChildIds.length > 0) {
+    const sharedChildren = await admin
+      .from('ChildProfile')
+      .select('id, name, colorCode')
+      .in('id', sharedChildIds);
+    for (const c of sharedChildren.data || []) childMap.set(c.id, c as ChildRow);
+  }
+
+  // 3. Activities the user owns.
+  const owned = await admin.from('Activity').select('*').eq('parentId', userId);
+
+  // 4. Shared activities for children shared with the user.
+  let shared: { data: ActivityRow[] | null } = { data: [] };
+  if (sharedChildIds.length > 0) {
+    shared = await admin
+      .from('Activity')
+      .select('*')
+      .in('childId', sharedChildIds)
+      .eq('isShared', true);
+  }
+
+  // 5. Merge, de-duplicating by id.
+  const byId = new Map<string, ActivityRow>();
+  for (const a of (owned.data || []) as ActivityRow[]) byId.set(a.id, a);
+  for (const a of (shared.data || []) as ActivityRow[]) if (!byId.has(a.id)) byId.set(a.id, a);
+
+  return { activities: Array.from(byId.values()), childMap };
+}
+
+/** Map a raw Activity row to a calendar IcsEvent. */
+export function activityToIcsEvent(
+  activity: ActivityRow,
+  childMap: Map<string, ChildRow>,
+  alarmMinutesBefore: number
+): IcsEvent {
+  const child = activity.childId ? childMap.get(activity.childId) : undefined;
+  return {
+    uid: activity.id,
+    title: activity.title || 'Activity',
+    dateISO: (activity.date || '').slice(0, 10),
+    startTime: activity.startTime,
+    endTime: activity.endTime,
+    location: activity.location,
+    description: activity.notes || activity.description || null,
+    childName: child?.name || null,
+    cancelled: activity.status === 'cancelled',
+    alarmMinutesBefore,
+    recurrence: activity.isRecurring ? activity.recurrence : null,
+    updatedAtISO: activity.updatedAt,
+  };
+}

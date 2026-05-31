@@ -64,6 +64,7 @@ import {
 import { testEmailConfiguration } from '../services/emailService';
 import QuietHoursConfig from '../components/Notifications/QuietHoursConfig';
 import NotificationHistory from '../components/Notifications/NotificationHistory';
+import CalendarSyncCard from '../components/Notifications/CalendarSyncCard';
 
 const NotificationSettings: React.FC = () => {
   const theme = useTheme();
@@ -861,6 +862,9 @@ const NotificationSettings: React.FC = () => {
           </ListItem>
         </List>
       </Paper>
+
+      {/* Calendar Sync Feed (ICS) — subscribe in Apple/Google/Android, no app needed */}
+      <CalendarSyncCard />
 
       {/* Mobile Calendar Integration */}
       <Paper sx={{

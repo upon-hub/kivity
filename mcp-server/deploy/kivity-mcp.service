@@ -1,0 +1,35 @@
+# systemd unit for running the Kivity MCP server on an Ubuntu VPS / Azure VM.
+#
+# NOTE: MCP over stdio is normally launched on demand by the AI client (e.g. Claude
+# Desktop spawns the process). A long-running systemd service makes sense only when you
+# front the server with a remote transport (see README "Remote hosting"). For a plain
+# stdio setup you do NOT need this unit — the client launches `node dist/index.js`.
+#
+# Install:
+#   sudo cp deploy/kivity-mcp.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now kivity-mcp
+
+[Unit]
+Description=Kivity MCP Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Adjust to where you cloned the repo:
+WorkingDirectory=/opt/kivity/mcp-server
+EnvironmentFile=/opt/kivity/mcp-server/.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=on-failure
+RestartSec=5
+User=kivity
+Group=kivity
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
