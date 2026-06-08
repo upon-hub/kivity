@@ -22,13 +22,21 @@ In **Supabase → SQL Editor**, run once (after `access_tokens.sql`):
 
 1. **Create / pick a project** at https://console.cloud.google.com.
 2. **APIs & Services → Library →** enable **Google Calendar API**.
-3. **OAuth consent screen:**
-   - User type **External**.
-   - Add scope `https://www.googleapis.com/auth/calendar`.
-   - While in **Testing** mode, add each parent's Google address under **Test users**
-     (up to 100). This works without Google verification. Publishing to all users requires
-     Google's app verification because the calendar scope is "sensitive".
-4. **Credentials → Create credentials → OAuth client ID → Web application:**
+3. **OAuth consent screen** (the console now calls this **Google Auth Platform**;
+   APIs & Services → OAuth consent screen redirects there — click **Get started** if new):
+   - **Audience** = **External** (this is the renamed "User type". On a personal Gmail it's
+     the only option and may be auto-selected).
+   - **Data Access → Add or remove scopes**: add `https://www.googleapis.com/auth/calendar`.
+   - **Publishing status: set to "In production"** — do **NOT** leave it in "Testing".
+     ⚠️ In *Testing* status Google **expires refresh tokens after 7 days**, which would make
+     this background sync stop working after a week. "In production" issues long-lived refresh
+     tokens. (Test users only matter in Testing mode; ignore them in production.)
+   - The app stays **unverified** (fine for a handful of users, up to the 100-user cap). Each
+     parent will see a "Google hasn't verified this app" screen on connect → **Advanced → Go
+     to Kivity (unsafe) → Continue**. Submitting for Google verification is only needed to
+     remove that screen for the general public.
+4. **Clients → Create client → Web application** (older console: Credentials → Create
+   credentials → OAuth client ID):
    - Authorized redirect URI: `https://kivity.app/api/google/oauth-callback`
      (use your real domain if different).
    - Save the **Client ID** and **Client secret**.
