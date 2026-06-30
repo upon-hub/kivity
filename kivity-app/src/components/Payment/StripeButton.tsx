@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button, CircularProgress, Alert, Typography } from '@mui/material';
 import LockIcon from '@mui/icons-material/Lock';
 import { useAuth } from '../../contexts/AuthContext';
+import { createCheckoutSession } from '../../services/paymentService';
 
 interface StripeButtonProps {
   plan: 'family' | 'family_plus';
@@ -33,28 +34,11 @@ const StripeButton: React.FC<StripeButtonProps> = ({
     setError(null);
 
     try {
-      const response = await fetch('/api/payments/stripe-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: user.uid,
-          plan,
-          promoCode: promoCode || '',
-          referralCode: referralCode || '',
-        }),
+      const { url } = await createCheckoutSession(plan, user.uid, {
+        promoCode: promoCode || '',
+        referralCode: referralCode || '',
       });
-
-      const data: { url?: string; error?: string } = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to start checkout');
-      }
-
-      if (!data.url) {
-        throw new Error('No checkout URL returned from server');
-      }
-
-      window.location.href = data.url;
+      window.location.href = url;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Checkout failed';
       setError(msg);

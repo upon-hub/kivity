@@ -95,7 +95,7 @@ const PaymentInvoice: React.FC<PaymentInvoiceProps> = ({
   const generateInvoiceNumber = () => {
     if (!payment.createdAt) return 'KIV-UNKNOWN';
     const date = new Date(payment.createdAt);
-    return `KIV-${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${payment.paypalOrderId?.slice(-6) || 'XXXXXX'}`;
+    return `KIV-${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${payment.stripeCheckoutSessionId?.slice(-6) || 'XXXXXX'}`;
   };
 
   const handlePrint = () => {
@@ -236,14 +236,14 @@ const PaymentInvoice: React.FC<PaymentInvoiceProps> = ({
               <TableCell component="th" scope="row" sx={{ fontWeight: 'bold' }}>
                 Payment Method
               </TableCell>
-              <TableCell>PayPal</TableCell>
+              <TableCell>Stripe</TableCell>
             </TableRow>
             <TableRow>
               <TableCell component="th" scope="row" sx={{ fontWeight: 'bold' }}>
                 Transaction ID
               </TableCell>
               <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.9em' }}>
-                {payment.paypalPaymentId || payment.paypalOrderId}
+                {payment.stripeCheckoutSessionId || payment.stripeSubscriptionId}
               </TableCell>
             </TableRow>
           </TableBody>

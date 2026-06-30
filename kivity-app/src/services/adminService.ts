@@ -30,8 +30,9 @@ export interface AdminPaymentData {
     email: string;
     amount: number;
     currency: string;
-    paypalOrderId: string;
-    paypalPaymentId?: string;
+    stripeCheckoutSessionId?: string;
+    stripeSubscriptionId?: string;
+    stripeCustomerId?: string;
     status: 'pending' | 'completed' | 'failed' | 'cancelled';
     description?: string;
     createdAt: string;
@@ -114,8 +115,9 @@ export const getAllPayments = async (): Promise<AdminPaymentData[]> => {
         email: p.email || p.User?.email || '',
         amount: p.amount,
         currency: p.currency || 'NZD',
-        paypalOrderId: p.paypalOrderId || '',
-        paypalPaymentId: p.paypalPaymentId,
+        stripeCheckoutSessionId: p.stripeCheckoutSessionId || p.stripeSessionId || '',
+        stripeSubscriptionId: p.stripeSubscriptionId,
+        stripeCustomerId: p.stripeCustomerId,
         status: p.status,
         description: p.description,
         createdAt: p.createdAt,

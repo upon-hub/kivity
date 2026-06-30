@@ -31,7 +31,7 @@ Frontend (`.env.development`):
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
 VITE_ADMIN_EMAILS=admin@example.com
-VITE_PAYPAL_CLIENT_ID=your-paypal-client-id
+VITE_STRIPE_PUBLIC_KEY=your-stripe-publishable-key
 VITE_VAPID_PUBLIC_KEY=your-vapid-public-key
 ```
 

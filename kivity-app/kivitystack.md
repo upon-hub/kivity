@@ -25,7 +25,7 @@ Hosting
 - Vercel                       (static frontend + serverless functions + cron)
 
 Integrations
-- PayPal                       (payments)
+- Stripe                       (payments)
 - Resend                       (transactional email)
 - Web Push (VAPID)             (browser notifications)
 - Google Calendar API          (two-way calendar sync)

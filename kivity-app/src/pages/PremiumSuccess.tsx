@@ -57,12 +57,12 @@ const PremiumSuccess: React.FC = () => {
         }
       }
 
-      // Load payment details if a PayPal order ID is in the URL (legacy support)
-      const orderId = searchParams.get('orderId') || searchParams.get('token');
-      if (orderId && user) {
+      // Load payment details if a Stripe checkout session ID is in the URL
+      const sessionId = searchParams.get('session_id') || searchParams.get('sessionId');
+      if (sessionId && user) {
         try {
           setLoadingPayment(true);
-          const paymentDetails = await getPaymentByOrderId(orderId, user.uid);
+          const paymentDetails = await getPaymentByOrderId(sessionId, user.uid);
           if (paymentDetails) {
             setPayment(paymentDetails);
           }
@@ -253,7 +253,7 @@ const PremiumSuccess: React.FC = () => {
                       Transaction ID
                     </Typography>
                     <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
-                      {(payment.paypalPaymentId || payment.paypalOrderId)?.slice(0, 16)}...
+                      {(payment.stripeCheckoutSessionId || payment.stripeSubscriptionId)?.slice(0, 16)}...
                     </Typography>
                   </Grid>
                 </Grid>

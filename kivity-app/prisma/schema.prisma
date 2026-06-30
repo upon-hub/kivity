@@ -24,6 +24,12 @@ model User {
   role          Role      @default(USER)
   isPremium     Boolean   @default(false)
   premiumExpiry DateTime?
+  tier          String?   @default("free") // 'free' | 'family' | 'family_plus'
+  nextBillingDate DateTime?
+  stripeSubscriptionId String?
+  stripeCustomerId    String?
+  referralCode  String?
+  referralCredits Int   @default(0)
   lastLoginAt   DateTime?
   preferences   Json?     @default("{\"emailNotifications\":true,\"pushNotifications\":false,\"theme\":\"system\"}")
   coParents     Json?     // Array of CoParentEntry objects
@@ -45,6 +51,8 @@ model User {
   // Co-parenting: explicit CoParentRelation join carries status metadata.
   coParentRelations          CoParentRelation[]   @relation("UserCoParents")
   coParentOfRelations        CoParentRelation[]   @relation("CoParentOfUser")
+  referralsGiven             Referral[]           @relation("ReferralReferrer")
+  referralsReceived          Referral[]           @relation("ReferralReferred")
 }
 
 model SystemSetting {
@@ -187,19 +195,22 @@ model Notification {
 }
 
 model Payment {
-  id              String   @id @default(uuid())
-  userId          String
-  email           String?
-  amount          Float
-  currency        String
-  description     String?
-  paypalOrderId   String?
-  paypalPaymentId String?
-  status          String
-  createdAt       DateTime @default(now())
-  completedAt     DateTime?
+  id                    String   @id @default(uuid())
+  userId                String
+  email                 String?
+  amount                Float
+  currency              String
+  description           String?
+  type                  String?  // 'subscription' | 'one_time'
+  status                String
+  stripeCheckoutSessionId String? @unique
+  stripeSubscriptionId  String?
+  stripeCustomerId      String?
+  createdAt             DateTime @default(now())
+  completedAt           DateTime?
+  cancelledAt           DateTime?
 
-  user            User     @relation(fields: [userId], references: [id])
+  user                  User     @relation(fields: [userId], references: [id])
 }
 
 model Task {
@@ -274,4 +285,17 @@ model GroceryList {
 
   items       GroceryItem[]
   owner       User          @relation(fields: [parentId], references: [id])
+}
+
+model Referral {
+  id              String   @id @default(uuid())
+  referrerId      String
+  referredUserId  String
+  referredEmail   String?
+  status          String   @default("pending") // pending, completed
+  rewardCode      String?
+  createdAt       DateTime @default(now())
+
+  referrer        User     @relation("ReferralReferrer", fields: [referrerId], references: [id])
+  referredUser    User     @relation("ReferralReferred", fields: [referredUserId], references: [id])
 }

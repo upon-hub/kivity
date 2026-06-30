@@ -142,11 +142,12 @@ Capacitor 7.2.0 (Cross-platform)
 
 ### **Payment Integration**
 ```
-PayPal React SDK v8.8.3
-├── Subscription Management: Monthly Premium ($4.99 NZD)
-├── Payment Processing: Secure PayPal integration
-├── Billing: Automatic recurring payments
-└── Premium Features: Unlocked post-payment
+Stripe Checkout (serverless)
+├── Subscription Management: Family plan ($6.99 NZD/year)
+├── One-Time Payment: Family+ lifetime ($19.99 NZD)
+├── Payment Processing: Secure Stripe checkout integration
+├── Billing: Stripe-managed recurring subscriptions
+└── Premium Features: Unlocked post-payment via webhook
 ```
 
 ### **Key Source Paths**
@@ -192,7 +193,7 @@ src/components/                 — reusable components
 | **Co-Parent Invitations** | Secure invitation system with acceptance flow | ✅ Complete |
 | **Shared Activity Management** | Both parents can view/edit shared activities | ✅ Complete |
 | **Cross-Household Sync** | Activities sync across co-parent accounts | ✅ Complete |
-| **PayPal Integration** | Secure one-time payment processing | ✅ Complete |
+| **Stripe Integration** | Secure payment processing (subscriptions + one-time) | ✅ Complete |
 | **Priority Support** | Faster response times for premium users | ✅ Complete |
 | **Lifetime Access** | No recurring fees or subscriptions | ✅ Complete |
 | **External Calendar Sync** | Google/Apple/Outlook integration | 🔄 Planned |

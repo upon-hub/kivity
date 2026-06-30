@@ -40,7 +40,7 @@ import {
 const env = {
     supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
     supabaseAnon: import.meta.env.VITE_SUPABASE_ANON_KEY,
-    paypalClientId: import.meta.env.VITE_PAYPAL_CLIENT_ID,
+    stripePublicKey: import.meta.env.VITE_STRIPE_PUBLIC_KEY,
     adminEmails: import.meta.env.VITE_ADMIN_EMAILS,
 };
 
@@ -553,12 +553,12 @@ const SystemSettings: React.FC = () => {
             {/* Payment */}
             <Paper sx={{ mb: 3 }}>
                 <Box sx={{ px: 3, pt: 2, pb: 1 }}>
-                    <Typography variant="h6">Payment — PayPal</Typography>
+                    <Typography variant="h6">Payment — Stripe</Typography>
                 </Box>
                 <Divider />
                 <Table size="small">
                     <TableBody>
-                        <ConfigRow label="PayPal Client ID" value={env.paypalClientId} masked />
+                        <ConfigRow label="Stripe Public Key" value={env.stripePublicKey} masked />
                     </TableBody>
                 </Table>
             </Paper>

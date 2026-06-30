@@ -230,7 +230,7 @@ const PaymentHistory: React.FC = () => {
                         </TableCell>
                         <TableCell>
                           <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
-                            {(payment.paypalPaymentId || payment.paypalOrderId)?.slice(0, 12)}...
+                            {(payment.stripeCheckoutSessionId || payment.stripeSubscriptionId)?.slice(0, 12)}...
                           </Typography>
                         </TableCell>
                         <TableCell>
@@ -280,7 +280,7 @@ const PaymentHistory: React.FC = () => {
                     </Typography>
 
                     <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
-                      Transaction: {(payment.paypalPaymentId || payment.paypalOrderId)?.slice(0, 16)}...
+                      Transaction: {(payment.stripeCheckoutSessionId || payment.stripeSubscriptionId)?.slice(0, 16)}...
                     </Typography>
                     
                     <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>

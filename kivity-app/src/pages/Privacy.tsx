@@ -237,7 +237,7 @@ const Privacy = () => {
             <Typography component="ul" sx={listSx}>
               <li>Provide, maintain, and improve Kivity's features</li>
               <li>Send activity reminders, co-parent notifications, and account alerts</li>
-              <li>Process payments (handled by PayPal — we never see your payment card details)</li>
+              <li>Process payments (handled by Stripe — we never see your payment card details)</li>
               <li>Respond to your support requests</li>
               <li>Understand how families use the app so we can improve it</li>
               <li>Detect and prevent abuse or unauthorized access</li>
@@ -260,7 +260,7 @@ const Privacy = () => {
                 <strong>With co-parents you invite:</strong> When you use the co-parenting feature, the co-parent you connect with can see the shared children's activities. You control who you connect with and can disconnect at any time.
               </li>
               <li>
-                <strong>With service providers:</strong> Supabase (database), Vercel (hosting), PayPal (payments), and Resend (transactional email). Each provider processes only the data necessary for their service and is bound by appropriate data agreements.
+                <strong>With service providers:</strong> Supabase (database), Vercel (hosting), Stripe (payments), and Resend (transactional email). Each provider processes only the data necessary for their service and is bound by appropriate data agreements.
               </li>
               <li>
                 <strong>If required by law:</strong> We will disclose data if compelled by a valid legal process. We will notify you where legally permitted before doing so.
@@ -360,8 +360,7 @@ const Privacy = () => {
               <li><strong>Supabase</strong> — Database and authentication (supabase.com)</li>
               <li><strong>Vercel</strong> — Web hosting (vercel.com)</li>
               <li><strong>Google</strong> — Optional OAuth sign-in (policies.google.com/privacy)</li>
-              <li><strong>Stripe</strong> — Primary payment processing for Premium upgrades (stripe.com/privacy)</li>
-              <li><strong>PayPal</strong> — Alternative/legacy payment processing (paypal.com/privacy)</li>
+              <li><strong>Stripe</strong> — Payment processing for Premium upgrades (stripe.com/privacy)</li>
               <li><strong>Resend</strong> — Transactional email delivery (resend.com/privacy)</li>
             </Typography>
             <Typography paragraph sx={{ ...bodySx, mt: 2 }}>

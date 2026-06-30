@@ -3,7 +3,6 @@
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">kivity.app</domain>
         <domain includeSubdomains="true">supabase.co</domain>
-        <domain includeSubdomains="true">paypal.com</domain>
-        <domain includeSubdomains="true">paypalobjects.com</domain>
+        <domain includeSubdomains="true">stripe.com</domain>
     </domain-config>
 </network-security-config>

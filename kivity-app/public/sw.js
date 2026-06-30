@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   // Skip Supabase and external API calls (they handle offline themselves)
   if (url.hostname.includes('supabase') ||
     url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('paypal.com')) {
+    url.hostname.includes('stripe.com')) {
     return;
   }
 

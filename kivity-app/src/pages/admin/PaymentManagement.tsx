@@ -120,13 +120,13 @@ const PaymentManagement: React.FC = () => {
     };
 
     const handleExportCSV = () => {
-        const headers = ['Date', 'User Email', 'Amount', 'Status', 'PayPal Order ID'];
+        const headers = ['Date', 'User Email', 'Amount', 'Status', 'Stripe Session ID'];
         const rows = filtered.map(p => [
             new Date(p.createdAt).toLocaleDateString('en-NZ'),
             p.userEmail || p.email || p.userId,
             formatCurrency(p.amount, p.currency),
             p.status,
-            p.paypalOrderId || '-',
+            p.stripeCheckoutSessionId || '-',
         ]);
         const csv = [headers, ...rows]
             .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
@@ -254,14 +254,14 @@ const PaymentManagement: React.FC = () => {
                                         {new Date(payment.createdAt).toLocaleDateString('en-NZ', { year: 'numeric', month: 'short', day: 'numeric' })}
                                     </Typography>
                                 </Box>
-                                {payment.paypalOrderId && (
+                                {payment.stripeCheckoutSessionId && (
                                     <Typography
                                         variant="caption"
                                         color="text.disabled"
                                         sx={{ mt: 0.5, display: 'block' }}
-                                        title={payment.paypalOrderId}
+                                        title={payment.stripeCheckoutSessionId}
                                     >
-                                        PayPal: {payment.paypalOrderId.substring(0, 16)}...
+                                        Stripe: {payment.stripeCheckoutSessionId.substring(0, 16)}...
                                     </Typography>
                                 )}
                             </Card>
@@ -284,7 +284,7 @@ const PaymentManagement: React.FC = () => {
                                             <TableCell>User</TableCell>
                                             <TableCell>Amount</TableCell>
                                             <TableCell>Status</TableCell>
-                                            <TableCell>PayPal Order ID</TableCell>
+                                            <TableCell>Stripe Session ID</TableCell>
                                             <TableCell align="right">Actions</TableCell>
                                         </TableRow>
                                     </TableHead>
@@ -318,14 +318,14 @@ const PaymentManagement: React.FC = () => {
                                                 </TableCell>
                                                 <TableCell>
                                                     <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
-                                                        {payment.paypalOrderId
-                                                            ? `${payment.paypalOrderId.slice(0, 16)}...`
+                                                        {payment.stripeCheckoutSessionId
+                                                            ? `${payment.stripeCheckoutSessionId.slice(0, 16)}...`
                                                             : '-'}
                                                     </Typography>
                                                 </TableCell>
                                                 <TableCell align="right">
                                                     {payment.status === 'completed' && (
-                                                        <Tooltip title="Revoke Premium (no refund — use PayPal for refunds)">
+                                                        <Tooltip title="Revoke Premium (no refund — use Stripe for refunds)">
                                                             <span>
                                                                 <IconButton
                                                                     size="small"

@@ -452,12 +452,12 @@ async function handler(req, res) {
             amount: obj.amount_total ? obj.amount_total / 100 : 0,
             currency: (obj.currency || 'nzd').toUpperCase(),
             type: tier === 'family' ? 'subscription' : 'one_time',
-            stripeSessionId: obj.id,
+            stripeCheckoutSessionId: obj.id,
             stripeSubscriptionId: obj.subscription || null,
             stripeCustomerId: obj.customer || null,
             createdAt: new Date().toISOString(),
           },
-          { onConflict: 'stripeSessionId' }
+          { onConflict: 'stripeCheckoutSessionId' }
         );
 
       if (paymentError) console.error('[stripe-webhook] Failed to upsert Payment:', paymentError.message);

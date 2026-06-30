@@ -509,7 +509,7 @@ const UserManagement: React.FC = () => {
                 <DialogTitle>Revoke Premium Access</DialogTitle>
                 <DialogContent>
                     <Typography>
-                        Revoke premium for {revokeTarget?.name}? They will lose access immediately. This does not issue a refund — use PayPal for refunds.
+                        Revoke premium for {revokeTarget?.name}? They will lose access immediately. This does not issue a refund — use Stripe for refunds.
                     </Typography>
                 </DialogContent>
                 <DialogActions>

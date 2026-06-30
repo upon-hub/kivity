@@ -212,7 +212,7 @@ export const upgradeToFamily = async (userId: string, subscriptionId: string): P
 
 /**
  * Cancels the Family subscription — reverts user to free tier.
- * Called by the subscription-webhook when PayPal fires CANCELLED/SUSPENDED.
+ * Called by the Stripe webhook when a subscription is deleted/canceled.
  */
 export const cancelFamilySubscription = async (userId: string): Promise<void> => {
   const { error } = await supabase
