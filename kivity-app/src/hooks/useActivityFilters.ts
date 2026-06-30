@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Activity as BaseActivity } from '../types/activity';
 import { Child } from '../types/child';
+import { logger } from '../utils/logger';
 
 type Activity = BaseActivity & {
   childName: string;
@@ -103,7 +104,7 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
 
       const upcomingList: Activity[] = [];
 
-      console.log('[getUpcomingActivities] Filtering activities:', {
+      logger.debug('[getUpcomingActivities] Filtering activities:', {
         totalActivities: activities.length,
         todayString,
         twoWeeksString,
@@ -123,7 +124,7 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
             activityDateString = dateObj.toISOString().split('T')[0];
           }
         } catch (error) {
-          console.error('[getUpcomingActivities] Error parsing date:', activity.date, error);
+          logger.error('[getUpcomingActivities] Error parsing date:', activity.date, error);
           return; // Skip this activity
         }
 
@@ -139,19 +140,19 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
                 
                 // Only include if activity hasn't started yet
                 if (activityDateTime > now) {
-                  console.log('[getUpcomingActivities] Including today activity (future time):', activity.title, activity.startTime);
+                  logger.debug('[getUpcomingActivities] Including today activity (future time):', activity.title, activity.startTime);
                   upcomingList.push(activity);
                 } else {
-                  console.log('[getUpcomingActivities] Excluding today activity (past time):', activity.title, activity.startTime);
+                  logger.debug('[getUpcomingActivities] Excluding today activity (past time):', activity.title, activity.startTime);
                 }
               } catch (error) {
                 // If time parsing fails, include it anyway
-                console.warn('[getUpcomingActivities] Error parsing time, including activity:', activity.title);
+                logger.warn('[getUpcomingActivities] Error parsing time, including activity:', activity.title);
                 upcomingList.push(activity);
               }
             } else {
               // Future activities or today's activities without time
-              console.log('[getUpcomingActivities] Including activity:', activity.title, activityDateString);
+              logger.debug('[getUpcomingActivities] Including activity:', activity.title, activityDateString);
               upcomingList.push(activity);
             }
           }
@@ -236,7 +237,7 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
         }
       });
 
-      console.log('[getUpcomingActivities] Final result:', {
+      logger.debug('[getUpcomingActivities] Final result:', {
         totalUpcoming: upcomingList.length,
         activities: upcomingList.map(a => ({ title: a.title, date: a.date, startTime: a.startTime }))
       });
@@ -293,10 +294,10 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
       const startWeekString = formatDate(startOfWeek);
       const endWeekString = formatDate(endOfWeek);
 
-      console.log('🔍 [getActivityStats] Debug Info:');
-      console.log('  Total activities:', activities.length);
-      console.log('  Week range:', startWeekString, 'to', endWeekString);
-      console.log('  Today:', formatDate(today));
+      logger.debug('🔍 [getActivityStats] Debug Info:');
+      logger.debug('  Total activities:', activities.length);
+      logger.debug('  Week range:', startWeekString, 'to', endWeekString);
+      logger.debug('  Today:', formatDate(today));
 
       // Count activities this week (regardless of status - count all scheduled)
       let thisWeekCount = 0;
@@ -306,7 +307,7 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
       const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
       activities.forEach((activity, index) => {
-        console.log(`  Activity ${index + 1}:`, {
+        logger.debug(`  Activity ${index + 1}:`, {
           title: activity.title,
           date: activity.date,
           isRecurring: activity.isRecurring,
@@ -330,18 +331,18 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
             try {
               recurrence = JSON.parse(recurrence);
             } catch (error) {
-              console.error('Error parsing recurrence:', error);
+              logger.error('Error parsing recurrence:', error);
               return; // Skip this activity
             }
           }
 
           // Ensure we have a valid recurrence object
           if (!recurrence || typeof recurrence !== 'object') {
-            console.log('    → Invalid recurrence object');
+            logger.debug('    → Invalid recurrence object');
             return; // Skip this activity
           }
 
-          console.log('    → Parsed recurrence:', recurrence);
+          logger.debug('    → Parsed recurrence:', recurrence);
 
           if (recurrence.pattern === 'daily') {
             // Daily recurrence: count each day in the week
@@ -378,7 +379,7 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
           }
         }
 
-        console.log(`    → shouldCount: ${shouldCountActivity}, occurrences: ${occurrencesThisWeek}`);
+        logger.debug(`    → shouldCount: ${shouldCountActivity}, occurrences: ${occurrencesThisWeek}`);
 
         if (shouldCountActivity) {
           thisWeekCount += occurrencesThisWeek;
@@ -402,10 +403,10 @@ export const useActivityFilters = (activities: BaseActivity[], children: Child[]
         }
       });
 
-      console.log('📊 [getActivityStats] Results:');
-      console.log('  thisWeekCount:', thisWeekCount);
-      console.log('  totalHoursThisWeek:', totalHoursThisWeek);
-      console.log('  childActivityCount:', childActivityCount);
+      logger.debug('📊 [getActivityStats] Results:');
+      logger.debug('  thisWeekCount:', thisWeekCount);
+      logger.debug('  totalHoursThisWeek:', totalHoursThisWeek);
+      logger.debug('  childActivityCount:', childActivityCount);
 
       // Find busiest child
       let busiestChild = null;

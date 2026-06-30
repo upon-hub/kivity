@@ -1,5 +1,7 @@
 // Safari Performance and Memory Optimizations
 
+import { logger } from '../utils/logger';
+
 interface SafariOptimizations {
   enableLazyImages: boolean;
   enableBundleSplitting: boolean;
@@ -56,7 +58,7 @@ export const enableSafariMemoryOptimization = () => {
 
   // Only enable aggressive memory optimization on older/low-memory devices
   if (safariInfo.isIOS && safariInfo.version < 12) {
-    console.log('[Safari] Enabling aggressive memory optimization for older iOS');
+    logger.debug('[Safari] Enabling aggressive memory optimization for older iOS');
 
     // Clear caches more frequently
     memoryCheckInterval = setInterval(() => {
@@ -81,11 +83,11 @@ export const enableSafariMemoryOptimization = () => {
           const usagePercent = (memory.usedJSHeapSize / memory.jsHeapSizeLimit) * 100;
 
           if (usagePercent > 80) {
-            console.warn('[Safari] High memory usage detected:', usagePercent.toFixed(1) + '%');
+            logger.warn('[Safari] High memory usage detected:', usagePercent.toFixed(1) + '%');
 
             // Suggest page reload if memory is critically high
             if (usagePercent > 90) {
-              console.error('[Safari] Critical memory usage - suggesting reload');
+              logger.error('[Safari] Critical memory usage - suggesting reload');
 
               // Show user notification
               if (window.confirm('The app is using a lot of memory. Would you like to refresh for better performance?')) {
@@ -95,7 +97,7 @@ export const enableSafariMemoryOptimization = () => {
           }
         }
       } catch (error) {
-        console.warn('[Safari] Memory optimization error:', error);
+        logger.warn('[Safari] Memory optimization error:', error);
       }
     }, 30000); // Check every 30 seconds
   }
@@ -124,7 +126,7 @@ export const enableSafariLazyImages = () => {
     const lazyImages = document.querySelectorAll('img[data-src]');
     lazyImages.forEach(img => imageObserver.observe(img));
 
-    console.log('[Safari] Lazy image loading enabled with IntersectionObserver');
+    logger.debug('[Safari] Lazy image loading enabled with IntersectionObserver');
   } else {
     // Fallback for older Safari
     const lazyLoad = () => {
@@ -142,7 +144,7 @@ export const enableSafariLazyImages = () => {
     (window as Window).addEventListener('resize', lazyLoad, { passive: true } as AddEventListenerOptions);
     lazyLoad(); // Initial load
 
-    console.log('[Safari] Lazy image loading enabled with scroll events');
+    logger.debug('[Safari] Lazy image loading enabled with scroll events');
   }
 };
 
@@ -190,7 +192,7 @@ export const enableSafariNetworkOptimization = () => {
     prefetchDNS();
   }
 
-  console.log('[Safari] Network optimizations enabled');
+  logger.debug('[Safari] Network optimizations enabled');
 };
 
 // Bundle splitting optimization for Safari
@@ -199,7 +201,7 @@ export const enableSafariBundleSplitting = () => {
 
   // Dynamic import polyfill for older Safari
   if (!('import' in document.createElement('script'))) {
-    console.log('[Safari] Dynamic imports not supported, using fallback loading');
+    logger.debug('[Safari] Dynamic imports not supported, using fallback loading');
 
     // Override dynamic imports with traditional script loading
     (window as any).__dynamicImportPolyfill__ = (modulePath: string) => {
@@ -229,7 +231,7 @@ export const initSafariOptimizations = (options: Partial<SafariOptimizations> = 
   const config = { ...defaultOptions, ...options };
   const safariInfo = detectSafariVersion();
 
-  console.log('[Safari] Initializing optimizations for Safari', safariInfo.version, 'iOS:', safariInfo.isIOS);
+  logger.debug('[Safari] Initializing optimizations for Safari', safariInfo.version, 'iOS:', safariInfo.isIOS);
 
   try {
     if (config.enableMemoryOptimization) {
@@ -259,10 +261,10 @@ export const initSafariOptimizations = (options: Partial<SafariOptimizations> = 
       document.body.classList.add(`ios-${safariInfo.version}`);
     }
 
-    console.log('[Safari] All optimizations initialized successfully');
+    logger.debug('[Safari] All optimizations initialized successfully');
     return true;
   } catch (error) {
-    console.error('[Safari] Error initializing optimizations:', error);
+    logger.error('[Safari] Error initializing optimizations:', error);
     return false;
   }
 };
@@ -274,7 +276,7 @@ export const cleanupSafariOptimizations = () => {
     memoryCheckInterval = null;
   }
 
-  console.log('[Safari] Optimizations cleaned up');
+  logger.debug('[Safari] Optimizations cleaned up');
 };
 
 // Performance monitoring for Safari
@@ -292,7 +294,7 @@ export const monitorSafariPerformance = () => {
 
       if ((performance as any).memory) {
         const memory = (performance as any).memory;
-        console.log('[Safari] Performance check:', {
+        logger.debug('[Safari] Performance check:', {
           uptime: Math.round(timeSinceStart / 1000) + 's',
           memoryUsed: Math.round(memory.usedJSHeapSize / 1024 / 1024) + 'MB',
           memoryLimit: Math.round(memory.jsHeapSizeLimit / 1024 / 1024) + 'MB',
@@ -303,7 +305,7 @@ export const monitorSafariPerformance = () => {
   };
 
   setInterval(checkPerformance, 60000); // Check every minute
-  console.log('[Safari] Performance monitoring started');
+  logger.debug('[Safari] Performance monitoring started');
 };
 
 export default {

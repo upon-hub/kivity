@@ -116,6 +116,7 @@ import { useBatchOperations } from '../components/Activities/useBatchOperations'
 import ActivityDeleteDialog from '../components/Activities/ActivityDeleteDialog';
 import ActivityBatchDeleteDialog from '../components/Activities/ActivityBatchDeleteDialog';
 import ActivityBatchRescheduleDialog from '../components/Activities/ActivityBatchRescheduleDialog';
+import { logger } from '../utils/logger';
 
 interface ActivityState extends Activity {
   recurring?: boolean;
@@ -248,12 +249,12 @@ const Activities: React.FC = () => {
         // This case implies activities exist but no children are accessible to link them to,
         // which might happen for a co-parent if no children are shared yet or if primary parent has no children.
         // Or, if activities were created for children that are now deleted/inaccessible.
-        console.warn("Activities loaded, but no children profiles are accessible to the current user.");
+        logger.warn("Activities loaded, but no children profiles are accessible to the current user.");
         // Consider if a specific snackbar message is needed here for the user.
       }
 
     } catch (error: any) {
-      console.error('Error fetching data:', error);
+      logger.error('Error fetching data:', error);
       setSnackbar({ open: true, message: `Error fetching data: ${error.message}`, severity: 'error' });
     } finally {
       setLoading(false);
@@ -306,7 +307,7 @@ const Activities: React.FC = () => {
   };
 
   const handleAddDialogOpen = () => {
-    console.log('Activities: Opening add dialog, available children:', children.length);
+    logger.debug('Activities: Opening add dialog, available children:', children.length);
 
     // Create a starting activity with the first child selected if available
     const defaultChildId = children.length > 0 && children[0].id
@@ -334,13 +335,13 @@ const Activities: React.FC = () => {
       updatedAt: new Date().toISOString()
     };
 
-    console.log('Activities: Setting current activity with defaultChildId:', defaultChildId);
+    logger.debug('Activities: Setting current activity with defaultChildId:', defaultChildId);
     setCurrentActivity(initialActivity);
     setOpenAddDialog(true);
   };
 
   const handleEditDialogOpen = (activity: Activity) => {
-    console.log('Opening edit dialog with original activity:', activity);
+    logger.debug('Opening edit dialog with original activity:', activity);
 
     const mappedActivity: ActivityState = {
       ...activity,
@@ -349,7 +350,7 @@ const Activities: React.FC = () => {
       recurrenceDays: activity.recurrence?.days || []
     };
 
-    console.log('Mapped activity for edit:', mappedActivity);
+    logger.debug('Mapped activity for edit:', mappedActivity);
     setCurrentActivity(mappedActivity);
     setOpenEditDialog(true);
   };
@@ -361,10 +362,10 @@ const Activities: React.FC = () => {
 
   // Sanitized input change handler
   const handleInputChange = (name: string, value: string) => {
-    console.log(`INPUT CHANGE: ${name} = ${value}`);
+    logger.debug(`INPUT CHANGE: ${name} = ${value}`);
 
     if (!name || typeof name !== 'string') {
-      console.error('Invalid field name:', name);
+      logger.error('Invalid field name:', name);
       return;
     }
 
@@ -375,7 +376,7 @@ const Activities: React.FC = () => {
     if (name === 'recurrence') {
       try {
         const recurrenceValue = value === 'null' || value === '' ? null : JSON.parse(value);
-        console.log(`Parsed recurrence:`, recurrenceValue);
+        logger.debug(`Parsed recurrence:`, recurrenceValue);
 
         let sanitizedRecurrence: { pattern: 'daily' | 'weekly' | 'monthly'; days: string[]; interval: number; endDate: string } | null = null;
         if (recurrenceValue && typeof recurrenceValue === 'object') {
@@ -396,7 +397,7 @@ const Activities: React.FC = () => {
           recurrence: sanitizedRecurrence
         }));
       } catch (error) {
-        console.error('Error parsing recurrence JSON:', error);
+        logger.error('Error parsing recurrence JSON:', error);
         setCurrentActivity((prev: ActivityState) => ({
           ...prev,
           recurrence: null
@@ -404,7 +405,7 @@ const Activities: React.FC = () => {
       }
     } else if (name === 'date') {
       const sanitizedDate = typeof value === 'string' ? value.trim() : '';
-      console.log(`Setting date to: ${sanitizedDate}`);
+      logger.debug(`Setting date to: ${sanitizedDate}`);
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
         date: sanitizedDate
@@ -412,7 +413,7 @@ const Activities: React.FC = () => {
     } else if (name === 'location') {
       // Preserve spaces in location (addresses often have spaces)
       const sanitizedLocation = typeof value === 'string' ? value : '';
-      console.log(`Setting location to: ${sanitizedLocation}`);
+      logger.debug(`Setting location to: ${sanitizedLocation}`);
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
         location: sanitizedLocation
@@ -442,7 +443,7 @@ const Activities: React.FC = () => {
       }));
     } else if (name === 'isRecurring' || name === 'recurring') {
       const boolValue = typeof value === 'string' ? value.toLowerCase() === 'true' : Boolean(value);
-      console.log(`Setting ${name} to: ${boolValue}`);
+      logger.debug(`Setting ${name} to: ${boolValue}`);
 
       setCurrentActivity((prev: ActivityState) => ({
         ...prev,
@@ -467,10 +468,10 @@ const Activities: React.FC = () => {
 
   // Sanitized select change handler
   const handleSelectChange = (name: string, value: any) => {
-    console.log(`Select change: ${name} = ${value}`);
+    logger.debug(`Select change: ${name} = ${value}`);
 
     if (!name || typeof name !== 'string') {
-      console.error('Invalid field name for select:', name);
+      logger.error('Invalid field name for select:', name);
       return;
     }
 
@@ -500,7 +501,7 @@ const Activities: React.FC = () => {
 
   const handleAddActivity = async () => {
     if (!user) {
-      console.log('Activities: Cannot add activity - no user logged in');
+      logger.debug('Activities: Cannot add activity - no user logged in');
       return;
     }
 
@@ -733,7 +734,7 @@ const Activities: React.FC = () => {
   };
 
   const handleCopyActivity = (activity: Activity) => {
-    console.log('Copying activity:', activity);
+    logger.debug('Copying activity:', activity);
 
     // Create a copy of the activity with today's date and current time
     const copiedActivity: ActivityState = {
@@ -748,7 +749,7 @@ const Activities: React.FC = () => {
       updatedAt: new Date().toISOString()
     };
 
-    console.log('Opening add dialog with copied activity:', copiedActivity);
+    logger.debug('Opening add dialog with copied activity:', copiedActivity);
     setCurrentActivity(copiedActivity);
     setOpenAddDialog(true);
 

@@ -8,6 +8,7 @@ import { Child } from '../types/child';
 import { Chore } from '../types/chore';
 import { Task } from '../types/task';
 import { GroceryList } from '../types/grocery';
+import { logger } from '../utils/logger';
 
 const DB_NAME = 'kivity-offline-db';
 const DB_VERSION = 1;
@@ -97,7 +98,7 @@ export const cacheActivities = async (activities: Activity[]): Promise<void> => 
     // Update last sync time
     await updateLastSync('activities');
   } catch (error) {
-    console.error('Failed to cache activities:', error);
+    logger.error('Failed to cache activities:', error);
   }
 };
 
@@ -120,7 +121,7 @@ export const getCachedActivities = async (): Promise<Activity[]> => {
       };
     });
   } catch (error) {
-    console.error('Failed to get cached activities:', error);
+    logger.error('Failed to get cached activities:', error);
     return [];
   }
 };
@@ -144,7 +145,7 @@ export const cacheChildren = async (children: Child[]): Promise<void> => {
 
     await updateLastSync('children');
   } catch (error) {
-    console.error('Failed to cache children:', error);
+    logger.error('Failed to cache children:', error);
   }
 };
 
@@ -167,7 +168,7 @@ export const getCachedChildren = async (): Promise<Child[]> => {
       };
     });
   } catch (error) {
-    console.error('Failed to get cached children:', error);
+    logger.error('Failed to get cached children:', error);
     return [];
   }
 };
@@ -191,7 +192,7 @@ export const cacheChores = async (chores: Chore[]): Promise<void> => {
 
     await updateLastSync('chores');
   } catch (error) {
-    console.error('Failed to cache chores:', error);
+    logger.error('Failed to cache chores:', error);
   }
 };
 
@@ -214,7 +215,7 @@ export const getCachedChores = async (): Promise<Chore[]> => {
       };
     });
   } catch (error) {
-    console.error('Failed to get cached chores:', error);
+    logger.error('Failed to get cached chores:', error);
     return [];
   }
 };
@@ -238,7 +239,7 @@ export const cacheTasks = async (tasks: Task[]): Promise<void> => {
 
     await updateLastSync('tasks');
   } catch (error) {
-    console.error('Failed to cache tasks:', error);
+    logger.error('Failed to cache tasks:', error);
   }
 };
 
@@ -261,7 +262,7 @@ export const getCachedTasks = async (): Promise<Task[]> => {
       };
     });
   } catch (error) {
-    console.error('Failed to get cached tasks:', error);
+    logger.error('Failed to get cached tasks:', error);
     return [];
   }
 };
@@ -285,7 +286,7 @@ export const cacheGroceryLists = async (lists: GroceryList[]): Promise<void> => 
 
     await updateLastSync('groceryLists');
   } catch (error) {
-    console.error('Failed to cache grocery lists:', error);
+    logger.error('Failed to cache grocery lists:', error);
   }
 };
 
@@ -308,7 +309,7 @@ export const getCachedGroceryLists = async (): Promise<GroceryList[]> => {
       };
     });
   } catch (error) {
-    console.error('Failed to get cached grocery lists:', error);
+    logger.error('Failed to get cached grocery lists:', error);
     return [];
   }
 };
@@ -326,7 +327,7 @@ const updateLastSync = async (type: string): Promise<void> => {
       value: new Date().toISOString()
     });
   } catch (error) {
-    console.error('Failed to update last sync:', error);
+    logger.error('Failed to update last sync:', error);
   }
 };
 
@@ -349,7 +350,7 @@ export const getLastSync = async (type: string): Promise<string | null> => {
       };
     });
   } catch (error) {
-    console.error('Failed to get last sync:', error);
+    logger.error('Failed to get last sync:', error);
     return null;
   }
 };
@@ -368,7 +369,7 @@ export const clearCache = async (): Promise<void> => {
       await store.clear();
     }
   } catch (error) {
-    console.error('Failed to clear cache:', error);
+    logger.error('Failed to clear cache:', error);
   }
 };
 
@@ -383,7 +384,7 @@ export const getCacheSize = async (): Promise<number> => {
     }
     return 0;
   } catch (error) {
-    console.error('Failed to get cache size:', error);
+    logger.error('Failed to get cache size:', error);
     return 0;
   }
 };

@@ -2,6 +2,7 @@ import { supabase } from '../config/supabase';
 import { Child, CreateChildProfileData, UpdateChildProfileData } from '../types/child';
 import { getUserProfile } from './userService';
 import { updateSharedChildren } from './coParentService';
+import { logger } from '../utils/logger';
 
 const TABLE_NAME = 'ChildProfile';
 const ACTIVITIES_TABLE = 'Activity';
@@ -154,7 +155,7 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
         // and let the ChildProfile insert proceed. If the User row truly doesn't exist,
         // the FK violation will surface with a clear error message.
         if (userUpsertError) {
-          console.error('User row safety-net failed (non-fatal):', userUpsertError.message);
+          logger.error('User row safety-net failed (non-fatal):', userUpsertError.message);
         }
       }
 
@@ -187,18 +188,18 @@ export const createChildProfile = async (childData: CreateChildProfileData, user
             }
           }
         } catch (error) {
-          console.error(`Failed to update co-parents' shared children list for new child ${newChildId}:`, error);
+          logger.error(`Failed to update co-parents' shared children list for new child ${newChildId}:`, error);
         }
       }
       // END: Logic to update co-parents
 
       return result;
     } catch (dbError) {
-      console.error('Database operation failed:', dbError);
+      logger.error('Database operation failed:', dbError);
       throw dbError;
     }
   } catch (error) {
-    console.error('Error in createChildProfile:', error);
+    logger.error('Error in createChildProfile:', error);
     throw error;
   }
 };
@@ -221,7 +222,7 @@ export const getChildProfiles = async (parentId: string): Promise<Child[]> => {
 
     return results;
   } catch (error) {
-    console.error('[FETCH] Error getting child profiles:', error);
+    logger.error('[FETCH] Error getting child profiles:', error);
     return [];
   }
 };
@@ -244,7 +245,7 @@ export const getChildProfile = async (id: string): Promise<Child | null> => {
     }
     return null;
   } catch (error) {
-    console.error('Error getting child profile:', error);
+    logger.error('Error getting child profile:', error);
     return null;
   }
 };
@@ -282,7 +283,7 @@ export const updateChildProfile = async (id: string, data: UpdateChildProfileDat
 
     if (error) throw error;
   } catch (error) {
-    console.error('Error updating child profile:', error);
+    logger.error('Error updating child profile:', error);
     throw error;
   }
 };
@@ -330,7 +331,7 @@ export const checkChildHasActivities = async (childId: string): Promise<{ hasAct
       activities
     };
   } catch (error) {
-    console.error('[CHECK] Error checking child activities:', error);
+    logger.error('[CHECK] Error checking child activities:', error);
     throw error;
   }
 };
@@ -348,13 +349,13 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
       .single();
 
     if (childErr || !childData) {
-      console.error(`[DELETE] Child profile not found with ID: ${id}`);
+      logger.error(`[DELETE] Child profile not found with ID: ${id}`);
       throw new Error('Child profile not found');
     }
 
     // Verify that the current user is the parent of the child
     if (childData.parentId !== userId) {
-      console.error(`[DELETE] Permission denied. User ${userId} is not the parent of child ${id} (parent is ${childData.parentId})`);
+      logger.error(`[DELETE] Permission denied. User ${userId} is not the parent of child ${id} (parent is ${childData.parentId})`);
       throw new Error('You do not have permission to delete this child profile');
     }
 
@@ -374,7 +375,7 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
           }
         }
       } catch (error) {
-        console.error(`Failed to update co-parents' shared children list while deleting child ${childIdToDelete}:`, error);
+        logger.error(`Failed to update co-parents' shared children list while deleting child ${childIdToDelete}:`, error);
       }
     }
     // END: Logic to update co-parents
@@ -435,7 +436,7 @@ export const deleteChildProfile = async (id: string, userId: string): Promise<vo
     const { error: deleteErr } = await supabase.from(TABLE_NAME).delete().eq('id', id);
     if (deleteErr) throw deleteErr;
   } catch (error) {
-    console.error('[DELETE] Error deleting child profile:', error);
+    logger.error('[DELETE] Error deleting child profile:', error);
     throw error;
   }
 };
@@ -518,18 +519,18 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
           .single();
 
         if (error || !childData) {
-          console.warn(`Shared child with ID ${childId} not found in database or error:`, error);
+          logger.warn(`Shared child with ID ${childId} not found in database or error:`, error);
           return null;
         }
 
         if (!childData.name || childData.name === 'Child') {
-          console.warn(`Shared child with ID ${childId} is invalid or deleted`);
+          logger.warn(`Shared child with ID ${childId} is invalid or deleted`);
           return null;
         }
 
         return docToChild(childData);
       } catch (error) {
-        console.error(`Error fetching shared child ${childId}:`, error);
+        logger.error(`Error fetching shared child ${childId}:`, error);
         return null;
       }
     });
@@ -549,7 +550,7 @@ export const getAllAccessibleChildProfiles = async (userId: string): Promise<Chi
 
     return allChildren;
   } catch (error) {
-    console.error('Error getting all accessible child profiles:', error);
+    logger.error('Error getting all accessible child profiles:', error);
     throw error;
   }
 };
