@@ -19,7 +19,7 @@ Backend / Data
 - Supabase Storage             (file/photo uploads)
 - Row Level Security (RLS)     (server-side access control in Postgres)
 - Vercel serverless functions  (api/* — calendar, google, push, email, payments)
-- Prisma + Express (backend/)  (secondary API / schema source)
+- Prisma (schema in `kivity-app/prisma/schema.prisma`) — schema source for the Supabase DB
 
 Hosting
 - Vercel                       (static frontend + serverless functions + cron)
@@ -44,7 +44,7 @@ joins, and constraints — and RLS enforces "you see your own + co-parent-shared
 declaratively at the database layer, which is exactly the trust boundary the product needs.
 
 ### Row Level Security as the security model
-Access rules live in Postgres policies (see `backend/scripts/*.sql`), enforced on every
+Access rules live in Postgres policies (see `kivity-app/backend/scripts/*.sql` and `kivity-app/supabase/*.sql`), enforced on every
 query regardless of client. The shared, multi-party record (the product's core value) is
 protected server-side, not in app code.
 
@@ -66,8 +66,8 @@ without weakening client-side RLS.
 | Auth + `uid` shim | `src/contexts/AuthContext.tsx` |
 | DB operations | `src/services/*` |
 | Serverless functions | `api/*` (Vercel) |
-| RLS policies / SQL | `backend/scripts/*.sql`, `supabase/*.sql` |
-| Prisma schema | `backend/prisma/schema.prisma` |
+| RLS policies / SQL | `kivity-app/backend/scripts/*.sql`, `kivity-app/supabase/*.sql` |
+| Prisma schema | `kivity-app/prisma/schema.prisma` |
 | Cron jobs | `vercel.json` |
 
 ## Migration summary (Firebase → Supabase)

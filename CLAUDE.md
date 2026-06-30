@@ -140,7 +140,7 @@ cd android && ./gradlew bundleRelease
 - State management: React Context API (Auth, Theme, Language) — no Redux.
 - All Supabase operations are abstracted through `/services/`.
 - Co-parent sharing via the `ChildShare` junction table + Supabase RLS — be careful with access scoping.
-- Row Level Security enforced in Postgres (policies in `backend/scripts/*.sql`) — always validate there too.
+- Row Level Security enforced in Postgres (policies in `kivity-app/backend/scripts/*.sql` and `kivity-app/supabase/*.sql`) — always validate there too.
 - Safari-specific polyfills in `utils/safariPolyfills.ts` — test Safari on changes.
 
 ---

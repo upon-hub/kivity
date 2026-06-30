@@ -60,9 +60,8 @@ Email/password and Google OAuth are handled by **Supabase Auth** (not Firebase):
 ## 4. Database
 
 Tables (`User`, `ChildProfile`, `Activity`, `ChildShare`, `CoParentInvitation`, …) live in
-Supabase Postgres. Row Level Security policies are applied via SQL in `backend/scripts/` and
-one-off migrations in `supabase/` (run them in **Supabase → SQL Editor**). New protocol
-features add: `supabase/access_tokens.sql` and `supabase/google_sync.sql`.
+Supabase Postgres. Row Level Security policies are applied via SQL in `kivity-app/backend/scripts/` and `kivity-app/supabase/`. New protocol
+features add: `kivity-app/supabase/access_tokens.sql` and `kivity-app/supabase/google_sync.sql`.
 
 ## 5. Email
 
