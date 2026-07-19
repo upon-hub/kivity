@@ -3,7 +3,7 @@
  *
  * Schedule: configured in vercel.json
  * - Vercel Hobby: once daily (0 22 * * * = 10 AM NZST / 11 AM NZDST)
- * - Vercel Pro: every 5 minutes (*/5 * * * *)
+ * - Vercel Pro: every 5 minutes ("star-slash-5 * * * *" cron syntax)
  * - External cron (recommended for Hobby): set up cron-job.org to call this endpoint
  *   every 5–30 minutes: POST https://kivity.app/api/push/cron
  *   with header: Authorization: Bearer <CRON_SECRET>
@@ -28,6 +28,30 @@ import { sendEmail } from '../_lib/email';
 const DEFAULT_REMINDER_TIMING = 30; // minutes before activity
 const CRON_TOLERANCE_MINUTES = 15;  // ±15 min window — supports cron intervals up to 30 min
 
+// Activities store wall-clock times with no timezone. Vercel functions run in UTC, so
+// all "today"/"now" comparisons must happen in the users' timezone, not the server's.
+const DEFAULT_TZ = process.env.KIVITY_DEFAULT_TZ || 'Pacific/Auckland';
+
+/** Current date ('YYYY-MM-DD') and minutes-since-midnight in the given IANA timezone. */
+function localNow(timeZone: string): { dateISO: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date());
+  const get = (t: string): string => parts.find((p) => p.type === t)?.value || '';
+  let hour = parseInt(get('hour'), 10);
+  if (hour === 24) hour = 0;
+  return {
+    dateISO: `${get('year')}-${get('month')}-${get('day')}`,
+    minutes: hour * 60 + parseInt(get('minute'), 10),
+  };
+}
+
 interface PushSubscription {
   endpoint: string;
   p256dh: string;
@@ -45,14 +69,12 @@ interface NotificationPreferences {
   };
 }
 
-function isInQuietHours(prefs: NotificationPreferences): boolean {
+function isInQuietHours(prefs: NotificationPreferences, nowMinutes: number): boolean {
   const qh = prefs.quietHours;
   if (!qh?.enabled || !qh.startTime || !qh.endTime) return false;
 
-  const now = new Date();
   const [startH, startM] = qh.startTime.split(':').map(Number);
   const [endH, endM] = qh.endTime.split(':').map(Number);
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const startMinutes = startH * 60 + startM;
   const endMinutes = endH * 60 + endM;
 
@@ -64,16 +86,14 @@ function isInQuietHours(prefs: NotificationPreferences): boolean {
   }
 }
 
-function getMinutesUntilStart(activityDate: string, startTime: string): number | null {
-  try {
-    const [hours, minutes] = startTime.split(':').map(Number);
-    const activityStart = new Date(`${activityDate}T00:00:00`);
-    activityStart.setHours(hours, minutes, 0, 0);
-    const diff = (activityStart.getTime() - Date.now()) / 60000;
-    return diff;
-  } catch {
-    return null;
-  }
+/**
+ * Minutes until an activity starts. The activity query is already restricted to today's
+ * local date, so this is a same-day wall-clock difference in the users' timezone.
+ */
+function getMinutesUntilStart(startTime: string, nowMinutes: number): number | null {
+  const [hours, minutes] = startTime.split(':').map(Number);
+  if (isNaN(hours) || isNaN(minutes)) return null;
+  return hours * 60 + minutes - nowMinutes;
 }
 
 function buildReminderEmailHtml(activityTitle: string, minutesUntil: number): string {
@@ -123,7 +143,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const supabaseAdmin = createClient(REACT_APP_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const today = new Date().toISOString().slice(0, 10);
+  const { dateISO: today, minutes: nowMinutes } = localNow(DEFAULT_TZ);
 
   try {
     // 1. Get today's non-cancelled activities with a startTime
@@ -145,7 +165,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const expiredEndpoints: string[] = [];
 
     for (const activity of activities) {
-      const minutesUntil = getMinutesUntilStart(activity.date, activity.startTime);
+      const minutesUntil = getMinutesUntilStart(activity.startTime, nowMinutes);
       if (minutesUntil === null) continue;
 
       const userId: string = activity.parentId;
@@ -168,7 +188,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       // 4. Respect quiet hours
-      if (isInQuietHours(prefs)) {
+      if (isInQuietHours(prefs, nowMinutes)) {
         totalSkipped++;
         continue;
       }

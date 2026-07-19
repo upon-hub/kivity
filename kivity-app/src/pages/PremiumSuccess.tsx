@@ -47,8 +47,9 @@ const PremiumSuccess: React.FC = () => {
 
   useEffect(() => {
     const initialize = async () => {
+      const sessionId = searchParams.get('session_id') || searchParams.get('sessionId');
+
       // If arriving from Stripe checkout, refresh user profile so tier updates are reflected immediately
-      const sessionId = searchParams.get('session_id');
       if (sessionId && user) {
         try {
           await refreshUserData();
@@ -58,7 +59,6 @@ const PremiumSuccess: React.FC = () => {
       }
 
       // Load payment details if a Stripe checkout session ID is in the URL
-      const sessionId = searchParams.get('session_id') || searchParams.get('sessionId');
       if (sessionId && user) {
         try {
           setLoadingPayment(true);

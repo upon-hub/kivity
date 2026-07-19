@@ -31,14 +31,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Missing required field: userId' });
   }
 
-  // Validate JWT
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  if (token) {
-    const supabaseAnon = createClient(supabaseUrl, anonKey);
-    const { data: { user }, error: authError } = await supabaseAnon.auth.getUser(token);
-    if (authError || !user || user.id !== userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+  // Validate JWT (mandatory)
+  const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
+  if (!token) {
+    return res.status(401).json({ error: 'Missing authorization token' });
+  }
+  const supabaseAnon = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } });
+  const { data: { user }, error: authError } = await supabaseAnon.auth.getUser(token);
+  if (authError || !user || user.id !== userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);

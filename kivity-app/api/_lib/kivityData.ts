@@ -87,15 +87,21 @@ export async function getVisibleActivities(
 ): Promise<{ activities: ActivityRow[]; childMap: Map<string, ChildRow> }> {
   const childMap = new Map<string, ChildRow>();
 
+  // Every query below throws on error. Callers (especially the Google outbound sync,
+  // which deletes mirrored events for activities it can no longer see) must never
+  // mistake a failed query for "no activities".
+
   // 1. Children the user owns.
   const ownChildren = await admin
     .from('ChildProfile')
     .select('id, name, colorCode')
     .eq('parentId', userId);
+  if (ownChildren.error) throw new Error(`ChildProfile query failed: ${ownChildren.error.message}`);
   for (const c of ownChildren.data || []) childMap.set(c.id, c as ChildRow);
 
   // 2. Children shared with the user (co-parent) via the ChildShare junction table.
   const shares = await admin.from('ChildShare').select('childId').eq('userId', userId);
+  if (shares.error) throw new Error(`ChildShare query failed: ${shares.error.message}`);
   const sharedChildIds = (shares.data || []).map((s: { childId: string }) => s.childId);
 
   if (sharedChildIds.length > 0) {
@@ -103,20 +109,28 @@ export async function getVisibleActivities(
       .from('ChildProfile')
       .select('id, name, colorCode')
       .in('id', sharedChildIds);
+    if (sharedChildren.error) {
+      throw new Error(`Shared ChildProfile query failed: ${sharedChildren.error.message}`);
+    }
     for (const c of sharedChildren.data || []) childMap.set(c.id, c as ChildRow);
   }
 
   // 3. Activities the user owns.
   const owned = await admin.from('Activity').select('*').eq('parentId', userId);
+  if (owned.error) throw new Error(`Activity query failed: ${owned.error.message}`);
 
   // 4. Shared activities for children shared with the user.
-  let shared: { data: ActivityRow[] | null } = { data: [] };
+  let shared: { data: ActivityRow[] | null; error: { message: string } | null } = {
+    data: [],
+    error: null,
+  };
   if (sharedChildIds.length > 0) {
     shared = await admin
       .from('Activity')
       .select('*')
       .in('childId', sharedChildIds)
       .eq('isShared', true);
+    if (shared.error) throw new Error(`Shared Activity query failed: ${shared.error.message}`);
   }
 
   // 5. Merge, de-duplicating by id.

@@ -22,7 +22,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     VAPID_EMAIL,
   } = process.env;
 
-  if (!REACT_APP_SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+  if (
+    !REACT_APP_SUPABASE_URL ||
+    !REACT_APP_SUPABASE_ANON_KEY ||
+    !SUPABASE_SERVICE_ROLE_KEY ||
+    !VAPID_PUBLIC_KEY ||
+    !VAPID_PRIVATE_KEY
+  ) {
     return res.status(503).json({ error: 'Push notifications not configured on server' });
   }
 
@@ -31,14 +37,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Missing userId' });
   }
 
-  // Validate Bearer token matches userId
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  if (token && REACT_APP_SUPABASE_ANON_KEY) {
-    const supabaseAnon = createClient(REACT_APP_SUPABASE_URL, REACT_APP_SUPABASE_ANON_KEY);
-    const { data: { user }, error: authError } = await supabaseAnon.auth.getUser(token);
-    if (authError || !user || user.id !== userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+  // Validate Bearer token matches userId (mandatory)
+  const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
+  if (!token) {
+    return res.status(401).json({ error: 'Missing authorization token' });
+  }
+  const supabaseAnon = createClient(REACT_APP_SUPABASE_URL, REACT_APP_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false },
+  });
+  const { data: { user }, error: authError } = await supabaseAnon.auth.getUser(token);
+  if (authError || !user || user.id !== userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   webpush.setVapidDetails(

@@ -125,9 +125,17 @@ export const sendActivityPushReminder = async (
   url: string = '/'
 ): Promise<boolean> => {
   try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      logger.warn('Cannot send push reminder — not signed in');
+      return false;
+    }
     const response = await fetch('/api/push/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
       body: JSON.stringify({ userId, title, body, url }),
     });
     return response.ok;

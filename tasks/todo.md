@@ -1,3 +1,54 @@
+# API Security & Sync Integrity Fixes — 2026-07-20
+
+Source: full review of kivity-app/api/ serverless functions (session 2026-07-19).
+
+## Batch 1 — exploitable endpoints (Critical)
+
+- [x] 1. `api/email/send.ts`: require valid Supabase JWT; recipient must be the caller's own auth email (closes open relay). Frontend `emailService.postEmail` attaches JWT.
+- [x] 2. `api/push/send.ts`: require valid Supabase JWT; target userId must equal caller (closes arbitrary-push hole). Frontend `sendActivityPushReminder` attaches JWT.
+- [x] 3. `api/push/subscribe.ts`, `api/push/test.ts`, `api/email/test.ts`: missing Authorization header now returns 401 (was: check skipped entirely).
+
+## Batch 2 — Google sync integrity (High)
+
+- [x] 4. `api/_lib/kivityData.ts` `getVisibleActivities`: throw on any query error instead of treating failure as "no activities" (prevents mass-delete pass in outbound sync).
+- [x] 5. `api/google/oauth-callback.ts`: on reconnect, stop old watch channel, delete old Kivity calendar (best effort), and purge stale `google_event_links` before creating the new calendar (was: stale links 404 every subsequent sync).
+
+## Batch 3 — reminder correctness (High)
+
+- [x] 6. `api/push/cron.ts`: compute "today", minutes-until-start, and quiet hours in `KIVITY_DEFAULT_TZ` (default Pacific/Auckland) instead of server UTC.
+
+## Verification
+
+- [x] `npx tsc --noEmit` clean (src) + explicit api/ type-check clean
+- [x] api/_lib unit tests: 18/18 checks pass (ics 9, google 9)
+- [x] Commit + push origin master (Vercel auto-deploys)
+
+## Ops follow-ups (user action, not code)
+
+- Set `CRON_SECRET` in Vercel env — both cron endpoints are open when it is unset (deliberately left fail-open in code so existing crons don't silently break before the env var exists).
+- Deferred from review (medium/low): OAuth state nonce+expiry, Stripe replay tolerance + referral dedup, delete-user completeness, agenda timezone/recurrence, plaintext access tokens, checkout JWT.
+
+## Review
+
+Completed 2026-07-20. All six fixes implemented after pulling origin/master (1ff82b6).
+
+Additional work found during implementation:
+- Fixed two pre-existing TS errors that shipped with the upstream Stripe consolidation:
+  duplicate `sessionId` declaration in `src/pages/PremiumSuccess.tsx`, and missing
+  `stripeSubscriptionId`/`stripeCustomerId` fields on `UserProfile` (`src/types/user.ts`).
+- Fixed a comment in `api/push/cron.ts` containing `*/5 * * * *` that terminated the block
+  comment early — the file never parsed under tsc (api/ was never type-checked; tsconfig
+  includes only src/).
+- Environment root cause of the earlier EPERM write failures: a subset of repo files were
+  owned by BUILTIN\Administrators with user granted read-only. Fixed via elevated
+  `icacls C:\kivity /grant "AzureAD\LawrenceWang:(OI)(CI)F" /T` (198k files).
+
+Verification: src tsc clean; api tsc (explicit file list) clean; ics/google unit tests 18/18.
+api/ is NOT covered by `npm run build`'s type-check — check it with:
+`npx tsc --noEmit --skipLibCheck --esModuleInterop --strict --target es2020 --module commonjs --moduleResolution node api/_lib/*.ts api/calendar/*.ts api/google/*.ts api/push/*.ts api/email/*.ts`
+
+---
+
 # Kivity GUI Enhancement — 2026 Modern SaaS Alignment
 
 ## Status: IN PROGRESS

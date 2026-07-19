@@ -1,10 +1,18 @@
 import { Activity } from '../types/activity';
 import { SmartReminder } from './notificationService';
+import { supabase } from '../config/supabase';
 
 async function postEmail(to: string, subject: string, html: string): Promise<void> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('Email send failed: not signed in');
+  }
   const response = await fetch('/api/email/send', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
     body: JSON.stringify({ to, subject, html }),
   });
   if (!response.ok) {

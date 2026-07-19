@@ -20,14 +20,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Missing required fields: userId, endpoint, keys.p256dh, keys.auth' });
   }
 
-  // Validate the caller's JWT matches the userId
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  if (token) {
-    const supabaseAnon = createClient(supabaseUrl, anonKey);
-    const { data: { user }, error: authError } = await supabaseAnon.auth.getUser(token);
-    if (authError || !user || user.id !== userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+  // Validate the caller's JWT matches the userId (mandatory)
+  const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
+  if (!token) {
+    return res.status(401).json({ error: 'Missing authorization token' });
+  }
+  const supabaseAnon = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } });
+  const { data: { user }, error: authError } = await supabaseAnon.auth.getUser(token);
+  if (authError || !user || user.id !== userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
@@ -49,8 +50,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (error) throw error;
 
     return res.status(200).json({ success: true });
-  } catch (error: any) {
-    console.error('[push/subscribe] Error saving subscription:', error);
+  } catch (error: unknown) {
+    console.error('[push/subscribe] Error saving subscription:', error instanceof Error ? error.message : error);
     return res.status(500).json({ error: 'Failed to save subscription' });
   }
 }

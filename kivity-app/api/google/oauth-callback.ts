@@ -14,6 +14,9 @@ import {
   verifyState,
   exchangeCodeForTokens,
   createKivityCalendar,
+  getValidAccessToken,
+  stopChannel,
+  deleteCalendar,
   GoogleConnection,
 } from '../_lib/google';
 import { syncConnection } from '../_lib/googleSync';
@@ -61,6 +64,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // Happens if the user previously granted access without prompt=consent.
       redirectBack(res, root, 'error', 'no refresh token — remove Kivity from Google account permissions and retry');
       return;
+    }
+
+    // Reconnect: retire any previous connection first. Its watch channel, calendar and
+    // event links reference the OLD calendar — leaving them behind makes every later
+    // sync 404 against stale event ids and orphans the old calendar in Google.
+    const { data: existingData } = await admin
+      .from('google_connections')
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle();
+    const existing = existingData as GoogleConnection | null;
+    if (existing) {
+      try {
+        const oldToken = await getValidAccessToken(admin, existing, env.clientId, env.clientSecret);
+        if (existing.channel_id && existing.resource_id) {
+          await stopChannel(oldToken, existing.channel_id, existing.resource_id);
+        }
+        if (existing.calendar_id) {
+          await deleteCalendar(oldToken, existing.calendar_id);
+        }
+      } catch (err) {
+        // Best effort — old token may be revoked. Local state is still cleared below.
+        console.error(
+          '[google/oauth-callback] old connection cleanup warning:',
+          err instanceof Error ? err.message : err
+        );
+      }
+      const { error: linkErr } = await admin
+        .from('google_event_links')
+        .delete()
+        .eq('user_id', userId);
+      if (linkErr) throw new Error(`Failed to clear stale event links: ${linkErr.message}`);
     }
 
     const timezone = process.env.GOOGLE_DEFAULT_TZ || 'Pacific/Auckland';
