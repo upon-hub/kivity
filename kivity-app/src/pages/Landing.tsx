@@ -7,11 +7,9 @@ import { landingPalette } from '../components/Landing/landingPalette';
 import {
   LandingNav,
   LandingHero,
-  SocialProofStrip,
+  Purpose,
   HowItWorks,
-  BeforeAfter,
   FeatureShowcase,
-  Testimonials,
   FAQ,
   TrustSection,
   FooterCTA,
@@ -72,11 +70,9 @@ const LandingPage: React.FC = () => {
     <Box sx={{ minHeight: '100vh', backgroundColor: isDarkMode ? landingPalette.sectionA.dark : landingPalette.sectionB.light }}>
       <LandingNav scrolled={scrolled} isDarkMode={isDarkMode} language={language} scrollToPricing={scrollToPricing} />
       <LandingHero isDarkMode={isDarkMode} language={language} navigate={navigate} scrollToFeatures={scrollToFeatures} />
-      <SocialProofStrip isDarkMode={isDarkMode} language={language} />
+      <Purpose isDarkMode={isDarkMode} language={language} />
       <HowItWorks isDarkMode={isDarkMode} language={language} />
-      <BeforeAfter isDarkMode={isDarkMode} language={language} />
       <FeatureShowcase isDarkMode={isDarkMode} language={language} />
-      <Testimonials isDarkMode={isDarkMode} language={language} />
       <FAQ isDarkMode={isDarkMode} language={language} />
       <TrustSection isDarkMode={isDarkMode} language={language} />
       <FooterCTA isDarkMode={isDarkMode} language={language} navigate={navigate} />

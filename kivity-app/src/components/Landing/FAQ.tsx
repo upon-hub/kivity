@@ -23,8 +23,8 @@ const faqItems: FAQItem[] = [
       zh: '我的家庭数据安全吗？',
     },
     answer: {
-      en: 'Absolutely. Kivity uses end-to-end encryption and row-level security on Supabase (PostgreSQL). Your data is never shared, sold, or used for advertising. We don\'t track you.',
-      zh: '当然安全。Kivity 使用端到端加密和 Supabase（PostgreSQL）的行级安全策略。您的数据绝不会被分享、出售或用于广告。我们不会追踪您。',
+      en: 'Your data is encrypted in transit (HTTPS) and protected by row-level security in the database (Supabase/PostgreSQL), so each family can only access its own records. Your data is never shared, sold, or used for advertising.',
+      zh: '您的数据在传输过程中全程加密（HTTPS），数据库（Supabase/PostgreSQL）启用行级安全策略，每个家庭只能访问自己的记录。您的数据绝不会被分享、出售或用于广告。',
     },
   },
   {
@@ -63,8 +63,8 @@ const faqItems: FAQItem[] = [
       zh: '支持 iPhone、Android 和桌面设备吗？',
     },
     answer: {
-      en: 'Yes. Kivity works on any device with a browser — iPhone, Android, tablet, laptop, desktop. Your account syncs across all devices instantly. Native iOS and Android apps are also available.',
-      zh: '是的。Kivity 可在任何有浏览器的设备上使用——iPhone、Android、平板、笔记本、台式机。您的账户在所有设备间即时同步。原生 iOS 和 Android 应用也已上线。',
+      en: 'Yes. Kivity works on any device with a browser — iPhone, Android, tablet, laptop, desktop — and can be installed to your home screen as a PWA. Your account syncs across all devices.',
+      zh: '是的。Kivity 可在任何有浏览器的设备上使用——iPhone、Android、平板、笔记本、台式机——还可以作为 PWA 安装到主屏幕。您的账户在所有设备间同步。',
     },
   },
   {

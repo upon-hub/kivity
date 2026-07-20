@@ -1,3 +1,20 @@
+# Landing Page — Remove Misleading Content, Plain Redesign — 2026-07-20
+
+Goal: 朴素 (plain/honest) landing page — purpose + features only. No fabricated social proof.
+
+- [x] 1. Delete `Testimonials.tsx` (fabricated quotes, stock-photo "parents", fake 5-star ratings labelled "real feedback")
+- [x] 2. Delete `SocialProofStrip.tsx` (fake star rating + unverifiable "Trusted by families in NZ, AU & beyond"; "Works on iOS, Android" — apps not in stores)
+- [x] 3. Delete `BeforeAfter.tsx` (invented statistic "average co-parent sends 47 logistics texts per week")
+- [x] 4. `LandingHero.tsx`: removed star-rating trust line; "See it in action — 60s" → plain "Explore the features" link; facts line now "Core features free · No ads · Works in any browser"
+- [x] 5. New `Purpose.tsx`: plain section stating what Kivity is and why it exists
+- [x] 6. `TrustSection.tsx`: "end-to-end encryption" → encrypted in transit (HTTPS) + row-level security; "Works on Every Device" → any browser + installable PWA
+- [x] 7. `FAQ.tsx`: same encryption fix; removed "Native iOS and Android apps are also available"
+- [x] 8. `FooterCTA.tsx`: removed fabricated "Michelle R., Melbourne" testimonial + stock photo and "Cancel anytime"; plain honest CTA copy (full-file rewrite — literal \uXXXX escapes in source defeated string matching)
+- [x] 9. Updated `Landing.tsx` + `components/Landing/index.ts`
+- [x] Verify: tsc clean; grep confirms no unsplash/E2E/"Trusted by"/testimonial strings remain in Landing components
+
+---
+
 # API Security & Sync Integrity Fixes — 2026-07-20
 
 Source: full review of kivity-app/api/ serverless functions (session 2026-07-19).

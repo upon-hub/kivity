@@ -1,10 +1,6 @@
 import React from 'react';
 import { Box, Button, Chip, Container, Typography } from '@mui/material';
-import {
-  ArrowForward as ArrowForwardIcon,
-  PlayArrow as PlayArrowIcon,
-  Star as StarIcon,
-} from '@mui/icons-material';
+import { ArrowForward as ArrowForwardIcon } from '@mui/icons-material';
 import { landingPalette } from './landingPalette';
 import DeviceMockup from './DeviceMockup';
 import CalendarSyncAnimation from './CalendarSyncAnimation';
@@ -197,7 +193,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                   </Button>
                 </motion.div>
 
-                {/* Demoted secondary — text link with play icon */}
+                {/* Demoted secondary — plain text link to the feature sections */}
                 <Box
                   component="button"
                   onClick={scrollToFeatures}
@@ -212,38 +208,32 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                     color: isDarkMode ? 'rgba(255,255,255,0.65)' : landingPalette.charcoalSecondary,
                     fontSize: '0.9rem',
                     fontFamily: 'inherit',
+                    textDecoration: 'underline',
                     '&:hover': {
                       color: isDarkMode ? '#fff' : landingPalette.charcoal,
                     },
                     transition: 'color 0.2s ease',
                   }}
                 >
-                  <PlayArrowIcon sx={{ fontSize: 18 }} />
-                  {language === 'zh' ? '观看演示 — 60秒' : 'See it in action — 60s'}
+                  {language === 'zh' ? '了解功能' : 'Explore the features'}
                 </Box>
               </Box>
             </motion.div>
 
-            {/* Trust line */}
+            {/* Plain facts line — no ratings, no unverifiable claims */}
             <motion.div variants={fadeUp}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <StarIcon key={i} sx={{ color: '#FBBF24', fontSize: 18 }} />
-                ))}
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: trustTextColor,
-                    ml: 1,
-                    fontSize: '0.85rem',
-                    fontWeight: 500,
-                  }}
-                >
-                  {language === 'zh'
-                    ? '受到新西兰、澳大利亚及更多地区家庭的信赖 · iOS · Android · Web'
-                    : 'Trusted by families in NZ, AU & beyond  ·  iOS  ·  Android  ·  Web'}
-                </Typography>
-              </Box>
+              <Typography
+                variant="body2"
+                sx={{
+                  color: trustTextColor,
+                  fontSize: '0.85rem',
+                  fontWeight: 500,
+                }}
+              >
+                {language === 'zh'
+                  ? '免费使用核心功能 · 无广告 · 可在任何浏览器中使用'
+                  : 'Core features free  ·  No ads  ·  Works in any browser'}
+              </Typography>
             </motion.div>
           </motion.div>
 
