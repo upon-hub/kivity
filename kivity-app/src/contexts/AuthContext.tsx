@@ -259,7 +259,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? prev
           : { ...prev, authInitialized: true, loading: false }
       );
-    }, 8000);
+    }, 3000);
     return () => clearTimeout(timeout);
   }, []);
 
