@@ -93,16 +93,38 @@ const AuthContext = createContext<AuthContextType>({
 // Export a hook to use the Auth context
 export const useAuth = () => useContext(AuthContext);
 
+// Read the cached Supabase session from localStorage synchronously so the first render
+// already knows the auth state — eliminates the loading screen entirely.
+function getInitialAuthState(): { user: ExtendedUser | null; authInitialized: boolean; loading: boolean } {
+  try {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+    const projectRef = supabaseUrl ? new URL(supabaseUrl).hostname.split('.')[0] : '';
+    if (!projectRef) return { user: null, authInitialized: true, loading: false };
+    const raw = localStorage.getItem(`sb-${projectRef}-auth-token`);
+    if (!raw) return { user: null, authInitialized: true, loading: false };
+    const stored = JSON.parse(raw);
+    if (!stored?.access_token || !stored?.user) return { user: null, authInitialized: true, loading: false };
+    const expiresAt = stored.expires_at as number | undefined;
+    if (expiresAt && expiresAt * 1000 < Date.now()) return { user: null, authInitialized: true, loading: false };
+    return { user: formatUser(stored.user), authInitialized: true, loading: false };
+  } catch {
+    return { user: null, authInitialized: true, loading: false };
+  }
+}
+
 // Auth Provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [authState, setAuthState] = useState({
-    user: null as ExtendedUser | null,
-    userProfile: null as UserProfile | null,
-    loading: true,
-    isAdmin: false,
-    authError: null as string | null,
-    isMobile: false,
-    authInitialized: false
+  const [authState, setAuthState] = useState(() => {
+    const initial = getInitialAuthState();
+    return {
+      user: initial.user,
+      userProfile: null as UserProfile | null,
+      loading: initial.loading,
+      isAdmin: false,
+      authError: null as string | null,
+      isMobile: false,
+      authInitialized: initial.authInitialized,
+    };
   });
 
   useEffect(() => {
@@ -249,19 +271,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => { cancelled = true; };
   }, [authState.user?.uid, loadUserProfile, checkIfAdmin]);
-
-  // Safety timeout — if onAuthStateChange never fires (network failure, Supabase offline),
-  // unblock the app after 8 seconds so the user sees the login screen instead of hanging forever.
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setAuthState(prev =>
-        prev.authInitialized
-          ? prev
-          : { ...prev, authInitialized: true, loading: false }
-      );
-    }, 3000);
-    return () => clearTimeout(timeout);
-  }, []);
 
   const login = async (email: string, password: string): Promise<any> => {
     if (!isValidEmail(email)) throw new Error('Invalid email format');
