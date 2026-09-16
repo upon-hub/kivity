@@ -16,7 +16,7 @@ Risk posture: Validate feasibility before execution. Cautious with irreversible 
 **Backend:** Supabase (PostgreSQL) + Vercel serverless functions
 **Frontend:** React 18 + TypeScript + Material-UI v5
 **Mobile:** Capacitor 7.2.0 (PWA + Android)
-**Payments:** PayPal SDK
+**Payments:** Stripe
 **URL:** https://kivity.app
 **Hosting:** Vercel  ·  **Supabase project:** managed Postgres + Auth + Storage
 
