@@ -30,8 +30,8 @@ const FooterCTA: React.FC<FooterCTAProps> = ({ isDarkMode, language, navigate })
             sx={{ color: textColor, fontWeight: 700, mb: 2, fontSize: { xs: '1.75rem', md: '2.5rem' } }}
           >
             {language === 'zh'
-              ? '把全家的日程放进一个日历'
-              : 'Put your whole family\'s schedule in one calendar'}
+              ? '两个家，从此用一个日历'
+              : 'Two houses, finally on one calendar'}
           </Typography>
 
           <Typography
@@ -39,8 +39,8 @@ const FooterCTA: React.FC<FooterCTAProps> = ({ isDarkMode, language, navigate })
             sx={{ color: subColor, fontWeight: 400, mb: 4 }}
           >
             {language === 'zh'
-              ? '核心功能免费 · 无需信用卡 · 任何浏览器可用'
-              : 'Core features free · No credit card · Works in any browser'}
+              ? '邀请另一方，两边实时同步 · 核心功能免费 · 无需信用卡'
+              : 'Invite the other household, both sync in real time · Core features free · No credit card'}
           </Typography>
 
           <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} style={{ display: 'inline-block' }}>

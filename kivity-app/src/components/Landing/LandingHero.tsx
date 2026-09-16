@@ -117,7 +117,7 @@ const LandingHero: React.FC<LandingHeroProps> = ({
           >
             <motion.div variants={fadeUp}>
               <Chip
-                label={language === 'zh' ? '家庭日程管理，简单高效' : 'FAMILY SCHEDULING MADE SIMPLE'}
+                label={language === 'zh' ? '两个家 · 一个日历' : 'TWO HOUSES · ONE CALENDAR'}
                 size="small"
                 sx={{
                   background: isDarkMode ? landingPalette.chipBgDark : landingPalette.chipBg,
@@ -143,8 +143,8 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                 }}
               >
                 {language === 'zh'
-                  ? '每个孩子。每项活动。一个家庭日历。'
-                  : 'Every kid. Every activity. One family calendar.'}
+                  ? '两个家。一个日历。'
+                  : 'Two houses. One calendar.'}
               </Typography>
             </motion.div>
 
@@ -160,8 +160,8 @@ const LandingHero: React.FC<LandingHeroProps> = ({
                 }}
               >
                 {language === 'zh'
-                  ? 'Kivity 帮忙碌的家长把所有孩子的日程整合到一个日历——颜色编码、冲突检测、实时同步，一目了然。'
-                  : 'Kivity brings all your children\'s schedules into one colour-coded calendar — with conflict detection, real-time sync, and nothing slipping through the cracks.'}
+                  ? 'Kivity 是一个跨两个家庭都能用的家庭日历——接送、训练、学校通知，不再靠群聊和截图来对。每个孩子一种颜色，冲突自动提示，两边实时同步。'
+                  : 'Kivity is the family calendar that works across both households — no more coordinating pick-ups, practices and school notices through group chats and screenshots. Colour-coded per child, conflicts flagged, both homes in sync.'}
               </Typography>
             </motion.div>
 
