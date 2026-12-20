@@ -135,7 +135,7 @@ service cloud.firestore {
 ### **1. Environment Variables Setup**
 ```bash
 # Production Environment (.env.production)
-REACT_APP_FIREBASE_API_KEY=AIzaSyB-m4Q2QVkvikY3cxAWMQY-Yri4vtqw5D8
+REACT_APP_FIREBASE_API_KEY=<removed: Firebase retired>
 REACT_APP_FIREBASE_AUTH_DOMAIN=kivity-anz.firebaseapp.com
 REACT_APP_FIREBASE_PROJECT_ID=kivity-anz
 REACT_APP_FIREBASE_STORAGE_BUCKET=kivity-anz.appspot.com

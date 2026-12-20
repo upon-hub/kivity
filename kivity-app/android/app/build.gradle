@@ -17,10 +17,10 @@ android {
 
     signingConfigs {
         release {
-            storeFile file(signingProps.getProperty('KIVITY_STORE_FILE', 'kivity-upload-key.keystore'))
-            storePassword signingProps.getProperty('KIVITY_STORE_PASSWORD', '')
-            keyAlias signingProps.getProperty('KIVITY_KEY_ALIAS', 'kivity-upload-key')
-            keyPassword signingProps.getProperty('KIVITY_KEY_PASSWORD', '')
+            storeFile signingProps.getProperty('KIVITY_STORE_FILE') ? file(signingProps.getProperty('KIVITY_STORE_FILE')) : null
+            storePassword signingProps.getProperty('KIVITY_STORE_PASSWORD')
+            keyAlias signingProps.getProperty('KIVITY_KEY_ALIAS')
+            keyPassword signingProps.getProperty('KIVITY_KEY_PASSWORD')
         }
     }
 
