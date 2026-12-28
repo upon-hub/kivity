@@ -93,7 +93,7 @@ Create audit log service to track all admin actions.
 
 **Questions to answer:**
 1. Who currently has admin access?
-   - Email: whm1919@hotmail.com (hardcoded)
+   - Email: admin@example.com (hardcoded)
    - Any others with isAdmin flag?
 
 2. What data has been accessed?

@@ -131,10 +131,10 @@ Found **24 security vulnerabilities** across 4 severity levels.
 
 ```typescript
 // EXPOSED IN CLIENT BUNDLE
-let isAdminEmail = request.auth.token.email in ['whm1919@hotmail.com'];
+let isAdminEmail = request.auth.token.email in ['admin@example.com'];
 ```
 
-**Risk:** If email `whm1919@hotmail.com` is compromised:
+**Risk:** If email `admin@example.com` is compromised:
 - Instant full admin access to entire database
 - Can modify all child profiles, activities, payments
 - Can view all user PII data
