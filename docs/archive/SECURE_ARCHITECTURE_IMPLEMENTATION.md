@@ -594,7 +594,7 @@ service cloud.firestore {
     function isAdmin() {
       let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       let hasAdminRole = userDoc != null && (userDoc.isAdmin == true || userDoc.isSiteAdmin == true);
-      let isAdminEmail = request.auth.token.email in ['whm1919@hotmail.com'];
+      let isAdminEmail = request.auth.token.email in ['admin@example.com'];
       return hasAdminRole || isAdminEmail;
     }
 

@@ -161,7 +161,7 @@ export interface Child {
 ```javascript
 function isAdmin() {
   let hasAdminRole = userDoc.isAdmin == true || userDoc.isSiteAdmin == true;
-  let isAdminEmail = request.auth.token.email in ['whm1919@hotmail.com'];
+  let isAdminEmail = request.auth.token.email in ['admin@example.com'];
   return hasAdminRole || isAdminEmail;  // ✅ Too broad
 }
 

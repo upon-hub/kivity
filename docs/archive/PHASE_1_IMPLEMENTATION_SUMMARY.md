@@ -227,7 +227,7 @@ npm run build-force  # ✅ Completed
 firebase deploy  # ⏳ Pending
 
 # 3. Test admin portal
-- Login as admin (whm1919@hotmail.com)
+- Login as admin (admin@example.com)
 - Navigate to Admin Portal
 - Go to "Children Management" tab
 - Verify: See "Child Profile #XXXXX" instead of names

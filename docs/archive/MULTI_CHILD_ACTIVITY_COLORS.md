@@ -4,17 +4,17 @@
 
 ## Problem Statement
 
-When a single activity has multiple children attending (e.g., "Soccer Practice" with both Anthony and Emma), the activity should display a different/special color to visually indicate it's a shared activity, distinguishing it from individual activities.
+When a single activity has multiple children attending (e.g., "Soccer Practice" with both Leo and Mia), the activity should display a different/special color to visually indicate it's a shared activity, distinguishing it from individual activities.
 
 **Before:**
-- Activity with Anthony → Blue (Anthony's color)
-- Activity with Emma → Pink (Emma's color)
-- Activity with BOTH Anthony & Emma → Blue (only showed first child's color)
+- Activity with Leo → Blue (Leo's color)
+- Activity with Mia → Pink (Mia's color)
+- Activity with BOTH Leo & Mia → Blue (only showed first child's color)
 
 **After:**
-- Activity with Anthony → Blue (Anthony's color)
-- Activity with Emma → Pink (Emma's color)
-- Activity with BOTH Anthony & Emma → **Purple Gradient** (special multi-child indicator)
+- Activity with Leo → Blue (Leo's color)
+- Activity with Mia → Pink (Mia's color)
+- Activity with BOTH Leo & Mia → **Purple Gradient** (special multi-child indicator)
 
 ---
 
@@ -194,12 +194,12 @@ Same logic applied to the daily view for consistency.
 ```
 🔵 [Blue Card]
 Soccer Practice
-Anthony Wang
+Leo Example
 3:00 PM - 4:00 PM
 
 🩷 [Pink Card]
 Piano Lesson
-Emma Wang
+Mia Example
 3:00 PM - 4:00 PM
 ```
 
@@ -207,7 +207,7 @@ Emma Wang
 ```
 🟣 [Purple Gradient Card with thicker border]
 Swimming Lesson
-Anthony Wang, Emma Wang
+Leo Example, Mia Example
 3:00 PM - 4:00 PM
 ```
 

@@ -124,9 +124,9 @@ android/app/build/outputs/bundle/release/app-release.aab
 signingConfigs {
     release {
         storeFile file('kivity-release-key.keystore')
-        storePassword 'KivityApp2024!'
+        storePassword '<set in android/signing.properties>'
         keyAlias 'kivity-key'
-        keyPassword 'KivityApp2024!'
+        keyPassword '<set in android/signing.properties>'
     }
 }
 ```
